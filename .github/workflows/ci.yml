@@ -46,3 +46,13 @@ jobs:
           persist-credentials: false
       # The container holds the browser for the tests, so CI and a laptop check the same way.
       - run: docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck deploy/*.sh
+      # Builds the images and starts the production stack once, with throwaway values.
+      - run: deploy/stack-test.sh

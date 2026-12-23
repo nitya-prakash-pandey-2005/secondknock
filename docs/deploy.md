@@ -1,0 +1,114 @@
+# Deploy SecondKnock
+
+One Ubuntu 24.04 server runs everything in Docker. You work from Git Bash on your own computer.
+
+## What runs
+
+| Container | What it does |
+|---|---|
+| `proxy` | Caddy. The only one the internet can reach. Gets the HTTPS certificate, serves the website, passes `/api` on. |
+| `api` | Our Python server. |
+| `worker` | Will finish courier writes in the background. Switched off until its code exists. |
+| `migrate` | Brings the database tables up to date, sets permissions, then stops. |
+| `db` | Postgres. The data is in a Docker volume, so it survives restarts and releases. |
+
+**Two database roles.** `migrate` uses the owner role, which may change tables. `api` and `worker` use the app role, which cannot change tables and cannot edit or delete the timeline. A break-in through the API therefore cannot rewrite the history.
+
+**Secrets** live in one file on the server, `/etc/secondknock/settings`, which only root can read: the app reads environment variables only, and a Compose secret file would have to be readable by more than root. Docker keeps a container's variables where only root can see them, so do not add your user to the `docker` group.
+
+**Logs** hold no customer data: the API logs event names and numbers, the proxy leaves out web addresses, and Postgres is set to never write row values or statement text to its log.
+
+## First setup
+
+You need the server's name pointing to its IP address (Azure can give it one: *DNS name label*), ports 80 and 443 open to everyone, and port 22 open to you only.
+
+```bash
+export HOST=<server name>
+export SSH_KEY=~/.ssh/<your key file>
+```
+
+1. Prepare the server. This installs updates, Docker, a swap file and automatic security updates, turns password login off, and makes the settings file with random secrets. It is safe to run again.
+
+   ```bash
+   ssh -i "$SSH_KEY" azureuser@"$HOST" 'sudo bash -s' < deploy/server-setup.sh
+   ```
+
+   If it ends with "needs a restart", run `ssh -i "$SSH_KEY" azureuser@"$HOST" sudo reboot` and wait a minute.
+
+2. Fill in the settings: `SITE_ADDRESS` (the server name, without `https://`) and `TMS_API_KEY`. Copy `SECRET_KEY` to your password manager: a backup is of little use without it.
+
+   ```bash
+   ssh -t -i "$SSH_KEY" azureuser@"$HOST" sudo nano /etc/secondknock/settings
+   ```
+
+3. Make the first release (next section).
+
+## Release
+
+Commit first: only committed code is sent.
+
+```bash
+bash deploy/release.sh "$HOST"
+```
+
+What happens on the server, in order:
+
+1. The code arrives over SSH in its own folder, named after the commit. The server needs no GitHub login.
+2. The images are built. The old release is still running.
+3. The database is backed up, then migrated. If the migration fails, the script stops and the old release keeps running.
+4. The new containers replace the old ones. The site is away for some seconds.
+5. The script asks `/readyz` through the proxy. If there is no good answer within about two minutes, the previous release is started again.
+
+If your connection breaks halfway, run the same command again.
+
+After changing the settings file, run the release command again to apply it. The two database passwords are the exception: they are set when the database is first made.
+
+## Go back
+
+```bash
+bash deploy/release.sh "$HOST" rollback
+```
+
+This starts the previous release on the **same** database. The tables are not changed back, so a migration must only add things that the older code can ignore. Remove a column one release after the code stops using it. The next release must still contain that migration file, or its migration step stops.
+
+## Back up and restore
+
+A copy is made every night at 03:00 Indian time and before every release, and kept for 7 days in `/var/backups/secondknock`. The copies are on the same server: if the server is lost, they are lost. They hold customer data, so treat a copy like the database itself.
+
+On the server:
+
+```bash
+sudo ls -l /var/backups/secondknock
+sudo /opt/secondknock/current/deploy/backup.sh          # make one now
+sudo /opt/secondknock/current/deploy/restore.sh /var/backups/secondknock/<file>.dump
+```
+
+A restore loads the copy into a new database first, and only then swaps the two. A damaged file cannot harm the live data. The replaced database is kept as `secondknock_replaced` until the next restore.
+
+On a new server: do the first setup, put the **old** `SECRET_KEY` in the settings file, release, then restore.
+
+## Look at it
+
+On the server:
+
+```bash
+sudo /opt/secondknock/current/deploy/stack.sh ps                       # what is running
+sudo /opt/secondknock/current/deploy/stack.sh logs --tail 50 api       # or proxy, db
+sudo /opt/secondknock/current/deploy/stack.sh logs --follow
+systemctl list-timers secondknock-backup.timer                         # next backup
+sudo journalctl -u secondknock-backup                                  # past backups
+```
+
+`/healthz` says the API process is alive. `/readyz` says it can also reach a migrated database.
+
+| You see | Meaning |
+|---|---|
+| Browser: certificate error | The name does not point to this server yet, or port 80 is closed. Look at the `proxy` log. |
+| 502 | The proxy runs, the API does not. Look at the `api` log. |
+| `/readyz` says `unavailable` | The database is away or not migrated. The `api` log has a `not_ready` line with the error's type. |
+| `Missing or invalid settings: ...` in the `api` log | Fix that name in the settings file, then release again. |
+| The disk is full | `sudo docker system df` shows what uses it. `sudo docker builder prune` removes old build files, never data. |
+
+## Try it on your own computer
+
+`deploy/stack-test.sh` does a full release with throwaway values, checks it and removes it. It needs Linux with Docker; CI runs it for every change.

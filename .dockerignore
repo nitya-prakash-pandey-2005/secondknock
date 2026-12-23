@@ -1,0 +1,18 @@
+# Only what an image needs is sent to Docker. A new file stays out until it is listed here.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/migrations
+!backend/src
+!frontend
+!deploy/Caddyfile
+!deploy/write-policy.mjs
+!deploy/db
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+**/__pycache__
+**/.env*
+**/*.env

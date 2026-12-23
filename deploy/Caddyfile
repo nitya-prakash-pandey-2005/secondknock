@@ -1,0 +1,80 @@
+{
+	# The ports inside the container. compose.yaml maps 80 and 443 to them.
+	http_port 8080
+	https_port 8443
+	admin off
+	persist_config off
+	servers {
+		# No HTTP/3: it would need another open port.
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+	log default {
+		output stdout
+		# There is no access log. An error line would still quote the request, and an address
+		# can hold a conversation ID, which works like a password. So that part is removed.
+		format filter {
+			request delete
+			wrap json
+		}
+	}
+}
+
+# A plain name such as example.com gets HTTPS by itself. http://localhost stays HTTP, for tests.
+{$SITE_ADDRESS} {
+	import /etc/caddy/policy.caddy
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		# The microphone is for the voice page.
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		Cross-Origin-Opener-Policy same-origin
+	}
+	header -Server
+
+	request_body {
+		max_size 1MB
+	}
+
+	@backend path /api /api/* /healthz /readyz
+	handle @backend {
+		header ?Cache-Control no-store
+		# No compression here: it would hold back live updates. Caddy passes those on at once.
+		reverse_proxy api:8000 {
+			transport http {
+				dial_timeout 3s
+				# An evaluation answer may take 70 seconds (EVAL_DEADLINE_SECONDS).
+				response_header_timeout 90s
+			}
+		}
+	}
+
+	# The build puts a hash in these names, so a file never changes. A missing one is a real
+	# 404: answering with index.html would be kept by browsers for a year.
+	handle /assets/* {
+		root /srv
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		encode
+		file_server
+	}
+
+	# Every other path is a page of the app.
+	handle {
+		root /srv
+		header Cache-Control no-cache
+		encode
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# For the container's own health check. This port is not published.
+http://:8081 {
+	respond /health 200
+}
