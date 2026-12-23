@@ -67,6 +67,8 @@ class Intent(StrEnum):
     OFF_TOPIC = "off_topic"
     OPT_OUT = "opt_out"
     ATTEMPT_DISPUTED = "attempt_disputed"
+    # A person must handle it: asks for a human, already paid, leave with a neighbour.
+    HUMAN = "human"
     UNKNOWN = "unknown"
 
 

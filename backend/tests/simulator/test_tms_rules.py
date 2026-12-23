@@ -254,12 +254,12 @@ def test_a_second_reattempt_replaces_the_first_and_adds_to_the_timeline(
     assert len(second["timeline"]) == len(first["timeline"]) + 1
 
 
-def test_after_opt_out_every_write_is_409_before_any_other_check(
+def test_after_opt_out_every_other_write_is_409_before_any_other_check(
     app: SimulatorApp, tms: httpx.Client, awb: str
 ) -> None:
     assert tms.post(f"/v1/shipments/{awb}/opt-out", json={}).status_code == 200
     # Empty bodies are invalid too, so this also proves the order of the checks.
-    for action in ["reattempt", "address", "payment-mode", "rto", "opt-out"]:
+    for action in ["reattempt", "address", "payment-mode", "rto"]:
         for body in [SLOT | ADDRESS | {"mode": "prepaid"}, {}]:
             refused = tms.post(f"/v1/shipments/{awb}/{action}", json=body)
             assert refused.status_code == 409
@@ -267,6 +267,31 @@ def test_after_opt_out_every_write_is_409_before_any_other_check(
                 "error": {"code": "OPTED_OUT", "message": "Customer opted out of messages"}
             }
     assert [effect.operation for effect in app.effects(awb)] == [Operation.OPT_OUT]
+
+
+def test_a_second_opt_out_with_a_new_key_is_a_second_effect(
+    app: SimulatorApp, tms: httpx.Client, awb: str
+) -> None:
+    path = f"/v1/shipments/{awb}/opt-out"
+    replies = [tms.post(path, json={}, headers={"Idempotency-Key": k}) for k in ("a", "b", "a")]
+    assert [reply.status_code for reply in replies] == [200, 200, 200]
+    assert [effect.operation for effect in app.effects(awb)] == [Operation.OPT_OUT] * 2
+    timeline = tms.get(f"/v1/shipments/{awb}").json()["timeline"]
+    assert [(e["event"], e["detail"]) for e in timeline[1:]] == [("CUSTOMER_OPTED_OUT", "")] * 2
+
+
+def test_an_address_without_a_landmark_erases_the_old_one_but_keeps_the_city(
+    tms: httpx.Client, awb: str
+) -> None:
+    path = f"/v1/shipments/{awb}/address"
+    tms.post(path, json={**ADDRESS, "landmark": "Near park", "city": "Mumbai"})
+    reply = tms.post(path, json={"line1": "15 Test Street", "pincode": "400021"})
+    assert reply.json()["address"] == {
+        "line1": "15 Test Street",
+        "landmark": None,
+        "city": "Mumbai",
+        "pincode": "400021",
+    }
 
 
 def test_opt_out_after_a_booking_keeps_the_booking(tms: httpx.Client, awb: str) -> None:
