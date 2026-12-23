@@ -1,0 +1,197 @@
+"""Shared vocabulary between understanding, decisions, replies and the outbox.
+
+Everything here is immutable. A step returns a new value instead of changing one, so a
+decision can be replayed from its inputs and tested without a database or a network.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Literal, Self
+
+
+class Language(StrEnum):
+    EN = "en"
+    HI = "hi"
+    HINGLISH = "hinglish"
+    TA = "ta"
+
+
+class Slot(StrEnum):
+    MORNING = "morning"
+    AFTERNOON = "afternoon"
+    EVENING = "evening"
+
+
+class Reason(StrEnum):
+    NOT_REACHABLE = "CUSTOMER_NOT_REACHABLE"
+    ADDRESS = "ADDRESS_ISSUE"
+    FUTURE = "FUTURE_DELIVERY_REQUESTED"
+    COD = "COD_NOT_READY"
+    REFUSED = "CUSTOMER_REFUSED"
+    OTHER = "OTHER"
+
+    @classmethod
+    def parse(cls, value: str) -> Self:
+        """Map a TMS reason code. Unknown codes become OTHER instead of failing."""
+        try:
+            return cls(value)
+        except ValueError:
+            return cls("OTHER")
+
+
+class DayWord(StrEnum):
+    TODAY = "today"
+    TOMORROW = "tomorrow"
+    DAY_AFTER = "day_after"
+    THREE_DAYS = "three_days"
+    MONDAY = "monday"
+    TUESDAY = "tuesday"
+    WEDNESDAY = "wednesday"
+    THURSDAY = "thursday"
+    FRIDAY = "friday"
+    SATURDAY = "saturday"
+    SUNDAY = "sunday"
+
+
+class Intent(StrEnum):
+    CONFIRM = "confirm"
+    DENY = "deny"
+    RESCHEDULE = "reschedule"
+    ADDRESS = "address"
+    PREPAID = "prepaid"
+    CANCEL = "cancel"
+    DISCOUNT_DEMAND = "discount_demand"
+    ABUSE = "abuse"
+    OFF_TOPIC = "off_topic"
+    OPT_OUT = "opt_out"
+    ATTEMPT_DISPUTED = "attempt_disputed"
+    UNKNOWN = "unknown"
+
+
+class WriteOp(StrEnum):
+    """Courier actions. Each value is the last path segment of the TMS endpoint."""
+
+    ADDRESS = "address"
+    PREPAID = "payment-mode"
+    REATTEMPT = "reattempt"
+    RTO = "rto"
+    OPT_OUT = "opt-out"
+
+
+class Lifecycle(StrEnum):
+    AWAITING_CUSTOMER = "awaiting_customer"
+    AWAITING_CONFIRMATION = "awaiting_confirmation"
+    WRITING = "writing"
+    DONE = "done"
+    HANDED_OVER = "handed_over"
+    OPTED_OUT = "opted_out"
+    CLOSED = "closed"
+
+
+class PincodeStatus(StrEnum):
+    OK = "ok"
+    BAD_FORMAT = "bad_format"
+    NOT_SERVED = "not_served"
+    UNCHECKED = "unchecked"
+
+
+@dataclass(frozen=True, slots=True)
+class AddressDraft:
+    line1: str | None = None
+    landmark: str | None = None
+    pincode: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Understanding:
+    """What one customer message means. It never contains a reply or a TMS call."""
+
+    intents: frozenset[Intent]
+    source: Literal["rule", "llm", "local_address"]
+    day: DayWord | None = None
+    on_date: date | None = None
+    slot: Slot | None = None
+    address: AddressDraft | None = None
+    language: Language | None = None
+    needs_clarification: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class WriteIntent:
+    """One courier action the customer has agreed to, before it gets a key."""
+
+    op: WriteOp
+    payload: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class Pending:
+    """What the customer has been asked to confirm. A changed detail replaces it."""
+
+    writes: tuple[WriteIntent, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Facts:
+    on_date: date | None = None
+    slot: Slot | None = None
+    address: AddressDraft = field(default_factory=AddressDraft)
+    prepaid: bool = False
+    cancel: bool = False
+    attempt_disputed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class TemplateRef:
+    """Names an approved reply. Free text cannot be expressed here, on purpose."""
+
+    key: str
+    params: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class BrandPolicy:
+    allowed_ops: frozenset[WriteOp] = frozenset(WriteOp)
+    languages: frozenset[Language] = frozenset(Language)
+    tone: Literal["warm", "neutral"] = "neutral"
+    max_reschedules: int = 2
+    max_pincode_failures: int = 3
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationState:
+    lifecycle: Lifecycle
+    reason: Reason
+    language: Language
+    facts: Facts = field(default_factory=Facts)
+    pending: Pending | None = None
+    pincode_failures: int = 0
+    reschedules: int = 0
+    needs_slot: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionContext:
+    now: datetime
+    city: str
+    policy: BrandPolicy = field(default_factory=BrandPolicy)
+    pincode: PincodeStatus = PincodeStatus.UNCHECKED
+
+
+@dataclass(frozen=True, slots=True)
+class Decision:
+    """The outcome of one message.
+
+    `replies` are sent when there is nothing to write. When there are writes, the
+    customer sees `on_settled` only after the TMS has confirmed all of them, and
+    `on_unresolved` if any result is still unknown.
+    """
+
+    state: ConversationState
+    writes: tuple[WriteIntent, ...] = ()
+    replies: tuple[TemplateRef, ...] = ()
+    on_settled: tuple[TemplateRef, ...] = ()
+    on_unresolved: tuple[TemplateRef, ...] = ()
+    handover_reason: str | None = None
