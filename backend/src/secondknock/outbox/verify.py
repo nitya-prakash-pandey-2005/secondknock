@@ -17,7 +17,9 @@ While our write is open, nothing else of ours goes to this shipment, so a newer 
 values is ours. If neither holds, the write did not happen. If only one holds, we do not know.
 
 The entry has the courier's time and our first attempt has our database's time. If the
-courier's clock is behind, we see less proof than there is, and only try again.
+courier's clock is behind, we see less proof than there is, and only try again. If it is ahead,
+the same change made just before ours could pass as ours. Even then the shipment has what the
+customer asked for.
 """
 
 from collections.abc import Mapping

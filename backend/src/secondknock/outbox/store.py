@@ -436,8 +436,8 @@ async def _apply(
             _finish(row, OutboxState.SETTLED, now)
             row.error_code, row.in_doubt_since = None, None
             row.confirmation, row.replayed = confirmation, replayed
-            data = {"confirmation": confirmation}
-            return _note(session, row, OutboxEvent.SETTLED, Actor.COURIER, data)
+            proof = {"confirmation": confirmation}
+            return _note(session, row, OutboxEvent.SETTLED, Actor.COURIER, proof)
         case Refuse(code):
             _finish(row, OutboxState.REJECTED, now)
             row.error_code, row.in_doubt_since = code, None
@@ -453,8 +453,8 @@ async def _apply(
                 return await _hand_over(session, row, now, gave_up)
             row.in_doubt_since = None
             _try_later(row, OutboxState.QUEUED, Trouble.UNAVAILABLE, now)
-            data = {"code": Trouble.UNAVAILABLE.value}
-            return _note(session, row, OutboxEvent.DELAYED, Actor.SYSTEM, data)
+            _note(session, row, OutboxEvent.DELAYED, Actor.SYSTEM, {"code": row.error_code})
+            return OutboxEvent.DELAYED
         case Doubt(trouble, evidence):
             if is_last_round:
                 return await _hand_over(session, row, now, HandOver(trouble, evidence))
