@@ -1,0 +1,81 @@
+# A placeholder is filled by render.py. {date} and {slot} are turned into words there.
+
+[words]
+date = "{weekday}, {day} {month}"
+weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+months = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
+
+[slots]
+morning = "subah"
+afternoon = "dopahar"
+evening = "shaam"
+
+[replies]
+# The first message
+open_not_reachable = "Namaste! Yeh ek automated delivery assistant hai. Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
+open_address = "Namaste! Yeh ek automated delivery assistant hai. Address mein kuch dikkat hone se aapka parcel deliver nahi ho saka. Kripya ghar ka number aur gali, paas ka landmark aur 6 digit ka pincode bhejein. Yeh messages band karne ke liye STOP likhein."
+open_future = "Namaste! Yeh ek automated delivery assistant hai. Aapne parcel kisi aur din mangwaya tha. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
+open_cod = "Namaste! Yeh ek automated delivery assistant hai. Cash ready nahi tha, isliye aapka parcel deliver nahi ho saka. Kya online payment karna theek rahega, ya hum us din aayein jab cash ready ho? Yeh messages band karne ke liye STOP likhein."
+open_refused = "Namaste! Yeh ek automated delivery assistant hai. Humein bataya gaya ki aapne parcel nahi liya. Kya aapko parcel chahiye, ya hum ise wapas bhej dein? Yeh messages band karne ke liye STOP likhein."
+open_other = "Namaste! Yeh ek automated delivery assistant hai. Aapka parcel deliver nahi ho saka. Kripya batayein ki kaunsa din aur time theek rahega (subah, dopahar ya shaam), ya kya dikkat hai. Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
+open_general = "Namaste! Yeh ek automated delivery assistant hai. Aapka parcel deliver nahi ho saka. Kripya batayein ki kya dikkat hai. Yeh messages band karne ke liye STOP likhein."
+
+# Questions
+ask_day_slot = "Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar."
+ask_day = "{slot} ka time theek hai, par kaunse din aayein? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar."
+ask_slot = "{date} ko kaunsa time theek rahega: subah, dopahar ya shaam?"
+ask_address = "Kripya sahi address bhejein: ghar ka number aur gali, paas ka landmark aur 6 digit ka pincode."
+ask_house = "Kripya ghar ka number aur gali ya area ka naam bhi bhejein."
+ask_street = "Kripya ghar ka number aur gali ya area ka naam ek saath bhejein."
+ask_pincode = "Kripya is address ka 6 digit ka pincode bhi bhejein."
+ask_payment_or_day = "Kya online payment karna theek rahega, ya hum us din aayein jab cash ready ho?"
+ask_deliver_or_return = "Parcel kisi aur din deliver karein, ya seller ko wapas bhej dein?"
+ask_what_to_change = "Kya badalna hai: address, payment, ya din aur time?"
+ask_problem = "Kripya batayein ki delivery mein kya dikkat hai."
+
+# Why something cannot be accepted
+pincode_bad_format = "{pincode} sahi pincode nahi hai. Kripya sahi 6 digit ka pincode bhejein."
+pincode_not_served = "Pincode {pincode} par courier ki delivery nahi hoti. Kripya check karke sahi 6 digit ka pincode bhejein."
+day_sunday = "Sunday ko delivery nahi hoti."
+day_past = "Woh time shuru ho chuka hai ya nikal chuka hai."
+day_too_far = "Booking sirf agle 3 din tak ho sakti hai."
+day_refused = "Us time par courier nahi aa sakta."
+prepaid_not_available = "Is order par online payment available nahi hai."
+decline_discount = "Maaf kijiye, hum discount ya refund ka vaada nahi kar sakte."
+
+# The one confirmation: one line for each action, then the question
+detail_address = "Naya address: {address}."
+detail_prepaid = "Payment: cash ki jagah online. Payment link courier ki taraf se aayega."
+detail_reattempt = "Delivery: {date}, {slot}."
+detail_return = "Parcel seller ko wapas bhej diya jayega aur deliver nahi hoga."
+address_unchanged = "Courier parcel par likhe address par hi aayega. Agar woh galat hai, to sahi address bhejein."
+confirm = "Kya yeh sahi hai? Kripya Haan likhein."
+
+# After the courier has confirmed
+done_address = "Courier ko aapka naya address mil gaya hai: {address}."
+done_prepaid = "Aapka order ab online payment par set hai. Payment link courier ki taraf se aayega."
+done_reattempt = "Aapki delivery book ho gayi hai: {date}, {slot}."
+done_return = "Return confirm ho gaya hai. Parcel seller ko wapas jayega."
+
+# When the courier has not confirmed yet
+received = "Aapki request mil gayi hai. Courier ne abhi confirm nahi kiya hai. Hum yahin confirm karenge."
+received_before_stop = "Aapki request mil gayi hai, par courier ne abhi confirm nahi kiya hai."
+
+# Opt-out
+opted_out = "Humne yeh messages band kar diye hain. Ab aapko hamari taraf se koi message nahi aayega."
+
+# Everything else
+already_booked = "Aapki delivery book hai: {date}, {slot}. Badalne ke liye naya din ya time bhejein."
+return_already_sent = "Return pehle hi confirm ho chuka hai. Agar ab parcel chahiye, to likhein: mujhe chahiye."
+slot_later = "Theek hai. Delivery ka din abhi book nahi hua hai. Jab din aur time tay ho jaye, to yahan likh dein."
+noted_dispute = "Batane ke liye dhanyavaad. Pichli delivery ke baare mein aapki baat humne note kar li hai."
+off_topic = "Maaf kijiye, yahan hum sirf aapki delivery mein madad kar sakte hain."
+not_understood = "Maaf kijiye, hum samajh nahi paye."
+message_too_long = "Yeh message bahut lamba hai. Kripya chhota message bhejein."
+abuse_close = "Aapko hui pareshani ke liye humein khed hai. Is baare mein hum aapko aur pareshan nahi karenge. Agar support team se madad chahiye, to likhein: talk to agent."
+handover = "Ab hamari delivery team aapki madad karegi. Team se koi aapko yahin jawab dega."
+reminder = "Aapke parcel ke baare mein ek reminder: hum aapke jawab ka intezaar kar rahe hain."
+reminder_slot = "Ek reminder: aapke parcel ki delivery ka din abhi book nahi hua hai. Kaunsa din aur time theek rahega: subah, dopahar ya shaam?"
