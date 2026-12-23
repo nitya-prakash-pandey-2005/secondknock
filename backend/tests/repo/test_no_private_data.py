@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 MOBILE = re.compile(r"(?<!\d)[6-9]\d{9}(?!\d)")
+# Git and SHA-256 hashes can contain ten digits in a row by chance.
+HASH = re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b")
 TEST_RANGE = range(9_000_000_000, 9_000_000_100)
 PACK_FILES = {"ndr_events.jsonl", "sample_conversations.jsonl"}
 SECRET_SUFFIXES = {".env", ".pem", ".key"}
@@ -19,7 +21,7 @@ def files_git_would_publish() -> list[Path]:
 
 
 def real_looking_mobiles(text: str) -> list[str]:
-    return [m for m in MOBILE.findall(text) if int(m) not in TEST_RANGE]
+    return [m for m in MOBILE.findall(HASH.sub("", text)) if int(m) not in TEST_RANGE]
 
 
 def is_private(path: Path) -> bool:
@@ -30,6 +32,9 @@ def test_the_detectors_work() -> None:
     outside_the_range = str(TEST_RANGE.stop)
     assert real_looking_mobiles(f"call {outside_the_range} now") == [outside_the_range]
     assert real_looking_mobiles("call 9000000001 now") == []
+    inside_a_hash = f"ab{outside_the_range}".ljust(64, "c")
+    assert real_looking_mobiles(f"sha256 {inside_a_hash}") == []
+    assert real_looking_mobiles(inside_a_hash[:-1]) == [outside_the_range]
     assert is_private(Path("keys.env"))
     assert is_private(Path("ndr_events.jsonl"))
     assert not is_private(Path("README.md"))
