@@ -1,0 +1,28 @@
+# secrets and private data
+.env
+.env.*
+*.env
+*.pem
+*.key
+ndr_events.jsonl
+sample_conversations.jsonl
+pilot-pack/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+
+# frontend
+node_modules/
+dist/
+playwright-report/
+test-results/
+
+.DS_Store
+Thumbs.db
