@@ -55,7 +55,7 @@ case $address in
   *) port=8443 address=https://$address ;;
 esac
 published=$("${compose[@]}" port proxy "$port" | sed -n 1p)
-for _ in $(seq 45); do
+while [ "$SECONDS" -lt 120 ]; do
   # The real name, but always this machine: the name may not point here yet.
   if curl --silent --fail --max-time 5 --output /dev/null \
     --connect-to "::127.0.0.1:${published##*:}" "$address/readyz"; then
