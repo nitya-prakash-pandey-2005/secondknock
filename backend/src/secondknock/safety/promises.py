@@ -61,9 +61,7 @@ _TERMS = [
 ]
 # Hindi and Tamil vowel signs are not letters to \w, so both ends are checked by hand.
 _INDIAN = "[\\u0900-\\u0963\\u0b80-\\u0bff]"
-_TERM = re.compile(
-    rf"(?<![^\W_])(?<!{_INDIAN})(?:{'|'.join(_TERMS)})(?![^\W_])(?!{_INDIAN})"
-)
+_TERM = re.compile(rf"(?<![^\W_])(?<!{_INDIAN})(?:{'|'.join(_TERMS)})(?![^\W_])(?!{_INDIAN})")
 
 # Found terms are replaced by this mark and a number, so the patterns below stay short.
 _MARK = "\ue000"
