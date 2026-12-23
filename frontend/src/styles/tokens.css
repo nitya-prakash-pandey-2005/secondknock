@@ -1,0 +1,63 @@
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: glass over a deep night blue */
+  --bg: #05060f;
+  --surface: rgb(255 255 255 / 0.035);
+  --surface-2: rgb(255 255 255 / 0.07);
+  --well: rgb(0 0 0 / 0.28);
+  --solid: #0d1024;
+  --raised: #171c38;
+  --line: rgb(255 255 255 / 0.09);
+  --line-2: rgb(255 255 255 / 0.17);
+  /* Edges of inputs need 3:1 against the page to be found by people with low vision. */
+  --line-input: #666f96;
+
+  /* Text. All three pass 4.5:1 on every surface above. */
+  --text: #e9ecf8;
+  --text-2: #b9bfd9;
+  --muted: #939cc0;
+
+  /* Accents */
+  --pink: #ff4d9d;
+  --pink-text: #ff8cc1;
+  --violet: #8b5cf6;
+  --violet-text: #b3a0fb;
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+
+  --grad: linear-gradient(135deg, #ff4d9d, #a855f7 50%, #22d3ee);
+  --grad-soft: linear-gradient(135deg, rgb(255 77 157 / 0.2), rgb(139 92 246 / 0.16) 50%, rgb(34 211 238 / 0.12));
+  /* Darker than --grad so that white button text stays readable across all of it. */
+  --grad-action: linear-gradient(120deg, #d3246d, #7c3aed);
+
+  /* Shape and space */
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 20px;
+  --gap: 16px;
+  --gutter: 28px;
+  --sidebar: 248px;
+  --topbar: 64px;
+  --bottomnav: 64px;
+  --shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+
+  /* Type */
+  --font-ui: "Inter Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
+  --font-display:
+    "Space Grotesk Variable", "Inter Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", system-ui,
+    sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --leading: 1.55;
+  /* Vowel signs sit above and below the letters in Devanagari and Tamil. */
+  --leading-indic: 1.8;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 18px;
+    --topbar: 56px;
+  }
+}
