@@ -1,0 +1,81 @@
+# A placeholder is filled by render.py. {date} and {slot} are turned into words there.
+
+[words]
+date = "{weekday}, {day} {month}"
+weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+months = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
+
+[slots]
+morning = "morning"
+afternoon = "afternoon"
+evening = "evening"
+
+[replies]
+# The first message
+open_not_reachable = "Hello! This is an automated delivery assistant. We could not deliver your parcel because we could not reach you. Which day and time would suit you: morning, afternoon or evening? We can come within the next 3 days, except Sunday. Reply STOP to stop these messages."
+open_address = "Hello! This is an automated delivery assistant. We could not deliver your parcel because there is a problem with the address. Please send the house number and street, a nearby landmark and the 6-digit pincode. Reply STOP to stop these messages."
+open_future = "Hello! This is an automated delivery assistant. You asked for your parcel on another day. Which day and time would you prefer: morning, afternoon or evening? We can come within the next 3 days, except Sunday. Reply STOP to stop these messages."
+open_cod = "Hello! This is an automated delivery assistant. We could not deliver your parcel because the cash payment was not ready. Would you like to pay online, or should we come on a day when the cash is ready? Reply STOP to stop these messages."
+open_refused = "Hello! This is an automated delivery assistant. We were told that you did not accept your parcel. Would you still like to receive it, or should we return it? Reply STOP to stop these messages."
+open_other = "Hello! This is an automated delivery assistant. We could not deliver your parcel. Please tell us which day and time would suit you (morning, afternoon or evening), or what the problem is. We can come within the next 3 days, except Sunday. Reply STOP to stop these messages."
+open_general = "Hello! This is an automated delivery assistant. We could not deliver your parcel. Please tell us what the problem is. Reply STOP to stop these messages."
+
+# Questions
+ask_day_slot = "Which day and time would suit you: morning, afternoon or evening? We can come within the next 3 days, except Sunday."
+ask_day = "Which day should we come in the {slot}? We can come within the next 3 days, except Sunday."
+ask_slot = "What time would suit you on {date}: morning, afternoon or evening?"
+ask_address = "Please send the correct address: house number and street, a nearby landmark and the 6-digit pincode."
+ask_house = "Please also send the house number and the street or area name."
+ask_street = "Please send the house number together with the street or area name."
+ask_pincode = "Please also send the 6-digit pincode for this address."
+ask_payment_or_day = "Would you like to pay online, or should we come on a day when the cash is ready?"
+ask_deliver_or_return = "Should we deliver the parcel on another day, or return it to the seller?"
+ask_what_to_change = "What should we change: the address, the payment, or the day and time?"
+ask_problem = "Please tell us what the problem is with your delivery."
+
+# Why something cannot be accepted
+pincode_bad_format = "{pincode} is not a valid pincode. Please send the correct 6-digit pincode."
+pincode_not_served = "The courier does not deliver to pincode {pincode}. Please check it and send the correct 6-digit pincode."
+day_sunday = "There are no deliveries on Sunday."
+day_past = "That time has already started or passed."
+day_too_far = "We can only book up to 3 days ahead."
+day_refused = "The courier cannot come at that time."
+prepaid_not_available = "Online payment is not available for this order."
+decline_discount = "Sorry, we cannot promise a discount or a refund."
+
+# The one confirmation: one line for each action, then the question
+detail_address = "New address: {address}."
+detail_prepaid = "Payment: online instead of cash. The courier will send you the payment link."
+detail_reattempt = "Delivery: {date}, {slot}."
+detail_return = "The parcel will be returned to the seller and will not be delivered."
+address_unchanged = "The courier will use the address already on the parcel. If it is wrong, please send the correct one."
+confirm = "Is this correct? Please reply Yes."
+
+# After the courier has confirmed
+done_address = "The courier now has your new address: {address}."
+done_prepaid = "Your order is now set to online payment. The courier will send you the payment link."
+done_reattempt = "Your delivery is booked for {date}, {slot}."
+done_return = "The return is confirmed. The parcel will go back to the seller."
+
+# When the courier has not confirmed yet
+received = "We have received your request. The courier has not confirmed it yet. We will confirm it here."
+received_before_stop = "We have received your request, but the courier has not confirmed it yet."
+
+# Opt-out
+opted_out = "We have stopped these messages. You will not receive any more from us."
+
+# Everything else
+already_booked = "Your delivery is booked for {date}, {slot}. To change it, please send another day or time."
+return_already_sent = "The return is already confirmed. If you want the parcel after all, please write: I want it."
+slot_later = "All right. No delivery day is booked yet. Please write to us here when you know a day and time."
+noted_dispute = "Thank you for telling us. We have noted what you said about the last attempt."
+off_topic = "Sorry, we can only help with your delivery here."
+not_understood = "Sorry, we did not understand that."
+message_too_long = "That message is too long for us to read. Please send a shorter one."
+abuse_close = "We are sorry for the trouble. We will not disturb you further about this. If you would like help from our support team, please write: talk to agent."
+handover = "Our delivery team will take this over. A person will reply to you here."
+reminder = "A reminder about your parcel: we are still waiting for your reply."
+reminder_slot = "A reminder: no delivery day is booked for your parcel yet. Which day and time would suit you: morning, afternoon or evening?"
