@@ -69,7 +69,7 @@ After changing the settings file, run the release command again to apply it. The
 bash deploy/release.sh "$HOST" rollback
 ```
 
-This starts the previous release on the **same** database. The tables are not changed back, so a migration must only add things that the older code can ignore. Remove a column one release after the code stops using it.
+This starts the previous release on the **same** database. The tables are not changed back, so a migration must only add things that the older code can ignore. Remove a column one release after the code stops using it. The next release must still contain that migration file, or its migration step stops.
 
 ## Back up and restore
 
@@ -107,6 +107,7 @@ sudo journalctl -u secondknock-backup                                  # past ba
 | 502 | The proxy runs, the API does not. Look at the `api` log. |
 | `/readyz` says `unavailable` | The database is away or not migrated. The `api` log has a `not_ready` line with the error's type. |
 | `Missing or invalid settings: ...` in the `api` log | Fix that name in the settings file, then release again. |
+| The disk is full | `sudo docker system df` shows what uses it. `sudo docker builder prune` removes old build files, never data. |
 
 ## Try it on your own computer
 
