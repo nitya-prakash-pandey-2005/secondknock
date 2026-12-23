@@ -1,0 +1,33 @@
+# Tests and tools in a container, so every machine and CI runs the same thing.
+#   docker compose -f compose.dev.yaml run --rm dev uv run pytest -q
+name: secondknock-dev
+services:
+  dev:
+    build:
+      context: deploy
+      dockerfile: dev.Dockerfile
+    volumes:
+      - .:/repo
+      - venv:/venv
+      - uv-cache:/uv-cache
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:dev-only@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: dev-only
+    # Test data is disposable, so it lives in memory and skips disk syncs.
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off"]
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+volumes:
+  venv:
+  uv-cache:
