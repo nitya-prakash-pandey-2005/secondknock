@@ -1,5 +1,6 @@
 """Nothing personal and no key may reach a log line, whichever way it gets there."""
 
+import io
 import json
 import logging
 import logging.config
@@ -94,6 +95,40 @@ def test_random_token_id_is_shortened_because_it_opens_the_conversation(
     log.info(Event.WRITE_SETTLED, extra={"conversation_id": token})
     [line] = lines(capsys)
     assert line["conversation_id"] == token[:12]
+
+
+@pytest.mark.parametrize("awb", ["DLVS12AB34CD", "DLVS00000012", "DLVSFFAACCEE", "DLVTEST000123"])
+def test_shipment_number_is_written(awb: str, capsys: pytest.CaptureFixture[str]) -> None:
+    log = safe_logger()
+    log.info(Event.WRITE_SETTLED, extra={"awb": awb})
+    [line] = lines(capsys)
+    assert line["awb"] == awb
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        PHONE,
+        f"DLVS{PHONE}",
+        "ZYXKUMAR",
+        "DLVSZYXKUMAR",
+        "DLVSCANARYWALA",
+        "DLVS12AB34CD Zyxkumar",
+        "Zyxkumar DLVS12AB34CD",
+        "DLVS12AB34C",
+        "dlvs12ab34cd",
+        "please deliver tomorrow",
+        "560001",
+    ],
+)
+def test_other_text_in_the_awb_field_is_dropped(
+    value: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log = safe_logger()
+    log.info(Event.WRITE_SETTLED, extra={"awb": value})
+    [line] = lines(capsys)
+    assert "awb" not in line
+    assert line["dropped_fields"] == 1
 
 
 @pytest.mark.parametrize("canary", CANARIES)
@@ -199,6 +234,19 @@ def test_a_value_that_breaks_the_formatter_does_not_leak(
 
     log.info(Hostile(), extra={"count": Hostile()})
     assert len(lines(capsys)) == 1
+
+
+def test_a_broken_output_stream_does_not_print_the_record(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    log = safe_logger()
+    closed = io.StringIO()
+    closed.close()
+    [handler] = logging.getLogger().handlers
+    assert isinstance(handler, logging.StreamHandler)
+    handler.setStream(closed)
+    log.info("customer said %s", ALL_CANARIES)
+    assert lines(capsys) == []
 
 
 def test_third_party_loggers_use_the_same_path(capsys: pytest.CaptureFixture[str]) -> None:

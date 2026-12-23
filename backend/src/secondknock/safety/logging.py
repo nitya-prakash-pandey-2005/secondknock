@@ -25,7 +25,9 @@ from secondknock.clock import IST
 
 _UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 _RANDOM_TOKEN = re.compile(r"[0-9a-f]{64}|[A-Za-z0-9_-]{43}")
-_AWB = re.compile(r"[A-Z]{3,12}[0-9]{4,9}")
+# Seen from the TMS: DLVS plus eight hex characters, or letters followed by digits. Nine
+# digits at most, so that no phone number fits.
+_AWB = re.compile(r"DLVS[0-9A-F]{8}|[A-Z]{3,12}[0-9]{4,9}")
 
 _ID_FIELDS = frozenset(
     {"conversation_id", "message_id", "outbox_id", "tenant_id", "brand_id", "user_id"}
