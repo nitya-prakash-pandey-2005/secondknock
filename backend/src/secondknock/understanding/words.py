@@ -16,6 +16,9 @@ FILLER = "_"
 _VARIATION_MARKS = {"\u034f", *(chr(c) for c in range(0xFE00, 0xFE10))}
 _NUKTA = "\u093c"
 _CHANDRABINDU, _ANUSVARA = "\u0901", "\u0902"
+# NFKC writes these two Arabic signs out as whole phrases, so 500 of them become 9,000
+# letters. No supported language uses them.
+_PHRASE_SIGNS = str.maketrans("\ufdfa\ufdfb", "  ")
 _APOSTROPHES = str.maketrans("", "", "'’‘`´")
 _THREE_OR_MORE = re.compile(r"([a-z])\1{2,}")
 _SPACED_STOP = re.compile(r"(?<!\w)s[\W_]{1,3}t[\W_]{1,3}o[\W_]{1,3}p(?!\w)")
@@ -31,7 +34,7 @@ def word_set(text: str) -> frozenset[str]:
 def clean(text: str) -> str:
     """Remove what the customer cannot see and use ASCII digits. Keeps case and script."""
     kept: list[str] = []
-    for char in unicodedata.normalize("NFKC", text):
+    for char in unicodedata.normalize("NFKC", text.translate(_PHRASE_SIGNS)):
         category = unicodedata.category(char)
         if category in ("Cf", "Cs") or char in _VARIATION_MARKS:
             continue
