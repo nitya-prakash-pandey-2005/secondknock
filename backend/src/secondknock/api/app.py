@@ -19,8 +19,9 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from secondknock.api.errors import install_errors
 from secondknock.config import Settings
-from secondknock.db.engine import create_engine
+from secondknock.db.engine import create_engine, session_factory
 from secondknock.safety.logging import configure_logging
 from secondknock.tms.client import open_http
 
@@ -48,6 +49,7 @@ def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine = create_engine(settings.database_url.get_secret_value())
+        app.state.sessions = session_factory(app.state.engine)
         try:
             async with open_http(settings) as app.state.http:
                 yield
@@ -56,7 +58,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     # The interactive docs would show every route to everyone.
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
     app.add_middleware(_RequestLog)
+    install_errors(app)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
