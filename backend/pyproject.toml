@@ -35,6 +35,7 @@ packages = ["src/secondknock"]
 testpaths = ["tests"]
 addopts = "--strict-markers --strict-config --import-mode=importlib"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 # The TMS simulator is a test tool: importable here, never part of the wheel. "tests" lets
 # test files share helpers, as in `from integration.support import ...`.
 pythonpath = [".", "tests"]
