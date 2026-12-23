@@ -7,7 +7,7 @@ import time
 import unicodedata
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from secondknock.safety import guard, masking
@@ -64,6 +64,7 @@ def test_four_digits_in_any_script_and_with_any_separator(text: str) -> None:
     "text",
     [
         "900 phir 000 phir 001 phir 2",
+        "200 phir 000 phir 12",
         "nau ek do teen",
         "nauu ek ddo teen",
         "aru ezhu ettu onbadhu",
@@ -260,6 +261,7 @@ def test_random_phones_never_leave(text: str) -> None:
 
 
 @given(text=written_phones())
+@example(text="900 0000012://")
 def test_random_phones_are_masked_well_enough_to_send(text: str) -> None:
     masked = mask(text, NOBODY)
     assert not any(unicodedata.digit(c, None) is not None for c in masked)

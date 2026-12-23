@@ -25,9 +25,10 @@ class KnownValues:
 
 def mask(text: str, known: KnownValues) -> str:
     text = _normalise(text)
-    # Links, emails and UPI IDs first: they often contain a name or a phone.
-    text = _hide_links_and_accounts(text)
+    # Phones before links, or "900 0000012://" would lose only its second half. Links, emails
+    # and UPI IDs before names, because they often contain one.
     text = _PHONE.sub("[PHONE]", text)
+    text = _hide_links_and_accounts(text)
     text = _hide_known_words(text, " ".join(known.address_parts), "[ADDRESS]", strong_length=4)
     text = _hide_known_words(text, known.name or "", "[NAME]", strong_length=3)
     text = _INTRODUCED_NAME.sub(r"\1[NAME]", text)
