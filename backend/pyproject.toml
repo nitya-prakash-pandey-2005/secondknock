@@ -1,0 +1,46 @@
+[project]
+name = "secondknock"
+version = "0.1.0"
+description = "Rescues failed deliveries over chat, with a receipt for every courier action."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "tzdata>=2025.1",
+]
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.115",
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/secondknock"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config --import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DTZ", "RUF", "SIM", "PT"]
+# RUF001-003 flag non-Latin letters, which this product needs.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
