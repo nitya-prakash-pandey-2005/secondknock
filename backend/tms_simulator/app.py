@@ -1,5 +1,6 @@
 """The TMS endpoints. Shipment rules are in courier.py, JSON shapes in wire.py."""
 
+import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -18,8 +19,9 @@ from tms_simulator.courier import (
     is_pincode,
     write,
 )
-from tms_simulator.faults import FaultPicker, FaultPlan, Operation
+from tms_simulator.faults import Fault, FaultPicker, FaultPlan, Operation
 from tms_simulator.limits import RateWindow
+from tms_simulator.server import DroppedConnection, connection_closer
 
 MAX_PER_PAGE = 50
 
@@ -40,7 +42,8 @@ class SimulatorApp(FastAPI):
 
     def __init__(self, faults: FaultPlan, clock: Clock) -> None:
         super().__init__(title="TMS simulator", docs_url=None, redoc_url=None, openapi_url=None)
-        self._faults = FaultPicker(faults)
+        self._faults = faults
+        self._picker = FaultPicker(faults)
         self._clock = clock
         self._tenants: dict[str, Tenant] = {}
         self._add_routes()
@@ -111,7 +114,7 @@ class SimulatorApp(FastAPI):
                 )
                 return _reply(200, wire.ndr(tenant.shipments[awb]))
 
-            return self._answer(request, Operation.CREATE_NDR, act)
+            return await self._answer(request, Operation.CREATE_NDR, act)
 
         @self.get("/v1/ndr")
         async def list_ndr(request: Request) -> Response:
@@ -127,7 +130,7 @@ class SimulatorApp(FastAPI):
                 per_page = min(_positive(query.get("per_page"), MAX_PER_PAGE), MAX_PER_PAGE)
                 return _reply(200, wire.page(found, _positive(query.get("page"), 1), per_page))
 
-            return self._answer(request, Operation.LIST_NDR, act)
+            return await self._answer(request, Operation.LIST_NDR, act)
 
         @self.get("/v1/pincodes/{pincode}")
         async def check_pincode(request: Request, pincode: str) -> Response:
@@ -136,14 +139,14 @@ class SimulatorApp(FastAPI):
                     raise Refused(422, "BAD_PINCODE", "pincode must be 6 digits")
                 return _reply(200, wire.pincode(pincode))
 
-            return self._answer(request, Operation.PINCODE, act)
+            return await self._answer(request, Operation.PINCODE, act)
 
         @self.get("/v1/shipments/{awb}")
         async def read_shipment(request: Request, awb: str) -> Response:
             def act(tenant: Tenant) -> Response:
                 return _reply(200, wire.shipment(_find(tenant, awb)))
 
-            return self._answer(request, Operation.SHIPMENT, act)
+            return await self._answer(request, Operation.SHIPMENT, act)
 
         @self.post("/v1/shipments/{awb}/{action}")
         async def write_shipment(request: Request, awb: str, action: str) -> Response:
@@ -165,12 +168,11 @@ class SimulatorApp(FastAPI):
                     tenant.responses[key] = bytes(reply.body)
                 return reply
 
-            return self._answer(request, operation, act)
+            return await self._answer(request, operation, act)
 
-    def _answer(
+    async def _answer(
         self, request: Request, operation: Operation, act: Callable[[Tenant], Response]
     ) -> Response:
-        # There is no await in here, so two requests with one key cannot interleave.
         scheme, _, key = request.headers.get("authorization", "").partition(" ")
         tenant = self._tenants.get(key) if scheme == "Bearer" else None
         if tenant is None:
@@ -178,10 +180,37 @@ class SimulatorApp(FastAPI):
         wait = tenant.window.retry_after(self._clock.now())
         if wait is not None:
             return _rate_limited(wait)
+
+        fault = self._picker.next(operation)
+        match fault:
+            case Fault.RATE_LIMIT:
+                return _rate_limited(self._faults.retry_after_seconds)
+            case Fault.ERROR_BEFORE:
+                return _server_error(500)
+            case Fault.ERROR_IN_200:
+                return _server_error(200)
+            case Fault.LOST_RESPONSE | Fault.TIMEOUT:
+                connection_closer(request.scope)  # fail now, before anything is written
+            case Fault.SLOW:
+                await asyncio.sleep(self._faults.slow_seconds)
+
+        # act() never awaits, so two requests with one key cannot interleave.
         try:
-            return act(tenant)
+            reply = act(tenant)
         except Refused as refused:
-            return _refusal(refused)
+            reply = _refusal(refused)
+
+        match fault:
+            case Fault.ERROR_AFTER:
+                return _server_error(500)
+            case Fault.MALFORMED:
+                half = reply.body[: len(reply.body) // 2]
+                return Response(half, reply.status_code, media_type="application/json")
+            case Fault.LOST_RESPONSE:
+                return DroppedConnection()
+            case Fault.TIMEOUT:
+                return DroppedConnection(after_seconds=self._faults.hang_seconds)
+        return reply
 
 
 def create_app(faults: FaultPlan, clock: Clock) -> SimulatorApp:
@@ -224,3 +253,7 @@ def _refusal(refused: Refused) -> Response:
 def _rate_limited(seconds: int) -> Response:
     content = wire.error("RATE_LIMITED", "30 requests per minute")
     return _reply(429, content, {"Retry-After": str(seconds)})
+
+
+def _server_error(status: int) -> Response:
+    return _reply(status, wire.error("INTERNAL", "something went wrong"))
