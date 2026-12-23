@@ -57,7 +57,7 @@ def _normalise(text: str) -> str:
 
 
 # "9OOOO OOO12": groups of digits and Os, with at least one digit somewhere.
-_O_GROUP = r"(?<![^\W_])[0-9oO]+(?![^\W_])"
+_O_GROUP = r"(?<![^\W_])[0-9oO]+(?![^\W_])(?!['’ ]?clock)"
 _DIGITS_AND_OS = re.compile(rf"(?<![^\W_])[oO]*[0-9][0-9oO]*(?![^\W_])(?:[ .\-]{{1,3}}{_O_GROUP})*")
 
 

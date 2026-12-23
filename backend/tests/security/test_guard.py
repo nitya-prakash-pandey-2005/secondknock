@@ -49,6 +49,7 @@ def is_blocked(text: str, known: KnownValues = NOBODY) -> bool:
         "①②③④",
         "1\ufe0f\u20e32\ufe0f\u20e33\ufe0f\u20e34\ufe0f\u20e3",
         "abc1234def",
+        "9 O O 1",
         "9OO1",
         "4821 is the code",
     ],
@@ -167,6 +168,12 @@ def test_generic_address_word_alone_is_not_personal() -> None:
         "मंदिर के पास",
         "my name is Zyx",
         "mera naam Zyx hai",
+        "C-9, Zeeville",
+        "Zyx Store ke paas",
+        "Zyx Store அருகில்",
+        "2nd floor, Zeeville",
+        "H.No. 12/4",
+        "Zeeville, [PINCODE]",
     ],
 )
 def test_unknown_address_or_name_after_a_cue(text: str) -> None:

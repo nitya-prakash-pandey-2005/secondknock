@@ -63,7 +63,7 @@ def _find_problem(text: str, known: KnownValues) -> BlockRule | None:
         or _has_known_house_number(plain, address)
     ):
         return BlockRule.KNOWN_VALUE
-    if _has_cue(" ".join(pieces)):
+    if "[PINCODE]" in text or _HOUSE_CODE.search(plain) or _CUE.search(" ".join(pieces)):
         return BlockRule.ADDRESS_OR_NAME_CUE
     return None
 
@@ -90,10 +90,10 @@ def _plain(text: str) -> str:
             unicodedata.category(char) == "Cf" or char == _NUKTA or "\u0300" <= char < "\u0370"
         ):
             plain.append(char)
-    return _O_NEXT_TO_DIGIT.sub(lambda m: "0" * len(m[0]), "".join(plain))
+    return _O_FOR_ZERO.sub(lambda m: "0" * len(m[0]), "".join(plain))
 
 
-_O_NEXT_TO_DIGIT = re.compile(r"(?<=\d)o+(?![a-z])|(?<![a-z])o+(?=\d)|(?<![a-z])oo+(?![a-z])")
+_O_FOR_ZERO = re.compile(r"(?<=\d)o+(?![a-z])|(?<![a-z])o+(?![a-z])|(?<![a-z])o+(?=\d)")
 
 
 def _pieces(plain: str) -> list[str]:
@@ -189,23 +189,21 @@ _ACCOUNT_OR_LINK = re.compile(
     r"|\b(?:gmail|yahoo|hotmail|outlook|rediffmail|icloud|okaxis|oksbi|okicici|okhdfcbank|ybl)\b"
 )
 # "flat 12", "house no 7", "near the temple": an address we did not know about. The engine
-# should have kept such a message local already, so reaching this point is worth a block.
+# should have kept such a message local already, and so should one that held a pincode.
 _CUE = re.compile(
     r"(?:^| )(?:"
-    r"(?:flat|house|makan|plot|sector|block|gali|street|floor|room|shop|tower|door|wing"
+    r"(?:h|flat|house|makan|plot|sector|block|gali|street|floor|room|shop|tower|door|wing|gate"
     r"|मकान|फ्लैट|प्लॉट|सेक्टर|गली|கதவு|வீடு)(?: (?:no|num|number|nambar|नंबर|न|எண்))? \d"
-    r"|(?:near|opposite|behind|landmark)(?: |$)"
-    r"|(?:mandir|masjid|school|hospital|station|office|market|bank|atm|gate|chowk|park) ke "
-    r"(?:paas|pas|samne|saamne|piche|peeche|bagal)(?: |$)"
+    r"|\d (?:st|nd|rd|th) (?:floor|cross|main|street)(?: |$)"
+    r"|(?:near|opposite|behind|landmark|அருகில்|பக்கத்தில்|எதிரில்|பின்னால்|arugil|pakkathil)(?: |$)"
+    r"|ke (?:paas|pas|samne|saamne|piche|peeche|bagal)(?: |$)"
     r"|के (?:पास|सामने|पीछे|बगल)(?: |$)"
     rf"|(?:my name is|mera na+m|मेरा नाम|என் பெயர்) (?!{_PLACEHOLDER})"
     r"(?!(?:mat|nahi|kya|not|मत|नहीं|क्या)(?: |$))"
     r")"
 )
-
-
-def _has_cue(words: str) -> bool:
-    return _CUE.search(words) is not None
+# "C-9" or "b17".
+_HOUSE_CODE = re.compile(r"(?<![^\W_])[a-z][-/]?\d{1,3}(?![^\W_])")
 
 
 # --- Known values --------------------------------------------------------------------
