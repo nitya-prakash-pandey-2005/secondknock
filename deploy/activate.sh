@@ -41,7 +41,7 @@ for service in db api proxy; do "$stack" build --quiet "$service"; done
 "$stack" up -d --wait db
 "$release/deploy/backup.sh"
 # The old release still serves customers here. If this fails, nothing has changed for them.
-"$stack" run --rm -T migrate < /dev/null ||
+"$stack" migrate ||
   stop "the migration failed. If there was a release before, it is still running."
 
 if start "$release"; then

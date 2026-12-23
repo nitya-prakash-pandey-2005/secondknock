@@ -3,6 +3,7 @@
 #   sudo deploy/stack.sh ps
 #   sudo deploy/stack.sh logs --tail 50 api
 #   sudo deploy/stack.sh ready          waits until the app answers through the proxy
+#   sudo deploy/stack.sh migrate        updates the tables and waits for the result
 # Do not run "config" with it: that prints the secrets.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -36,9 +37,17 @@ RELEASE=${RELEASE:-$(basename "$root")}
 export RELEASE
 compose=(docker compose --env-file "$settings" -f "$root/deploy/compose.yaml")
 
-if [ "${1:-}" != ready ]; then
-  exec "${compose[@]}" "$@"
-fi
+case ${1:-} in
+  migrate)
+    # Not "run --rm": Compose refuses to start the API again when this container is gone.
+    "${compose[@]}" up -d --no-deps --force-recreate migrate
+    [ "$(docker wait "$("${compose[@]}" ps -aq migrate)")" = 0 ] && exit 0
+    "${compose[@]}" logs migrate >&2
+    stop "the migration failed"
+    ;;
+  ready) ;;
+  *) exec "${compose[@]}" "$@" ;;
+esac
 
 address=$(value SITE_ADDRESS)
 case $address in

@@ -38,7 +38,7 @@ ALTER DATABASE secondknock_new RENAME TO secondknock;
 COMMIT;
 SQL
 # The copy may be older than the running code.
-"$stack" run --rm -T migrate < /dev/null
+"$stack" migrate
 "$stack" up -d --no-deps "${services[@]}"
 "$stack" ready
 echo "restore: done"
