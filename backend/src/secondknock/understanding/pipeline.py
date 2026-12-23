@@ -1,0 +1,120 @@
+"""From one customer message to its meaning: rules first, the LLM only for what is left.
+
+Order: STOP, then anything that may hold an address, then the rules, then one LLM call on
+masked text. The LLM is a helper. If it fails, or finds nothing, the reading of the rules
+stands, and that already asks the customer to be clearer.
+"""
+
+import logging
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+
+from secondknock.contracts import Intent, Language, TemplateRef, Understanding
+from secondknock.replies.render import render_message
+from secondknock.safety.guard import BlockRule, UnsafeOutbound, assert_safe
+from secondknock.safety.masking import KnownValues, mask
+from secondknock.understanding.address import must_stay_local
+from secondknock.understanding.llm import LlmEvent, LlmProvider
+from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
+from secondknock.understanding.llm_ledger import LlmLedger
+from secondknock.understanding.rules import understand_by_rules
+
+log = logging.getLogger(__name__)
+
+_MESSAGES_CHECKED_TOGETHER = 3
+# The rules are strict, so what they did find stays true when something else was unclear.
+_KEPT_FROM_RULES = frozenset({Intent.HUMAN, Intent.ATTEMPT_DISPUTED, Intent.DISCOUNT_DEMAND})
+# The only template values that say nothing about the customer.
+_PUBLIC_PARAMS = frozenset({"date", "slot"})
+
+
+@dataclass(frozen=True, slots=True)
+class MessageContext:
+    """What the engine knows when a message arrives."""
+
+    known: KnownValues
+    # Conversation language, used to write the question in the prompt.
+    language: Language
+    # `expects_address(state)`: the message then stays on our server.
+    expecting_address: bool
+    # The customer's messages before this one, oldest first, as they typed them.
+    earlier: Sequence[str] = field(default=(), repr=False)
+    # Our last reply. References and not text, because the text may show a new address.
+    question: Sequence[TemplateRef] = field(default=(), repr=False)
+
+
+async def understand(
+    text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
+) -> Understanding:
+    rules = understand_by_rules(text, context.expecting_address)
+    if Intent.OPT_OUT in rules.intents:
+        return rules
+    if must_stay_local(text, context.expecting_address):
+        return rules
+    if not rules.needs_clarification:
+        return rules
+
+    try:
+        answer = await _ask_llm(text, context, provider, ledger)
+    except UnsafeOutbound as blocked:
+        log.warning(LlmEvent.TEXT_BLOCKED, extra={"rule": blocked.rule})
+        await provider.note_blocked(ledger)
+        return rules
+    except Exception:
+        # Without the error: its text could hold the customer's words.
+        log.error(LlmEvent.FAILED)
+        return rules
+    if answer.intents == NOT_UNDERSTOOD.intents:
+        return rules
+    return limit_powers(
+        replace(
+            answer,
+            intents=answer.intents | (rules.intents & _KEPT_FROM_RULES),
+            # The rules read the original text. The LLM saw it with clock times hidden.
+            day=rules.day or answer.day,
+            slot=rules.slot or answer.slot,
+            language=rules.language,
+        )
+    )
+
+
+async def _ask_llm(
+    text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
+) -> Understanding:
+    masked = _safe_to_send(text, context.earlier, context.known)
+    question = _question(context.question, context.language)
+    # Limited here too, so that the safety rule does not depend on how a provider is written.
+    return limit_powers(await provider.extract(masked, question, context.language, ledger))
+
+
+def _safe_to_send(text: str, earlier: Sequence[str], known: KnownValues) -> str:
+    """Return the masked message, or raise UnsafeOutbound.
+
+    A phone number can be split over messages. Each message is masked alone and the results
+    are checked together. The raw text would be blocked after every order number or phone
+    number, although masking hides those safely.
+    """
+    masked = mask(text, known)
+    assert_safe(masked, known)
+
+    recent = [*earlier[1 - _MESSAGES_CHECKED_TOGETHER :], text]
+    alone = [mask(message, known) for message in recent]
+    assert_safe("\n".join(alone), known)
+    # "9000000" is hidden alone, and "012" is too short to be hidden. Only together are they
+    # a phone number, so look for one that appears when the raw messages are joined.
+    together = mask("\n".join(recent), known)
+    if together.count("[PHONE]") > sum(message.count("[PHONE]") for message in alone):
+        raise UnsafeOutbound(BlockRule.DIGITS)
+    return masked
+
+
+def _question(refs: Sequence[TemplateRef], language: Language) -> str:
+    """Our last reply as text, without the customer's address or pincode."""
+    hidden = [
+        replace(
+            ref,
+            params={k: v if k in _PUBLIC_PARAMS else "[HIDDEN]" for k, v in ref.params.items()},
+        )
+        for ref in refs
+    ]
+    return render_message(hidden, language)
