@@ -144,8 +144,9 @@ stack down --volumes
 if docker volume inspect "${COMPOSE_PROJECT_NAME}_database" > /dev/null 2>&1; then
   fail "the database volume is still there"
 fi
-"$release/deploy/restore.sh" "$BACKUP_DIR"/*.dump --yes ||
-  fail "restore"
+# The release made a copy too, before there were any rows.
+copies=("$BACKUP_DIR"/*.dump)
+"$release/deploy/restore.sh" "${copies[-1]}" --yes || fail "restore"
 same "contents after a restore" "$before" "$(contents)"
 check_app_role
 passed "a lost database comes back from the backup"

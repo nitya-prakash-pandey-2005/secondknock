@@ -15,8 +15,8 @@ sql() { "$stack" exec -T db psql -U postgres --quiet --set ON_ERROR_STOP=1 "$@";
 
 [ -r "$file" ] || stop "cannot read $file"
 if [ "${2:-}" != --yes ]; then
-  read -r -p "Replace the live database with $(basename "$file")? Type yes: " answer
-  [ "$answer" = yes ] || stop "nothing changed"
+  read -r -p "Replace the live database with $(basename "$file")? Type yes: " answer || true
+  [ "${answer:-}" = yes ] || stop "nothing changed"
 fi
 exec 9> "$base/lock"
 flock -n 9 || stop "a release or another restore is running"
