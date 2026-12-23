@@ -161,6 +161,18 @@ async def test_an_outcome_is_applied_once(engine: AsyncEngine) -> None:
             await shop.tell(uuid.uuid4())
 
 
+async def test_a_second_teller_waits_for_the_first(engine: AsyncEngine) -> None:
+    """Both look before either has saved. Only one may write the message."""
+    async with desk(engine) as shop, session_factory(engine)() as first:
+        decision = await shop.confirm(MORNING)
+        await shop.drain()
+        assert await shop.outbox.mark_reported(first, shop.tenant_id, decision)
+        second = asyncio.create_task(shop.tell(decision))
+        await asyncio.sleep(0.3)  # long enough for its first query
+        assert not second.done()
+        await first.commit()
+        assert await second is False
+
 async def test_telling_that_fails_is_told_again(engine: AsyncEngine) -> None:
     async with desk(engine) as shop:
         decision = await shop.confirm(MORNING)

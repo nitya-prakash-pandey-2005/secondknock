@@ -241,6 +241,20 @@ async def test_not_found_after_an_unknown_is_not_a_refusal(engine: AsyncEngine) 
         assert await shop.recover_until_done() == [Unresolved(decision, handed_over=True)]
 
 
+async def test_a_courier_that_is_away_does_not_remove_an_older_doubt(engine: AsyncEngine) -> None:
+    """The second round wrote nothing. The first one did, so the row must not look unsent."""
+    away = [FaultRule(Fault.RATE_LIMIT, Operation.REATTEMPT, nth=call) for call in range(6, 11)]
+    async with desk(engine, FaultPlan(script=[*BLIND.script, *away])) as shop:
+        decision = await shop.confirm(MORNING)
+        assert await shop.drain(seconds=18) == (Unresolved(decision, handed_over=False),)
+        shop.wait(20)
+        assert await shop.recover() == [Settled(decision)]
+        assert len(shop.road.writes) == 10
+        [row] = await shop.rows()
+        assert row.confirmation is not None
+        assert row.confirmation["proof"] == "read"
+        assert len(shop.effects) == 1
+
 # --- a wrong key, and a courier that is away ------------------------------------------
 
 
@@ -262,7 +276,7 @@ async def test_a_refused_api_key_goes_to_a_person_at_once(
         assert (row.state, row.error_code) == ("handed_over", "UNAUTHORIZED")
         assert row.attempts == rounds + 1
         assert (row.in_doubt_since is not None) is in_doubt
-        [event] = [e for e in await shop.events() if e.outbox_id == row.id][-1:]
+        event = [event for event in await shop.events() if event.outbox_id == row.id][-1]
         assert event.data["may_have_happened"] is in_doubt
 
 
@@ -341,7 +355,7 @@ async def test_an_unknown_write_does_not_hold_the_stop_for_ever(
     engine: AsyncEngine, decisions: list[list[WriteIntent]]
 ) -> None:
     async with desk(engine, always(Fault.ERROR_BEFORE, Operation.ADDRESS)) as shop:
-        first = [await shop.confirm(*writes) for writes in decisions][0]
+        first, *_ = [await shop.confirm(*writes) for writes in decisions]
         assert Unresolved(first, handed_over=True) in await shop.recover_until_done()
         assert await shop.states() == ["handed_over", "dropped", "settled"]
         # The booking belongs to the address that a person must look at now.

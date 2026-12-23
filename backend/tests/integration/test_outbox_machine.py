@@ -6,6 +6,7 @@ hold between the rounds, for every decision so far.
 
 import asyncio
 from collections import Counter
+from contextlib import suppress
 from typing import Any
 
 import pytest
@@ -109,10 +110,8 @@ class OutboxMachine(RuleBasedStateMachine):
     def api_dies(self, call: int, wrote: bool) -> None:
         self.shop.outbox.kill_after_send = call if wrote else 0
         self.shop.outbox.kill_before_send = 0 if wrote else call
-        try:
+        with suppress(Killed):
             self.run(self.shop.drain())
-        except Killed:
-            pass
         self.shop.outbox.kill_after_send = self.shop.outbox.kill_before_send = 0
 
     @rule()

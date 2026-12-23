@@ -74,8 +74,20 @@ def test_a_read_needs_the_values_and_a_new_entry(
         (ADDRESS, {"address": STREET | {"pincode": "560038"}}),
         # We sent no landmark, so an old one must be gone.
         (ADDRESS, {"address": STREET | {"landmark": "Old Temple"}}),
-        (WriteIntent(WriteOp.ADDRESS, {"line1": "Flat 5, Test Street", "landmark": "Blue Gate", "pincode": "400021"}), {"address": STREET}),
-        (WriteIntent(WriteOp.ADDRESS, {"line1": "Flat 5, Test Street", "city": "Pune", "pincode": "400021"}), {"address": STREET}),
+        (
+            WriteIntent(
+                WriteOp.ADDRESS,
+                {"line1": "Flat 5, Test Street", "landmark": "Blue Gate", "pincode": "400021"},
+            ),
+            {"address": STREET},
+        ),
+        (
+            WriteIntent(
+                WriteOp.ADDRESS,
+                {"line1": "Flat 5, Test Street", "city": "Pune", "pincode": "400021"},
+            ),
+            {"address": STREET},
+        ),
         (PREPAID, {"payment_mode": "COD"}),
         (PREPAID, {"payment_mode": None}),
         (MORNING, BOOKED | {"next_attempt": None}),
