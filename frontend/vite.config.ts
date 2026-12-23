@@ -1,0 +1,26 @@
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+import { CONTENT_SECURITY_POLICY } from "./security-headers";
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    // Fonts and pictures stay separate files, because the security policy blocks data: links.
+    assetsInlineLimit: 0,
+    // three.js is large but loads late. check-build.mjs guards the part everyone downloads.
+    chunkSizeWarningLimit: 700,
+    manifest: true,
+  },
+  preview: {
+    headers: {
+      "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    },
+  },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}"],
+    environment: "jsdom",
+    restoreMocks: true,
+  },
+});
