@@ -37,8 +37,9 @@ ALTER DATABASE secondknock RENAME TO secondknock_replaced;
 ALTER DATABASE secondknock_new RENAME TO secondknock;
 COMMIT;
 SQL
-# The copy may be older than the running code.
-"$stack" migrate
+# The copy may be older than the running code. After a rollback it can also be newer: then this
+# step fails, but the older code still works on it. "ready" below decides.
+"$stack" migrate || echo "restore: the tables stay as they are in the copy" >&2
 "$stack" up -d --no-deps "${services[@]}"
 "$stack" ready
 echo "restore: done"
