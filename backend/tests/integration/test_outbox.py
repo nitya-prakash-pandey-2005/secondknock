@@ -1,0 +1,548 @@
+"""One customer decision, at most one courier action, whatever the courier answers."""
+
+import json
+import uuid
+from collections.abc import Sequence
+from typing import Any
+
+import pytest
+from sqlalchemy.exc import NoResultFound
+from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.pool import QueuePool
+
+from integration.outbox_support import (
+    ADDRESS,
+    BAD_ADDRESS,
+    EVENING,
+    MORNING,
+    PREPAID,
+    ROUND,
+    RTO,
+    STOP,
+    SUNDAY,
+    WRITES,
+    Desk,
+    always,
+    desk,
+    failing,
+    wanted,
+)
+from secondknock.contracts import WriteIntent, WriteOp
+from secondknock.db.engine import session_factory
+from secondknock.outbox.store import MAX_ROUNDS, Refused, Settled, Unresolved
+from secondknock.tms.errors import RejectCode
+from tms_simulator.faults import Fault, FaultPlan, FaultRule, Operation
+
+DAY = 86_400
+
+
+# --- faults ---------------------------------------------------------------------------
+
+
+def assert_one_key_one_body(shop: Desk, write: WriteIntent) -> None:
+    """Every request of one write must be the same bytes with the same key."""
+    assert len({(seen.path, seen.key, seen.body) for seen in shop.road.writes}) == 1
+    assert json.loads(shop.road.writes[0].body) == write.payload
+
+
+@pytest.mark.parametrize("op", WriteOp)
+@pytest.mark.parametrize("fault", Fault)
+@pytest.mark.parametrize("calls", [[1], ROUND], ids=["once", "a_whole_round"])
+async def test_a_fault_never_changes_the_number_of_effects(
+    engine: AsyncEngine, fault: Fault, op: WriteOp, calls: Sequence[int]
+) -> None:
+    write = WRITES[op]
+    async with desk(engine, failing(fault, calls), call_timeout=0.2) as shop:
+        decision = await shop.confirm(write)
+        assert await shop.drain() == (Settled(decision),)
+        assert shop.done == wanted(write)
+        assert_one_key_one_body(shop, write)
+        [row] = await shop.rows()
+        assert row.state == "settled"
+        assert row.confirmation
+        assert row.finished_at
+        assert row.in_doubt_since is None
+
+
+@pytest.mark.parametrize("op", WriteOp)
+async def test_a_read_settles_it_when_every_answer_is_lost(
+    engine: AsyncEngine, op: WriteOp
+) -> None:
+    async with desk(engine, always(Fault.LOST_RESPONSE, Operation(op.value))) as shop:
+        decision = await shop.confirm(WRITES[op])
+        assert await shop.drain() == (Settled(decision),)
+        [row] = await shop.rows()
+        assert row.confirmation is not None
+        assert row.confirmation["proof"] == "read"
+        assert row.attempts == 1
+        assert len(shop.effects) == 1
+
+
+async def test_a_normal_write_costs_one_call(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        await shop.confirm(MORNING)
+        await shop.drain()
+        assert len(shop.road.seen) == 1
+
+
+# --- the courier already had it -------------------------------------------------------
+
+
+@pytest.mark.parametrize("op", WriteOp)
+async def test_values_from_before_are_no_proof(engine: AsyncEngine, op: WriteOp) -> None:
+    """Somebody made the same change earlier. Ours has not happened, so it is not settled."""
+    write = WRITES[op]
+    # The first write below is call 1. Then one round of ours fails before the effect.
+    plan = failing(Fault.ERROR_BEFORE, range(2, 7), Operation(op.value))
+    async with desk(engine, plan) as shop:
+        await shop.tms.client.write(shop.tms.awb, op, write.payload, uuid.uuid4())
+        shop.wait(60)
+        decision = await shop.confirm(write)
+        assert await shop.drain(seconds=9) == (Unresolved(decision, handed_over=False),)
+        assert await shop.states() == ["unknown"]
+        assert len(shop.effects) == 1
+        assert await shop.drain() == (Settled(decision),)
+        assert len(shop.effects) == 2
+
+
+async def test_a_refusal_with_values_from_before_goes_to_a_person(engine: AsyncEngine) -> None:
+    """The same booking exists, ours failed in doubt, and now the courier refuses the date."""
+    plan = failing(Fault.ERROR_BEFORE, range(2, 7), Operation.REATTEMPT)
+    async with desk(engine, plan) as shop:
+        await shop.tms.client.write(shop.tms.awb, WriteOp.REATTEMPT, MORNING.payload, uuid.uuid4())
+        decision = await shop.confirm(MORNING)
+        await shop.drain(seconds=9)
+        shop.wait(2 * DAY)
+        assert await shop.recover_until_done() == [Unresolved(decision, handed_over=True)]
+        [row] = await shop.rows()
+        assert row.error_code == "BAD_DATE"
+        assert len(shop.effects) == 1
+
+
+# --- order ----------------------------------------------------------------------------
+
+
+async def test_evening_morning_evening_ends_on_evening(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        for write in (EVENING, MORNING, EVENING):
+            await shop.confirm(write)
+        assert {type(result) for result in await shop.drain()} == {Settled}
+        assert shop.done == wanted(EVENING, MORNING, EVENING)
+        assert len({seen.key for seen in shop.road.writes}) == 3
+        state = await shop.tms.client.get_shipment(shop.tms.awb)
+        assert state.next_attempt is not None
+        assert state.next_attempt.slot == "evening"
+
+
+async def test_one_decision_goes_in_order(engine: AsyncEngine) -> None:
+    async with desk(engine, failing(Fault.LOST_RESPONSE, [1, 3])) as shop:
+        decision = await shop.confirm(ADDRESS, PREPAID, MORNING)
+        assert await shop.drain() == (Settled(decision),)
+        assert shop.done == wanted(ADDRESS, PREPAID, MORNING)
+
+
+async def test_an_older_conversation_about_the_shipment_goes_first(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        newer = await shop.add_conversation()
+        old = await shop.confirm(EVENING)
+        new = await shop.confirm(MORNING, conversation_id=newer)
+        assert await shop.drain(conversation_id=newer) == (Settled(new),)
+        assert shop.done == wanted(EVENING, MORNING)
+        assert await shop.drain() == (Settled(old),)
+
+
+async def test_the_drain_stops_when_its_own_conversation_is_finished(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        newer = await shop.add_conversation()
+        await shop.confirm(EVENING)
+        await shop.confirm(MORNING, conversation_id=newer)
+        await shop.drain()
+        assert shop.done == wanted(EVENING)
+
+
+# --- refusals -------------------------------------------------------------------------
+
+
+async def test_a_refused_address_drops_the_booking(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        decision = await shop.confirm(BAD_ADDRESS, MORNING)
+        refused = Refused(decision, WriteOp.ADDRESS, RejectCode.NOT_SERVICEABLE)
+        assert await shop.drain() == (refused,)
+        assert await shop.states() == ["rejected", "dropped"]
+        assert shop.done == []
+        assert len(shop.road.seen) == 1
+        # A later decision is not a part of the refused one.
+        await shop.confirm(EVENING)
+        await shop.drain()
+        assert shop.done == wanted(EVENING)
+
+
+async def test_a_refusal_keeps_what_was_done_before_it(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        decision = await shop.confirm(ADDRESS, SUNDAY, STOP)
+        [result] = await shop.drain()
+        # Too far ahead comes before Sunday.
+        assert result == Refused(decision, WriteOp.REATTEMPT, RejectCode.BAD_DATE)
+        assert await shop.states() == ["settled", "rejected", "dropped"]
+        assert shop.done == wanted(ADDRESS)
+
+
+async def test_an_unknown_shipment_is_a_refusal(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        other = shop.tms.app._tenants[shop.tms.key.secret.get_secret_value()]
+        del other.shipments[shop.tms.awb]
+        decision = await shop.confirm(RTO)
+        assert await shop.drain() == (Refused(decision, WriteOp.RTO, RejectCode.OTHER),)
+        assert (await shop.rows())[0].error_code == "NOT_FOUND"
+
+
+async def test_refused_after_an_unknown_that_wrote_nothing(engine: AsyncEngine) -> None:
+    async with desk(engine, failing(Fault.ERROR_BEFORE, ROUND, Operation.REATTEMPT)) as shop:
+        decision = await shop.confirm(MORNING)
+        assert await shop.drain(seconds=9) == (Unresolved(decision, handed_over=False),)
+        shop.wait(2 * DAY)
+        [result] = await shop.recover()
+        assert result == Refused(decision, WriteOp.REATTEMPT, RejectCode.BAD_DATE)
+        assert shop.road.seen[-1].method == "GET"
+        assert shop.effects == []
+
+
+async def lose_every_trace(shop: Desk) -> uuid.UUID:
+    """The booking happened, we know nothing of it, and the courier forgot our key."""
+    decision = await shop.confirm(MORNING)
+    assert await shop.drain(seconds=18) == (Unresolved(decision, handed_over=False),)
+    assert len(shop.effects) == 1
+    shop.forget_keys()
+    shop.wait(2 * DAY)
+    return decision
+
+
+BLIND = FaultPlan(
+    script=[
+        *(FaultRule(Fault.LOST_RESPONSE, Operation.REATTEMPT, nth=call) for call in ROUND),
+        *(FaultRule(Fault.ERROR_BEFORE, Operation.SHIPMENT, nth=call) for call in ROUND),
+    ]
+)
+
+
+async def test_refused_after_an_unknown_that_did_write(engine: AsyncEngine) -> None:
+    """The refusal is about today's date. The booking exists, and saying "refused" is a lie."""
+    async with desk(engine, BLIND) as shop:
+        decision = await lose_every_trace(shop)
+        assert await shop.recover() == [Settled(decision)]
+        assert len(shop.effects) == 1
+
+
+async def test_not_found_after_an_unknown_is_not_a_refusal(engine: AsyncEngine) -> None:
+    async with desk(engine, BLIND) as shop:
+        decision = await lose_every_trace(shop)
+        [tenant] = shop.tms.app._tenants.values()
+        del tenant.shipments[shop.tms.awb]
+        assert await shop.recover_until_done() == [Unresolved(decision, handed_over=True)]
+
+
+# --- a wrong key, and a courier that is away ------------------------------------------
+
+
+@pytest.mark.parametrize("in_doubt", [False, True])
+async def test_a_refused_api_key_goes_to_a_person_at_once(
+    engine: AsyncEngine, in_doubt: bool
+) -> None:
+    async with desk(engine, BLIND if in_doubt else None) as shop:
+        if in_doubt:
+            await lose_every_trace(shop)
+        else:
+            await shop.confirm(MORNING, STOP)
+        rounds = (await shop.rows())[0].attempts
+        shop.close_account()
+        shop.wait(20)
+        [result] = await shop.recover()
+        assert result == Unresolved(result.decision_id, handed_over=True)
+        row = (await shop.rows())[0]
+        assert (row.state, row.error_code) == ("handed_over", "UNAUTHORIZED")
+        assert row.attempts == rounds + 1
+        assert (row.in_doubt_since is not None) is in_doubt
+        [event] = [e for e in await shop.events() if e.outbox_id == row.id][-1:]
+        assert event.data["may_have_happened"] is in_doubt
+
+
+async def test_no_key_any_more_goes_to_a_person(engine: AsyncEngine) -> None:
+    async def no_client(tenant_id: uuid.UUID) -> None:
+        return None
+
+    async with desk(engine) as shop:
+        decision = await shop.confirm(MORNING)
+        shop.wait(20)
+        reports = [report async for report in shop.outbox.recover(no_client)]
+        assert [report.result for report in reports] == [Unresolved(decision, handed_over=True)]
+        [row] = await shop.rows()
+        assert (row.error_code, row.in_doubt_since) == ("NO_API_KEY", None)
+        assert shop.road.seen == []
+
+
+async def test_a_courier_that_is_away_gets_more_time(engine: AsyncEngine) -> None:
+    async with desk(engine, failing(Fault.RATE_LIMIT, range(1, 11))) as shop:
+        decision = await shop.confirm(MORNING)
+        assert await shop.drain(seconds=12) == (Unresolved(decision, handed_over=False),)
+        [row] = await shop.rows()
+        # Nothing was written, so there is nothing to doubt.
+        assert (row.state, row.error_code) == ("queued", "UNAVAILABLE")
+        assert row.in_doubt_since is None
+        assert {seen.method for seen in shop.road.seen} == {"POST"}
+        assert await shop.recover_until_done() == [Settled(decision)]
+
+
+async def test_a_refusal_after_the_courier_was_away_needs_no_read(engine: AsyncEngine) -> None:
+    async with desk(engine, failing(Fault.RATE_LIMIT, ROUND)) as shop:
+        await shop.confirm(BAD_ADDRESS)
+        [result] = await shop.drain()
+        assert isinstance(result, Refused)
+        assert {seen.method for seen in shop.road.seen} == {"POST"}
+
+
+async def test_a_courier_that_stays_away_is_handed_over(engine: AsyncEngine) -> None:
+    async with desk(engine, always(Fault.RATE_LIMIT)) as shop:
+        decision = await shop.confirm(MORNING, STOP)
+        assert await shop.recover_until_done() == [Unresolved(decision, handed_over=True)]
+        assert await shop.states() == ["handed_over", "handed_over"]
+        assert {row.in_doubt_since for row in await shop.rows()} == {None}
+
+
+async def test_a_key_that_belongs_to_another_shipment_is_never_retried(
+    engine: AsyncEngine,
+) -> None:
+    async with desk(engine) as shop:
+        decision = await shop.confirm(RTO)
+        [row] = await shop.rows()
+        other = shop.tms.app.seed_shipment(shop.tms.key.secret.get_secret_value())
+        await shop.tms.client.write(other, WriteOp.RTO, {}, row.idempotency_key)
+        calls = len(shop.road.seen)
+        assert await shop.drain() == (Unresolved(decision, handed_over=True),)
+        assert len(shop.road.seen) == calls + 1
+        assert shop.effects == []
+
+
+# --- STOP -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("decisions", [[[MORNING, STOP]], [[MORNING], [STOP]]])
+async def test_a_confirmed_booking_goes_before_the_stop(
+    engine: AsyncEngine, decisions: list[list[WriteIntent]]
+) -> None:
+    async with desk(engine, failing(Fault.LOST_RESPONSE, ROUND)) as shop:
+        for writes in decisions:
+            await shop.confirm(*writes)
+        assert {type(result) for result in await shop.drain()} == {Settled}
+        assert shop.done == wanted(MORNING, STOP)
+
+
+@pytest.mark.parametrize("decisions", [[[ADDRESS, MORNING, STOP]], [[ADDRESS, MORNING], [STOP]]])
+async def test_an_unknown_write_does_not_hold_the_stop_for_ever(
+    engine: AsyncEngine, decisions: list[list[WriteIntent]]
+) -> None:
+    async with desk(engine, always(Fault.ERROR_BEFORE, Operation.ADDRESS)) as shop:
+        first = [await shop.confirm(*writes) for writes in decisions][0]
+        assert Unresolved(first, handed_over=True) in await shop.recover_until_done()
+        assert await shop.states() == ["handed_over", "dropped", "settled"]
+        # The booking belongs to the address that a person must look at now.
+        assert shop.done == wanted(STOP)
+
+
+async def test_a_refused_stop_does_not_hide_an_unconfirmed_booking(engine: AsyncEngine) -> None:
+    """`on_rejected` for an opt-out tells the customer that the booking is done."""
+    async with desk(engine, always(Fault.ERROR_BEFORE, Operation.REATTEMPT)) as shop:
+        decision = await shop.confirm(MORNING, STOP)
+        for _ in range(MAX_ROUNDS - 1):
+            shop.wait(301)
+            assert await shop.recover() == []
+        [tenant] = shop.tms.app._tenants.values()
+        del tenant.shipments[shop.tms.awb]
+        shop.wait(301)
+        assert await shop.recover() == [Unresolved(decision, handed_over=True)]
+        assert await shop.states() == ["handed_over", "rejected"]
+
+
+# --- a courier whose records are wrong ------------------------------------------------
+
+
+def wrong_slot(method: str, content: dict[str, Any]) -> dict[str, Any]:
+    if content.get("next_attempt"):
+        content["next_attempt"]["slot"] = "afternoon"
+    return content
+
+
+async def test_a_wrong_answer_is_settled_by_a_good_read(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        shop.road.change = lambda method, content: (
+            wrong_slot(method, content) if method == "POST" else content
+        )
+        decision = await shop.confirm(MORNING)
+        assert await shop.drain() == (Settled(decision),)
+        assert [seen.method for seen in shop.road.seen] == ["POST", "GET"]
+
+
+async def test_a_record_that_stays_wrong_goes_to_a_person(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        shop.road.change = wrong_slot
+        decision = await shop.confirm(MORNING)
+        assert await shop.drain() == (Unresolved(decision, handed_over=False),)
+        assert await shop.recover_until_done() == [Unresolved(decision, handed_over=True)]
+        [row] = await shop.rows()
+        assert (row.state, row.error_code) == ("handed_over", "MISMATCH")
+        assert row.attempts == MAX_ROUNDS
+        assert row.confirmation is None
+        assert len(shop.effects) == 1
+        assert_one_key_one_body(shop, MORNING)
+        last = (await shop.events())[-1]
+        assert last.kind == "write_handed_over"
+        assert last.data == {
+            "op": "reattempt",
+            "code": "MISMATCH",
+            "attempts": MAX_ROUNDS,
+            "may_have_happened": True,
+            "courier": {
+                "status": "REATTEMPT_SCHEDULED",
+                "date": "2026-12-22",
+                "slot": "afternoon",
+                "differs": ["slot"],
+            },
+        }
+
+
+async def test_the_pauses_grow(engine: AsyncEngine) -> None:
+    async with desk(engine, always(Fault.ERROR_BEFORE)) as shop:
+        await shop.confirm(MORNING)
+        shop.wait(20)
+        pauses = []
+        for _ in range(MAX_ROUNDS - 1):
+            await shop.recover()
+            [row] = await shop.rows()
+            pauses.append((row.next_try_at - shop.tms.time.clock.now()).total_seconds())
+            shop.wait(pauses[-1] + 0.1)
+        assert pauses == pytest.approx([5, 10, 20, 40, 80, 160, 300, 300, 300, 300, 300], abs=0.1)
+
+
+# --- saving a decision ----------------------------------------------------------------
+
+
+async def test_nothing_is_sent_before_the_commit(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop, session_factory(engine)() as session:
+        await shop.outbox.enqueue(session, shop.conversation_id, shop.shipment_id, [MORNING])
+        shop.wait(20)
+        assert await shop.drain() == ()
+        assert await shop.recover() == []
+        await session.rollback()
+        assert await shop.drain() == ()
+        assert shop.road.seen == []
+        assert await shop.rows() == []
+        assert await shop.events() == []
+
+
+@pytest.mark.parametrize("writes", [[], [MORNING, ADDRESS], [STOP, MORNING], [MORNING, EVENING]])
+async def test_a_decision_in_the_wrong_order_is_an_error(
+    engine: AsyncEngine, writes: list[WriteIntent]
+) -> None:
+    async with desk(engine) as shop:
+        with pytest.raises(ValueError, match="courier order"):
+            await shop.confirm(*writes)
+
+
+async def test_a_conversation_about_another_shipment_is_an_error(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop, session_factory(engine)() as session:
+        with pytest.raises(NoResultFound):
+            await shop.outbox.enqueue(session, shop.conversation_id, uuid.uuid4(), [MORNING])
+
+
+async def test_two_decisions_saved_at_the_same_moment(engine: AsyncEngine) -> None:
+    """The one with the lower number is committed later, while the other is in doubt."""
+    plan = failing(Fault.ERROR_BEFORE, ROUND, Operation.REATTEMPT)
+    async with desk(engine, plan) as shop, session_factory(engine)() as slow:
+        await shop.outbox.enqueue(slow, shop.conversation_id, shop.shipment_id, [PREPAID])
+        await shop.confirm(MORNING)
+        await shop.drain(seconds=9)
+        await slow.commit()
+        assert await shop.states() == ["queued", "unknown"]
+        assert {type(result) for result in await shop.drain()} == {Settled}
+        assert shop.done == wanted(MORNING, PREPAID)
+
+
+async def test_a_drain_without_time_sends_nothing(engine: AsyncEngine) -> None:
+    """A call that is cut off at once could write, and we would not know."""
+    async with desk(engine) as shop:
+        decision = await shop.confirm(MORNING)
+        assert await shop.drain(seconds=1) == (Unresolved(decision, handed_over=False),)
+        assert shop.road.seen == []
+        assert await shop.states() == ["queued"]
+
+
+async def test_no_connection_is_held_during_a_courier_call(engine: AsyncEngine) -> None:
+    held = []
+    async with desk(engine) as shop:
+
+        def look(method: str, content: dict[str, Any]) -> dict[str, Any]:
+            assert isinstance(engine.pool, QueuePool)
+            held.append(engine.pool.checkedout())
+            return content
+
+        shop.road.change = look
+        await shop.confirm(ADDRESS, MORNING)
+        await shop.drain()
+        assert held == [0, 0]
+
+
+# --- the timeline ---------------------------------------------------------------------
+
+
+async def test_the_timeline_tells_the_story(engine: AsyncEngine) -> None:
+    async with desk(engine, failing(Fault.ERROR_BEFORE, ROUND, Operation.REATTEMPT)) as shop:
+        await shop.confirm(PREPAID, MORNING)
+        await shop.drain()
+        await shop.confirm(BAD_ADDRESS, EVENING)
+        await shop.drain()
+        assert await shop.story() == [
+            ("payment-mode", "write_queued"),
+            ("reattempt", "write_queued"),
+            ("payment-mode", "write_sent"),
+            ("payment-mode", "write_settled"),
+            ("reattempt", "write_sent"),
+            ("reattempt", "write_unknown"),
+            ("reattempt", "write_sent"),
+            ("reattempt", "write_settled"),
+            ("address", "write_queued"),
+            ("reattempt", "write_queued"),
+            ("address", "write_sent"),
+            ("address", "write_refused"),
+            ("reattempt", "write_dropped"),
+        ]
+        events = await shop.events()
+        assert events[7].data["confirmation"] == {
+            "proof": "answer",
+            "status": "REATTEMPT_SCHEDULED",
+            "date": "2026-12-22",
+            "slot": "morning",
+        }
+        assert events[11].data["code"] == "NOT_SERVICEABLE"
+        assert {event.conversation_id for event in events} == {shop.conversation_id}
+
+
+async def test_the_timeline_holds_nothing_personal(engine: AsyncEngine) -> None:
+    secret = WriteIntent(
+        WriteOp.ADDRESS, {"line1": "CANARY Lane 7", "landmark": "CANARY Gate", "pincode": "400021"}
+    )
+
+    def wrong(method: str, content: dict[str, Any]) -> dict[str, Any]:
+        content["address"]["landmark"] = "CANARY Temple"
+        return content
+
+    async with desk(engine) as shop:
+        good = await shop.confirm(secret, PREPAID)
+        await shop.drain()
+        await shop.tell(good)
+        shop.road.change = wrong
+        await shop.confirm(secret)
+        await shop.recover_until_done()
+        assert (await shop.states())[-1] == "handed_over"
+        stored = json.dumps([event.data for event in await shop.events()])
+        api_key = shop.tms.key.secret.get_secret_value()
+        for private in ("CANARY", "400021", "9000000001", "Test Customer", "https", api_key):
+            assert private not in stored
