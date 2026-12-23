@@ -4,9 +4,12 @@ version = "0.1.0"
 description = "Rescues failed deliveries over chat, with a receipt for every courier action."
 requires-python = ">=3.13,<3.14"
 dependencies = [
+  "fastapi>=0.168.4",
+  "httpx>=0.29.0",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
   "tzdata>=2025.1",
+  "uvicorn>=0.58.0",
 ]
 
 [dependency-groups]
@@ -27,6 +30,8 @@ packages = ["src/secondknock"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers --strict-config --import-mode=importlib"
+# The TMS simulator is a test tool: importable here, never part of the wheel.
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
@@ -42,5 +47,5 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "tms_simulator"]
 plugins = ["pydantic.mypy"]
