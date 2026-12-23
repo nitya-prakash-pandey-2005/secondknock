@@ -60,7 +60,10 @@ def keyed(value: str) -> dict[str, str]:
 
 
 def test_a_key_comes_from_the_sandbox_endpoint(tms: httpx.Client) -> None:
-    new_key = tms.post("/v1/sandbox/tenants", json={"name": "test"}).json()["api_key"]
+    created = tms.post("/v1/sandbox/tenants", json={"name": "test"})
+    assert created.status_code == 201
+    assert created.json().keys() == {"tenant_id", "api_key", "ndr_events"}
+    new_key = created.json()["api_key"]
     response = tms.get("/v1/ndr", headers={"Authorization": f"Bearer {new_key}"})
     assert response.status_code == 200
 
@@ -82,6 +85,7 @@ def test_the_31st_call_in_a_minute_is_429_with_retry_after(
 
     blocked = tms.post(f"/v1/shipments/{awb}/reattempt", json=SLOT)
     assert blocked.status_code == 429
+    assert blocked.json() == {"error": {"code": "RATE_LIMITED", "message": "Too many requests"}}
     assert blocked.headers["retry-after"] == "53"
     assert app.effects(awb) == []
 
@@ -234,25 +238,54 @@ def test_a_reattempt_closes_the_ndr(tms: httpx.Client, awb: str) -> None:
     assert (listed("open"), listed("closed")) == ([awb], [])
     tms.post(f"/v1/shipments/{awb}/reattempt", json=SLOT)
     assert (listed("open"), listed("closed")) == ([], [awb])
-    assert tms.get(f"/v1/shipments/{awb}").json()["status"] != "NDR"
+    assert tms.get(f"/v1/shipments/{awb}").json()["status"] == "REATTEMPT_SCHEDULED"
 
 
 def test_a_second_reattempt_replaces_the_first_and_adds_to_the_timeline(
     tms: httpx.Client, awb: str
 ) -> None:
-    path = f"/v1/shipments/{awb}/reattempt"
-    first = tms.post(path, json=SLOT).json()
-    second = tms.post(path, json={"date": "2026-12-23", "slot": "evening"}).json()
-    assert first["next_attempt"] == SLOT
-    assert second["next_attempt"] == {"date": "2026-12-23", "slot": "evening"}
+    path = f"/v1/shipments/{awb}"
+    later = {"date": "2026-12-23", "slot": "evening"}
+    tms.post(f"{path}/reattempt", json=SLOT)
+    first = tms.get(path).json()
+    tms.post(f"{path}/reattempt", json=later)
+    second = tms.get(path).json()
+    assert (first["next_attempt"], second["next_attempt"]) == (SLOT, later)
     assert len(second["timeline"]) == len(first["timeline"]) + 1
 
 
-def test_a_reattempt_after_opt_out_is_409(app: SimulatorApp, tms: httpx.Client, awb: str) -> None:
+def test_after_opt_out_every_write_is_409_before_any_other_check(
+    app: SimulatorApp, tms: httpx.Client, awb: str
+) -> None:
     assert tms.post(f"/v1/shipments/{awb}/opt-out", json={}).status_code == 200
-    refused = tms.post(f"/v1/shipments/{awb}/reattempt", json=SLOT)
-    assert code(refused) == (409, "OPTED_OUT")
+    # Empty bodies are invalid too, so this also proves the order of the checks.
+    for action in ["reattempt", "address", "payment-mode", "rto", "opt-out"]:
+        for body in [SLOT | ADDRESS | {"mode": "prepaid"}, {}]:
+            refused = tms.post(f"/v1/shipments/{awb}/{action}", json=body)
+            assert refused.status_code == 409
+            assert refused.json() == {
+                "error": {"code": "OPTED_OUT", "message": "Customer opted out of messages"}
+            }
     assert [effect.operation for effect in app.effects(awb)] == [Operation.OPT_OUT]
+
+
+def test_opt_out_after_a_booking_keeps_the_booking(tms: httpx.Client, awb: str) -> None:
+    tms.post(f"/v1/shipments/{awb}/reattempt", json=SLOT)
+    reply = tms.post(f"/v1/shipments/{awb}/opt-out", json={})
+    assert reply.status_code == 200
+    assert reply.json()["opted_out"] is True
+    assert reply.json()["next_attempt"] == SLOT
+
+
+def test_opt_out_leaves_the_ndr_open_and_rto_closes_it(
+    app: SimulatorApp, key: str, tms: httpx.Client, awb: str
+) -> None:
+    returned = app.seed_shipment(key)
+    opted_out = tms.post(f"/v1/shipments/{awb}/opt-out", json={}).json()
+    rto = tms.post(f"/v1/shipments/{returned}/rto", json={"reason": "refused"}).json()
+    assert (opted_out["status"], rto["status"]) == ("NDR", "RTO_CONFIRMED")
+    events = tms.get("/v1/ndr").json()["data"]
+    assert {event["awb"]: event["status"] for event in events} == {awb: "open", returned: "closed"}
 
 
 def test_opt_out_is_per_shipment(app: SimulatorApp, key: str, tms: httpx.Client, awb: str) -> None:
@@ -281,7 +314,7 @@ def test_rto_after_a_reattempt_leaves_the_next_attempt_filled(tms: httpx.Client,
     [
         ({"line1": "B-17", "pincode": "560038"}, "BAD_ADDRESS"),
         ({"pincode": "560038"}, "BAD_ADDRESS"),
-        ({"line1": "B-17 A", "pincode": "56003"}, "BAD_PINCODE"),
+        ({"line1": "B-17A", "pincode": "56003"}, "BAD_PINCODE"),
         ({"line1": "B-17 A", "pincode": "5600381"}, "BAD_PINCODE"),
         ({"line1": "B-17 A", "pincode": "56003A"}, "BAD_PINCODE"),
         ({"line1": "B-17 A", "pincode": "५६००३८"}, "BAD_PINCODE"),
@@ -311,14 +344,22 @@ def test_a_short_line1_gets_the_misleading_message(tms: httpx.Client, awb: str) 
     ["560038", "400021", "500032", "411021", "110016", "226010", "800012", "600020", "641012"],
 )
 def test_served_pincodes(tms: httpx.Client, awb: str, pincode: str) -> None:
-    assert tms.get(f"/v1/pincodes/{pincode}").json()["serviceable"] is True
-    body = {"line1": "B-17 A", "pincode": pincode}
+    checked = tms.get(f"/v1/pincodes/{pincode}").json()
+    assert checked == {"pincode": pincode, "valid": True, "serviceable": True}
+    body = {"line1": "B-17A", "pincode": pincode}
     assert tms.post(f"/v1/shipments/{awb}/address", json=body).status_code == 200
 
 
-@pytest.mark.parametrize("pincode", ["302001", "700001", "999999"])
-def test_the_pincode_check_reports_unserved_pincodes(tms: httpx.Client, pincode: str) -> None:
-    assert tms.get(f"/v1/pincodes/{pincode}").json()["serviceable"] is False
+@pytest.mark.parametrize(
+    ("pincode", "valid"),
+    [("302001", True), ("700001", True), ("999999", True), ("5600", False), ("56003A", False)],
+)
+def test_the_pincode_check_answers_200_even_for_a_malformed_pincode(
+    tms: httpx.Client, pincode: str, valid: bool
+) -> None:
+    reply = tms.get(f"/v1/pincodes/{pincode}")
+    assert reply.status_code == 200
+    assert reply.json() == {"pincode": pincode, "valid": valid, "serviceable": False}
 
 
 # Dates
@@ -383,11 +424,13 @@ def test_pages_are_capped_at_50_and_new_ndrs_are_not_on_the_first(
 ) -> None:
     for _ in range(60):
         app.seed_shipment(key)
-    new = tms.post("/v1/sandbox/ndr", json={"reason_code": "COD_NOT_READY"}).json()["awb"]
+    created = tms.post("/v1/sandbox/ndr", json={"reason_code": "COD_NOT_READY"})
+    assert created.status_code == 201
+    new = created.json()["awb"]
 
     first = tms.get("/v1/ndr", params={"status": "open", "per_page": 200}).json()
     assert len(first["data"]) == 50
-    assert first["next_page"] == 2
+    assert (first["next_page"], first["total"]) == (2, 61)
     assert new not in [event["awb"] for event in first["data"]]
 
     second = tms.get("/v1/ndr", params={"status": "open", "per_page": 200, "page": 2}).json()
@@ -444,3 +487,115 @@ def test_a_sandbox_remark_can_contradict_the_reason(tms: httpx.Client) -> None:
     (event,) = tms.get("/v1/ndr", params={"awb": awb}).json()["data"]
     assert event["reason_code"] == "ADDRESS_ISSUE"
     assert event["courier_remark"] == "No answer on phone"
+
+
+# Exact response shapes. Captured on the real sandbox; the values here are our own.
+
+EVENT_KEYS = {
+    "ndr_id",
+    "awb",
+    "brand",
+    "reason_code",
+    "courier_remark",
+    "attempt_no",
+    "attempted_at",
+    "payment_mode",
+    "cod_amount",
+    "customer",
+    "address",
+    "items",
+}
+FIRST_ADDRESS = {"line1": "Flat 1, Example Street", "city": "Bengaluru", "pincode": "560038"}
+
+
+def test_a_write_answers_without_brand_amount_or_timeline(tms: httpx.Client, awb: str) -> None:
+    reply = tms.post(f"/v1/shipments/{awb}/rto", json={"reason": "refused"})
+    assert reply.json() == {
+        "awb": awb,
+        "status": "RTO_CONFIRMED",
+        "next_attempt": None,
+        "address": FIRST_ADDRESS,
+        "payment_mode": "COD",
+        "payment_link": None,
+        "opted_out": False,
+    }
+
+
+def test_reading_a_shipment_omits_the_payment_link_until_it_exists(
+    tms: httpx.Client, awb: str
+) -> None:
+    before = tms.get(f"/v1/shipments/{awb}").json()
+    assert before == {
+        "awb": awb,
+        "brand": "Test Brand",
+        "status": "NDR",
+        "payment_mode": "COD",
+        "cod_amount": 499,
+        "address": FIRST_ADDRESS,
+        "next_attempt": None,
+        "opted_out": False,
+        "timeline": [
+            {
+                "at": "2026-12-21T04:30:00.000Z",
+                "event": "DELIVERY_FAILED",
+                "detail": "CUSTOMER_NOT_REACHABLE",
+            }
+        ],
+    }
+    tms.post(f"/v1/shipments/{awb}/payment-mode", json={"mode": "prepaid"})
+    after = tms.get(f"/v1/shipments/{awb}").json()
+    assert after.keys() == before.keys() | {"payment_link"}
+
+
+def test_the_timeline_names_each_event_and_describes_it_in_text(
+    tms: httpx.Client, awb: str
+) -> None:
+    tms.post(f"/v1/shipments/{awb}/address", json=ADDRESS | {"landmark": "Near park"})
+    tms.post(f"/v1/shipments/{awb}/payment-mode", json={"mode": "prepaid"})
+    tms.post(f"/v1/shipments/{awb}/reattempt", json=SLOT | {"note": "call first"})
+    shipment = tms.get(f"/v1/shipments/{awb}").json()
+    assert shipment["address"]["landmark"] == "Near park"
+    assert [(entry["event"], entry["detail"]) for entry in shipment["timeline"]] == [
+        ("DELIVERY_FAILED", "CUSTOMER_NOT_REACHABLE"),
+        ("ADDRESS_UPDATED", "Flat 5, Test Street, 400021"),
+        ("PAYMENT_LINK_SENT", f"https://pay.dellivery.example/{awb}"),
+        ("REATTEMPT_SCHEDULED", "2026-12-22 morning: call first"),
+    ]
+
+
+def test_an_ndr_event_keeps_the_details_of_the_failed_attempt(tms: httpx.Client, awb: str) -> None:
+    tms.post(f"/v1/shipments/{awb}/address", json=ADDRESS)
+    tms.post(f"/v1/shipments/{awb}/payment-mode", json={"mode": "prepaid"})
+    page = tms.get("/v1/ndr", params={"awb": awb}).json()
+    (event,) = page.pop("data")
+    assert page == {"page": 1, "per_page": 1, "total": 1, "next_page": None}
+    assert event.keys() == EVENT_KEYS | {"status"}
+    assert event["address"] == FIRST_ADDRESS
+    assert event["payment_mode"] == "COD"
+
+
+def test_a_created_ndr_is_returned_without_a_status(tms: httpx.Client) -> None:
+    created = tms.post("/v1/sandbox/ndr", json={"reason_code": "COD_NOT_READY"})
+    assert created.json().keys() == EVENT_KEYS
+
+
+def test_error_messages(tms: httpx.Client, awb: str) -> None:
+    def error(response: httpx.Response) -> dict[str, str]:
+        found: dict[str, str] = response.json()["error"]
+        return found
+
+    path = f"/v1/shipments/{awb}"
+    assert error(tms.post(f"{path}/payment-mode", json={"mode": "cod"})) == {
+        "code": "BAD_MODE",
+        "message": "Only prepaid is supported",
+    }
+    # 3 January is a Sunday, but the range is checked first.
+    body = {"date": "2027-01-03", "slot": "morning"}
+    assert error(tms.post(f"{path}/reattempt", json=body)) == {
+        "code": "BAD_DATE",
+        "message": "date must be between 2026-12-21 and 2026-12-24",
+    }
+    assert error(tms.get("/v1/ndr", headers={"Authorization": "Bearer wrong"})) == {
+        "code": "UNAUTHORIZED",
+        "message": "Missing or invalid API key",
+    }

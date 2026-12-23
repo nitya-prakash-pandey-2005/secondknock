@@ -11,8 +11,9 @@ WINDOW = timedelta(seconds=60)
 class RateWindow:
     """Allows 30 calls in any 60 seconds.
 
-    We do not know if the real window slides or restarts each minute. Sliding is the
-    stricter guess: a client that passes here also passes a window that restarts.
+    Stricter than the real sandbox on purpose. It let 33 calls through in one run and
+    stopped near 30 in others, and we do not know why. A client that never exceeds 30 in
+    any 60 seconds is safe either way.
     """
 
     def __init__(self) -> None:

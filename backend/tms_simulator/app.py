@@ -11,12 +11,13 @@ from secondknock.clock import Clock
 from tms_simulator import wire
 from tms_simulator.courier import (
     WRITES,
+    Address,
     Body,
     Effect,
+    Ndr,
     Refused,
     Shipment,
     TimelineEntry,
-    is_pincode,
     write,
 )
 from tms_simulator.faults import Fault, FaultPicker, FaultPlan, Operation
@@ -71,9 +72,10 @@ class SimulatorApp(FastAPI):
         tenant = self._tenants[api_key]
         number = len(tenant.shipments)
         now = self._clock.now()
-        shipment = Shipment(
-            awb=f"DLV{tenant.code}{100000 + number}",
+        address = Address(line1="Flat 1, Example Street", city=city, pincode="560038")
+        ndr = Ndr(
             ndr_id=f"NDR{tenant.code}{number:05d}",
+            awb=f"DLV{tenant.code}{100000 + number}",
             brand=brand,
             reason_code=reason_code,
             courier_remark=courier_remark,
@@ -81,13 +83,11 @@ class SimulatorApp(FastAPI):
             customer_name=customer_name,
             phone=phone,
             preferred_language=language,
-            line1="Flat 1, Example Street",
-            city=city,
-            pincode="560038",
+            address=address,
         )
-        shipment.timeline.append(TimelineEntry(now, "ndr", {"reason_code": reason_code}))
-        tenant.shipments[shipment.awb] = shipment
-        return shipment.awb
+        failed = TimelineEntry(now, "DELIVERY_FAILED", reason_code)
+        tenant.shipments[ndr.awb] = Shipment(ndr, address, timeline=[failed])
+        return ndr.awb
 
     def effects(self, awb: str) -> list[Effect]:
         """Return every change that really happened. An unknown AWB raises KeyError."""
@@ -99,7 +99,9 @@ class SimulatorApp(FastAPI):
     def _add_routes(self) -> None:
         @self.post("/v1/sandbox/tenants")
         async def create_tenant() -> Response:
-            return _reply(200, wire.tenant(self.new_key()))
+            tenant = self._tenants[self.new_key()]
+            content = wire.tenant(tenant.code, tenant.api_key, len(tenant.shipments))
+            return _reply(201, content)
 
         @self.post("/v1/sandbox/ndr")
         async def create_ndr(request: Request) -> Response:
@@ -112,7 +114,7 @@ class SimulatorApp(FastAPI):
                     language=str(body["language"]) if body.get("language") else None,
                     customer_name=str(body.get("customer_name") or "Test Customer"),
                 )
-                return _reply(200, wire.ndr(tenant.shipments[awb]))
+                return _reply(201, wire.ndr(tenant.shipments[awb].ndr))
 
             return await self._answer(request, Operation.CREATE_NDR, act)
 
@@ -121,12 +123,15 @@ class SimulatorApp(FastAPI):
             query = request.query_params
 
             def act(tenant: Tenant) -> Response:
+                awb, status = query.get("awb"), query.get("status")
                 found = [
                     shipment
                     for shipment in tenant.shipments.values()
-                    if query.get("awb") in (None, shipment.awb)
-                    and query.get("status") in (None, "open" if shipment.ndr_open else "closed")
+                    if awb in (None, shipment.ndr.awb)
+                    and status in (None, "open" if shipment.ndr_open else "closed")
                 ]
+                if awb is not None:
+                    return _reply(200, wire.page(found, 1, len(found)))
                 per_page = min(_positive(query.get("per_page"), MAX_PER_PAGE), MAX_PER_PAGE)
                 return _reply(200, wire.page(found, _positive(query.get("page"), 1), per_page))
 
@@ -135,8 +140,6 @@ class SimulatorApp(FastAPI):
         @self.get("/v1/pincodes/{pincode}")
         async def check_pincode(request: Request, pincode: str) -> Response:
             def act(tenant: Tenant) -> Response:
-                if not is_pincode(pincode):
-                    raise Refused(422, "BAD_PINCODE", "pincode must be 6 digits")
                 return _reply(200, wire.pincode(pincode))
 
             return await self._answer(request, Operation.PINCODE, act)
@@ -163,7 +166,7 @@ class SimulatorApp(FastAPI):
                     return Response(tenant.responses[key], 200, replay, "application/json")
                 shipment = _find(tenant, awb)
                 write(shipment, operation, body, key, self._clock.now())
-                reply = _reply(200, wire.shipment(shipment))
+                reply = _reply(200, wire.write_result(shipment))
                 if key is not None:
                     tenant.responses[key] = bytes(reply.body)
                 return reply
@@ -176,7 +179,7 @@ class SimulatorApp(FastAPI):
         scheme, _, key = request.headers.get("authorization", "").partition(" ")
         tenant = self._tenants.get(key) if scheme == "Bearer" else None
         if tenant is None:
-            return _refusal(Refused(401, "UNAUTHORIZED", "unknown API key"))
+            return _refusal(Refused(401, "UNAUTHORIZED", "Missing or invalid API key"))
         wait = tenant.window.retry_after(self._clock.now())
         if wait is not None:
             return _rate_limited(wait)
@@ -251,7 +254,7 @@ def _refusal(refused: Refused) -> Response:
 
 
 def _rate_limited(seconds: int) -> Response:
-    content = wire.error("RATE_LIMITED", "30 requests per minute")
+    content = wire.error("RATE_LIMITED", "Too many requests")
     return _reply(429, content, {"Retry-After": str(seconds)})
 
 

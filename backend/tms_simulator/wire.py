@@ -1,18 +1,14 @@
 """The JSON of every response, in one place.
 
-Documented or observed: `next_page`, `status`, `timeline`, `next_attempt`, the status
-value NDR, PREPAID_PENDING, the error codes, and the event fields.
-
-Guessed, because no local note shows a full response: the `error` wrapper, the `data`
-list, `serviceable`, `api_key`, the names inside a timeline entry, `opted_out`,
-`payment_link`, and that a write answers with the whole shipment. If the real sandbox
-differs, this is the only file to change.
+Copied from responses captured on the real sandbox on 24 December 2026. Still guessed:
+that `ndr_events` is a count, that `per_page` is the number of rows only when filtering
+by AWB, and the 404 and 500 messages.
 """
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from tms_simulator.courier import SERVED_PINCODES, Shipment
+from tms_simulator.courier import SERVED_PINCODES, Address, Ndr, Shipment, is_pincode
 
 type Json = dict[str, object]
 
@@ -21,70 +17,90 @@ def error(code: str, message: str) -> Json:
     return {"error": {"code": code, "message": message}}
 
 
-def tenant(api_key: str) -> Json:
-    return {"api_key": api_key}
+def tenant(tenant_id: str, api_key: str, ndr_events: int) -> Json:
+    return {"tenant_id": tenant_id, "api_key": api_key, "ndr_events": ndr_events}
 
 
 def pincode(value: str) -> Json:
-    return {"pincode": value, "serviceable": value in SERVED_PINCODES}
-
-
-def page(events: Sequence[Shipment], number: int, per_page: int) -> Json:
-    start = (number - 1) * per_page
-    more = start + per_page < len(events)
     return {
-        "data": [ndr(event) for event in events[start : start + per_page]],
+        "pincode": value,
+        "valid": is_pincode(value),
+        "serviceable": value in SERVED_PINCODES,
+    }
+
+
+def page(found: Sequence[Shipment], number: int, per_page: int) -> Json:
+    start = (number - 1) * per_page
+    more = start + per_page < len(found)
+    return {
+        "data": [
+            ndr(shipment.ndr) | {"status": "open" if shipment.ndr_open else "closed"}
+            for shipment in found[start : start + per_page]
+        ],
         "page": number,
         "per_page": per_page,
+        "total": len(found),
         "next_page": number + 1 if more else None,
     }
 
 
-def ndr(shipment: Shipment) -> Json:
+def ndr(event: Ndr) -> Json:
     return {
-        "ndr_id": shipment.ndr_id,
-        "awb": shipment.awb,
-        "status": "open" if shipment.ndr_open else "closed",
-        "brand": shipment.brand,
-        "reason_code": shipment.reason_code,
-        "courier_remark": shipment.courier_remark,
+        "ndr_id": event.ndr_id,
+        "awb": event.awb,
+        "brand": event.brand,
+        "reason_code": event.reason_code,
+        "courier_remark": event.courier_remark,
         "attempt_no": 1,
-        "attempted_at": _utc(shipment.attempted_at),
-        "payment_mode": shipment.payment_mode,
-        "cod_amount": shipment.cod_amount,
+        "attempted_at": _utc(event.attempted_at),
+        "payment_mode": event.payment_mode,
+        "cod_amount": event.cod_amount,
         "customer": {
-            "name": shipment.customer_name,
-            "phone": shipment.phone,
-            "preferred_language": shipment.preferred_language,
+            "name": event.customer_name,
+            "phone": event.phone,
+            "preferred_language": event.preferred_language,
         },
-        "address": _address(shipment),
+        "address": _address(event.address),
         "items": [{"sku": "SKU-TEST", "name": "Test item", "qty": 1}],
     }
 
 
+def write_result(shipment: Shipment) -> Json:
+    """The answer to a write. The link is always there, even as null."""
+    return _state(shipment) | {"payment_link": shipment.payment_link}
+
+
 def shipment(value: Shipment) -> Json:
-    return {
-        "awb": value.awb,
-        "status": value.status,
-        "payment_mode": value.payment_mode,
-        "payment_link": value.payment_link,
-        "address": _address(value),
-        "next_attempt": value.next_attempt,
-        "opted_out": value.opted_out,
+    """The answer to a read. It has more fields, and no link until there is one."""
+    content = _state(value) | {
+        "brand": value.ndr.brand,
+        "cod_amount": value.ndr.cod_amount,
         "timeline": [
             {"at": _utc(entry.at), "event": entry.event, "detail": entry.detail}
             for entry in value.timeline
         ],
     }
+    if value.payment_link is not None:
+        content["payment_link"] = value.payment_link
+    return content
 
 
-def _address(shipment: Shipment) -> Json:
+def _state(shipment: Shipment) -> Json:
     return {
-        "line1": shipment.line1,
-        "landmark": shipment.landmark,
-        "city": shipment.city,
-        "pincode": shipment.pincode,
+        "awb": shipment.ndr.awb,
+        "status": shipment.status,
+        "next_attempt": shipment.next_attempt,
+        "address": _address(shipment.address),
+        "payment_mode": shipment.payment_mode,
+        "opted_out": shipment.opted_out,
     }
+
+
+def _address(address: Address) -> Json:
+    content: Json = {"line1": address.line1, "city": address.city, "pincode": address.pincode}
+    if address.landmark is not None:
+        content["landmark"] = address.landmark
+    return content
 
 
 def _utc(at: datetime) -> str:
