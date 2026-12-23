@@ -9,6 +9,21 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        # The same image as in compose.dev.yaml.
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: dev-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:dev-only@localhost:5432/postgres
     defaults:
       run:
         working-directory: backend

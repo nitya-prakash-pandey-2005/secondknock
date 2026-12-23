@@ -4,10 +4,13 @@ version = "0.1.0"
 description = "Rescues failed deliveries over chat, with a receipt for every courier action."
 requires-python = ">=3.13,<3.14"
 dependencies = [
+  "alembic>=1.14",
+  "asyncpg>=0.30",
   "fastapi>=0.168.4",
   "httpx>=0.29.0",
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
+  "sqlalchemy[asyncio]>=2.0.36",
   "tzdata>=2025.1",
   "uvicorn>=0.58.0",
 ]
@@ -17,6 +20,7 @@ dev = [
   "hypothesis>=6.115",
   "mypy>=1.13",
   "pytest>=8.3",
+  "pytest-asyncio>=0.25",
   "ruff>=0.8",
 ]
 
@@ -30,8 +34,11 @@ packages = ["src/secondknock"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers --strict-config --import-mode=importlib"
-# The TMS simulator is a test tool: importable here, never part of the wheel.
-pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# The TMS simulator is a test tool: importable here, never part of the wheel. "tests" lets
+# test files share helpers, as in `from integration.support import ...`.
+pythonpath = [".", "tests"]
 
 [tool.ruff]
 line-length = 100
@@ -47,5 +54,5 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "tms_simulator"]
+files = ["src", "tests", "tms_simulator", "migrations"]
 plugins = ["pydantic.mypy"]
