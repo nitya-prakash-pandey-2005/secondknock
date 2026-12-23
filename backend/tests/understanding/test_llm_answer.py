@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
+from pydantic import ValidationError
 
 from secondknock.contracts import AddressDraft, DayWord, Intent, Slot, Understanding
 from secondknock.understanding.llm_answer import (
@@ -82,7 +83,7 @@ def test_the_model_can_ask_for_clarification() -> None:
     ],
 )
 def test_anything_that_breaks_the_form_is_an_error_and_not_a_guess(content: str) -> None:
-    with pytest.raises(ValueError):  # noqa: PT011
+    with pytest.raises(ValidationError):
         read_answer(content)
 
 
