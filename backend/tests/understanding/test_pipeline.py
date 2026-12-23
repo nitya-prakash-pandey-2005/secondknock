@@ -245,6 +245,10 @@ def test_if_the_llm_finds_nothing_the_reading_of_the_rules_stands(text: str) -> 
     assert answer.needs_clarification
 
 
+def test_a_dropped_confirm_leaves_the_reading_of_the_rules() -> None:
+    assert ask(CONFLICT, FakeLlm(reading(Intent.CONFIRM))) == understand_by_rules(CONFLICT, False)
+
+
 class BrokenLlm(FakeLlm):
     async def extract(self, *_: object) -> Understanding:
         raise RuntimeError(f"cannot read: {self.answer}")
@@ -317,7 +321,9 @@ def test_a_name_is_masked() -> None:
 BLOCKED = [
     # Spoken digits over two and over three messages.
     ("zero zero zero hai dabba", ("nine zero zero",)),
-    ("zero one hai dabba", ("nine zero", "zero zero")),
+    ("zero hai dabba phata tha", ("nine zero", "zero")),
+    # Read together, the "k" (ok) sticks to the name and hides it. Alone it is found.
+    ("r a v i ka dabba phata tha", ("k",)),
     # Hidden alone as [NUMBER], but the end of the number would still go out.
     ("one two dabba phata hai", ("90000000",)),
 ]
@@ -349,7 +355,8 @@ def test_a_message_that_the_mask_missed_is_blocked_alone() -> None:
 
 def test_only_the_last_three_messages_are_checked_together() -> None:
     llm = FakeLlm(reading(Intent.CANCEL))
-    ask("zero zero zero hai dabba", llm, earlier=("nine zero zero", "ok", "hmm"))
+    # Four digits in a row would be blocked, but the first is too far back.
+    ask("zero hai dabba phata tha", llm, earlier=("nine", "zero", "zero"))
     assert len(llm.sent) == 1
 
 
