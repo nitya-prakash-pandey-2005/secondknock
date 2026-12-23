@@ -98,7 +98,7 @@ def _state(shipment: Shipment) -> Json:
 
 def _address(address: Address) -> Json:
     content: Json = {"line1": address.line1, "city": address.city, "pincode": address.pincode}
-    if address.landmark is not None:
+    if address.landmark is not None or address.updated:
         content["landmark"] = address.landmark
     return content
 

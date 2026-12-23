@@ -55,6 +55,7 @@ class Address:
     city: str
     pincode: str
     landmark: str | None = None
+    updated: bool = False  # after an update, an empty landmark is shown as null
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +99,8 @@ def write(
     shipment: Shipment, operation: Operation, body: Body, key: str | None, now: datetime
 ) -> None:
     """Apply one write, or raise Refused and change nothing."""
-    if shipment.opted_out:
+    # A repeated opt-out with a new key is accepted and recorded again.
+    if shipment.opted_out and operation is not Operation.OPT_OUT:
         raise Refused(409, "OPTED_OUT", "Customer opted out of messages")
     event, detail = WRITES[operation](shipment, body, now.date())
     shipment.timeline.append(TimelineEntry(now, event, detail))
@@ -115,19 +117,19 @@ def _text(body: Body, name: str) -> str:
 
 def _update_address(shipment: Shipment, body: Body, today: date) -> tuple[str, str]:
     line1, pincode = _text(body, "line1"), _text(body, "pincode")
-    # Guess: the messages of BAD_PINCODE and NOT_SERVICEABLE.
     if len(line1) < SHORTEST_LINE1:
         raise Refused(422, "BAD_ADDRESS", "line1 is required")
     if not is_pincode(pincode):
         raise Refused(422, "BAD_PINCODE", "pincode must be 6 digits")
     if pincode not in SERVED_PINCODES:
-        raise Refused(422, "NOT_SERVICEABLE", "pincode is not served")
+        raise Refused(422, "NOT_SERVICEABLE", "We do not deliver to this pincode")
     shipment.address = Address(
         line1=line1,
         pincode=pincode,
-        # Guess: a field that is left out keeps its old value.
+        # A city that is left out stays. A landmark that is left out is erased.
         city=_text(body, "city") or shipment.address.city,
-        landmark=_text(body, "landmark") or shipment.address.landmark,
+        landmark=_text(body, "landmark") or None,
+        updated=True,
     )
     return "ADDRESS_UPDATED", f"{line1}, {pincode}"
 
@@ -141,12 +143,12 @@ def _switch_to_prepaid(shipment: Shipment, body: Body, today: date) -> tuple[str
 
 
 def _book_reattempt(shipment: Shipment, body: Body, today: date) -> tuple[str, str]:
-    # Guess: the messages of SUNDAY and BAD_SLOT, and that the slot is checked last.
+    # Guess: that the slot is checked last.
     day, last = _parse_day(_text(body, "date")), today + timedelta(days=DAYS_AHEAD)
     if day is None or not today <= day <= last:
         raise Refused(422, "BAD_DATE", f"date must be between {today} and {last}")
     if day.weekday() == SUNDAY:
-        raise Refused(422, "SUNDAY", "no deliveries on Sunday")
+        raise Refused(422, "SUNDAY", "No deliveries on Sunday")
     slot = _text(body, "slot")
     if slot not in SLOTS:
         raise Refused(422, "BAD_SLOT", "slot must be morning, afternoon or evening")
@@ -154,7 +156,6 @@ def _book_reattempt(shipment: Shipment, body: Body, today: date) -> tuple[str, s
     shipment.status = "REATTEMPT_SCHEDULED"
     shipment.ndr_open = False
     note = _text(body, "note")
-    # Guess: the text when there is no note.
     return "REATTEMPT_SCHEDULED", f"{day} {slot}: {note}" if note else f"{day} {slot}"
 
 
@@ -172,12 +173,12 @@ def _return_to_origin(shipment: Shipment, body: Body, today: date) -> tuple[str,
     # next_attempt stays filled, as on the real sandbox.
     shipment.status = "RTO_CONFIRMED"
     shipment.ndr_open = False
-    return "RTO_CONFIRMED", _text(body, "reason")  # guess: event name and detail
+    return "RTO_CONFIRMED", _text(body, "reason")
 
 
 def _opt_out(shipment: Shipment, body: Body, today: date) -> tuple[str, str]:
     shipment.opted_out = True
-    return "OPTED_OUT", ""  # guess: event name and detail
+    return "CUSTOMER_OPTED_OUT", ""
 
 
 WRITES: Mapping[Operation, Callable[[Shipment, Body, date], tuple[str, str]]] = {
