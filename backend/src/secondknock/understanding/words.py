@@ -1,0 +1,369 @@
+"""Turn a raw message into words the rules can compare.
+
+Customers type the same thing with different scripts, digits, spacing, hidden characters
+and spellings. All of that is removed here, so no other module has to think about it.
+"""
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from itertools import pairwise
+
+from secondknock.understanding import vocabulary
+
+FILLER = "_"
+
+_VARIATION_MARKS = {"\u034f", *(chr(c) for c in range(0xFE00, 0xFE10))}
+_NUKTA = "\u093c"
+_CHANDRABINDU, _ANUSVARA = "\u0901", "\u0902"
+_APOSTROPHES = str.maketrans("", "", "'’‘`´")
+_THREE_OR_MORE = re.compile(r"([a-z])\1{2,}")
+_SPACED_STOP = re.compile(r"(?<!\w)s[\W_]{1,3}t[\W_]{1,3}o[\W_]{1,3}p(?!\w)")
+_SENTENCE_MARKS = frozenset('.,!?;:|।॥\n…–—()[]"“”')
+_EMOJI_WORDS = frozenset("👍👌✅🆗👎❌")
+
+
+def word_set(text: str) -> frozenset[str]:
+    """Let long word lists be written as plain text."""
+    return frozenset(text.split())
+
+
+def clean(text: str) -> str:
+    """Remove what the customer cannot see and use ASCII digits. Keeps case and script."""
+    kept: list[str] = []
+    for char in unicodedata.normalize("NFKC", text):
+        category = unicodedata.category(char)
+        if category in ("Cf", "Cs") or char in _VARIATION_MARKS:
+            continue
+        if category == "Nd":
+            kept.append(str(unicodedata.decimal(char)))
+        elif char in "\n\r\u2028\u2029":
+            kept.append("\n")
+        elif category in ("Cc", "Zs"):
+            kept.append(" ")
+        else:
+            kept.append(char)
+    # Removing hidden characters can bring a letter and its mark together again.
+    joined = unicodedata.normalize("NFKC", "".join(kept))
+    return re.sub(r" *\n[ \n]*", "\n", re.sub(r" +", " ", joined)).strip()
+
+
+def fold(text: str) -> str:
+    """Return `clean` text without case, optional Hindi dots, or stretched letters."""
+    folded = clean(clean(text).casefold()).translate(_APOSTROPHES)
+    folded = unicodedata.normalize("NFD", folded).replace(_NUKTA, "")
+    folded = unicodedata.normalize("NFC", folded).replace(_CHANDRABINDU, _ANUSVARA)
+    return _SPACED_STOP.sub(" stop ", _THREE_OR_MORE.sub(r"\1", folded))
+
+
+def is_word_char(char: str) -> bool:
+    # Hindi and Tamil vowel signs are marks, which `\w` does not match.
+    return unicodedata.category(char)[0] in "LMN"
+
+
+def split_words(folded: str) -> list[str]:
+    spaced = "".join(
+        f" {c} "
+        if c in _EMOJI_WORDS
+        else c
+        if is_word_char(c)
+        else " percent "
+        if c == "%"
+        else " "
+        for c in folded
+    )
+    return spaced.split()
+
+
+def _table(source: str) -> dict[str, str]:
+    table: dict[str, str] = {}
+    for line in source.strip().splitlines():
+        meaning, _, spellings = line.partition(":")
+        for spelling in fold(spellings).split():
+            table.setdefault(spelling, meaning)
+    return table
+
+
+ENGLISH = _table(vocabulary.ENGLISH)
+HINDI = _table(vocabulary.HINDI)
+TAMIL = _table(vocabulary.TAMIL)
+_ALL = {**TAMIL, **HINDI, **ENGLISH}
+_EXACT = {word: meaning for word, meaning in _ALL.items() if not word.endswith("*")}
+# A Tamil word that ends in a bare consonant loses the dot when an ending is added.
+_STEMS = {
+    word[:-1].removesuffix("\u0bcd"): meaning
+    for word, meaning in _ALL.items()
+    if word.endswith("*")
+}
+_MEANINGS = frozenset(_ALL.values())
+_LONGEST_STEM = max(map(len, _STEMS))
+
+# Long words that are worth recognising with a typing mistake in them.
+_TYPO_TARGETS = word_set(
+    """tomorrow morning afternoon evening monday tuesday wednesday thursday friday saturday
+    sunday yesterday cancel deliver delivery discount payment address parcel dopahar"""
+)
+_TYPO_LENGTH = 5
+
+
+def _edits(a: str, b: str, limit: int) -> int:
+    """Edit distance where swapping two neighbouring letters counts as one mistake."""
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    before: list[int] = []
+    previous = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        row = [i]
+        for j, y in enumerate(b, 1):
+            cost = min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (x != y))
+            if i > 1 and j > 1 and x == b[j - 2] and a[i - 2] == y:
+                cost = min(cost, before[j - 2] + 1)
+            row.append(cost)
+        before, previous = previous, row
+    return previous[-1]
+
+
+def _without_typo(word: str) -> str | None:
+    """Find the one word this is a typing mistake of. A tie means we do not know."""
+    if not _TYPO_LENGTH <= len(word) <= 12 or not (word.isascii() and word.isalpha()):
+        return None
+    limit = 2 if len(word) >= 8 else 1
+    best, found = limit + 1, set[str]()
+    for target in _TYPO_TARGETS:
+        # Names such as Sundar and Mondal are one letter from a weekday.
+        if target[0] != word[0] or (target.endswith("day") and not word.endswith("ay")):
+            continue
+        edits = _edits(word, target, limit)
+        if edits < best:
+            best, found = edits, {target}
+        elif edits == best and edits <= limit:
+            found.add(target)
+    return found.pop() if len(found) == 1 else None
+
+
+def meaning_of(word: str) -> str | None:
+    """Return the meaning of one folded word, or None if the rules do not know it."""
+    if word in _EXACT:
+        return _EXACT[word]
+    for length in range(min(len(word), _LONGEST_STEM), 1, -1):
+        if word[:length] in _STEMS:
+            return _STEMS[word[:length]]
+    fixed = _without_typo(word)
+    return _EXACT[fixed] if fixed else None
+
+
+def is_unknown(token: str) -> bool:
+    return token.startswith("?")
+
+
+def _token(word: str) -> tuple[str, bool]:
+    """Return the token and whether it is filler. Unknown words are marked with `?`."""
+    meaning = meaning_of(word)
+    if meaning is None:
+        return f"?{word}", False
+    if meaning == FILLER:
+        return word, True
+    return meaning, False
+
+
+def _phrase_token(word: str) -> tuple[str, bool]:
+    """Like `_token`, but phrases may also use the name of a meaning, such as "sendback"."""
+    if meaning_of(word) is None and word in _MEANINGS:
+        return word, False
+    return _token(word)
+
+
+def _phrase_table() -> tuple[dict[tuple[str, ...], str], dict[tuple[str, ...], str]]:
+    every: dict[tuple[str, ...], str] = {}
+    without_filler: dict[tuple[str, ...], str] = {}
+    for line in vocabulary.PHRASES.strip().splitlines():
+        meaning, _, phrases = line.partition(":")
+        for phrase in phrases.split("|"):
+            tokens = [_phrase_token(word) for word in split_words(fold(phrase))]
+            key = tuple(token for token, _ in tokens)
+            every.setdefault(key, meaning)
+            if not any(filler for _, filler in tokens):
+                without_filler.setdefault(key, meaning)
+    return every, without_filler
+
+
+_PHRASES, _PLAIN_PHRASES = _phrase_table()
+_LONGEST_PHRASE = max(map(len, _PHRASES))
+
+
+def _merge(tokens: list[tuple[str, bool]], table: dict[tuple[str, ...], str]) -> list[str]:
+    """Replace known phrases by their meaning, longest first, and drop filler."""
+    merged: list[str] = []
+    i = 0
+    while i < len(tokens):
+        for size in range(min(_LONGEST_PHRASE, len(tokens) - i), 1, -1):
+            meaning = table.get(tuple(token for token, _ in tokens[i : i + size]))
+            if meaning is not None:
+                if meaning != FILLER:
+                    merged.append(meaning)
+                i += size
+                break
+        else:
+            token, filler = tokens[i]
+            if not filler:
+                merged.append(token)
+            i += 1
+    return merged
+
+
+def meanings(words: list[str]) -> list[str]:
+    once = _merge([_token(word) for word in words], _PHRASES)
+    # "bhej bhi do" becomes a known phrase only after the filler in it is gone.
+    return _merge([(token, False) for token in once], _PLAIN_PHRASES)
+
+
+# A Hindi or Tamil sentence ends with its verb, and people often type no full stop.
+_VERB_ENDINGS = word_set(
+    """hai tha did came kiya will karo dena aana jao send sendback nocome nocall nodo nosend
+    notdo nocomeplease maaten venam nocash noproblem neverordered"""
+)
+_AFTER_VERB = _VERB_ENDINGS | word_set("nahi mat venam illa kya do fine correct tell")
+_CONJUNCTIONS = word_set("but and so else")
+_ENGLISH_REQUESTS = word_set("come bring")
+_ENGLISH_NEGATIONS = word_set("no not dont didnt cant")
+_FINISHED = word_set("unavailable nocash came was didnt dont cant not yesterday")
+TIME_WORDS = word_set(
+    """today tomorrow kal parso day_after three_days monday tuesday wednesday thursday friday
+    saturday sunday morning afternoon evening tonight hour_morning hour_afternoon
+    hour_evening"""
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Clause:
+    """A few words that belong together."""
+
+    words: tuple[str, ...]
+    question: bool = False
+    # True when nothing separates it from the clause before: the break is our guess.
+    guessed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Sentence:
+    """Words between two punctuation marks or conjunctions."""
+
+    words: tuple[str, ...]
+    clauses: tuple[Clause, ...]
+    question: bool = False
+
+
+def _cut_points(words: list[str]) -> list[int]:
+    cuts = []
+    start = 0
+    for i in range(1, len(words)):
+        last, word = words[i - 1], words[i]
+        verb_ended = last in _VERB_ENDINGS or (
+            last in _AFTER_VERB and i - 1 > start and words[i - 2] in _VERB_ENDINGS
+        )
+        new_request = (
+            word in _ENGLISH_REQUESTS
+            and last not in _ENGLISH_NEGATIONS
+            and not _FINISHED.isdisjoint(words[start:i])
+        )
+        # "cash ready hai | aa jao" is two sentences, "bhejna hai" is one.
+        fresh_verb = last in ("hai", "tha") and word in ("aana", "send", "dena")
+        if (verb_ended and (fresh_verb or word not in _AFTER_VERB)) or new_request:
+            cuts.append(i)
+            start = i
+    return cuts
+
+
+def _sentence(words: list[str], question: bool) -> Sentence:
+    asks = question or "kya" in words
+    bounds = [0, *_cut_points(words), len(words)]
+    clauses = tuple(
+        Clause(tuple(w for w in words[a:b] if w not in ("hai", "do")), asks, a > 0)
+        for a, b in pairwise(bounds)
+    )
+    return Sentence(
+        tuple(w for w in words if w not in ("hai", "do")),
+        tuple(clause for clause in clauses if clause.words),
+        asks,
+    )
+
+
+def _split_at_conjunctions(words: list[str]) -> list[list[str]]:
+    parts: list[list[str]] = [[]]
+    for word in words:
+        if word not in _CONJUNCTIONS:
+            parts[-1].append(word)
+            continue
+        if word == "else" and parts[-1] and parts[-1][-1] in TIME_WORDS:
+            # "aaj nahi to kal": the "nahi" belongs to the day before it.
+            parts[-1].append("nahi")
+        parts.append([word] if word == "else" else [])
+    return [part for part in parts if part]
+
+
+def sentences(text: str) -> tuple[Sentence, ...]:
+    """Split a message into sentences and clauses made of meanings, not spellings."""
+    folded = _hours_as_slots(fold(text))
+    pieces: list[tuple[str, bool]] = []
+    start = 0
+    for i, char in enumerate(folded):
+        if char in _SENTENCE_MARKS:
+            pieces.append((folded[start:i], char == "?"))
+            start = i + 1
+    pieces.append((folded[start:], False))
+
+    result: list[Sentence] = []
+    for piece, question in pieces:
+        for words in _split_at_conjunctions(meanings(split_words(piece))):
+            sentence = _sentence(words, question)
+            if sentence.words:
+                result.append(sentence)
+    return tuple(result)
+
+
+# --- clock times ---------------------------------------------------------------------
+
+_HOUR = r"(\d{1,2})(?:[:.]\d\d)?"
+_UNIT = r"(a\.?m\.?|p\.?m\.?|baje|bje|bajay|oclock|o clock|बजे|மணிக்கு|மணி|manikku|mani)"
+_CLOCK = re.compile(
+    r"(?<!\w)(?:(before|by|till|until) )?"
+    + rf"(?:{_HOUR} ?(?:am|pm)? ?(?:-|–|to|se|से) ?)?{_HOUR} ?{_UNIT}(?!\w)"
+    + r"( (?:se|ke|से|के) (?:pehle|pahle|पहले)| tak| तक| munnadi| முன்)?"
+)
+
+
+def _slot_word(match: re.Match[str]) -> str:
+    before, start, end, unit, before_after = match.groups()
+    first, last = (int(start) if start else int(end)), int(end)
+    ends_before = bool(before or before_after or start)
+
+    def hour24(hour: int) -> int:
+        if unit.startswith("p") or (not unit.startswith("a") and 1 <= hour <= 8):
+            return hour if hour >= 12 else hour + 12
+        return hour
+
+    hours = {hour24(last) - (1 if ends_before else 0)}
+    if start:
+        # "11 to 1 pm" starts in the morning although only the end says pm.
+        hours.add(first if first > last or first >= 9 else hour24(first))
+    slots = {
+        "slotmorning"
+        if 5 <= hour < 12
+        else "slotafternoon"
+        if 12 <= hour < 16
+        else "slotevening"
+        if 16 <= hour < 21
+        else "night"
+        for hour in hours
+    }
+    # Two different slots give two words, which later counts as unclear.
+    return f" {' or '.join(sorted(slots))} "
+
+
+def _hours_as_slots(folded: str) -> str:
+    return _CLOCK.sub(_slot_word, folded)
+
+
+def without_times(folded: str) -> str:
+    """Remove clock times, so the digits left over can be checked for addresses."""
+    return _CLOCK.sub(" ", folded)
