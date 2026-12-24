@@ -134,6 +134,9 @@ class Understanding:
     needs_clarification: bool = False
     # Alone it comes with UNKNOWN, but it was understood, so it needs no clarification.
     question: Question | None = None
+    # The LLM's opinion, set only by `to_understanding`. It never starts a write: it can only
+    # confirm a yes that our own rules have found. See `understanding/agreement.py`.
+    llm_calls_it_a_yes: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -15,6 +15,12 @@ from secondknock.replies.render import render_message
 from secondknock.safety.guard import BlockRule, UnsafeOutbound, assert_safe
 from secondknock.safety.masking import KnownValues, mask
 from secondknock.understanding.address import must_stay_local
+from secondknock.understanding.agreement import (
+    Agreement,
+    agreement,
+    is_our_booking_question,
+    time_words,
+)
 from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
@@ -51,12 +57,16 @@ class MessageContext:
 async def understand(
     text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
 ) -> Understanding:
-    rules = understand_by_rules(text, context.expecting_address, context.today)
+    rules, agreed = _look_for_a_yes(
+        text, context.expecting_address, context.today, context.question
+    )
+    if agreed is Agreement.PLAIN:
+        return _as_yes(rules)
     if Intent.OPT_OUT in rules.intents:
         return rules
     if must_stay_local(text, context.expecting_address):
         return rules
-    if not rules.needs_clarification:
+    if not rules.needs_clarification and agreed is Agreement.NONE:
         return rules
 
     try:
@@ -69,6 +79,8 @@ async def understand(
         # Without the error: its text could hold the customer's words.
         log.error(LlmEvent.FAILED)
         return rules
+    if agreed is Agreement.LIKELY and _confirms(answer, rules):
+        return _as_yes(rules)
     if answer.intents == NOT_UNDERSTOOD.intents and answer.question is None:
         return rules
     if rules.day or rules.on_date:
@@ -83,6 +95,51 @@ async def understand(
             question=rules.question or answer.question,
         ),
         keep_date=True,
+    )
+
+
+def _confirms(answer: Understanding, rules: Understanding) -> bool:
+    """The LLM sees a yes too, and no other day or slot than we do."""
+    return (
+        answer.llm_calls_it_a_yes
+        and answer.day in (None, rules.day)
+        and answer.on_date in (None, rules.on_date)
+        and answer.slot in (None, rules.slot)
+    )
+
+
+def read_with_rules(
+    text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
+) -> Understanding:
+    """The rules, and for the answer to "Shall I book this?" a closer look for a yes."""
+    rules, agreed = _look_for_a_yes(text, expecting_address, today, question)
+    return _as_yes(rules) if agreed is Agreement.PLAIN else rules
+
+
+def _look_for_a_yes(
+    text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
+) -> tuple[Understanding, Agreement]:
+    rules = understand_by_rules(text, expecting_address, today)
+    if Intent.CONFIRM in rules.intents or not is_our_booking_question(question):
+        return rules, Agreement.NONE
+    if time := time_words(text):
+        # "Kal shaam final" has a day, but the rules do not trust it beside unknown words. The
+        # decision must see it, to compare it with the day that we have shown.
+        alone = understand_by_rules(time, False, today)
+        if not (alone.day or alone.on_date or alone.slot):
+            return rules, Agreement.NONE
+        read = replace(rules, day=alone.day, on_date=alone.on_date, slot=alone.slot)
+    else:
+        read = rules
+    agreed = agreement(text, read)
+    return (rules if agreed is Agreement.NONE else read), agreed
+
+
+def _as_yes(read: Understanding) -> Understanding:
+    # "Koi dikkat nahi" sounds like a no, and `agreement` has checked that there is none.
+    unsaid = {Intent.DENY, Intent.UNKNOWN, Intent.OFF_TOPIC}
+    return replace(
+        read, intents=(read.intents - unsaid) | {Intent.CONFIRM}, needs_clarification=False
     )
 
 
