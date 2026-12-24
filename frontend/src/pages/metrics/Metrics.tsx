@@ -27,11 +27,6 @@ const show = (value: number | null, format: (n: number) => string) => (value ===
 
 const TILES: { label: string; hint: string; value: (m: Numbers) => string | null }[] = [
   {
-    label: "Customers contacted",
-    hint: "The assistant sent them a message.",
-    value: (m) => count(m.contacted),
-  },
-  {
     label: "Cases resolved",
     hint: "The courier confirmed a new attempt, a return or a stop to messages.",
     value: (m) => count(m.resolved),
@@ -118,14 +113,14 @@ function Cost({ numbers }: { numbers: Numbers }) {
       <p className="rescue-value cost-value">
         {each === null ? <span className="quiet">No data yet</span> : exactRupees(each)}
       </p>
-      <dl className="sum">
+      <dl className="cost-sum">
         {rows.map(([label, amount]) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{amount === null ? "No data yet" : exactRupees(amount)}</dd>
           </div>
         ))}
-        <div className="sum-total">
+        <div className="cost-total">
           <dt>Together</dt>
           <dd>{total === null ? "No data yet" : exactRupees(total)}</dd>
         </div>
