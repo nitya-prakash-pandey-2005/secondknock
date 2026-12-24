@@ -215,6 +215,17 @@
             ],
             "title": "Messages"
           },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
+          },
           "hosting": {
             "anyOf": [
               {
@@ -230,6 +241,7 @@
         "required": [
           "llm",
           "messages",
+          "voice",
           "hosting"
         ],
         "title": "CostParts",
@@ -740,6 +752,10 @@
               }
             ],
             "title": "Client Message Id"
+          },
+          "spoken": {
+            "title": "Spoken",
+            "type": "boolean"
           }
         },
         "required": [
@@ -747,7 +763,8 @@
           "text",
           "at",
           "seq",
-          "client_message_id"
+          "client_message_id",
+          "spoken"
         ],
         "title": "MessageView",
         "type": "object"
@@ -780,6 +797,14 @@
           },
           "fixed_without_slot": {
             "title": "Fixed Without Slot",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "calls_answered": {
+            "title": "Calls Answered",
             "type": "integer"
           },
           "median_minutes_to_first_message": {
@@ -836,6 +861,8 @@
           "rescue_booked",
           "rescue_booked_rate",
           "fixed_without_slot",
+          "calls",
+          "calls_answered",
           "median_minutes_to_first_message",
           "median_minutes_to_resolve",
           "cost_per_rescue_inr",
@@ -1007,6 +1034,10 @@
             "title": "Customer Words",
             "type": "string"
           },
+          "spoken": {
+            "title": "Spoken",
+            "type": "boolean"
+          },
           "customer_confirmed_at": {
             "format": "date-time",
             "title": "Customer Confirmed At",
@@ -1037,6 +1068,7 @@
           "confirmation",
           "understood_by",
           "customer_words",
+          "spoken",
           "customer_confirmed_at",
           "courier_confirmed_at"
         ],
@@ -1368,6 +1400,21 @@
   },
   "chat": {
     "models": {
+      "AnswerCall": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "format": "uuid",
+            "title": "Device",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device"
+        ],
+        "title": "AnswerCall",
+        "type": "object"
+      },
       "Author": {
         "enum": [
           "customer",
@@ -1376,6 +1423,107 @@
         ],
         "title": "Author",
         "type": "string"
+      },
+      "CallOutcome": {
+        "description": "How a call ended. `conversation/calls.py` says which of them need a person.",
+        "enum": [
+          "completed",
+          "stopped",
+          "handed_over",
+          "address_in_chat",
+          "typed",
+          "taken_over",
+          "replaced",
+          "declined",
+          "missed",
+          "hung_up",
+          "no_microphone",
+          "silent",
+          "not_heard",
+          "lost",
+          "speech_failed",
+          "too_long",
+          "no_budget"
+        ],
+        "title": "CallOutcome",
+        "type": "string"
+      },
+      "CallState": {
+        "enum": [
+          "ringing",
+          "active",
+          "ended"
+        ],
+        "title": "CallState",
+        "type": "string"
+      },
+      "CallStep": {
+        "properties": {
+          "chat": {
+            "$ref": "Chat"
+          },
+          "language": {
+            "$ref": "Language"
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard"
+          },
+          "say": {
+            "items": {
+              "$ref": "SpokenView"
+            },
+            "title": "Say",
+            "type": "array"
+          },
+          "is_over": {
+            "title": "Is Over",
+            "type": "boolean"
+          },
+          "prompts": {
+            "$ref": "Prompts"
+          }
+        },
+        "required": [
+          "chat",
+          "language",
+          "heard",
+          "say",
+          "is_over",
+          "prompts"
+        ],
+        "title": "CallStep",
+        "type": "object"
+      },
+      "CallView": {
+        "properties": {
+          "state": {
+            "$ref": "CallState"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "CallOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "outcome"
+        ],
+        "title": "CallView",
+        "type": "object"
       },
       "Chat": {
         "properties": {
@@ -1400,6 +1548,20 @@
           },
           "courier": {
             "$ref": "CourierView"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "$ref": "CallView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_call": {
+            "title": "Can Call",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1407,7 +1569,9 @@
           "awb",
           "ended",
           "messages",
-          "courier"
+          "courier",
+          "call",
+          "can_call"
         ],
         "title": "Chat",
         "type": "object"
@@ -1440,6 +1604,10 @@
               }
             ],
             "title": "Client Message Id"
+          },
+          "spoken": {
+            "title": "Spoken",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1447,7 +1615,8 @@
           "author",
           "text",
           "at",
-          "client_message_id"
+          "client_message_id",
+          "spoken"
         ],
         "title": "ChatMessage",
         "type": "object"
@@ -1494,6 +1663,40 @@
         ],
         "title": "CourierView",
         "type": "object"
+      },
+      "EndCall": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "format": "uuid",
+            "title": "Device",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "HangUp"
+          }
+        },
+        "required": [
+          "device",
+          "reason"
+        ],
+        "title": "EndCall",
+        "type": "object"
+      },
+      "HangUp": {
+        "description": "What the page may give as the reason. The rest only the server can know.",
+        "enum": [
+          "declined",
+          "missed",
+          "hung_up",
+          "no_microphone",
+          "silent",
+          "not_heard",
+          "lost",
+          "typed"
+        ],
+        "title": "HangUp",
+        "type": "string"
       },
       "Language": {
         "enum": [
@@ -1549,6 +1752,31 @@
         "title": "NewMessage",
         "type": "object"
       },
+      "Prompts": {
+        "description": "What the page says by itself, without asking us.",
+        "properties": {
+          "say_again": {
+            "$ref": "SpokenView"
+          },
+          "still_there": {
+            "$ref": "SpokenView"
+          },
+          "moment": {
+            "$ref": "SpokenView"
+          },
+          "trouble": {
+            "$ref": "SpokenView"
+          }
+        },
+        "required": [
+          "say_again",
+          "still_there",
+          "moment",
+          "trouble"
+        ],
+        "title": "Prompts",
+        "type": "object"
+      },
       "Reason": {
         "enum": [
           "CUSTOMER_NOT_REACHABLE",
@@ -1560,20 +1788,64 @@
         ],
         "title": "Reason",
         "type": "string"
+      },
+      "SpokenView": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "aloud": {
+            "title": "Aloud",
+            "type": "string"
+          },
+          "voice": {
+            "$ref": "Language"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "is_private": {
+            "title": "Is Private",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "aloud",
+          "voice",
+          "parts",
+          "is_private"
+        ],
+        "title": "SpokenView",
+        "type": "object"
       }
     },
     "errors": {
+      "audio_only": 415,
+      "bad_audio": 422,
+      "call_over": 409,
+      "cannot_call": 409,
       "chat_unavailable": 503,
       "conversation_ended": 409,
       "courier_unavailable": 503,
       "cross_site": 403,
       "json_only": 415,
+      "other_window": 409,
       "slow_down": 429,
+      "too_much_audio": 413,
       "unknown_conversation": 404
     }
   },
   "words": {
     "timeline_kinds": [
+      "call_answered",
+      "call_ended",
+      "call_ringing",
       "conversation_replaced",
       "conversation_started",
       "given_back",
@@ -1608,6 +1880,25 @@
       "pincode_failures",
       "too_many_changes",
       "withdrawn_too_late"
+    ],
+    "call_outcomes": [
+      "address_in_chat",
+      "completed",
+      "declined",
+      "handed_over",
+      "hung_up",
+      "lost",
+      "missed",
+      "no_budget",
+      "no_microphone",
+      "not_heard",
+      "replaced",
+      "silent",
+      "speech_failed",
+      "stopped",
+      "taken_over",
+      "too_long",
+      "typed"
     ],
     "write_problems": [
       "BAD_ADDRESS",

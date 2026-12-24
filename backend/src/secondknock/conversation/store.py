@@ -35,6 +35,8 @@ from secondknock.db.models import (
     Actor,
     Author,
     Brand,
+    Call,
+    CallState,
     Channel,
     ConfirmedDecision,
     Conversation,
@@ -72,6 +74,15 @@ class Arrival:
     tenant_id: uuid.UUID
     conversation_id: str
     seq: int
+
+
+@dataclass(frozen=True, slots=True)
+class Said:
+    """One message of ours, with the approved replies that it is made of. A value that is
+    personal is only in the text: in `refs` it is hidden."""
+
+    text: str
+    refs: tuple[TemplateRef, ...]
 
 
 # --- the conversation row ----------------------------------------------------------------
@@ -239,10 +250,20 @@ async def _being_written(session: AsyncSession, message: Message) -> bool:
 
 
 async def add_customer_message(
-    session: AsyncSession, row: Conversation, text: str, client_message_id: str | None
+    session: AsyncSession,
+    row: Conversation,
+    text: str,
+    client_message_id: str | None,
+    call_id: uuid.UUID | None = None,
 ) -> Arrival:
+    """With `call_id`, if they said it in that call."""
     message = await _add_message(
-        session, row, Author.CUSTOMER, text, client_message_id=client_message_id
+        session,
+        row,
+        Author.CUSTOMER,
+        text,
+        client_message_id=client_message_id,
+        call_id=call_id,
     )
     note(session, row, Actor.CUSTOMER, "message_received", message_id=message.id)
     return _arrival(message)
@@ -361,6 +382,7 @@ async def say(
         Author.BOT,
         render_message(refs, Language(row.language)),
         template_key="+".join(ref.key for ref in refs),
+        call_id=await _active_call(session, row),
     )
     data = {
         "reply_to": str(reply_to) if reply_to else None,
@@ -369,6 +391,12 @@ async def say(
     }
     note(session, row, Actor.BOT, "message_sent", data, message_id=message.id)
     return True
+
+
+async def _active_call(session: AsyncSession, row: Conversation) -> uuid.UUID | None:
+    """While a call is going on, the voice says everything that the bot has to say."""
+    query = select(Call.id).where(Call.conversation_id == row.id, Call.state == CallState.ACTIVE)
+    return await session.scalar(query)
 
 
 def _public(params: Mapping[str, str]) -> dict[str, str]:
@@ -421,11 +449,30 @@ async def last_question(session: AsyncSession, conversation_id: str) -> tuple[Te
         .order_by(TimelineEvent.seq.desc())
         .limit(1)
     )
-    data = await session.scalar(query)
+    return _refs_in(await session.scalar(query))
+
+
+def _refs_in(data: Mapping[str, Any] | None) -> tuple[TemplateRef, ...]:
     return tuple(TemplateRef(ref["key"], ref["params"]) for ref in (data or {}).get("replies", ()))
 
 
-async def answers_to(session: AsyncSession, arrival: Arrival) -> tuple[str, ...]:
+async def last_said(session: AsyncSession, conversation_id: str) -> tuple[Said, ...]:
+    """Our latest message, or nothing if there is none."""
+    query = (
+        select(Message.text, TimelineEvent.data)
+        .join(TimelineEvent, TimelineEvent.message_id == Message.id)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.author == Author.BOT,
+            TimelineEvent.kind == "message_sent",
+        )
+        .order_by(Message.seq.desc())
+        .limit(1)
+    )
+    return tuple(Said(text, _refs_in(data)) for text, data in await session.execute(query))
+
+
+async def answers_to(session: AsyncSession, arrival: Arrival) -> tuple[Said, ...]:
     """What the customer has to read now: our answers to this message, and late news about an
     earlier one that they have not seen, because nobody asked us since."""
     previous = (
@@ -439,7 +486,7 @@ async def answers_to(session: AsyncSession, arrival: Arrival) -> tuple[str, ...]
     )
     sent = TimelineEvent.data
     query = (
-        select(Message.text)
+        select(Message.text, sent)
         .join(TimelineEvent, TimelineEvent.message_id == Message.id)
         .where(
             Message.conversation_id == arrival.conversation_id,
@@ -451,7 +498,19 @@ async def answers_to(session: AsyncSession, arrival: Arrival) -> tuple[str, ...]
         )
         .order_by(Message.seq)
     )
-    return tuple(await session.scalars(query))
+    return tuple(Said(text, _refs_in(data)) for text, data in await session.execute(query))
+
+
+async def heard_before(
+    session: AsyncSession, conversation_id: str, client_message_id: str
+) -> Message | None:
+    """What was understood of the same words before, if the answer got lost on its way."""
+    query = select(Message).where(
+        Message.conversation_id == conversation_id,
+        Message.author == Author.CUSTOMER,
+        Message.client_message_id == client_message_id,
+    )
+    return await session.scalar(query)
 
 
 async def bot_texts(session: AsyncSession, conversation_id: str) -> tuple[str, ...]:

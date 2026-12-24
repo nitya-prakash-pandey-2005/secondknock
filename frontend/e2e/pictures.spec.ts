@@ -1,3 +1,5 @@
+import type { Page, TestInfo } from "@playwright/test";
+import { plugIn } from "./microphone";
 import { hostile, noMetrics } from "./mock/data";
 import { caseList, openCase, signIn, test } from "./screens";
 
@@ -7,14 +9,40 @@ import { caseList, openCase, signIn, test } from "./screens";
  */
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-test("pictures", async ({ page, mock }, info) => {
-  test.setTimeout(240_000);
-  const size = info.project.name === "phone" ? 390 : 1440;
-  const save = async (name: string, fullPage = false) => {
+const sizeOf = (info: TestInfo) => (info.project.name === "phone" ? 390 : 1440);
+const camera =
+  (page: Page, info: TestInfo) =>
+  async (name: string, fullPage = false) => {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${process.env.PICTURES}/w3-${name}-${size}.png`, fullPage });
+    await page.screenshot({ path: `${process.env.PICTURES}/w3-${name}-${sizeOf(info)}.png`, fullPage });
   };
+
+test("pictures of a call", async ({ page, context, mock }, info) => {
+  const save = camera(page, info);
+  mock.hasCalls = true;
+  mock.hears = ["Tomorrow evening"];
+  await plugIn(context);
+  await page.goto("/try");
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  const button = page.getByRole("button", { name: "Do not reply, and let it call me" });
+  await button.waitFor();
+  await save("call-offer");
+  await button.click();
+  await page.getByRole("button", { name: "Answer" }).waitFor();
+  await save("call-ringing");
+  await page.getByRole("button", { name: "Answer" }).click();
+  await page.getByText("Your turn. Please speak.").waitFor();
+  await page.evaluate(() => window.speakNow());
+  await page.getByText("We heard:").waitFor();
+  await page.getByText("Your turn. Please speak.").waitFor();
+  await save("call-turn");
+});
+
+test("pictures", async ({ page, mock }, info) => {
+  test.setTimeout(240_000);
+  const size = sizeOf(info);
+  const save = camera(page, info);
   const showCase = async () => {
     if (size === 390) await page.getByRole("radio", { name: /Case and receipts/ }).check({ force: true });
   };

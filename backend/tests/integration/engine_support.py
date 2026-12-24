@@ -37,6 +37,8 @@ from secondknock.db.models import (
 )
 from secondknock.replies.render import render_message
 from secondknock.understanding.llm import LlmProvider, NoProvider
+from secondknock.voice.calls import Voice
+from secondknock.voice.recogniser import Recogniser
 from tms_simulator.app import SimulatorApp, create_app
 from tms_simulator.faults import FaultPicker, FaultPlan
 
@@ -74,6 +76,8 @@ class Shop:
     api_key: str
     awb: str
     provider: LlmProvider = field(default_factory=NoProvider)
+    # Without one, there are no voice calls.
+    recogniser: Recogniser | None = None
 
     @property
     def engine(self) -> Engine:
@@ -88,6 +92,7 @@ class Shop:
             times = Times(time.clock, time.read_time, time.timer, time.sleep)
         couriers = Couriers(self.settings, self.api.state.engine, self.api.state.http, times)
         self.api.state.conversations = Engine(self.api.state.engine, couriers, self.provider)
+        self.api.state.voice = Voice(self.api.state.engine, self.engine, self.recogniser)
 
     def faults(self, plan: FaultPlan | None = None) -> None:
         self.tms._faults = plan or FaultPlan()

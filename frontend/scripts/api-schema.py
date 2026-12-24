@@ -53,24 +53,27 @@ def desk() -> dict[str, Any]:
 
 
 def chat() -> dict[str, Any]:
-    routes = import_module(f"{API}.chat")
+    routes, calls = import_module(f"{API}.chat"), import_module(f"{API}.calls")
+    requests = [routes.NewChat, routes.NewMessage, calls.AnswerCall, calls.EndCall]
     return {
-        "models": _models([routes.Chat], [routes.NewChat, routes.NewMessage]),
-        "errors": _errors(routes),
+        "models": _models([routes.Chat, calls.CallStep], requests),
+        "errors": _errors(routes, calls),
     }
 
 
 def words() -> dict[str, Any]:
     """Lists that travel as plain text. The screens need words for each of them."""
-    engine, store = (import_module(f"secondknock.conversation.{n}") for n in ("engine", "store"))
+    names = ("engine", "store", "calls")
+    modules = [import_module(f"secondknock.conversation.{name}") for name in names]
     outbox = import_module("secondknock.outbox.store")
     reasons = import_module("secondknock.decisions.state").HandoverReason
     rejects = import_module("secondknock.tms.errors").RejectCode
-    sources = [inspect.getsource(module) for module in (engine, store)]
-    kinds = {kind for source in sources for kind in _NOTE.findall(source)}
+    outcomes = import_module("secondknock.db.models").CallOutcome
+    kinds = {kind for module in modules for kind in _NOTE.findall(inspect.getsource(module))}
     return {
         "timeline_kinds": sorted(kinds | {kind.value for kind in outbox.OutboxEvent}),
         "handover_reasons": sorted(reason.value for reason in reasons),
+        "call_outcomes": sorted(outcome.value for outcome in outcomes),
         "write_problems": sorted({c.value for c in rejects} | {t.value for t in outbox.Trouble}),
     }
 

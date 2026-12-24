@@ -24,6 +24,12 @@ PUBLIC = {
     ("POST", "/api/chat"),
     ("GET", "/api/chat/{conversation_id}"),
     ("POST", "/api/chat/{conversation_id}/messages"),
+    # The voice call in the same page, with the same ID. Each turn is short, and the visitor, the
+    # day and the money are limited.
+    ("POST", "/api/chat/{conversation_id}/call"),
+    ("POST", "/api/chat/{conversation_id}/call/answer"),
+    ("POST", "/api/chat/{conversation_id}/call/turns"),
+    ("POST", "/api/chat/{conversation_id}/call/end"),
     # The courier has no login either. We only take a shipment number from it and always answer
     # the same.
     ("POST", "/api/webhooks/tms"),

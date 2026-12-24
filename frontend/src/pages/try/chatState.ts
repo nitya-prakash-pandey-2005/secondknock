@@ -1,15 +1,22 @@
 import type { Chat, Courier, Language } from "../../lib/contract";
 
-const lastSeq = (chat: Chat) => chat.messages.at(-1)?.seq ?? 0;
+const CALL_STEPS = ["ringing", "active", "ended"];
+
+/** Each of these only ever grows on the server. */
+const marks = ({ messages, ended, call }: Chat) => [
+  messages.at(-1)?.seq ?? 0,
+  Number(ended),
+  call ? CALL_STEPS.indexOf(call.state) + 1 : 0,
+];
 
 /**
  * The page asks every few seconds, so an answer can be older than what is on screen. The chat
- * has no version: the newest message decides, and "ended" is never taken back.
+ * has no version, but no message, no end and no step of the call is ever taken back.
  */
 export function newerChat(old: Chat, fresh: Chat): Chat {
   if (old.id !== fresh.id) return fresh;
-  const isOlder = lastSeq(fresh) < lastSeq(old) || (old.ended && !fresh.ended && lastSeq(fresh) === lastSeq(old));
-  return isOlder ? old : fresh;
+  const before = marks(old);
+  return marks(fresh).some((mark, i) => mark < (before[i] as number)) ? old : fresh;
 }
 
 /** Which lines of the courier's record are different now. */

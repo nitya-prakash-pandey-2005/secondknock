@@ -5,7 +5,7 @@
     newest       every 2 minutes    the end of the courier's list of failed deliveries
     sweep        about 4 a minute   one page of the whole list; all of it in 10 minutes
     recover      every 10 seconds   courier writes that a request could not finish
-    timers       every minute       reminders, hand-overs, messages that were never answered
+    timers       every minute       reminders, calls, hand-overs, messages that were never answered
     simulated    every minute       the demo's scripted customers, if they are switched on
     old keys     every hour         forget the evaluators' courier keys after a day
     old sessions every hour         delete the desk's logins after a day
@@ -48,6 +48,7 @@ from secondknock.ingest.poller import NEWEST_EVERY_SECONDS, Poller
 from secondknock.safety.logging import configure_logging
 from secondknock.tms.client import open_http
 from secondknock.understanding.llm import LlmProvider, NoProvider, make_provider
+from secondknock.voice.recogniser import has_key
 from secondknock.workers import health
 from secondknock.workers.jobs import Job, run_jobs
 from secondknock.workers.simulated import SimulatedCustomers
@@ -98,6 +99,7 @@ class Worker:
             self.engine,
             timedelta(minutes=settings.reminder_after_minutes),
             timedelta(minutes=settings.handover_after_minutes),
+            calls_on=has_key(settings),
         )
         self.simulated: SimulatedCustomers | None = None
         if settings.simulate_customers:

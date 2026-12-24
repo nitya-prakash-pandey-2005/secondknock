@@ -158,6 +158,11 @@
     opacity: 1;
   }
 }
+.call-me {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
 .ideas {
   display: flex;
   flex-wrap: wrap;

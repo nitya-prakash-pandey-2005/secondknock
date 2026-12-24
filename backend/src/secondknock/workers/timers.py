@@ -1,4 +1,7 @@
-"""What happens when a customer stays silent: one reminder, then a person.
+"""What happens when a customer stays silent: one reminder, then one call, then a person.
+
+The call only exists where the speech service has a key. Without it, or when today's money for it
+is spent, a person comes right after the reminder.
 
 There is no list of timers to keep in step with the conversations. Each pass asks the database
 who is silent now, so a restart, a second worker or an hour without a worker changes nothing.
@@ -27,6 +30,8 @@ from secondknock.db.engine import session_factory
 from secondknock.db.models import (
     Author,
     Brand,
+    Call,
+    CallState,
     Channel,
     Conversation,
     Holder,
@@ -37,6 +42,7 @@ from secondknock.db.models import (
 )
 from secondknock.ingest.hours import may_write_first
 from secondknock.understanding.dates import SLOT_STARTS
+from secondknock.voice.calls import Caller
 
 WAITING_FOR_THE_CUSTOMER = (Lifecycle.AWAITING_CUSTOMER, Lifecycle.AWAITING_CONFIRMATION)
 # Longer than any request of ours may take, so nobody is working on the message any more.
@@ -51,6 +57,8 @@ _log = logging.getLogger(__name__)
 
 class TimerEvent(StrEnum):
     REMINDED = "timer_reminded"
+    CALLED = "timer_called"
+    CALL_ENDED = "timer_call_ended"
     HANDED_OVER = "timer_handed_over"
     ANSWERED_LATE = "timer_answered_late"
     FAILED = "timer_failed"
@@ -58,21 +66,32 @@ class TimerEvent(StrEnum):
 
 class Timers:
     def __init__(
-        self, db: AsyncEngine, engine: Engine, reminder_after: timedelta, handover_after: timedelta
+        self,
+        db: AsyncEngine,
+        engine: Engine,
+        reminder_after: timedelta,
+        handover_after: timedelta,
+        *,
+        calls_on: bool = False,
     ) -> None:
         self._sessions = session_factory(db)
         self._engine = engine
         self._clock = engine.couriers.times.clock
         self._reminder_after = reminder_after
         self._handover_after = handover_after
+        self._caller = Caller(db, engine)
+        self._calls_on = calls_on
 
     async def run(self) -> None:
+        # Also without a key: it may have been taken away while a telephone was ringing.
+        await self._end_calls()
         for conversation_id, version, action in await self.due():
-            step = (
-                self._engine.remind(conversation_id, version)
-                if action is TimerEvent.REMINDED
-                else self._engine.hand_over(conversation_id, version)
-            )
+            if action is TimerEvent.REMINDED:
+                step = self._engine.remind(conversation_id, version)
+            elif action is TimerEvent.CALLED:
+                step = self._caller.ring(conversation_id, version)
+            else:
+                step = self._engine.hand_over(conversation_id, version)
             await self._try(conversation_id, step, action)
         for message in await self._forgotten():
             step = self._answer(message)
@@ -87,15 +106,25 @@ class Timers:
         except Exception:
             _log.exception(TimerEvent.FAILED, extra=extra)
 
+    async def _end_calls(self) -> None:
+        for conversation_id in await self._caller.abandoned():
+            step = self._caller.end_abandoned(conversation_id)
+            await self._try(conversation_id, step, TimerEvent.CALL_ENDED)
+
     async def due(self) -> list[tuple[str, int, TimerEvent]]:
         """Which conversation, in which version, and what is to be done."""
         now = self._clock.now()
+        may_call = self._calls_on and await self._caller.may_ring()
         found = []
         for row in await self._silent(now - min(self._reminder_after, self._handover_after)):
             silence = now - row.since
             if row.reminded:
-                if silence >= self._handover_after:
+                if silence < self._handover_after:
+                    continue
+                if not may_call or row.called or row.simulated or _is_too_late(row, now):
                     found.append((row.id, row.version, TimerEvent.HANDED_OVER))
+                elif may_write_first(row.contact_from, row.contact_until, now):
+                    found.append((row.id, row.version, TimerEvent.CALLED))
             elif silence >= self._reminder_after:
                 # A hand-over tells the customer nothing, so it does not have to wait for the day.
                 if _is_too_late(row, now):
@@ -131,6 +160,9 @@ class Timers:
             OptOut.tenant_id == Conversation.tenant_id,
             or_(OptOut.shipment_id == Shipment.id, OptOut.phone_hash == Shipment.phone_hash),
         )
+        call = exists().where(
+            Call.tenant_id == Conversation.tenant_id, Call.conversation_id == Conversation.id
+        )
         # A person who gives the conversation back to the bot starts the silence anew.
         since = func.greatest(last.c.created_at, Conversation.updated_at).label("since")
         query = (
@@ -140,7 +172,9 @@ class Timers:
                 Conversation.lifecycle,
                 Conversation.pending,
                 since,
+                Conversation.simulated,
                 reminded.label("reminded"),
+                call.label("called"),
                 Brand.contact_from,
                 Brand.contact_until,
             )
@@ -154,6 +188,7 @@ class Timers:
                 Conversation.channel != Channel.EVALUATION,
                 since <= before,
                 ~stopped,
+                ~call.where(Call.state != CallState.ENDED),
             )
             .order_by(since)
         )

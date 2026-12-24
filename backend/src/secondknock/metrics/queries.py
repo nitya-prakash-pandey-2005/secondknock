@@ -11,6 +11,7 @@ part of the same group and can never pass 1.
     resolved             the courier confirmed a re-attempt, a return or an opt-out
     fixed without slot   the courier confirmed an address or online payment, but no re-attempt
                          and no return
+    calls                voice calls that rang, and those that the customer answered
     first message        minutes from the failed attempt to our first message
     time to resolve      minutes from the failed attempt to the first confirmation that resolves
 
@@ -31,6 +32,7 @@ from secondknock.clock import IST
 from secondknock.contracts import Reason, WriteOp
 from secondknock.db.models import (
     Author,
+    Call,
     Conversation,
     LlmCall,
     Message,
@@ -38,6 +40,7 @@ from secondknock.db.models import (
     OutboxState,
     OutboxWrite,
     Shipment,
+    SpeechCall,
     Tenant,
 )
 from secondknock.metrics.period import Period
@@ -50,6 +53,7 @@ _FIXING = (WriteOp.ADDRESS, WriteOp.PREPAID)
 class CostParts(BaseModel):
     llm: float | None
     messages: float | None
+    voice: float | None
     hosting: float | None
 
 
@@ -67,6 +71,8 @@ class Metrics(BaseModel):
     rescue_booked: int
     rescue_booked_rate: float | None
     fixed_without_slot: int
+    calls: int
+    calls_answered: int
     median_minutes_to_first_message: float | None
     median_minutes_to_resolve: float | None
     cost_per_rescue_inr: float | None
@@ -87,6 +93,7 @@ async def read_metrics(
     group = _contacted(tenant_id, period, brand_id, simulated)
     results = _results(tenant_id)
     costs = _llm_costs(tenant_id)
+    voice = _calls(tenant_id)
     with_results = group.outerjoin(results, results.c.conversation_id == group.c.conversation_id)
     booked = func.count().filter(results.c.booked)
     totals = select(
@@ -100,8 +107,15 @@ async def read_metrics(
         _median_minutes(group.c.attempted_at, results.c.resolved_at).label("to_resolve"),
         func.coalesce(func.sum(group.c.sent), 0).label("sent"),
         func.coalesce(func.sum(costs.c.cost), 0).label("llm"),
+        func.count(voice.c.conversation_id).label("calls"),
+        func.count(voice.c.answered_at).label("calls_answered"),
+        func.coalesce(func.sum(voice.c.cost), 0).label("voice"),
         func.coalesce(func.bool_or(group.c.simulated, type_=Boolean), False).label("simulated"),
-    ).select_from(with_results.outerjoin(costs, costs.c.conversation_id == group.c.conversation_id))
+    ).select_from(
+        with_results.outerjoin(costs, costs.c.conversation_id == group.c.conversation_id).outerjoin(
+            voice, voice.c.conversation_id == group.c.conversation_id
+        )
+    )
     by_reason = (
         select(group.c.reason, func.count(), booked)
         .select_from(with_results)
@@ -118,7 +132,12 @@ async def read_metrics(
             share = await _share_of_hosting(db, tenant_id, period, found.contacted)
         opened_at = await db.scalar(select(Tenant.created_at).where(Tenant.id == tenant_id))
 
-    parts = [found.llm, found.sent * MESSAGE_INR, _hosting(period, opened_at, today) * share]
+    parts = {
+        "llm": found.llm,
+        "messages": found.sent * MESSAGE_INR,
+        "voice": found.voice,
+        "hosting": _hosting(period, opened_at, today) * share,
+    }
     contacted = found.contacted
     return Metrics(
         contacted=contacted,
@@ -126,14 +145,15 @@ async def read_metrics(
         rescue_booked=found.booked,
         rescue_booked_rate=found.booked / contacted if contacted else None,
         fixed_without_slot=found.fixed,
+        calls=found.calls,
+        calls_answered=found.calls_answered,
         median_minutes_to_first_message=_rounded(found.to_first_message, 1),
         median_minutes_to_resolve=_rounded(found.to_resolve, 1),
-        cost_per_rescue_inr=_rounded(sum(parts) / found.booked, 4) if found.booked else None,
+        cost_per_rescue_inr=(
+            _rounded(sum(parts.values()) / found.booked, 4) if found.booked else None
+        ),
         cost_parts=CostParts(
-            **{
-                name: _rounded(part, 4) if contacted else None
-                for name, part in zip(("llm", "messages", "hosting"), parts, strict=True)
-            }
+            **{name: _rounded(part, 4) if contacted else None for name, part in parts.items()}
         ),
         by_reason=[
             ReasonNumbers(reason=reason, contacted=total, rescue_booked=rescued)
@@ -154,7 +174,8 @@ def _contacted(
         select(
             Message.conversation_id,
             func.min(Message.created_at).label("contacted_at"),
-            func.count().label("sent"),
+            # What our voice says in a call is no message on WhatsApp.
+            func.count().filter(Message.call_id.is_(None)).label("sent"),
         )
         .where(Message.tenant_id == tenant_id, Message.author != Author.CUSTOMER)
         .group_by(Message.conversation_id)
@@ -233,6 +254,22 @@ def _llm_costs(tenant_id: uuid.UUID) -> CTE:
         .where(LlmCall.tenant_id == tenant_id, LlmCall.conversation_id.is_not(None))
         .group_by(LlmCall.conversation_id)
         .cte("llm_costs")
+    )
+
+
+def _calls(tenant_id: uuid.UUID) -> CTE:
+    """The one call of a conversation, and what it cost to recognise the speech in it."""
+    spent = (
+        select(SpeechCall.call_id, func.sum(SpeechCall.cost_inr).label("cost"))
+        .where(SpeechCall.tenant_id == tenant_id)
+        .group_by(SpeechCall.call_id)
+        .subquery()
+    )
+    return (
+        select(Call.conversation_id, Call.answered_at, spent.c.cost)
+        .outerjoin(spent, spent.c.call_id == Call.id)
+        .where(Call.tenant_id == tenant_id)
+        .cte("voice_calls")
     )
 
 

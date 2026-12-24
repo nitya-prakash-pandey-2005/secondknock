@@ -79,6 +79,7 @@ _ADDRESS_PARTS = ("line1", "landmark", "pincode")
 _EVENT_DATA = frozenset(
     {"op", "code", "reason", "attempt", "attempts", "may_have_happened", "confirmation"}
     | {"courier", "understood_by", "intents", "late"}
+    | {"asked_by", "outcome", "seconds", "turns"}
 )
 
 _log = logging.getLogger(__name__)
@@ -256,6 +257,7 @@ def _messages(messages: Iterable[Message], view: View) -> list[MessageView]:
                 client_message_id=(
                     message.client_message_id if message.author == Author.HUMAN else None
                 ),
+                spoken=message.call_id is not None,
             )
         )
     return shown
@@ -287,6 +289,7 @@ def _receipt(
         understood_by=decision.understood_by,
         # Masked for everybody: a receipt is made to be shown to others.
         customer_words=masked_words(yes.text, known, may_be_address=True),
+        spoken=yes.call_id is not None,
         customer_confirmed_at=yes.created_at,
         courier_confirmed_at=write.finished_at if write.state == OutboxState.SETTLED else None,
     )

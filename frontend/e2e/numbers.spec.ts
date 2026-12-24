@@ -34,8 +34,8 @@ test.describe("metrics", () => {
     mock.metrics = noMetrics();
     await signIn(page, "asha", "/metrics");
     const main = page.getByRole("main");
-    // The rate, the two times, the cost with its three parts and their sum, and the chart.
-    await expect(main.getByText("No data yet")).toHaveCount(9);
+    // The rate, the calls, the two times, the cost with its four parts and their sum, and the chart.
+    await expect(main.getByText("No data yet")).toHaveCount(11);
     await expect(main).not.toContainText("0%");
     await expect(main).not.toContainText("0 sec");
     await expect(main).not.toContainText("0 min");

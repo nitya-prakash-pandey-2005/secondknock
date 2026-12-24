@@ -147,6 +147,7 @@ test("a person from the desk appears in the chat by themselves", async ({ page, 
     text: "This is Asha.",
     at: new Date().toISOString(),
     client_message_id: null,
+    spoken: false,
   });
   await expect(log(page).getByText("This is Asha.")).toBeVisible({ timeout: 10_000 });
   await expect(log(page).getByText("Person from the delivery team")).toBeVisible();

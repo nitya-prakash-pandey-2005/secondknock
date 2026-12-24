@@ -1,11 +1,14 @@
 import type {
+  AnswerCall,
   Brand,
   BrandList,
   BrandSettings,
+  CallStep,
   Chat,
   ConversationPage,
   Credentials,
   Detail,
+  EndCall,
   Me,
   Metrics,
   NewChat,
@@ -55,14 +58,19 @@ export function forgetSession() {
 interface Call {
   method?: "GET" | "POST" | "PUT";
   body?: unknown;
+  /** One turn of a call, as bare 16-bit samples. It goes instead of a body. */
+  sound?: ArrayBuffer;
+  /** The request goes on when the page is closed. */
+  keepalive?: boolean;
   signal?: AbortSignal;
   /** What to read from a good answer. `nothing` hangs up at once. */
   take?: "json" | "file" | "nothing";
 }
 
-function send(path: string, { method = "GET", body, signal }: Call): Promise<Response> {
+function send(path: string, { method = "GET", body, sound, keepalive, signal }: Call): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (sound) headers["Content-Type"] = "audio/pcm";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
   const limit = AbortSignal.timeout(method === "GET" ? READ_MS : WRITE_MS);
   return fetch(path, {
@@ -70,7 +78,8 @@ function send(path: string, { method = "GET", body, signal }: Call): Promise<Res
     headers,
     credentials: "same-origin",
     cache: "no-store",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    keepalive,
+    body: sound ?? (body === undefined ? undefined : JSON.stringify(body)),
     signal: signal ? AbortSignal.any([signal, limit]) : limit,
   });
 }
@@ -183,4 +192,13 @@ export const api = {
   startChat: (start: NewChat) => post<Chat>("/api/chat", start),
   chat: (id: string, signal?: AbortSignal) => call<Chat>(chat(id), { signal }),
   say: (id: string, message: NewMessage) => post<Chat>(`${chat(id)}/messages`, message),
+
+  /** Skips the wait for the call that a customer without an answer gets. */
+  callMe: (id: string) => post<Chat>(`${chat(id)}/call`, {}),
+  answerCall: (id: string, page: AnswerCall) => post<CallStep>(`${chat(id)}/call/answer`, page),
+  /** The same `client_message_id` again gives the same answer, and nothing is booked twice. */
+  speak: (id: string, turn: { device: string; client_message_id: string }, sound: ArrayBuffer) =>
+    call<CallStep>(`${chat(id)}/call/turns${query(turn)}`, { method: "POST", sound }),
+  endCall: (id: string, end: EndCall) =>
+    call<Chat>(`${chat(id)}/call/end`, { method: "POST", body: end, keepalive: true }),
 };

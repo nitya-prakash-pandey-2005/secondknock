@@ -16,6 +16,7 @@ from secondknock.api.access import COOKIE, CSRF_HEADER, csrf_token, new_session
 from secondknock.contracts import Language, WriteOp
 from secondknock.db.models import (
     Brand,
+    Call,
     ConfirmedDecision,
     Conversation,
     LlmCall,
@@ -24,6 +25,7 @@ from secondknock.db.models import (
     OutboxWrite,
     Role,
     Shipment,
+    SpeechCall,
     Tenant,
     TimelineEvent,
     User,
@@ -210,6 +212,30 @@ class Team:
                 duration_ms=1,
             )
         )
+
+    async def call(self, row: Conversation, *turns_inr: str, **values: Any) -> Call:
+        """The voice call of a conversation. `turns_inr`: what each heard turn has cost."""
+        call = Call(
+            id=uuid.uuid4(),
+            tenant_id=self.tenant_id,
+            conversation_id=row.id,
+            **{"asked_by": "silence", "state": "ended", "outcome": "completed"} | values,
+        )
+        await self.add(call)
+        for cost_inr in turns_inr:
+            await self.add(
+                SpeechCall(
+                    tenant_id=self.tenant_id,
+                    call_id=call.id,
+                    provider="none",
+                    model="test",
+                    outcome="ok",
+                    audio_ms=1,
+                    cost_inr=Decimal(cost_inr),
+                    duration_ms=1,
+                )
+            )
+        return call
 
     async def read(self, row: Conversation) -> Conversation:
         """The row as it is in the database now."""

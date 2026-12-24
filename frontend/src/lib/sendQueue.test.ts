@@ -147,6 +147,7 @@ describe("notYetShown", () => {
     author: "customer" as const,
     at: "",
     client_message_id,
+    spoken: false,
   });
 
   it("hides a message that the server already lists", () => {
