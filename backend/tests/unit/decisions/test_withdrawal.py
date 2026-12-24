@@ -77,6 +77,8 @@ def meaning(*intents: Intent, slot: Slot | None = None, unclear: bool = False) -
         "मत भेजो",
         "anuppadheenga",
         "don't book it. I am away until 5 pm",
+        "who is this? don't send it",
+        "don't send it thanks",
     ],
 )
 def test_words_that_refuse_a_visit(words: str) -> None:
@@ -99,6 +101,8 @@ def test_words_that_refuse_a_visit(words: str) -> None:
         "nobody came",
         "don't call me",
         "please come, don't forget",
+        "did you not send it?",
+        "is it not booked yet?",
     ],
 )
 def test_words_that_do_not(words: str) -> None:
