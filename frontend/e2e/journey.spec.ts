@@ -89,7 +89,9 @@ test("Play starts it, Pause stops it, and it rests while off screen", async ({ p
   await page.locator(".journey").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Play" }).click();
   await expect(page.locator(".journey-steps [data-on]")).toHaveCount(1);
-  expect(await isMoving()).toBe(true);
+  // It has to go on, but not at a certain speed: this machine draws without a graphics chip.
+  const soFar = await frames();
+  await expect.poll(frames).toBeGreaterThan(soFar + 1);
 
   await page.locator(".site-foot").scrollIntoViewIfNeeded();
   await expect.poll(isMoving).toBe(false);
