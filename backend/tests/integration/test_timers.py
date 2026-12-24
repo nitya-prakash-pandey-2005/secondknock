@@ -180,9 +180,7 @@ async def test_a_race_ends_in_one_of_the_two_orders(
                 except AssertionError:
                     await happening(office, chat)
 
-            reminded, _ = await asyncio.gather(
-                office.worker.engine.remind(chat, version), race()
-            )
+            reminded, _ = await asyncio.gather(office.worker.engine.remind(chat, version), race())
             messages = await office.messages(chat)
             keys = [m.template_key if m.author == "bot" else m.author for m in messages]
             assert keys.count("reminder") == reminded
@@ -274,7 +272,7 @@ async def test_one_broken_conversation_does_not_stop_the_others(
         assert await office.said_by_bot(other.id) == [OPENING, "reminder"]
 
 
-# --- at night --------------------------------------------------------------------------------------
+# --- at night ---------------------
 
 
 async def test_a_reminder_that_is_due_at_night_waits_for_the_morning(offices: OpenOffice) -> None:
@@ -294,6 +292,65 @@ async def test_a_reminder_that_is_due_at_night_waits_for_the_morning(offices: Op
         office.set_clock(datetime(2026, 12, 22, 9, 0, tzinfo=IST))
         await office.worker.timers.run()
         assert await office.said_by_bot(chat) == [OPENING, "reminder"]
+
+
+@pytest.mark.parametrize(
+    ("words", "last", "handed_over"),
+    [
+        # Asked at 20:45 on Monday. The next chance to remind is at 9:00 on Tuesday.
+        ("tomorrow evening", "detail_reattempt", False),
+        ("day after tomorrow morning", "detail_reattempt", False),
+        ("tomorrow morning", None, True),
+    ],
+)
+async def test_a_day_that_has_passed_at_night_is_not_asked_again(
+    offices: OpenOffice, words: str, last: str | None, handed_over: bool
+) -> None:
+    async with offices(brand="Quiet Brand") as office:
+        await office.add_brand("Quiet Brand", (time(9), time(21)))
+        office.set_clock(datetime(2026, 12, 21, 20, 45, tzinfo=IST))
+        chat = await started(office)
+        await office.shop.chat(chat, words)
+        before = len(await office.messages(chat))
+        await office.wait(0)
+        for at in (
+            datetime(2026, 12, 21, 21, 30, tzinfo=IST),
+            datetime(2026, 12, 22, 0, 0, tzinfo=IST),
+            datetime(2026, 12, 22, 8, 59, tzinfo=IST),
+        ):
+            office.set_clock(at)
+            await office.worker.timers.run()
+            assert len(await office.messages(chat)) == before, at
+            assert (await office.shop.row(chat)).lifecycle == "awaiting_confirmation"
+        office.set_clock(datetime(2026, 12, 22, 9, 0, tzinfo=IST))
+        await office.worker.timers.run()
+        row = await office.shop.row(chat)
+        assert (row.lifecycle == "handed_over") == handed_over
+        new = (await office.said_by_bot(chat))[2:]
+        assert new == ([] if last is None else [f"reminder+{last}+confirm"])
+
+
+async def test_a_slot_of_today_that_has_begun_is_not_asked_again(offices: OpenOffice) -> None:
+    async with offices() as office:
+        office.set_clock(datetime(2026, 12, 21, 11, 45, tzinfo=IST))
+        chat = await started(office)
+        await office.shop.chat(chat, "today afternoon")
+        await office.wait(30)
+        await office.worker.timers.run()
+        assert len(await office.messages(chat)) == 3
+        row = await office.shop.row(chat)
+        assert (row.lifecycle, row.handover_reason) == ("handed_over", "no_reply")
+
+
+async def test_a_day_that_was_refused_does_not_stop_the_reminder(offices: OpenOffice) -> None:
+    async with offices() as office:
+        office.set_clock(datetime(2026, 12, 21, 11, 45, tzinfo=IST))
+        chat = await started(office)
+        await office.shop.chat(chat, "today afternoon")
+        await office.shop.chat(chat, "no")
+        await office.wait(30)
+        await office.worker.timers.run()
+        assert (await office.said_by_bot(chat))[-1] == "reminder"
 
 
 async def test_whoever_writes_at_night_gets_an_answer(offices: OpenOffice) -> None:

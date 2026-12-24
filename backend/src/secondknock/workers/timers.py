@@ -2,6 +2,8 @@
 
 There is no list of timers to keep in step with the conversations. Each pass asks the database
 who is silent now, so a restart, a second worker or an hour without a worker changes nothing.
+A question about a day is not repeated once that day has begun without an answer: a person
+finds a new one with the customer.
 The engine has the last word: it does nothing if the conversation has changed since we looked.
 
 A message that was stored but never acted on is not silence. The API may have died at that
@@ -10,15 +12,16 @@ moment, and then the customer waits for us. Such a message is handed to the engi
 
 import logging
 from collections.abc import Awaitable, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Row, Text, and_, exists, func, or_, select
+from sqlalchemy import Text, and_, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from secondknock.contracts import Lifecycle
+from secondknock.clock import IST
+from secondknock.contracts import Lifecycle, Slot, WriteOp
 from secondknock.conversation.engine import Engine
 from secondknock.db.engine import session_factory
 from secondknock.db.models import (
@@ -33,6 +36,7 @@ from secondknock.db.models import (
     TimelineEvent,
 )
 from secondknock.ingest.hours import may_write_first
+from secondknock.understanding.dates import SLOT_STARTS
 
 WAITING_FOR_THE_CUSTOMER = (Lifecycle.AWAITING_CUSTOMER, Lifecycle.AWAITING_CONFIRMATION)
 # Longer than any request of ours may take, so nobody is working on the message any more.
@@ -92,13 +96,15 @@ class Timers:
             if row.reminded:
                 if silence >= self._handover_after:
                     found.append((row.id, row.version, TimerEvent.HANDED_OVER))
-            elif silence >= self._reminder_after and may_write_first(
-                row.contact_from, row.contact_until, now
-            ):
-                found.append((row.id, row.version, TimerEvent.REMINDED))
+            elif silence >= self._reminder_after:
+                # A hand-over tells the customer nothing, so it does not have to wait for the day.
+                if _is_too_late(row, now):
+                    found.append((row.id, row.version, TimerEvent.HANDED_OVER))
+                elif may_write_first(row.contact_from, row.contact_until, now):
+                    found.append((row.id, row.version, TimerEvent.REMINDED))
         return found
 
-    async def _silent(self, before: datetime) -> Sequence[Row[Any]]:
+    async def _silent(self, before: datetime) -> Sequence[Any]:
         """Conversations where the customer has the word and has not used it.
 
         Everything the engine would refuse anyway is left out here, or it would come again in
@@ -131,6 +137,8 @@ class Timers:
             select(
                 Conversation.id,
                 Conversation.version,
+                Conversation.lifecycle,
+                Conversation.pending,
                 since,
                 reminded.label("reminded"),
                 Brand.contact_from,
@@ -194,3 +202,14 @@ class Timers:
             seconds=ANSWER_SECONDS,
         )
         return True
+
+
+def _is_too_late(row: Any, now: datetime) -> bool:
+    """True if we have asked about a delivery whose time of the day has already begun."""
+    if row.lifecycle != Lifecycle.AWAITING_CONFIRMATION or not row.pending:
+        return False
+    for write in row.pending["writes"]:
+        if write["op"] == WriteOp.REATTEMPT:
+            day, slot = date.fromisoformat(write["payload"]["date"]), Slot(write["payload"]["slot"])
+            return datetime.combine(day, SLOT_STARTS[slot], IST) <= now
+    return False
