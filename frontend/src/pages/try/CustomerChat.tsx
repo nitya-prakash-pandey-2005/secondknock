@@ -129,7 +129,7 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
           </span>
           <div>
             <h2>Your parcel</h2>
-            <p>Automated delivery assistant</p>
+            <p>Automated assistant</p>
           </div>
           <Button size="sm" variant="ghost" icon={RotateCcw} onClick={onStartOver}>
             Start over
@@ -198,7 +198,12 @@ function CourierView({ awb, courier }: { awb: string; courier: Courier }) {
   const rows = [
     { id: "status", label: "Status", value: <Badge tone={status.tone}>{status.label}</Badge> },
     { id: "next", label: "Next attempt", value: day ?? "Not booked" },
-    { id: "opted_out", label: "Messages", value: courier.opted_out ? "Stopped by the customer" : "Allowed" },
+    {
+      id: "opted_out",
+      label: "Messages",
+      value: courier.opted_out ? "Stopped by the customer" : "Allowed",
+      quiet: !courier.opted_out,
+    },
   ];
   return (
     <section className="courier" aria-labelledby="courier-title">
@@ -208,7 +213,7 @@ function CourierView({ awb, courier }: { awb: string; courier: Courier }) {
       </p>
       <dl aria-live="polite">
         {rows.map((r) => (
-          <div key={r.id} data-changed={changed.has(r.id)}>
+          <div key={r.id} data-quiet={r.quiet} data-changed={changed.has(r.id)}>
             <dt>{r.label}</dt>
             <dd>
               {r.value} {changed.has(r.id) && <Badge tone="info">Updated</Badge>}

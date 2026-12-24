@@ -18,8 +18,8 @@ const BANDS: Record<Turn, { icon: typeof Bot; title: string; text: string }> = {
   },
   person: {
     icon: BotOff,
-    title: "The assistant is silent. A person holds this conversation",
-    text: "It writes nothing until the conversation is returned to it. STOP still works.",
+    title: "The assistant is silent",
+    text: "A person holds this conversation. The assistant writes nothing until it is returned.",
   },
   stopped: {
     icon: BellOff,
@@ -46,8 +46,8 @@ export function HolderBand({ detail, action }: { detail: Detail; action?: ReactN
       </div>
       {reason && (
         <p className="band-reason">
-          <strong>{reason.title}.</strong> {reason.advice}{" "}
-          {reason.urgent && turn !== "stopped" && <Badge tone="alert">High priority</Badge>}
+          <strong>{reason.title}.</strong> <span className="band-advice">{reason.advice}</span>{" "}
+          {reason.urgent && turn === "waiting" && <Badge tone="alert">High priority</Badge>}
         </p>
       )}
       {open.map((r) => (

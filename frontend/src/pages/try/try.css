@@ -247,13 +247,17 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
-  /* The courier's record comes above the chat, so that a change is seen while writing. */
+  /* The courier's record comes above the chat, so that a change is seen while writing. The way
+     to the desk comes below it. */
   .courier {
+    display: contents;
+  }
+  .courier h2,
+  .courier dl {
     order: -1;
-    gap: 6px;
-    padding: 0;
   }
   .courier h2 {
+    margin-bottom: -8px;
     font-size: 15px;
   }
   .courier-note {
@@ -261,11 +265,22 @@
   }
   .courier dl > div {
     grid-template-columns: 104px minmax(0, 1fr);
-    min-height: 38px;
-    padding: 4px 0;
+    min-height: 36px;
+    padding: 3px 0;
+  }
+  .courier dl > [data-quiet="true"] {
+    display: none;
+  }
+  .ideas {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .ideas button {
+    flex: none;
   }
   .phone {
-    height: max(420px, calc(100dvh - 330px));
+    height: max(420px, calc(100dvh - 312px));
     padding: 12px;
     border-radius: 22px;
   }

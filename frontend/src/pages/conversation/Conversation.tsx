@@ -176,7 +176,7 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
   const state = lifecycleLabel(detail.lifecycle);
   const action =
     turn === "person" ? (
-      <Button icon={Bot} loading={busy} disabled={!canAct} onClick={() => void change("giveBack")}>
+      <Button size="sm" icon={Bot} loading={busy} disabled={!canAct} onClick={() => void change("giveBack")}>
         Return to the assistant
       </Button>
     ) : (
@@ -255,26 +255,28 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
           ) : (
             <LiveChat label="Messages" messages={toBubbles(detail.messages, waiting)} />
           )}
-          {detail.suggested_reply && (turn === "person" || turn === "waiting") && (
-            <div className="suggestion">
-              <Sparkles aria-hidden="true" />
-              <div>
-                <h3>Suggested reply</h3>
-                <p lang={langOf(detail.suggested_reply)}>{detail.suggested_reply}</p>
+          {detail.suggested_reply &&
+            !draft.includes(detail.suggested_reply) &&
+            (turn === "person" || turn === "waiting") && (
+              <div className="suggestion">
+                <Sparkles aria-hidden="true" />
+                <div>
+                  <h3>Suggested reply</h3>
+                  <p lang={langOf(detail.suggested_reply)}>{detail.suggested_reply}</p>
+                </div>
+                {turn === "person" && canAct && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setDraft(draft ? `${draft}\n${detail.suggested_reply}` : (detail.suggested_reply ?? ""));
+                      input.current?.focus();
+                    }}
+                  >
+                    Use it
+                  </Button>
+                )}
               </div>
-              {turn === "person" && canAct && (
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setDraft(draft ? `${draft}\n${detail.suggested_reply}` : (detail.suggested_reply ?? ""));
-                    input.current?.focus();
-                  }}
-                >
-                  Use it
-                </Button>
-              )}
-            </div>
-          )}
+            )}
           {turn === "person" && canAct && (
             <Composer
               label="Message to the customer"
