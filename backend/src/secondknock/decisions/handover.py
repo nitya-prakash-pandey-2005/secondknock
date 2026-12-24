@@ -44,6 +44,8 @@ _ONLY_A_PERSON = frozenset(
 # A booking or a return does not end these: they asked for a person, or the courier's answer
 # still has to be looked at.
 _NEEDS_A_PERSON_ANYWAY = _ONLY_A_PERSON | {HandoverReason.ASKED_FOR_HUMAN}
+# After a STOP nobody may write to them, but these need a look at the courier's record.
+_ABOUT_THE_COURIER = _ONLY_A_PERSON | {HandoverReason.WITHDRAWN_TOO_LATE}
 
 
 def needs_a_person(reason: str | None) -> bool:
@@ -54,6 +56,11 @@ def needs_a_person(reason: str | None) -> bool:
 def is_solved_by_success(reason: str | None) -> bool:
     """True if nobody has to look any more once the courier has confirmed a booking or return."""
     return reason is not None and reason not in _NEEDS_A_PERSON_ANYWAY
+
+
+def matters_after_stop(reason: str | None) -> bool:
+    """False if the customer's STOP has settled it, because only a message could have helped."""
+    return reason in _ABOUT_THE_COURIER
 
 
 def reopened(

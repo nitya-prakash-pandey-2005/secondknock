@@ -4,7 +4,7 @@ It never holds anything about the customer, so every reader may see it.
 """
 
 from secondknock.contracts import Language, Lifecycle, TemplateRef
-from secondknock.db.models import Conversation, Holder, Shipment
+from secondknock.db.models import Conversation, Shipment
 from secondknock.decisions.state import HandoverReason
 from secondknock.replies.render import render
 
@@ -21,9 +21,8 @@ _SENTENCES = {
 
 
 def suggested_reply(row: Conversation, shipment: Shipment) -> str | None:
-    needs_a_person = row.lifecycle == Lifecycle.HANDED_OVER or row.holder == Holder.HUMAN
     stopped = row.lifecycle == Lifecycle.OPTED_OUT or shipment.opted_out
-    if not needs_a_person or stopped or row.handover_reason not in _SENTENCES:
+    if stopped or row.handover_reason not in _SENTENCES:
         return None
     key = _SENTENCES[HandoverReason(row.handover_reason)]
     return render(TemplateRef(key), Language(row.language))

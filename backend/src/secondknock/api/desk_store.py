@@ -43,10 +43,12 @@ MOST_MESSAGES = 500
 MOST_CHARACTERS = 12_000
 MOST_EVENTS = 1_000
 
+# The reason stays while the bot talks again, until somebody or a booking has settled the case.
 # The values are part of the SQL text. Only then can Postgres see that its partial index fits.
 _NEEDS_HUMAN = or_(
     Conversation.lifecycle == literal_column("'handed_over'"),
     Conversation.holder == literal_column("'human'"),
+    Conversation.handover_reason.is_not(None),
 )
 _DONE = Conversation.lifecycle.in_([Lifecycle.DONE, Lifecycle.CLOSED, Lifecycle.OPTED_OUT])
 
@@ -125,7 +127,7 @@ async def count(db: AsyncSession, tenant_id: uuid.UUID, filters: Filters) -> Cou
     query = select(
         func.count().filter(_NEEDS_HUMAN),
         func.count().filter(not_(_NEEDS_HUMAN), not_(_DONE)),
-        func.count().filter(_DONE),
+        func.count().filter(not_(_NEEDS_HUMAN), _DONE),
     ).where(Conversation.tenant_id == tenant_id, *_conditions(tenant_id, filters))
     return Counted(*(await db.execute(query)).one())
 

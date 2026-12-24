@@ -343,7 +343,9 @@ class Conversation(_Tenant, _Created, Base):
             "tenant_id",
             "updated_at",
             "ref",
-            postgresql_where=text("lifecycle = 'handed_over' OR holder = 'human'"),
+            postgresql_where=text(
+                "lifecycle = 'handed_over' OR holder = 'human' OR handover_reason IS NOT NULL"
+            ),
         ),
     )
 

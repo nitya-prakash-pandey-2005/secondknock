@@ -324,7 +324,9 @@ def upgrade() -> None:
         "ix_conversations_needs_human",
         "conversations",
         ["tenant_id", "updated_at", "ref"],
-        postgresql_where=sa.text("lifecycle = 'handed_over' OR holder = 'human'"),
+        postgresql_where=sa.text(
+            "lifecycle = 'handed_over' OR holder = 'human' OR handover_reason IS NOT NULL"
+        ),
     )
     op.create_index("ix_conversations_newest", "conversations", ["tenant_id", "updated_at", "ref"])
     op.create_index("ix_conversations_shipment", "conversations", ["tenant_id", "shipment_id"])

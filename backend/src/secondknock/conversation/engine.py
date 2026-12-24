@@ -113,6 +113,7 @@ from secondknock.decisions.decide import decide, on_rejected, on_settled, on_sil
 from secondknock.decisions.handover import (
     ask_again,
     is_solved_by_success,
+    matters_after_stop,
     needs_a_person,
     reopened,
 )
@@ -689,6 +690,8 @@ class Engine:
         store.write_state(row, decision.state, decision.writes, decision_id)
         if stopped:
             await store.block(session, row)
+            if row.handover_reason and not matters_after_stop(row.handover_reason):
+                self._resolve_handover(session, row)
         if decision.handover_reason:
             row.handover_reason = decision.handover_reason
             data = {"reason": str(decision.handover_reason)}
@@ -797,9 +800,12 @@ class Engine:
         if not is_solved or row.holder == Holder.HUMAN:
             return
         if is_solved_by_success(row.handover_reason):
-            data = {"reason": row.handover_reason}
-            store.note(session, row, Actor.BOT, "handover_resolved", data)
-            row.handover_reason = None
+            self._resolve_handover(session, row)
+
+    def _resolve_handover(self, session: AsyncSession, row: Conversation) -> None:
+        data = {"reason": row.handover_reason}
+        store.note(session, row, Actor.BOT, "handover_resolved", data)
+        row.handover_reason = None
 
     async def _tell_waiting(self, conversation_id: str) -> None:
         """Our time is up and the courier has not confirmed. Say that, and nothing more."""
@@ -855,8 +861,11 @@ class Engine:
             row = await store.lock(session, conversation_id)
             if row.version != version or row.holder == Holder.HUMAN or row.closed_at:
                 return False
-            if (await store.read_state(session, row)).lifecycle is Lifecycle.OPTED_OUT:
-                return False  # Nobody may write to them any more.
+            is_stopped = (await store.read_state(session, row)).lifecycle is Lifecycle.OPTED_OUT
+            if is_stopped and row.handover_reason is None:
+                # Nobody may write to them any more. With a reason, somebody still has to look
+                # at it and close the case, and `say_as_person` refuses every message.
+                return False
             row.holder, row.held_by = Holder.HUMAN.value, user_id
             row.version += 1
             store.note(session, row, Actor.HUMAN, "taken_over", user_id=user_id)

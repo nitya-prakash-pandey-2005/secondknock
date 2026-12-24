@@ -19,7 +19,12 @@ from secondknock.contracts import (
     WriteIntent,
     WriteOp,
 )
-from secondknock.decisions.handover import ask_again, is_solved_by_success, reopened
+from secondknock.decisions.handover import (
+    ask_again,
+    is_solved_by_success,
+    matters_after_stop,
+    reopened,
+)
 from secondknock.decisions.state import HandoverReason as Why
 
 WAITING = ConversationState(
@@ -93,6 +98,18 @@ def test_it_goes_on_where_it_was() -> None:
     still = reopened(writing, wish, Why.ASKED_FOR_HUMAN, _ANY)
     assert still
     assert (still.lifecycle, still.pending) == (Lifecycle.WRITING, pending)
+
+
+def test_a_stop_ends_everything_but_a_problem_at_the_courier() -> None:
+    kept = {reason for reason in Why if matters_after_stop(reason)}
+    assert kept == {
+        Why.CHANGED_MIND_AFTER_RETURN,
+        Why.COURIER_REFUSED,
+        Why.COURIER_UNCLEAR,
+        Why.COURIER_SAYS_OPTED_OUT,
+        Why.WITHDRAWN_TOO_LATE,
+    }
+    assert not matters_after_stop(None)
 
 
 def test_a_booking_ends_only_what_it_solves() -> None:

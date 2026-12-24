@@ -20,7 +20,8 @@ from integration.engine_support import (
 )
 from integration.outbox_support import always
 from secondknock.conversation.engine import NotYours, OptedOut
-from secondknock.db.models import Channel, Message, NdrSource
+from secondknock.db.engine import session_factory
+from secondknock.db.models import Channel, Conversation, Message, NdrSource
 from tms_simulator.faults import Fault
 
 type OpenShop = Callable[..., AbstractAsyncContextManager[Shop]]
@@ -226,3 +227,50 @@ async def test_a_repeated_message_of_a_person_is_known_whoever_holds_it_now(shop
         await shop.engine.say_as_person(chat, user, "Hello again", "h2")
     mine = Message.conversation_id == chat
     assert await shop.count(Message, mine, Message.author == "human") == 1
+
+
+async def test_after_a_stop_nobody_has_to_answer_any_more(shop: Shop) -> None:
+    conversation = await shop.start()
+    assert await shop.say(conversation, "talk to agent") == [HANDOVER]
+    assert await shop.say(conversation, "STOP") == [said("opted_out")]
+    row = await shop.row(conversation)
+    assert (row.lifecycle, row.handover_reason) == ("opted_out", None)
+    [event] = [e for e in await shop.events(conversation) if e.kind == "handover_resolved"]
+    assert event.data == {"reason": "asked_for_human"}
+
+
+async def test_a_stop_that_the_courier_refused_can_be_looked_at_and_closed(shop: Shop) -> None:
+    tenant = await shop.our_tenant()
+    user = await shop.add_user(tenant)
+    chat = await shop.open_chat(tenant)
+    await shop.chat(chat, "STOP")
+    async with session_factory(shop.db).begin() as session:
+        (await session.get_one(Conversation, chat)).handover_reason = "courier_refused"
+    said_before = await shop.bot_texts(chat)
+
+    assert await shop.engine.take_over(chat, user, (await shop.row(chat)).version)
+    with pytest.raises(OptedOut):
+        await shop.engine.say_as_person(chat, user, "Hello", "h1")
+    assert await shop.engine.give_back(chat, user, (await shop.row(chat)).version)
+    row = await shop.row(chat)
+    assert (row.lifecycle, row.holder, row.handover_reason) == ("opted_out", "bot", None)
+    assert await shop.bot_texts(chat) == said_before
+    assert await shop.engine.take_over(chat, user, row.version) is False
+
+
+async def test_a_stop_about_another_parcel_leaves_no_case_that_nobody_can_close(
+    shop: Shop,
+) -> None:
+    tenant = await shop.our_tenant(scope="person")
+    user = await shop.add_user(tenant)
+    waiting = await shop.open_chat(tenant)
+    other = await shop.open_chat(tenant, shop.new_shipment(phone="+91 90000 00001"))
+    assert await shop.chat(waiting, "talk to agent") == [HANDOVER]
+    await shop.chat(other, "STOP")
+    assert (await shop.row(waiting)).handover_reason == "asked_for_human"
+
+    assert await shop.engine.take_over(waiting, user, (await shop.row(waiting)).version)
+    with pytest.raises(OptedOut):
+        await shop.engine.say_as_person(waiting, user, "Hello", "h1")
+    assert await shop.engine.give_back(waiting, user, (await shop.row(waiting)).version)
+    assert (await shop.row(waiting)).handover_reason is None

@@ -250,6 +250,11 @@ async def test_filters_and_counts(team: Team) -> None:
         ),
         "handed over": await team.conversation(lifecycle="handed_over", reason="ADDRESS_ISSUE"),
         "held": await team.conversation(holder="human", held_by=agent.id),
+        # The bot is talking again, but nobody has settled the case yet.
+        "reopened": await team.conversation(handover_reason="asked_for_human"),
+        "stop refused": await team.conversation(
+            lifecycle="opted_out", handover_reason="courier_refused"
+        ),
         "done": await team.conversation(lifecycle="done", shipment={"awb": "DLVTEST%77"}),
         "stopped": await team.conversation(lifecycle="opted_out"),
         "closed": await team.conversation(lifecycle="closed"),
@@ -263,11 +268,12 @@ async def test_filters_and_counts(team: Team) -> None:
         assert len(names) == len(refs(answer))
         return names, [answer.json()["counts"][name] for name in ("needs_human", "active", "done")]
 
-    everything = [2, 1, 3]
+    everything = [4, 1, 3]
+    waiting = {"handed over", "held", "reopened", "stop refused"}
     assert await ask() == (set(rows), everything)
     # The counts stay when only the state is chosen: they are the numbers on the tabs.
     assert await ask(status="done") == ({"done"}, everything)
-    assert await ask(needs_human="true") == ({"handed over", "held"}, everything)
+    assert await ask(needs_human="true") == (waiting, everything)
     assert await ask(needs_human="false") == (
         {"waiting", "done", "stopped", "closed"},
         everything,
@@ -425,7 +431,8 @@ async def test_a_suggested_reply_makes_no_promise(
     row = await team.conversation(**waiting)
     stopped = await team.conversation(**waiting, shipment={"opted_out": True})
     waiting["lifecycle"] = "awaiting_customer"
-    working = await team.conversation(**waiting)
+    reopened = await team.conversation(**waiting)
+    working = await team.conversation(language=language.value)
     browser = await team.browser()
 
     async def suggestion(ref: uuid.UUID) -> str | None:
@@ -437,6 +444,7 @@ async def test_a_suggested_reply_makes_no_promise(
     assert text is None or (text.strip() and find_promises(text) == [])
     if reason is HandoverReason.ASKED_FOR_HUMAN:
         assert text
+    assert await suggestion(reopened.ref) == text
     assert await suggestion(stopped.ref) is None
     assert await suggestion(working.ref) is None
 
