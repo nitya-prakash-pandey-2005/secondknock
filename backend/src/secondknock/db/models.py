@@ -11,7 +11,7 @@ Rules that hold everywhere:
 import secrets
 import uuid
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any, ClassVar
@@ -64,6 +64,8 @@ class NdrSource(StrEnum):
     POLL = "poll"
     WEBHOOK = "webhook"
     CSV = "csv"
+    # Made by us on the courier's sandbox, for a visitor or for a simulated customer.
+    SANDBOX = "sandbox"
     EVALUATION = "evaluation"
 
 
@@ -225,6 +227,11 @@ class Brand(_Id, _Tenant, _Created, Base):
         _one_of("tone", Tone),
         _some_of("allowed_ops", WriteOp),
         _some_of("languages", Language),
+        CheckConstraint(
+            "(contact_from IS NULL) = (contact_until IS NULL)"
+            " AND (contact_from IS NULL OR contact_from < contact_until)",
+            name="contact_hours",
+        ),
     )
 
     name: Mapped[str]
@@ -233,6 +240,9 @@ class Brand(_Id, _Tenant, _Created, Base):
     languages: Mapped[list[str]]
     max_reschedules: Mapped[int]
     max_pincode_failures: Mapped[int]
+    # When we may write first, in Indian time. Empty: at any time. An answer is never held back.
+    contact_from: Mapped[time | None]
+    contact_until: Mapped[time | None]
 
 
 class User(_Id, _Tenant, _Created, Base):
@@ -274,6 +284,7 @@ class Shipment(_Id, _Tenant, _Created, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
         UniqueConstraint("tenant_id", "awb"),
+        UniqueConstraint("tenant_id", "client_request_id"),
         _own("brand_id", "brands"),
         _matches("phone_hash", HEX_64),
     )
@@ -294,6 +305,9 @@ class Shipment(_Id, _Tenant, _Created, Base):
     next_attempt_slot: Mapped[str | None]
     opted_out: Mapped[bool] = mapped_column(server_default=text("false"))
     read_at: Mapped[datetime]
+    # From the visitor who had this one made in "Try as customer". The same request again finds
+    # it here, instead of making another.
+    client_request_id: Mapped[uuid.UUID | None]
 
 
 class NdrEvent(_Id, _Tenant, _Created, Base):
