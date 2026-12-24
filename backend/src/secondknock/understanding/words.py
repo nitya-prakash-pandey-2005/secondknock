@@ -6,10 +6,12 @@ and spellings. All of that is removed here, so no other module has to think abou
 
 import re
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from itertools import pairwise
 
 from secondknock.understanding import vocabulary
+from secondknock.understanding.spoken import dates_in_digits, hours_in_digits
 from secondknock.understanding.times import (
     MONTHS,
     dates_as_words,
@@ -27,6 +29,10 @@ _CHANDRABINDU, _ANUSVARA = "\u0901", "\u0902"
 # letters. No supported language uses them.
 _PHRASE_SIGNS = str.maketrans("\ufdfa\ufdfb", "  ")
 _APOSTROPHES = str.maketrans("", "", "'’‘`´")
+# "He'll be home": without the apostrophe this would be "hell".
+_WILL = re.compile(r"(?<=[a-z])['’`´]ll(?![a-z])")
+# The Hindi word for a discount also means "left out": "ek ank chhoot gaya".
+_LEFT_OUT = re.compile(r"(?:ch+h*oo?t+|ch+hut+|छूट)(?= (?:ga?ya|ga[iy]i|गया|गई|गयी)(?!\w))")
 _THREE_OR_MORE = re.compile(r"([a-z])\1{2,}")
 _SPACED_STOP = re.compile(r"(?<!\w)s[\W_]{1,3}t[\W_]{1,3}o[\W_]{1,3}p(?!\w)")
 _SENTENCE_MARKS = frozenset('.,!?;:|।॥\n…–—()[]"“”')
@@ -60,7 +66,7 @@ def clean(text: str) -> str:
 
 def fold(text: str) -> str:
     """Return `clean` text without case, optional Hindi dots, or stretched letters."""
-    folded = clean(clean(text).casefold()).translate(_APOSTROPHES)
+    folded = _WILL.sub(" will", clean(clean(text).casefold())).translate(_APOSTROPHES)
     folded = unicodedata.normalize("NFD", folded).replace(_NUKTA, "")
     folded = unicodedata.normalize("NFC", folded).replace(_CHANDRABINDU, _ANUSVARA)
     return _SPACED_STOP.sub(" stop ", _THREE_OR_MORE.sub(r"\1", folded))
@@ -122,7 +128,7 @@ _TYPO_TARGETS = word_set(
 _TYPO_LENGTH = 5
 
 
-def _edits(a: str, b: str, limit: int) -> int:
+def edits(a: str, b: str, limit: int) -> int:
     """Edit distance where swapping two neighbouring letters counts as one mistake."""
     if abs(len(a) - len(b)) > limit:
         return limit + 1
@@ -149,10 +155,10 @@ def _without_typo(word: str) -> str | None:
         # Names such as Sundar and Mondal are one letter from a weekday.
         if target[0] != word[0] or (target.endswith("day") and not word.endswith("ay")):
             continue
-        edits = _edits(word, target, limit)
-        if edits < best:
-            best, found = edits, {target}
-        elif edits == best and edits <= limit:
+        distance = edits(word, target, limit)
+        if distance < best:
+            best, found = distance, {target}
+        elif distance == best and distance <= limit:
             found.add(target)
     return found.pop() if len(found) == 1 else None
 
@@ -166,6 +172,11 @@ def meaning_of(word: str) -> str | None:
             return _STEMS[word[:length]]
     fixed = _without_typo(word)
     return _EXACT[fixed] if fixed else None
+
+
+def spellings_of(wanted: Collection[str]) -> dict[str, str]:
+    """Every spelling of these meanings. Of a word with many endings, the part they share."""
+    return {word: meaning for word, meaning in (_STEMS | _EXACT).items() if meaning in wanted}
 
 
 def is_unknown(token: str) -> bool:
@@ -328,9 +339,37 @@ def _split_at_conjunctions(words: list[str]) -> list[list[str]]:
     return [part for part in parts if part]
 
 
+# "Sat" and "sun" are other words too, so they need a part of the day beside them.
+_SHORT_WEEKEND = re.compile(r"(?<!\w)(on |this |coming )?(sat|sun)(?!\w)(?= ?,? ?(\w+)?)")
+
+
+def _weekend(match: re.Match[str]) -> str:
+    before, day, after = match.groups()
+    if before or (after and _spells_a_time(after)):
+        return f"{before or ''}{'saturday' if day == 'sat' else 'sunday'}"
+    return match[0]
+
+
+# In "budh ko" and "बुध शाम" the "var" is left out. Alone they are a name or a part of a street.
+_SHORT_WEEKDAY = re.compile(
+    r"(?<![\w\u0900-\u097f])(budh|mangal|shukra|shani|बुध|मंगल|शुक्र|शनि)"
+    r"(?= (?:ko|ki|के|को|की|subah|dopahar|shaam|sham|सुबह|दोपहर|शाम)(?![\w\u0900-\u097f]))"
+)
+_WEEKDAYS_IN_SHORT = dict(budh="wednesday", mangal="tuesday", shukra="friday", shani="saturday") | {
+    "बुध": "wednesday",
+    "मंगल": "tuesday",
+    "शुक्र": "friday",
+    "शनि": "saturday",
+}
+
+
 def _pieces(text: str) -> list[tuple[str, bool]]:
     """Cut at punctuation marks. The second value is True for a question."""
-    folded = hours_as_slots(dates_as_words(fold(text), _spells_a_time), _spells_a_time)
+    folded = hours_in_digits(dates_in_digits(_LEFT_OUT.sub("missed", fold(text))))
+    folded = _SHORT_WEEKEND.sub(_weekend, folded)
+    folded = _SHORT_WEEKDAY.sub(lambda match: _WEEKDAYS_IN_SHORT[match[1]], folded)
+    folded = dates_as_words(folded, _spells_a_time)
+    folded = hours_as_slots(folded, _spells_a_time)
     pieces: list[tuple[str, bool]] = []
     start = 0
     for i, char in enumerate(folded):
