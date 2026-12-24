@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from secondknock.api import auth, console, events
+from secondknock.api import auth, chat, console, events, webhooks
 from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
 from secondknock.config import Settings
@@ -73,6 +73,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     if settings.eval_enabled:
         app.include_router(evaluation.router)
+    app.include_router(chat.router)
+    app.include_router(webhooks.router)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

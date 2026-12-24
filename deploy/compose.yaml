@@ -29,6 +29,12 @@ x-app-settings: &app-settings
   LLM_PROVIDER: ${LLM_PROVIDER:-none}
   SARVAM_API_KEY: ${SARVAM_API_KEY:-}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
+  NEW_FAILURE_HOURS: ${NEW_FAILURE_HOURS:-24}
+  REMINDER_AFTER_MINUTES: ${REMINDER_AFTER_MINUTES:-30}
+  HANDOVER_AFTER_MINUTES: ${HANDOVER_AFTER_MINUTES:-30}
+  SIMULATE_CUSTOMERS: ${SIMULATE_CUSTOMERS:-false}
+  SIMULATED_PER_DAY: ${SIMULATED_PER_DAY:-40}
+  SIMULATED_FRESH_PER_DAY: ${SIMULATED_FRESH_PER_DAY:-4}
 
 services:
   # The only service with public ports.
@@ -70,17 +76,23 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # Switched off until its code exists. To switch it on, delete the "profiles" line.
   worker:
     <<: *backend
-    profiles: [not-built-yet]
     command: [python, -m, secondknock.workers.main]
     environment: *app-settings
     networks: [web, data]
+    # Longer than the 25 seconds the worker itself waits for a job that is going on.
     stop_grace_period: 35s
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+    healthcheck:
+      # It has no port. It touches a file every 10 seconds, and this looks at the file.
+      test: [CMD, python, -m, secondknock.workers.health]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
 
   # Runs once and stops. It is the only one that knows the owner role's password.
   migrate:

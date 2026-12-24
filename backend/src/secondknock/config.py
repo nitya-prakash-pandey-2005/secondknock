@@ -25,3 +25,15 @@ class Settings(BaseSettings):
     llm_provider: Literal["none", "sarvam", "groq"] = "none"
     sarvam_api_key: SecretStr = SecretStr("")
     groq_api_key: SecretStr = SecretStr("")
+
+    # A failed attempt older than this is not messaged by itself. A CSV import still may.
+    new_failure_hours: int = Field(default=24, ge=1, le=24 * 7)
+    # One reminder after this much silence, and a person after the second.
+    reminder_after_minutes: int = Field(default=30, ge=1)
+    handover_after_minutes: int = Field(default=30, ge=1)
+
+    # Scripted customers in the demo, always labelled as simulated.
+    simulate_customers: bool = False
+    simulated_per_day: int = Field(default=40, ge=0, le=200)
+    # So many of them get a fresh failed delivery. The others answer one of the seeded ones.
+    simulated_fresh_per_day: int = Field(default=4, ge=0, le=50)

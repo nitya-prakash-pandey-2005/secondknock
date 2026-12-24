@@ -70,6 +70,8 @@ def upgrade() -> None:
         sa.Column("languages", postgresql.ARRAY(sa.Text()), nullable=False),
         sa.Column("max_reschedules", sa.Integer(), nullable=False),
         sa.Column("max_pincode_failures", sa.Integer(), nullable=False),
+        sa.Column("contact_from", sa.Time(), nullable=True),
+        sa.Column("contact_until", sa.Time(), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=False),
         sa.Column(
@@ -86,6 +88,11 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "languages <@ ARRAY['en', 'hi', 'hinglish', 'ta']::text[]",
             name=op.f("ck_brands_languages"),
+        ),
+        sa.CheckConstraint(
+            "(contact_from IS NULL) = (contact_until IS NULL)"
+            " AND (contact_from IS NULL OR contact_from < contact_until)",
+            name=op.f("ck_brands_contact_hours"),
         ),
         sa.CheckConstraint("tone IN ('warm', 'neutral')", name=op.f("ck_brands_tone")),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name=op.f("fk_brands_tenant_id")),
@@ -182,6 +189,7 @@ def upgrade() -> None:
         sa.Column("next_attempt_slot", sa.Text(), nullable=True),
         sa.Column("opted_out", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("read_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("client_request_id", sa.Uuid(), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=False),
         sa.Column(
@@ -199,6 +207,11 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name=op.f("fk_shipments_tenant_id")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_shipments")),
         sa.UniqueConstraint("tenant_id", "awb", name=op.f("uq_shipments_tenant_id_awb")),
+        sa.UniqueConstraint(
+            "tenant_id",
+            "client_request_id",
+            name=op.f("uq_shipments_tenant_id_client_request_id"),
+        ),
         sa.UniqueConstraint("tenant_id", "id", name=op.f("uq_shipments_tenant_id_id")),
     )
     op.create_table(
@@ -225,7 +238,8 @@ def upgrade() -> None:
             name=op.f("ck_ndr_events_reason"),
         ),
         sa.CheckConstraint(
-            "source IN ('poll', 'webhook', 'csv', 'evaluation')", name=op.f("ck_ndr_events_source")
+            "source IN ('poll', 'webhook', 'csv', 'sandbox', 'evaluation')",
+            name=op.f("ck_ndr_events_source"),
         ),
         sa.ForeignKeyConstraint(
             ["tenant_id", "shipment_id"],
