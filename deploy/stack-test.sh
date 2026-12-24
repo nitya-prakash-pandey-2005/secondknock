@@ -56,6 +56,16 @@ passed "an empty or short secret stops the release"
 "$release/deploy/activate.sh"
 passed "/readyz answers through the proxy"
 
+# The worker has no address to ask, so Docker's health check has to say it.
+check_worker() {
+  stack up -d --no-deps --wait --wait-timeout 60 worker || fail "the worker is not healthy"
+}
+check_worker
+logs=$(stack logs --no-color worker 2>&1)
+grep -q '"event": "worker_started"' <<< "$logs" || fail "the worker has not started"
+if grep -q '"level": "\(ERROR\|CRITICAL\)"' <<< "$logs"; then fail "the worker logs an error"; fi
+passed "the worker is up and healthy"
+
 # Read here without the tool that builds the image, so that a mistake there shows up.
 policy=$(sed -n 's/^  "\(.*\)",$/\1/p' "$repo/frontend/security-headers.ts" | paste -sd '|' | sed 's/|/; /g')
 [ -n "$policy" ] || fail "no policy found in security-headers.ts"
@@ -136,6 +146,7 @@ passed "no log holds a row, a statement, an address or a secret"
 before=$(contents)
 stack restart
 stack ready
+check_worker
 same "contents after a restart" "$before" "$(contents)"
 passed "a restart keeps the data"
 
