@@ -6,6 +6,7 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
   "alembic>=1.14",
   "asyncpg>=0.30",
+  "cryptography>=44",
   "fastapi>=0.168.4",
   "httpx>=0.29.0",
   "pydantic>=2.9",
