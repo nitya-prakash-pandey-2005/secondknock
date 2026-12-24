@@ -36,10 +36,11 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
           <dd lang={langOf(wanted)}>{wanted}</dd>
           <dd className="receipt-words">
             {receipt.customer_words === HIDDEN ? (
-              "With words that are hidden here"
+              `With ${receipt.spoken ? "spoken " : ""}words that are hidden here`
             ) : (
               <>
-                With the words <q lang={langOf(receipt.customer_words)}>{receipt.customer_words}</q>
+                {receipt.spoken ? "Said in the call:" : "With the words"}{" "}
+                <q lang={langOf(receipt.customer_words)}>{receipt.customer_words}</q>
               </>
             )}
             , {fullTime(receipt.customer_confirmed_at)}

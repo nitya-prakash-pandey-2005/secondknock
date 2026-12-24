@@ -37,6 +37,11 @@ const TILES: { label: string; hint: string; value: (m: Numbers) => string | null
     value: (m) => count(m.fixed_without_slot),
   },
   {
+    label: "Automated calls answered",
+    hint: "One call for a customer who does not answer the reminder. It rings in the chat page.",
+    value: (m) => (m.calls ? `${count(m.calls_answered)} of ${count(m.calls)}` : null),
+  },
+  {
     label: "Time until contacted",
     hint: "From the failed delivery to our message. Half of the cases were faster.",
     value: (m) => show(m.median_minutes_to_first_message, duration),
@@ -101,11 +106,12 @@ function ByReason({ rows }: { rows: Numbers["by_reason"] }) {
 
 function Cost({ numbers }: { numbers: Numbers }) {
   const { cost_parts: parts, rescue_booked: booked, cost_per_rescue_inr: each } = numbers;
-  const known = [parts.llm, parts.messages, parts.hosting];
+  const known = [parts.llm, parts.messages, parts.voice, parts.hosting];
   const total = known.every((n) => n !== null) ? known.reduce<number>((sum, n) => sum + Number(n), 0) : null;
   const rows: [string, number | null][] = [
     ["Language model", parts.llm],
     ["Messages, at a stated price", parts.messages],
+    ["Speech in calls", parts.voice],
     ["Share of the hosting", parts.hosting],
   ];
   return (
