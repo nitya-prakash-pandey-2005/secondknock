@@ -10,6 +10,13 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from secondknock.understanding import vocabulary
+from secondknock.understanding.times import (
+    MONTHS,
+    dates_as_words,
+    hours_as_slots,
+    is_calendar,
+    without_hours,
+)
 
 FILLER = "_"
 
@@ -64,6 +71,11 @@ def is_word_char(char: str) -> bool:
     return unicodedata.category(char)[0] in "LMN"
 
 
+def folded_set(text: str) -> frozenset[str]:
+    """Like `word_set`, for words that are compared with what a customer typed."""
+    return word_set(fold(text))
+
+
 def split_words(folded: str) -> list[str]:
     spaced = "".join(
         f" {c} "
@@ -90,7 +102,8 @@ def _table(source: str) -> dict[str, str]:
 ENGLISH = _table(vocabulary.ENGLISH)
 HINDI = _table(vocabulary.HINDI)
 TAMIL = _table(vocabulary.TAMIL)
-_ALL = {**TAMIL, **HINDI, **ENGLISH}
+# A month without a readable day is "far": a time that the rules cannot settle.
+_ALL = {**dict.fromkeys(MONTHS, "far"), **TAMIL, **HINDI, **ENGLISH}
 _EXACT = {word: meaning for word, meaning in _ALL.items() if not word.endswith("*")}
 # A Tamil word that ends in a bare consonant loses the dot when an ending is added.
 _STEMS = {
@@ -161,6 +174,8 @@ def is_unknown(token: str) -> bool:
 
 def _token(word: str) -> tuple[str, bool]:
     """Return the token and whether it is filler. Unknown words are marked with `?`."""
+    if is_calendar(word):
+        return word, False
     meaning = meaning_of(word)
     if meaning is None:
         return f"?{word}", False
@@ -237,6 +252,15 @@ TIME_WORDS = word_set(
 )
 
 
+def is_time_word(word: str) -> bool:
+    """True for a meaning that names a day or a part of the day, and for a calendar date."""
+    return word in TIME_WORDS or is_calendar(word)
+
+
+def _spells_a_time(word: str) -> bool:
+    return is_calendar(word) or meaning_of(word) in TIME_WORDS
+
+
 @dataclass(frozen=True, slots=True)
 class Clause:
     """A few words that belong together."""
@@ -297,16 +321,16 @@ def _split_at_conjunctions(words: list[str]) -> list[list[str]]:
         if word not in _CONJUNCTIONS:
             parts[-1].append(word)
             continue
-        if word == "else" and parts[-1] and parts[-1][-1] in TIME_WORDS:
+        if word == "else" and parts[-1] and is_time_word(parts[-1][-1]):
             # "aaj nahi to kal": the "nahi" belongs to the day before it.
             parts[-1].append("nahi")
         parts.append([word] if word == "else" else [])
     return [part for part in parts if part]
 
 
-def sentences(text: str) -> tuple[Sentence, ...]:
-    """Split a message into sentences and clauses made of meanings, not spellings."""
-    folded = _hours_as_slots(fold(text))
+def _pieces(text: str) -> list[tuple[str, bool]]:
+    """Cut at punctuation marks. The second value is True for a question."""
+    folded = hours_as_slots(dates_as_words(fold(text), _spells_a_time), _spells_a_time)
     pieces: list[tuple[str, bool]] = []
     start = 0
     for i, char in enumerate(folded):
@@ -314,9 +338,13 @@ def sentences(text: str) -> tuple[Sentence, ...]:
             pieces.append((folded[start:i], char == "?"))
             start = i + 1
     pieces.append((folded[start:], False))
+    return pieces
 
+
+def sentences(text: str) -> tuple[Sentence, ...]:
+    """Split a message into sentences and clauses made of meanings, not spellings."""
     result: list[Sentence] = []
-    for piece, question in pieces:
+    for piece, question in _pieces(text):
         for words in _split_at_conjunctions(meanings(split_words(piece))):
             sentence = _sentence(words, question)
             if sentence.words:
@@ -324,49 +352,35 @@ def sentences(text: str) -> tuple[Sentence, ...]:
     return tuple(result)
 
 
-# --- clock times ---------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class Typed:
+    """The words of one sentence as they were typed, only folded.
 
-_HOUR = r"(\d{1,2})(?:[:.]\d\d)?"
-_UNIT = r"(a\.?m\.?|p\.?m\.?|baje|bje|bajay|oclock|o clock|बजे|மணிக்கு|மணி|manikku|mani)"
-_CLOCK = re.compile(
-    r"(?<!\w)(?:(before|by|till|until) )?"
-    + rf"(?:{_HOUR} ?(?:am|pm)? ?(?:-|–|to|se|से) ?)?{_HOUR} ?{_UNIT}(?!\w)"
-    + r"( (?:se|ke|से|के) (?:pehle|pahle|पहले)| tak| तक| munnadi| முன்)?"
-)
+    A `Sentence` leaves out filler. That is right for finding a wish, but "yes, I already got
+    it" is filler after the yes, so checks that must be sure look at every word.
+    """
 
+    words: tuple[str, ...]
+    question: bool = False
 
-def _slot_word(match: re.Match[str]) -> str:
-    before, start, end, unit, before_after = match.groups()
-    first, last = (int(start) if start else int(end)), int(end)
-    ends_before = bool(before or before_after or start)
-
-    def hour24(hour: int) -> int:
-        if unit.startswith("p") or (not unit.startswith("a") and 1 <= hour <= 8):
-            return hour if hour >= 12 else hour + 12
-        return hour
-
-    hours = {hour24(last) - (1 if ends_before else 0)}
-    if start:
-        # "11 to 1 pm" starts in the morning although only the end says pm.
-        hours.add(first if first > last or first >= 9 else hour24(first))
-    slots = {
-        "slotmorning"
-        if 5 <= hour < 12
-        else "slotafternoon"
-        if 12 <= hour < 16
-        else "slotevening"
-        if 16 <= hour < 21
-        else "night"
-        for hour in hours
-    }
-    # Two different slots give two words, which later counts as unclear.
-    return f" {' or '.join(sorted(slots))} "
+    @property
+    def meanings(self) -> tuple[str, ...]:
+        return tuple(w for w in meanings(list(self.words)) if w not in ("hai", "do"))
 
 
-def _hours_as_slots(folded: str) -> str:
-    return _CLOCK.sub(_slot_word, folded)
+def typed_sentences(text: str) -> tuple[Typed, ...]:
+    result: list[Typed] = []
+    for piece, question in _pieces(text):
+        parts: list[list[str]] = [[]]
+        for word in split_words(piece):
+            if meaning_of(word) in _CONJUNCTIONS:
+                parts.append([])
+            else:
+                parts[-1].append(word)
+        result += [Typed(tuple(part), question) for part in parts if part]
+    return tuple(result)
 
 
 def without_times(folded: str) -> str:
     """Remove clock times, so the digits left over can be checked for addresses."""
-    return _CLOCK.sub(" ", folded)
+    return without_hours(folded, _spells_a_time)

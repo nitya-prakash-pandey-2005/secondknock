@@ -85,3 +85,15 @@ abuse_close = "Aapko hui pareshani ke liye humein khed hai. Is baare mein hum aa
 handover = "Ab hamari delivery team aapki madad karegi. Team se koi aapko yahin jawab dega."
 reminder = "Aapke parcel ke baare mein ek reminder: hum aapke jawab ka intezaar kar rahe hain."
 reminder_slot = "Ek reminder: aapke parcel ki delivery ka din abhi book nahi hua hai. Kaunsa din aur time theek rahega: subah, dopahar ya shaam?"
+
+# Answers to ordinary questions
+answer_who = "Yeh ek automated assistant hai. Aapka parcel deliver nahi ho saka, isliye hum message kar rahe hain."
+answer_amount = "Delivery par cash mein Rs {amount} dene hain."
+answer_amount_online = "Is order ka payment online set hai, cash nahi."
+answer_amount_unknown = "Is order ka amount hamare paas yahan nahi hai."
+answer_contents = "Humein nahi pata ki parcel mein kya hai. Yeh seller bata sakta hai."
+answer_needs_yes = "Yeh abhi confirm nahi hua hai. Pehle aapka Haan chahiye."
+answer_not_booked = "Abhi koi delivery book nahi hai."
+answer_exact_time = "Hum exact time nahi bata sakte. Aap subah, dopahar ya shaam chun sakte hain."
+answer_call = "Delivery se pehle call aayega, yeh vaada hum nahi kar sakte."
+answer_thanks = "Aapka bhi dhanyavaad."

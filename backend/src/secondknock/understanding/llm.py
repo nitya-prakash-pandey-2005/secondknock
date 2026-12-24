@@ -17,6 +17,7 @@ from typing import Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, SecretStr
 
+from secondknock.clock import IST, Clock, SystemClock
 from secondknock.config import Settings
 from secondknock.contracts import Language, Understanding
 from secondknock.understanding.llm_answer import (
@@ -187,11 +188,13 @@ class ChatProvider:
         key: SecretStr,
         client: httpx.AsyncClient,
         limits: LlmLimits,
+        clock: Clock,
     ) -> None:
         self._service = service
         self._key = key
         self._client = client
         self._limits = limits
+        self._clock = clock
 
     async def extract(
         self, masked_text: str, question: str, language: Language, ledger: LlmLedger
@@ -206,7 +209,7 @@ class ChatProvider:
             result = await self._call(body, deadline - started)
             await self._record(ledger, masked_text, result, monotonic() - started)
             if result.answer is not None:
-                return to_understanding(result.answer)
+                return to_understanding(result.answer, self._clock.now().astimezone(IST).date())
             wait = result.retry_after
             if is_last_try or wait is None or monotonic() + wait >= deadline:
                 break
@@ -327,7 +330,10 @@ def _cost(service: _Service, usage: _Usage) -> Decimal:
 
 
 def make_provider(
-    settings: Settings, client: httpx.AsyncClient, limits: LlmLimits | None = None
+    settings: Settings,
+    client: httpx.AsyncClient,
+    limits: LlmLimits | None = None,
+    clock: Clock | None = None,
 ) -> LlmProvider:
     """Build the provider named in the settings. Fails at start-up if its key is missing."""
     match settings.llm_provider:
@@ -339,4 +345,4 @@ def make_provider(
             service, key = _GROQ, settings.groq_api_key
     if not key.get_secret_value().strip():
         raise ValueError(f"LLM_PROVIDER is {service.name.value}, but its API key is empty")
-    return ChatProvider(service, key, client, limits or LlmLimits())
+    return ChatProvider(service, key, client, limits or LlmLimits(), clock or SystemClock())

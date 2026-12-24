@@ -24,6 +24,7 @@ from secondknock.contracts import (
 from secondknock.decisions.state import (
     address_payload,
     in_order,
+    is_booked,
     is_complete,
     is_long_enough,
     is_pincode,
@@ -53,6 +54,9 @@ class Plan:
 
 def make_plan(state: ConversationState, u: Understanding, ctx: DecisionContext) -> Plan:
     writes = wanted_writes(state)
+    if u.address == AddressDraft() and state.reason is Reason.ADDRESS:
+        # They say our address is right, so there is nothing to correct: we need a day.
+        state = replace(state, reason=Reason.OTHER)
 
     state, address, question = _plan_address(state, u, ctx.pincode)
     writes.pop(WriteOp.ADDRESS, None)
@@ -139,6 +143,9 @@ def _plan_time(
         return state, None, ()
 
     known_day, known_slot = known_time(state)
+    if u.needs_clarification and (u.day or u.on_date) and not is_booked(state):
+        # "Tomorrow between 2 and 6" names two slots. The slot from before is not the answer.
+        known_slot = None
     slot = u.slot or known_slot
     if u.day and not u.on_date:
         offer = resolve(u.day, slot, now)
@@ -150,7 +157,8 @@ def _plan_time(
 
     notes = (TemplateRef(f"day_{offer.changed_because}"),) if offer.changed_because else ()
     if offer.slot is None:
-        return replace(state, facts=replace(state.facts, on_date=offer.date)), None, notes
+        facts = replace(state.facts, on_date=offer.date, slot=None)
+        return replace(state, facts=facts), None, notes
     if (offer.date, offer.slot) == (state.facts.on_date, state.facts.slot):
         # Already booked for exactly this time. A second write would book it twice.
         return state, None, notes
