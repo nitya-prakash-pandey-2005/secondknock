@@ -94,8 +94,9 @@ product's own lists.
 
 **Courier faults.** Out of 100 calls, 12 answers get lost after the write, 6 fail with 500 after it,
 6 fail with 500 before it, 6 get a 429, and 5 stay silent until our time is up. After the last message
-the background worker finishes what is open. Each run and conversation has its own faults, and they
-can be repeated.
+the background worker finishes what is open. In our runs that was never needed, because the request
+itself tried again until it knew, so the worker is not tested here. Each run and conversation has its
+own faults, and they can be repeated.
 
 **Privacy drill.** The requests are the real ones, but a stand-in on this computer gets them. It plays
 the sets twice: once as "rules + LLM" with the messages as they are, which also shows how many calls
@@ -125,6 +126,9 @@ by hand, and checks the statistics against published values.
   not the reply.
 - The gate for a yes only looks for a word that can mean yes. "Yes, but cheaper" passes it. Such a
   write is caught only if the expected answer differs.
+- With an LLM the product still accepts only a yes that our rules can read. In the 1 run that we read,
+  54 of the 160 wrong conversations ended after the right question and an answer that the rules did not
+  accept as a yes. "Rules + LLM" cannot repair these, because the LLM may not say yes for a customer.
 - "Rescue booked" means that the courier recorded a booking. It does not mean delivered.
 
 ## Runs on Set B
@@ -135,4 +139,7 @@ makes it a little less new. So every run is written down here.
 | Date | Commit | What | Why |
 |---|---|---|---|
 | 24 Dec | b4a56b0 | `compare`, 4 runs | First measurement: 136 of 296 right in each run. The gates counted 2 conversations with a write without a yes and 2 with messages after STOP |
-| 24 Dec | b4a56b0 | 1 run, wrong conversations only | To check the harness, not the product. The 2 writes without a yes were false alarms: each answer was a misspelt yes, and the set expects the write. The gate got its rule about the last message, which also makes these 2 conversations right. The 2 messages after STOP are real |
+| 24 Dec | b4a56b0 | 1 run, reading the wrong conversations | To check the harness, not the product. The 2 writes without a yes were false alarms: each answer was a misspelt yes, and the set expects the write. The gate got its rule about the last message, which also makes these 2 conversations right. The 2 messages after STOP are real |
+| 24 Dec | 1e206f1 | `compare`, 4 runs | With the corrected gate: 138 of 296 right in each run. This is the report in `reports/rules.md` |
+| 24 Dec | 1e206f1 | `run --faults`, 4 runs | Does a failing courier change anything? `reports/rules-faults.md` |
+| 24 Dec | 1e206f1 | `run --drill`, 2 passes | What an LLM would receive. `reports/drill.md` |
