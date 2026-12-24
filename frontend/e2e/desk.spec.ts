@@ -185,11 +185,14 @@ test.describe("limits of the server", () => {
     mock.pageSize = 2;
     await signIn(page, "asha");
     await expect(caseList(page).getByRole("link")).toHaveCount(2);
-    mock.break("GET", /cursor=/, { status: 422, code: "bad_cursor", message: "Please load the list again." });
+    // The place stays unknown, however often we ask for it.
+    mock.break("GET", /cursor=/, { status: 422, code: "bad_cursor", message: "Please load the list again." }, 99);
     await page.getByRole("button", { name: "Show more" }).click();
     await expect(page.getByRole("alert")).toContainText("Please load the list again.");
     await page.getByRole("button", { name: "Load again" }).click();
     await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(caseList(page).getByRole("link")).toHaveCount(2);
+    mock.repair();
     await page.getByRole("button", { name: "Show more" }).click();
     await expect(caseList(page).getByRole("link")).toHaveCount(4);
   });
