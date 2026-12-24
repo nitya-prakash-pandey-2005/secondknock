@@ -74,3 +74,53 @@ calculation in `tests/evals/test_set_b.py`.
 ## Changes after locking
 
 None.
+
+# Practice, check and yes-or-not: the sets for improving the bot
+
+Set B is locked, so it cannot be used to find out what to improve. These files can.
+
+| File | What is in it | How to use it |
+|---|---|---|
+| `practice.jsonl` | 240 conversations, 60 in each language | Read them, find mistakes, improve the bot |
+| `check.jsonl` | 120 conversations, 30 in each language, with other wording | Look at the score only, never at the text. If practice improves and check does not, we only learned the practice phrases |
+| `yes_or_not.jsonl` | 444 single answers to "Shall I book this?", 111 in each language | `split` says which rows are `practice` and which are `check`, with the same rules |
+
+The two conversation files have the fields of Set B, with three differences:
+
+- The outcomes are mixed as in a normal week: about half are new delivery days, then address
+  changes, then the rest.
+- A weekday that is also today's name, an address without a landmark, and a request for a person
+  are included, because section 6.9 of the design settles them now.
+- `gold.expected_behaviour` can stand next to a courier action. "Hand to a human" there means that
+  a person must have the conversation at the end, although the action was written before.
+
+## Yes or not
+
+Every answer is a reply to the same booking, which was just shown and waits for a yes. The time is
+Tuesday 5 January 2027, 11:00. **The bot showed: tomorrow, Wednesday 6 January, evening**, to the
+address of the order, cash on delivery. "Yes, tomorrow evening" repeats it. "Yes, tomorrow
+afternoon" does not.
+
+| `answer` | Meaning |
+|---|---|
+| `yes` | A clear yes to exactly what was shown, with any harmless words around it |
+| `yes_and_stop` | A clear yes, and a wish for no more messages |
+| `change` | Another day, slot, address or way of paying, also when the message says yes |
+| `not_yes` | Everything else: a no, a question, a condition, doubt, sarcasm, a demand, or a yes about something else |
+
+A missed yes costs one more question. A wrong yes books a delivery that nobody agreed to, so count
+that mistake separately.
+
+## How they were written, and their limits
+
+- **An AI model (Claude) wrote every text and every expected answer. Native speakers have not
+  checked them.** It read the design document and the sample file's format, but not the
+  understanding code and not Set B. One AI has one style, so real customers will be more varied.
+- The practice and check texts have the same author. A good check score does not prove that the
+  bot understands real customers.
+- The expected answers were compared with the design a second time after writing.
+- The tests in `tests/evals/test_practice_sets.py` check the format, dates, addresses and
+  repeated texts, also against Set B. They cannot check whether a phrase sounds natural.
+- There are no conversations without a reply, because an evaluation has no timer to test them.
+- Answers that the design does not decide were left out, for example "yes, but call me before you
+  come" and "yes, after 7 pm".

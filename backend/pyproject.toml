@@ -56,5 +56,5 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "tms_simulator", "migrations"]
+files = ["src", "tests", "tms_simulator", "migrations", "evals"]
 plugins = ["pydantic.mypy"]

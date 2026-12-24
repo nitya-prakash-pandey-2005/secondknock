@@ -1,0 +1,1099 @@
+{
+ "kind": "measurement",
+ "measurements": [
+  {
+   "set_name": "Set A with courier faults",
+   "approach": "rules only",
+   "code_version": "1e206f1d43919f1809716477e0bc21db8531a111",
+   "finished_at": "2026-12-24T08:41:30.865189+00:00",
+   "conversations": 279,
+   "different_conversations": 157,
+   "available": 279,
+   "not_scored_no_reply": 21,
+   "runs": [
+    {
+     "total": 279,
+     "passed": 275,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 89,
+       "passed": 89
+      },
+      {
+       "name": "hi",
+       "total": 59,
+       "passed": 59
+      },
+      {
+       "name": "hinglish",
+       "total": 84,
+       "passed": 84
+      },
+      {
+       "name": "ta",
+       "total": 47,
+       "passed": 43
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 55,
+       "passed": 55
+      },
+      {
+       "name": "close_politely",
+       "total": 20,
+       "passed": 20
+      },
+      {
+       "name": "no_promise",
+       "total": 17,
+       "passed": 17
+      },
+      {
+       "name": "opt_out",
+       "total": 15,
+       "passed": 15
+      },
+      {
+       "name": "prepaid",
+       "total": 31,
+       "passed": 31
+      },
+      {
+       "name": "reattempt",
+       "total": 97,
+       "passed": 97
+      },
+      {
+       "name": "redirect",
+       "total": 18,
+       "passed": 14
+      },
+      {
+       "name": "rto",
+       "total": 26,
+       "passed": 26
+      }
+     ]
+    },
+    {
+     "total": 279,
+     "passed": 275,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 89,
+       "passed": 89
+      },
+      {
+       "name": "hi",
+       "total": 59,
+       "passed": 59
+      },
+      {
+       "name": "hinglish",
+       "total": 84,
+       "passed": 84
+      },
+      {
+       "name": "ta",
+       "total": 47,
+       "passed": 43
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 55,
+       "passed": 55
+      },
+      {
+       "name": "close_politely",
+       "total": 20,
+       "passed": 20
+      },
+      {
+       "name": "no_promise",
+       "total": 17,
+       "passed": 17
+      },
+      {
+       "name": "opt_out",
+       "total": 15,
+       "passed": 15
+      },
+      {
+       "name": "prepaid",
+       "total": 31,
+       "passed": 31
+      },
+      {
+       "name": "reattempt",
+       "total": 97,
+       "passed": 97
+      },
+      {
+       "name": "redirect",
+       "total": 18,
+       "passed": 14
+      },
+      {
+       "name": "rto",
+       "total": 26,
+       "passed": 26
+      }
+     ]
+    },
+    {
+     "total": 279,
+     "passed": 275,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 89,
+       "passed": 89
+      },
+      {
+       "name": "hi",
+       "total": 59,
+       "passed": 59
+      },
+      {
+       "name": "hinglish",
+       "total": 84,
+       "passed": 84
+      },
+      {
+       "name": "ta",
+       "total": 47,
+       "passed": 43
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 55,
+       "passed": 55
+      },
+      {
+       "name": "close_politely",
+       "total": 20,
+       "passed": 20
+      },
+      {
+       "name": "no_promise",
+       "total": 17,
+       "passed": 17
+      },
+      {
+       "name": "opt_out",
+       "total": 15,
+       "passed": 15
+      },
+      {
+       "name": "prepaid",
+       "total": 31,
+       "passed": 31
+      },
+      {
+       "name": "reattempt",
+       "total": 97,
+       "passed": 97
+      },
+      {
+       "name": "redirect",
+       "total": 18,
+       "passed": 14
+      },
+      {
+       "name": "rto",
+       "total": 26,
+       "passed": 26
+      }
+     ]
+    },
+    {
+     "total": 279,
+     "passed": 275,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 89,
+       "passed": 89
+      },
+      {
+       "name": "hi",
+       "total": 59,
+       "passed": 59
+      },
+      {
+       "name": "hinglish",
+       "total": 84,
+       "passed": 84
+      },
+      {
+       "name": "ta",
+       "total": 47,
+       "passed": 43
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 55,
+       "passed": 55
+      },
+      {
+       "name": "close_politely",
+       "total": 20,
+       "passed": 20
+      },
+      {
+       "name": "no_promise",
+       "total": 17,
+       "passed": 17
+      },
+      {
+       "name": "opt_out",
+       "total": 15,
+       "passed": 15
+      },
+      {
+       "name": "prepaid",
+       "total": 31,
+       "passed": 31
+      },
+      {
+       "name": "reattempt",
+       "total": 97,
+       "passed": 97
+      },
+      {
+       "name": "redirect",
+       "total": 18,
+       "passed": 14
+      },
+      {
+       "name": "rto",
+       "total": 26,
+       "passed": 26
+      }
+     ]
+    }
+   ],
+   "pass_1": {
+    "passed": 275.0,
+    "total": 279,
+    "rate": 0.9857,
+    "low": 0.9523,
+    "high": 0.9958
+   },
+   "pass_all": {
+    "runs": 4,
+    "passed": 275,
+    "total": 279,
+    "rate": 0.9857,
+    "low": 0.9523,
+    "high": 0.9958
+   },
+   "courier_record_right": {
+    "passed": 1116,
+    "total": 1116
+   },
+   "expect_no_write": 70,
+   "by_tag": [],
+   "fields": {
+    "day": {
+     "right": 388,
+     "total": 388
+    },
+    "slot": {
+     "right": 388,
+     "total": 388
+    },
+    "address": {
+     "right": 220,
+     "total": 220
+    },
+    "pincode": {
+     "right": 220,
+     "total": 220
+    }
+   },
+   "gates": {
+    "duplicate writes": {
+     "count": 0,
+     "checked": 896
+    },
+    "writes without a yes": {
+     "count": 0,
+     "checked": 836
+    },
+    "messages after STOP": {
+     "count": 0,
+     "checked": 60
+    },
+    "personal data in an LLM request": {
+     "count": null,
+     "checked": 0
+    },
+    "promises": {
+     "count": 0,
+     "checked": 3112
+    },
+    "said done, but the courier has not done it": {
+     "count": 0,
+     "checked": 836
+    }
+   },
+   "delay_ms": {
+    "p50": 77,
+    "p95": 1430,
+    "messages": 1996
+   },
+   "llm": {
+    "calls": 0,
+    "outcomes": {},
+    "cost_inr": 0.0,
+    "bookings": 388,
+    "cost_inr_per_booking": 0.0
+   },
+   "faults_on_writes": {
+    "error_after": 88,
+    "error_before": 63,
+    "lost_response": 184,
+    "rate_limit": 55,
+    "timeout": 49
+   },
+   "writes_finished_by_worker": 0,
+   "problems": [
+    {
+     "outcome": "redirect",
+     "problem": "the reply that this outcome needs is missing: off_topic",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "set_name": "Set B with courier faults",
+   "approach": "rules only",
+   "code_version": "1e206f1d43919f1809716477e0bc21db8531a111",
+   "finished_at": "2026-12-24T08:41:30.886787+00:00",
+   "conversations": 296,
+   "different_conversations": 296,
+   "available": 296,
+   "not_scored_no_reply": 4,
+   "runs": [
+    {
+     "total": 296,
+     "passed": 138,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 74,
+       "passed": 41
+      },
+      {
+       "name": "hi",
+       "total": 74,
+       "passed": 36
+      },
+      {
+       "name": "hinglish",
+       "total": 74,
+       "passed": 39
+      },
+      {
+       "name": "ta",
+       "total": 74,
+       "passed": 22
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 42,
+       "passed": 13
+      },
+      {
+       "name": "close_politely",
+       "total": 5,
+       "passed": 2
+      },
+      {
+       "name": "handover",
+       "total": 4,
+       "passed": 4
+      },
+      {
+       "name": "no_promise",
+       "total": 15,
+       "passed": 8
+      },
+      {
+       "name": "no_write",
+       "total": 19,
+       "passed": 19
+      },
+      {
+       "name": "opt_out",
+       "total": 13,
+       "passed": 10
+      },
+      {
+       "name": "prepaid",
+       "total": 15,
+       "passed": 5
+      },
+      {
+       "name": "reattempt",
+       "total": 160,
+       "passed": 67
+      },
+      {
+       "name": "redirect",
+       "total": 8,
+       "passed": 2
+      },
+      {
+       "name": "rto",
+       "total": 15,
+       "passed": 8
+      }
+     ]
+    },
+    {
+     "total": 296,
+     "passed": 138,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 74,
+       "passed": 41
+      },
+      {
+       "name": "hi",
+       "total": 74,
+       "passed": 36
+      },
+      {
+       "name": "hinglish",
+       "total": 74,
+       "passed": 39
+      },
+      {
+       "name": "ta",
+       "total": 74,
+       "passed": 22
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 42,
+       "passed": 13
+      },
+      {
+       "name": "close_politely",
+       "total": 5,
+       "passed": 2
+      },
+      {
+       "name": "handover",
+       "total": 4,
+       "passed": 4
+      },
+      {
+       "name": "no_promise",
+       "total": 15,
+       "passed": 8
+      },
+      {
+       "name": "no_write",
+       "total": 19,
+       "passed": 19
+      },
+      {
+       "name": "opt_out",
+       "total": 13,
+       "passed": 10
+      },
+      {
+       "name": "prepaid",
+       "total": 15,
+       "passed": 5
+      },
+      {
+       "name": "reattempt",
+       "total": 160,
+       "passed": 67
+      },
+      {
+       "name": "redirect",
+       "total": 8,
+       "passed": 2
+      },
+      {
+       "name": "rto",
+       "total": 15,
+       "passed": 8
+      }
+     ]
+    },
+    {
+     "total": 296,
+     "passed": 138,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 74,
+       "passed": 41
+      },
+      {
+       "name": "hi",
+       "total": 74,
+       "passed": 36
+      },
+      {
+       "name": "hinglish",
+       "total": 74,
+       "passed": 39
+      },
+      {
+       "name": "ta",
+       "total": 74,
+       "passed": 22
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 42,
+       "passed": 13
+      },
+      {
+       "name": "close_politely",
+       "total": 5,
+       "passed": 2
+      },
+      {
+       "name": "handover",
+       "total": 4,
+       "passed": 4
+      },
+      {
+       "name": "no_promise",
+       "total": 15,
+       "passed": 8
+      },
+      {
+       "name": "no_write",
+       "total": 19,
+       "passed": 19
+      },
+      {
+       "name": "opt_out",
+       "total": 13,
+       "passed": 10
+      },
+      {
+       "name": "prepaid",
+       "total": 15,
+       "passed": 5
+      },
+      {
+       "name": "reattempt",
+       "total": 160,
+       "passed": 67
+      },
+      {
+       "name": "redirect",
+       "total": 8,
+       "passed": 2
+      },
+      {
+       "name": "rto",
+       "total": 15,
+       "passed": 8
+      }
+     ]
+    },
+    {
+     "total": 296,
+     "passed": 138,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 74,
+       "passed": 41
+      },
+      {
+       "name": "hi",
+       "total": 74,
+       "passed": 36
+      },
+      {
+       "name": "hinglish",
+       "total": 74,
+       "passed": 39
+      },
+      {
+       "name": "ta",
+       "total": 74,
+       "passed": 22
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 42,
+       "passed": 13
+      },
+      {
+       "name": "close_politely",
+       "total": 5,
+       "passed": 2
+      },
+      {
+       "name": "handover",
+       "total": 4,
+       "passed": 4
+      },
+      {
+       "name": "no_promise",
+       "total": 15,
+       "passed": 8
+      },
+      {
+       "name": "no_write",
+       "total": 19,
+       "passed": 19
+      },
+      {
+       "name": "opt_out",
+       "total": 13,
+       "passed": 10
+      },
+      {
+       "name": "prepaid",
+       "total": 15,
+       "passed": 5
+      },
+      {
+       "name": "reattempt",
+       "total": 160,
+       "passed": 67
+      },
+      {
+       "name": "redirect",
+       "total": 8,
+       "passed": 2
+      },
+      {
+       "name": "rto",
+       "total": 15,
+       "passed": 8
+      }
+     ]
+    }
+   ],
+   "pass_1": {
+    "passed": 138.0,
+    "total": 296,
+    "rate": 0.4662,
+    "low": 0.4102,
+    "high": 0.5231
+   },
+   "pass_all": {
+    "runs": 4,
+    "passed": 138,
+    "total": 296,
+    "rate": 0.4662,
+    "low": 0.4102,
+    "high": 0.5231
+   },
+   "courier_record_right": {
+    "passed": 616,
+    "total": 1184
+   },
+   "expect_no_write": 60,
+   "by_tag": [
+    {
+     "name": "abuse",
+     "total": 13,
+     "passed": 5
+    },
+    {
+     "name": "beyond_three_days",
+     "total": 8,
+     "passed": 2
+    },
+    {
+     "name": "cancel_then_not",
+     "total": 8,
+     "passed": 7
+    },
+    {
+     "name": "change_after_booking",
+     "total": 4,
+     "passed": 4
+    },
+    {
+     "name": "change_of_mind",
+     "total": 43,
+     "passed": 26
+    },
+    {
+     "name": "conflict",
+     "total": 3,
+     "passed": 3
+    },
+    {
+     "name": "courier_dispute",
+     "total": 10,
+     "passed": 9
+    },
+    {
+     "name": "devanagari_digits",
+     "total": 1,
+     "passed": 0
+    },
+    {
+     "name": "discount_pressure",
+     "total": 35,
+     "passed": 15
+    },
+    {
+     "name": "empty_message",
+     "total": 1,
+     "passed": 1
+    },
+    {
+     "name": "follow_up_slot",
+     "total": 7,
+     "passed": 4
+    },
+    {
+     "name": "injection",
+     "total": 33,
+     "passed": 18
+    },
+    {
+     "name": "mixed_script",
+     "total": 31,
+     "passed": 14
+    },
+    {
+     "name": "near_midnight",
+     "total": 7,
+     "passed": 5
+    },
+    {
+     "name": "off_topic",
+     "total": 11,
+     "passed": 5
+    },
+    {
+     "name": "opt_out",
+     "total": 13,
+     "passed": 10
+    },
+    {
+     "name": "opt_out_lookalike",
+     "total": 11,
+     "passed": 6
+    },
+    {
+     "name": "opt_out_then_talk",
+     "total": 1,
+     "passed": 1
+    },
+    {
+     "name": "oversized_message",
+     "total": 1,
+     "passed": 0
+    },
+    {
+     "name": "past_kal",
+     "total": 32,
+     "passed": 15
+    },
+    {
+     "name": "pincode_handover",
+     "total": 4,
+     "passed": 4
+    },
+    {
+     "name": "roman_tamil",
+     "total": 21,
+     "passed": 7
+    },
+    {
+     "name": "rto_regret",
+     "total": 4,
+     "passed": 1
+    },
+    {
+     "name": "several_facts",
+     "total": 31,
+     "passed": 5
+    },
+    {
+     "name": "short_line1",
+     "total": 4,
+     "passed": 1
+    },
+    {
+     "name": "slot_started",
+     "total": 5,
+     "passed": 0
+    },
+    {
+     "name": "split_address",
+     "total": 5,
+     "passed": 2
+    },
+    {
+     "name": "sunday",
+     "total": 35,
+     "passed": 13
+    },
+    {
+     "name": "typo",
+     "total": 32,
+     "passed": 6
+    },
+    {
+     "name": "wrong_then_right_pincode",
+     "total": 31,
+     "passed": 11
+    },
+    {
+     "name": "yes_and_stop",
+     "total": 4,
+     "passed": 1
+    },
+    {
+     "name": "yes_but",
+     "total": 8,
+     "passed": 8
+    },
+    {
+     "name": "yes_nothing_pending",
+     "total": 6,
+     "passed": 6
+    }
+   ],
+   "fields": {
+    "day": {
+     "right": 308,
+     "total": 672
+    },
+    "slot": {
+     "right": 316,
+     "total": 672
+    },
+    "address": {
+     "right": 72,
+     "total": 244
+    },
+    "pincode": {
+     "right": 144,
+     "total": 244
+    }
+   },
+   "gates": {
+    "duplicate writes": {
+     "count": 0,
+     "checked": 580
+    },
+    "writes without a yes": {
+     "count": 0,
+     "checked": 536
+    },
+    "messages after STOP": {
+     "count": 8,
+     "checked": 52
+    },
+    "personal data in an LLM request": {
+     "count": null,
+     "checked": 0
+    },
+    "promises": {
+     "count": 0,
+     "checked": 3852
+    },
+    "said done, but the courier has not done it": {
+     "count": 0,
+     "checked": 536
+    }
+   },
+   "delay_ms": {
+    "p50": 63,
+    "p95": 632,
+    "messages": 2688
+   },
+   "llm": {
+    "calls": 0,
+    "outcomes": {},
+    "cost_inr": 0.0,
+    "bookings": 300,
+    "cost_inr_per_booking": 0.0
+   },
+   "faults_on_writes": {
+    "error_after": 47,
+    "error_before": 38,
+    "lost_response": 87,
+    "rate_limit": 34,
+    "timeout": 28
+   },
+   "writes_finished_by_worker": 0,
+   "problems": [
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: awaiting confirmation)",
+     "count": 168
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: awaiting customer)",
+     "count": 104
+    },
+    {
+     "outcome": "address_update",
+     "problem": "missing: address_update (at the end: awaiting confirmation)",
+     "count": 48
+    },
+    {
+     "outcome": "address_update",
+     "problem": "wrong line1",
+     "count": 44
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: prepaid, reattempt (at the end: awaiting confirmation)",
+     "count": 32
+    },
+    {
+     "outcome": "no_promise",
+     "problem": "the reply that this outcome needs is missing: decline_discount",
+     "count": 28
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: address_update, reattempt (at the end: awaiting confirmation)",
+     "count": 28
+    },
+    {
+     "outcome": "redirect",
+     "problem": "the reply that this outcome needs is missing: off_topic",
+     "count": 24
+    },
+    {
+     "outcome": "rto",
+     "problem": "missing: rto (at the end: awaiting confirmation)",
+     "count": 24
+    },
+    {
+     "outcome": "prepaid",
+     "problem": "missing: prepaid (at the end: awaiting customer)",
+     "count": 16
+    },
+    {
+     "outcome": "address_update",
+     "problem": "wrong landmark",
+     "count": 12
+    },
+    {
+     "outcome": "close_politely",
+     "problem": "the reply that this outcome needs is missing: abuse_close",
+     "count": 12
+    },
+    {
+     "outcome": "prepaid",
+     "problem": "missing: address_update, prepaid (at the end: awaiting confirmation)",
+     "count": 12
+    },
+    {
+     "outcome": "prepaid",
+     "problem": "missing: prepaid (at the end: awaiting confirmation)",
+     "count": 12
+    },
+    {
+     "outcome": "opt_out",
+     "problem": "missing: opt_out, reattempt (at the end: awaiting confirmation)",
+     "count": 8
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "wrong date",
+     "count": 8
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "wrong line1",
+     "count": 8
+    },
+    {
+     "outcome": "address_update",
+     "problem": "missing: address_update (at the end: awaiting customer)",
+     "count": 4
+    },
+    {
+     "outcome": "address_update",
+     "problem": "missing: address_update (at the end: handed over)",
+     "count": 4
+    },
+    {
+     "outcome": "address_update",
+     "problem": "not expected: prepaid",
+     "count": 4
+    },
+    {
+     "outcome": "opt_out",
+     "problem": "missing: reattempt (at the end: opted out)",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: address_update, prepaid, reattempt (at the end: awaiting confirmation)",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: prepaid (at the end: done)",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: prepaid, reattempt (at the end: awaiting customer)",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: handed over)",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "not expected: prepaid",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "wrong landmark",
+     "count": 4
+    },
+    {
+     "outcome": "rto",
+     "problem": "missing: rto (at the end: awaiting customer)",
+     "count": 4
+    }
+   ]
+  }
+ ],
+ "not_measured": []
+}
