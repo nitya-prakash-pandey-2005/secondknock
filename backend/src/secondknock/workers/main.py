@@ -8,6 +8,7 @@
     timers       every minute       reminders, hand-overs, messages that were never answered
     simulated    every minute       the demo's scripted customers, if they are switched on
     old keys     every hour         forget the evaluators' courier keys after a day
+    old sessions every hour         delete the desk's logins after a day
     beat         every 10 seconds   the sign of life for Docker
 
 One worker is enough. A second one by mistake only does the same work again: the engine starts
@@ -29,11 +30,13 @@ from typing import Any
 
 import httpx
 from pydantic import ValidationError
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from secondknock.config import Settings
 from secondknock.conversation.couriers import Times
-from secondknock.db.engine import create_engine
+from secondknock.db.engine import create_engine, session_factory
+from secondknock.db.models import Session
 from secondknock.ingest.background import (
     SharedKey,
     background_engine,
@@ -53,6 +56,8 @@ from secondknock.workers.timers import Timers
 # Docker waits 35 seconds before it kills us.
 GRACE_SECONDS = 25.0
 DATABASE_RETRY_SECONDS = 5.0
+# A login lives 12 hours at most, so after a day nobody can use it any more.
+SESSIONS_KEPT = timedelta(hours=24)
 
 _log = logging.getLogger(__name__)
 
@@ -72,6 +77,7 @@ class JobName(StrEnum):
     TIMERS = "timers"
     SIMULATED = "simulated"
     OLD_KEYS = "old_keys"
+    OLD_SESSIONS = "old_sessions"
     BEAT = "beat"
 
 
@@ -111,6 +117,7 @@ class Worker:
             Job(JobName.RECOVER, self.recover, every=10, longest=900),
             Job(JobName.TIMERS, self.timers.run, every=60, longest=600),
             Job(JobName.OLD_KEYS, self.forget_old_keys, every=3600, longest=60),
+            Job(JobName.OLD_SESSIONS, self.delete_old_sessions, every=3600, longest=60),
             Job(JobName.BEAT, self.beat, every=health.BEAT_SECONDS, longest=5),
         ]
         if self.simulated:
@@ -150,6 +157,11 @@ class Worker:
 
     async def forget_old_keys(self) -> None:
         await self.engine.couriers.delete_old_keys()
+
+    async def delete_old_sessions(self) -> None:
+        before = self.engine.couriers.times.clock.now() - SESSIONS_KEPT
+        async with session_factory(self._db).begin() as session:
+            await session.execute(delete(Session).where(Session.created_at < before))
 
     async def beat(self) -> None:
         health.beat()
