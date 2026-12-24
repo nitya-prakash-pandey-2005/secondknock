@@ -1,5 +1,6 @@
 """One customer decision, at most one courier action, whatever the courier answers."""
 
+import asyncio
 import json
 import uuid
 from collections.abc import Sequence
@@ -29,9 +30,9 @@ from integration.outbox_support import (
 )
 from secondknock.contracts import WriteIntent, WriteOp
 from secondknock.db.engine import session_factory
-from secondknock.outbox.store import MAX_ROUNDS, Refused, Settled, Unresolved
+from secondknock.outbox.store import MAX_ROUNDS, Refused, Settled, Unresolved, Withdrawn
 from secondknock.tms.errors import RejectCode
-from tms_simulator.faults import Fault, FaultPlan, FaultRule, Operation
+from tms_simulator.faults import Fault, FaultPicker, FaultPlan, FaultRule, Operation
 
 DAY = 86_400
 
@@ -375,6 +376,142 @@ async def test_a_refused_stop_does_not_hide_an_unconfirmed_booking(engine: Async
         shop.wait(301)
         assert await shop.recover() == [Unresolved(decision, handed_over=True)]
         assert await shop.states() == ["handed_over", "rejected"]
+
+
+# --- taken back by the customer ---------------------------------------------------------
+
+
+async def test_what_was_never_sent_is_dropped_at_once(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        decision = await shop.confirm(ADDRESS, MORNING)
+        [taken] = await shop.withdraw(WriteOp.REATTEMPT)
+        assert (taken.decision_id, taken.write, taken.is_new) == (decision, MORNING, True)
+        assert await shop.states() == ["queued", "dropped"]
+        assert await shop.drain() == (Withdrawn(decision, (WriteOp.ADDRESS,), ()),)
+        assert shop.done == wanted(ADDRESS)
+        assert ("reattempt", "write_dropped") in await shop.story()
+
+
+async def test_a_stop_cannot_be_taken_back(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        await shop.confirm(MORNING, STOP)
+        assert len(await shop.withdraw(*WriteOp)) == 1
+        await shop.drain()
+        assert shop.done == wanted(STOP)
+
+
+async def test_a_withdrawal_that_is_rolled_back_changes_nothing(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop, session_factory(engine)() as session:
+        decision = await shop.confirm(MORNING)
+        ids = (shop.conversation_id, shop.shipment_id)
+        assert await shop.outbox.withdraw(session, *ids, [WriteOp.REATTEMPT])
+        await session.rollback()
+        assert await shop.drain() == (Settled(decision),)
+
+
+async def test_nothing_is_sent_while_the_customer_is_changing_their_mind(
+    engine: AsyncEngine,
+) -> None:
+    """The worker comes in the middle of the transaction that stores the message."""
+    async with desk(engine) as shop, session_factory(engine)() as session:
+        decision = await shop.confirm(MORNING)
+        ids = (shop.conversation_id, shop.shipment_id)
+        await shop.outbox.withdraw(session, *ids, [WriteOp.REATTEMPT])
+        worker = asyncio.create_task(shop.drain())
+        await asyncio.sleep(0.2)
+        assert not worker.done()
+        await session.commit()
+        assert await worker == (Withdrawn(decision, (), ()),)
+        assert shop.road.seen == []
+
+
+async def test_taken_back_between_the_answer_and_saving_it(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        decision = await shop.confirm(MORNING)
+        reached, go_on = asyncio.Event(), asyncio.Event()
+        shop.outbox.pause = reached, go_on
+        sending = asyncio.create_task(shop.drain())
+        await reached.wait()
+        [taken] = await shop.withdraw(WriteOp.REATTEMPT)
+        assert taken.in_doubt
+        go_on.set()
+        done = (WriteOp.REATTEMPT,)
+        assert await sending == (Withdrawn(decision, done, too_late=done),)
+        assert await shop.states() == ["settled"]
+
+
+@pytest.mark.parametrize("wrote", [False, True])
+async def test_a_doubtful_write_is_only_looked_up(engine: AsyncEngine, wrote: bool) -> None:
+    fault = Fault.LOST_RESPONSE if wrote else Fault.ERROR_BEFORE
+    async with desk(engine, always(fault)) as shop:
+        decision = await shop.confirm(MORNING)
+        await shop.drain(seconds=9)
+        sent = len(shop.road.writes)
+        assert [one.is_new for one in await shop.withdraw(WriteOp.REATTEMPT)] == [True]
+        assert [one.is_new for one in await shop.withdraw(WriteOp.REATTEMPT)] == [False]
+        assert await shop.states() == ["unknown"]
+        shop.tms.app._picker = FaultPicker(FaultPlan())
+        shop.tms.app._faults = FaultPlan()
+        done = (WriteOp.REATTEMPT,) if wrote else ()
+        assert await shop.drain() == (Withdrawn(decision, done, done),)
+        assert len(shop.road.writes) == sent
+        assert await shop.states() == ["settled" if wrote else "dropped"]
+
+
+async def test_the_look_comes_a_while_after_the_last_request(engine: AsyncEngine) -> None:
+    """A request that we gave up on may still arrive. Give it time before we say "no trace"."""
+    async with desk(engine, always(Fault.ERROR_BEFORE)) as shop:
+        await shop.confirm(MORNING)
+        for _ in range(6):
+            shop.wait(301)
+            await shop.recover()
+        before = shop.tms.time.clock.now()
+        await shop.withdraw(WriteOp.REATTEMPT)
+        [row] = await shop.rows()
+        # Sooner than the usual pause, because the customer waits. But not at once.
+        assert (row.next_try_at - before).total_seconds() == pytest.approx(5, abs=0.1)
+
+
+async def test_a_waiting_customer_shortens_the_pause(engine: AsyncEngine) -> None:
+    async with desk(engine, always(Fault.ERROR_BEFORE)) as shop:
+        await shop.confirm(MORNING)
+        for _ in range(6):
+            shop.wait(301)
+            await shop.recover()
+        now = shop.tms.time.clock.now()
+        pauses = []
+        for _ in range(2):
+            async with session_factory(engine).begin() as session:
+                await shop.outbox.hurry(session, shop.shipment_id)
+            [row] = await shop.rows()
+            pauses.append((row.next_try_at - now).total_seconds())
+            shop.wait(1)
+        # Asking again does not put it off.
+        assert pauses == pytest.approx([5, 5], abs=0.1)
+
+
+async def test_a_withdrawn_write_that_nobody_can_look_up_goes_to_a_person(
+    engine: AsyncEngine,
+) -> None:
+    async with desk(engine, always(Fault.ERROR_BEFORE)) as shop:
+        decision = await shop.confirm(MORNING)
+        await shop.drain(seconds=9)
+        await shop.withdraw(WriteOp.REATTEMPT)
+        assert await shop.recover_until_done() == [Unresolved(decision, handed_over=True)]
+        [row] = await shop.rows()
+        assert (row.state, row.error_code, row.attempts) == ("handed_over", "NO_ANSWER", MAX_ROUNDS)
+
+
+async def test_a_refusal_of_what_nobody_wants_is_no_news(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        decision = await shop.confirm(SUNDAY)
+        reached, go_on = asyncio.Event(), asyncio.Event()
+        shop.outbox.pause = reached, go_on
+        sending = asyncio.create_task(shop.drain())
+        await reached.wait()
+        await shop.withdraw(WriteOp.REATTEMPT)
+        go_on.set()
+        assert await sending == (Withdrawn(decision, (), ()),)
 
 
 # --- a courier whose records are wrong ------------------------------------------------

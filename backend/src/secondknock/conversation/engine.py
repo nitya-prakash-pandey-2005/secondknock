@@ -12,39 +12,60 @@ it at `app.state.conversations`.
         For timers. `version` is the one the timer saw: if anything has happened since, they do
         nothing. So does a second reminder.
     apply(report)                                     for each report of `outbox.recover(...)`
-    take_over / give_back(conversation_id, user_id, version)        False: it has changed
+    take_over(conversation_id, user_id, version)      False: it has changed, or it is over
+    give_back(conversation_id, user_id, version, as_admin=)         False: it has changed
+        If the customer wrote last, the bot asks its question again.
     say_as_person(conversation_id, user_id, text, client_message_id)
-        Raises NotYours or OptedOut. Check the text for promises before calling it.
+        Raises NotYours or OptedOut. Check the text for promises before calling it. The same
+        `client_message_id` again changes nothing and raises nothing.
 
 The worker needs `engine.outbox.recover(engine.background_client)`, and now and then
 `engine.couriers.delete_old_keys()`.
 
 How one message is handled:
 
-    1. transaction: store it. A STOP is decided here, whatever else is going on.
-    2. finish older writes, then understand it (rules, perhaps the LLM) and check the pincode
-    3. transaction: decide, and save the new state, our reply and the courier writes
-    4. send the writes
-    5. transaction for each result: save the new state and tell the customer
+    1. transaction: store it. A STOP is decided here, whatever else is going on. And if the rules
+       see that it takes back a yes which is still being written, that happens here too
+    2. understand it (rules, perhaps the LLM) and check the pincode
+    3. transaction, only if a yes is being written: take it back if the message says so
+    4. finish older writes, so that we decide on how things really stand
+    5. transaction: decide, and save the new state, our reply and the courier writes
+    6. send the writes
+    7. transaction for each result: save the new state and tell the customer
 
-No transaction is open in steps 2 and 4. The process may die anywhere: a message counts as
-read only in step 3, so the next request does steps 2 to 5 again, and the worker finds
-everything after step 3 in the outbox. If two requests work on one message, the first to reach
-step 3 wins, and the other finds the message read.
+Never send before step 3: "don't book it" must not be overtaken by its own request.
+
+No transaction is open in steps 2, 4 and 6. The process may die anywhere: a message counts as
+read only in step 5 (or where it is taken back for good), so the next request does the rest
+again, and the worker finds everything after step 5 in the outbox. If two requests work on one
+message, the first to reach step 5 wins, and the other finds the message read.
+
+In this process only one request at a time reads the messages of a conversation. Else each of
+them would ask the LLM about every message before its own. That saves calls and nothing more:
+what is right does not depend on it, so a second process would do no harm.
+
+After a handover the bot still answers while nobody holds the conversation: see
+decisions/handover.py. `handover_reason` stays until the case is resolved, even while the bot
+is talking again. So the desk needs everything that has a reason, not only `handed_over`.
 
 In the database: `conversations.pending` is {"decision_id", "writes"}, where the ID is null for a
-proposal. `conversations.closed_at` means that a newer conversation has replaced this one.
+proposal. `decisions.replies["withdrawn"]` names the message that took the decision back.
+`conversations.closed_at` means that a newer conversation has replaced this one.
 Timeline kinds from here: conversation_started, message_received, message_read, message_sent,
-opted_out, handed_over, taken_over, given_back, conversation_replaced.
+opted_out, handed_over, person_promised, handover_resolved, taken_over, given_back,
+conversation_replaced.
 """
 
+import asyncio
 import re
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
+from itertools import count
 from typing import overload
+from weakref import WeakValueDictionary
 
 import httpx
 from sqlalchemy import func, select
@@ -62,6 +83,7 @@ from secondknock.contracts import (
     Reason,
     TemplateRef,
     Understanding,
+    WriteIntent,
     WriteOp,
 )
 from secondknock.conversation import store
@@ -73,6 +95,7 @@ from secondknock.db.engine import session_factory
 from secondknock.db.models import (
     CONVERSATION_ID_PATTERN,
     Actor,
+    Author,
     Brand,
     Channel,
     ConfirmedDecision,
@@ -81,24 +104,44 @@ from secondknock.db.models import (
     Message,
     NdrSource,
     OutboxState,
+    OutboxWrite,
     Shipment,
     Understood,
 )
 from secondknock.db.models import NdrEvent as NdrEventRow
 from secondknock.decisions.decide import decide, on_rejected, on_settled, on_silence, on_unclear
+from secondknock.decisions.handover import (
+    ask_again,
+    is_solved_by_success,
+    needs_a_person,
+    reopened,
+)
 from secondknock.decisions.state import (
     IN_FLIGHT,
+    as_pending,
     expects_address,
     forget,
     known_address,
+    pending_ops,
     returned_to_bot,
 )
-from secondknock.outbox.store import Refused, Report, Settled
+from secondknock.decisions.withdrawal import (
+    Ending,
+    Refusal,
+    let_go,
+    on_withdrawn,
+    refused_for_good,
+    undo,
+    what_is_refused,
+    withdrawal,
+)
+from secondknock.outbox.store import Refused, Report, Settled, Trouble, Withdrawn
 from secondknock.outbox.writer import Outbox
 from secondknock.safety.masking import KnownValues
 from secondknock.tms.client import DEFAULT_TOTAL_SECONDS, TmsClient
 from secondknock.tms.errors import TmsError, TmsUnauthorized, TmsUnavailable
 from secondknock.tms.models import NdrEvent, ShipmentState
+from secondknock.understanding.address import must_stay_local
 from secondknock.understanding.llm import LlmProvider, make_provider
 from secondknock.understanding.optout import is_opt_out
 from secondknock.understanding.pipeline import MessageContext, understand
@@ -111,6 +154,11 @@ LONGEST_STORED = 2_000
 EARLIER_WRITE_SECONDS = 20.0
 # Kept back from the caller's time, for the database work after the last courier call.
 SAVE_SECONDS = 2.0
+# How often a start looks whether the write that it waits for has ended.
+START_POLL_SECONDS = 0.5
+# Asked about one message at most this often. It is asked again if the conversation changed so
+# much meanwhile that the reading may be wrong.
+MOST_READINGS = 2
 _EARLIER_MESSAGES = 2
 # Only true once the courier has confirmed everything that the customer agreed to.
 _CLAIMS = frozenset({"already_booked", "return_already_sent"})
@@ -121,7 +169,7 @@ class ConversationEnded(Exception):
 
 
 class NotYours(Exception):
-    """Another person, or the bot, holds the conversation."""
+    """Another person, or the bot, holds the conversation, or it is closed."""
 
 
 class OptedOut(Exception):
@@ -141,7 +189,9 @@ async def open_engine(
     """`http` is the courier client from `open_http`."""
     # Without the proxy settings of the environment: they could send the text elsewhere.
     async with httpx.AsyncClient(trust_env=False) as llm_http:
-        yield Engine(db, Couriers(settings, db, http), make_provider(settings, llm_http))
+        couriers = Couriers(settings, db, http)
+        provider = make_provider(settings, llm_http, clock=couriers.times.clock)
+        yield Engine(db, couriers, provider)
 
 
 class Engine:
@@ -153,9 +203,16 @@ class Engine:
         self._provider = provider
         self._clock = times.clock
         self._timer = times.timer
+        self._sleep = times.sleep
+        # An entry disappears with the last request that uses it.
+        self._readers: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
 
     async def background_client(self, tenant_id: uuid.UUID) -> TmsClient | None:
         return await self.couriers.client_for(tenant_id, "background")
+
+    def _today(self) -> date:
+        """The date in India, to complete "23 December"."""
+        return self._clock.now().astimezone(IST).date()
 
     # --- starting ------------------------------------------------------------------------
 
@@ -172,37 +229,50 @@ class Engine:
         """Open the conversation about a failed attempt, or return the one that exists.
 
         An evaluator may play the same shipment again: once the customer has said something,
-        the next start opens a new conversation. Raises TmsError if the courier must be asked
-        and does not answer.
+        the next start opens a new conversation. Raises TmsError if the courier does not answer,
+        or if a yes of the conversation before is still not settled when the time is up.
         """
-        end = self._timer() + seconds
-        async with self._sessions() as session:
-            earlier = await _latest(session, tenant_id, event.awb)
-            if earlier and await _is_same(session, earlier, event, channel):
-                return Started(earlier.id, await store.bot_texts(session, earlier.id))
-        if earlier:
-            await self._finish_writes(tenant_id, earlier.id, end - SAVE_SECONDS)
-        shipment = None
-        # Evaluators share the courier's limit of 30 calls a minute with us. A new failure that
-        # is still open tells enough, so there we save this call.
-        if earlier or channel is not Channel.EVALUATION or event.status != "open":
+        end = self._timer() + seconds - SAVE_SECONDS
+        while True:
+            async with self._sessions() as session:
+                earlier = await _latest(session, tenant_id, event.awb)
+                if earlier and await _is_same(session, earlier, event, channel):
+                    return Started(earlier.id, await store.bot_texts(session, earlier.id))
             client = await self.couriers.client_for(tenant_id)
             if client is None:
                 raise TmsUnauthorized
-            shipment = await client.get_shipment(event.awb, deadline=end - SAVE_SECONDS)
-        async with self._sessions.begin() as session:
-            return await self._open(session, tenant_id, event, shipment, channel, source, simulated)
+            if earlier:
+                await self._finish_writes(tenant_id, earlier.id, end)
+            if not earlier or not await self._is_writing(earlier.id):
+                # Always, although it costs a call: only the shipment says that the customer has
+                # opted out, and the failed attempt does not.
+                shipment = await client.get_shipment(event.awb, deadline=end)
+                async with self._sessions.begin() as session:
+                    started = await self._open(
+                        session, tenant_id, event, shipment, channel, source, simulated
+                    )
+                if started:
+                    return started
+            # Another request has just taken a yes. We cannot say how things stand before it ends.
+            if self._timer() + START_POLL_SECONDS >= end:
+                raise TmsUnavailable
+            await self._sleep(START_POLL_SECONDS)
+
+    async def _is_writing(self, conversation_id: str) -> bool:
+        async with self._sessions() as session:
+            return await store.has_open_decision(session, conversation_id)
 
     async def _open(
         self,
         session: AsyncSession,
         tenant_id: uuid.UUID,
         event: NdrEvent,
-        shipment: ShipmentState | None,
+        shipment: ShipmentState,
         channel: Channel,
         source: NdrSource,
         simulated: bool,
-    ) -> Started:
+    ) -> Started | None:
+        """None if a yes of the conversation before is still being written."""
         # Two starts at the same moment go one after the other. Not with a lock on the
         # shipment: everyone else locks the conversation first, and that would be a deadlock.
         name = func.hashtextextended(f"start:{tenant_id}:{event.awb}", 0)
@@ -213,8 +283,7 @@ class Engine:
             if await _is_same(session, earlier, event, channel):
                 return Started(earlier.id, await store.bot_texts(session, earlier.id))
             if await store.has_open_decision(session, earlier.id):
-                # A yes may still be on its way to the courier. We cannot say how things stand.
-                raise TmsUnavailable
+                return None
 
         shipment_id = await self._save_shipment(session, tenant_id, event, shipment)
         event_id = await _save_event(session, tenant_id, shipment_id, event, source)
@@ -223,7 +292,7 @@ class Engine:
 
         saved = await session.get_one(Shipment, shipment_id, populate_existing=True)
         policy = await store.policy_of(session, saved.brand_id)
-        opening = open_for(event, shipment, policy, self._clock.now().astimezone(IST).date())
+        opening = open_for(event, shipment, policy, self._today())
         row = Conversation(
             tenant_id=tenant_id,
             shipment_id=shipment_id,
@@ -236,7 +305,7 @@ class Engine:
         session.add(row)
         await session.flush()
         store.note(session, row, Actor.SYSTEM, "conversation_started")
-        if shipment and shipment.opted_out and not await store.is_blocked(session, row):
+        if shipment.opted_out and not await store.is_blocked(session, row):
             await store.block(session, row)
         # If they said STOP before, the conversation exists but stays silent.
         store.write_state(row, await store.read_state(session, row))
@@ -248,15 +317,14 @@ class Engine:
         session: AsyncSession,
         tenant_id: uuid.UUID,
         event: NdrEvent,
-        shipment: ShipmentState | None,
+        shipment: ShipmentState,
     ) -> uuid.UUID:
-        address = shipment.address if shipment else event.address
-        booking = shipment.next_attempt if shipment else None
+        address, booking = shipment.address, shipment.next_attempt
         brand = select(Brand.id).where(Brand.tenant_id == tenant_id, Brand.name == event.brand)
         values = {
             "brand_id": await session.scalar(brand),
-            "status": clean(shipment.status) if shipment else "NDR",
-            "payment_mode": clean((shipment or event).payment_mode),
+            "status": clean(shipment.status),
+            "payment_mode": clean(shipment.payment_mode),
             "cod_amount": event.cod_amount,
             "customer_name": clean(event.customer.name),
             "phone_hash": self.couriers.secrets.phone_hash(event.customer.phone),
@@ -267,7 +335,7 @@ class Engine:
             "pincode": clean(address.pincode),
             "next_attempt_date": booking.date if booking else None,
             "next_attempt_slot": clean(booking.slot) if booking else None,
-            "opted_out": shipment.opted_out if shipment else False,
+            "opted_out": shipment.opted_out,
             "read_at": self._clock.now(),
         }
         statement = (
@@ -297,20 +365,44 @@ class Engine:
         end = self._timer() + seconds - SAVE_SECONDS
         text, client_message_id = clean(text), clean(client_message_id)
         arrival = await self._take_in(conversation_id, channel, text, client_message_id)
-        tenant_id = arrival.tenant_id
-        while True:
-            # First what others left behind, so that we decide on how things really stand.
-            soon = min(end, self._timer() + EARLIER_WRITE_SECONDS)
-            await self._finish_writes(tenant_id, conversation_id, soon)
-            async with self._sessions() as session:
-                message = await store.next_unread(session, conversation_id, up_to=arrival.seq)
-            if message is None:
-                break
-            await self._read(message, end)
-        await self._finish_writes(tenant_id, conversation_id, end)
+        async with self._turn(conversation_id, end) as is_our_turn:
+            await self._read_up_to(arrival, end, by_rules=not is_our_turn)
+        await self._finish_writes(arrival.tenant_id, conversation_id, end)
         await self._tell_waiting(conversation_id)
         async with self._sessions() as session:
             return await store.answers_to(session, arrival)
+
+    @asynccontextmanager
+    async def _turn(self, conversation_id: str, end: float) -> AsyncIterator[bool]:
+        """Wait until no other request reads this conversation. False if the time is up first."""
+        lock = self._readers.setdefault(conversation_id, asyncio.Lock())
+        try:
+            async with asyncio.timeout(max(end - self._timer(), 0)):
+                await lock.acquire()
+        except TimeoutError:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            lock.release()
+
+    async def _read_up_to(self, arrival: Arrival, end: float, *, by_rules: bool) -> None:
+        """Read what is unread, oldest first, and this message last."""
+        reading: uuid.UUID | None = None
+        first_attempt = 0
+        for attempt in count(1):
+            async with self._sessions() as session:
+                message = await store.next_unread(
+                    session, arrival.conversation_id, up_to=arrival.seq
+                )
+            if message is None:
+                return
+            if message.id != reading:
+                reading, first_attempt = message.id, attempt
+            # Reading by rules always ends with an answer, so this loop ends too.
+            in_a_hurry = attempt - first_attempt >= MOST_READINGS or self._timer() >= end
+            await self._read(message, end, by_rules=by_rules or in_a_hurry)
 
     async def _take_in(
         self, conversation_id: str, channel: Channel, text: str, client_message_id: str | None
@@ -328,47 +420,182 @@ class Engine:
             arrival = await store.add_customer_message(session, row, stored, client_message_id)
             state = await store.read_state(session, row)
             if stop:
-                u = _only_stop(text, row, state)
+                u = _only_stop(text, row, state, self._today())
+                state, _ = await self._take_back(session, row, state, u, text, arrival.message_id)
                 await self._decide(session, row, state, u, arrival.message_id)
-            elif row.holder == Holder.HUMAN or state.lifecycle in _SILENT:
+            elif _is_silent(row, state):
+                # Nobody answers, but "don't book it" still counts.
+                u = _NOTHING_SAID
+                await self._take_back(session, row, state, u, text, arrival.message_id)
                 store.mark_read(session, row, arrival.message_id)
+                # So nobody can give the chat back without having seen this.
+                row.version += 1
+            elif reading := _sure_reading(text, state, self._today()):
+                _, is_answered = await self._take_back(
+                    session, row, state, reading, text, arrival.message_id
+                )
+                if is_answered:
+                    store.mark_read(session, row, arrival.message_id, reading)
         return arrival
 
-    async def _read(self, message: Message, end: float) -> None:
-        """Steps 2 and 3 for one message. If the conversation changed so much meanwhile that
-        our reading may be wrong, nothing is saved and the caller comes again."""
+    async def _read(self, message: Message, end: float, *, by_rules: bool) -> None:
+        """Steps 2 to 5 for one message. If the conversation changed so much meanwhile that
+        our reading may be wrong, nothing is saved and the caller comes again. Not with
+        `by_rules`: then we read it once more on the spot, without the LLM."""
         async with self._sessions() as session:
             row = await session.get_one(Conversation, message.conversation_id)
             state = await store.read_state(session, row)
             context = await self._message_context(session, row, state, message)
         too_long = len(message.text) > LONGEST_MESSAGE
-        silent = row.holder == Holder.HUMAN or state.lifecycle in _SILENT
-        if too_long or silent:
-            u, pincode = None, PincodeStatus.UNCHECKED
-        elif not message.text.strip():
+        if too_long or _is_silent(row, state) or not message.text.strip():
             u, pincode = _NOTHING_SAID, PincodeStatus.UNCHECKED
         else:
-            ledger = DatabaseLedger(self._sessions, row.tenant_id, row.id, message.id)
-            u = await understand(message.text, context, self._provider, ledger)
+            if state.lifecycle is Lifecycle.HANDED_OVER and needs_a_person(row.handover_reason):
+                by_rules = True  # Whatever it says, a person must answer it.
+            u = await self._understand(message, row, context, end, by_rules=by_rules)
             pincode = await self._check_pincode(row.tenant_id, u, end)
+
+        if await self._is_writing(message.conversation_id):
+            async with self._sessions.begin() as session:
+                row = await store.lock(session, message.conversation_id)
+                if not await store.is_unread(session, message.id):
+                    return
+                state = await store.read_state(session, row)
+                _, is_answered = await self._take_back(
+                    session, row, state, u, message.text, message.id
+                )
+                if is_answered:
+                    store.mark_read(session, row, message.id, u)
+                    return
+            soon = min(end, self._timer() + EARLIER_WRITE_SECONDS)
+            await self._finish_writes(message.tenant_id, message.conversation_id, soon)
 
         async with self._sessions.begin() as session:
             row = await store.lock(session, message.conversation_id)
             if not await store.is_unread(session, message.id):
                 return
             state = await store.read_state(session, row)
-            if row.holder == Holder.HUMAN or state.lifecycle in _SILENT:
+            if row.closed_at or _is_silent(row, state):
                 store.mark_read(session, row, message.id)
-            elif too_long:
+                return
+            # Once more, because a yes may have come in from somewhere else since.
+            state, is_answered = await self._take_back(
+                session, row, state, u, message.text, message.id
+            )
+            if is_answered:
+                store.mark_read(session, row, message.id, u)
+                return
+            if expects_address(state) != context.expecting_address and not too_long:
+                if not by_rules:
+                    return
+                u = understand_by_rules(message.text, expects_address(state), self._today())
+                pincode = PincodeStatus.UNCHECKED
+            if state.lifecycle is Lifecycle.HANDED_OVER:
+                policy = (await store.context_of(session, row, self._clock.now(), pincode)).policy
+                opened = reopened(state, u, row.handover_reason, policy)
+                if opened is None:
+                    store.mark_read(session, row, message.id, u)
+                    await self._promise_person(session, row, message.id)
+                    return
+                state = opened
+            if too_long:
                 store.mark_read(session, row, message.id)
                 refs = (TemplateRef("message_too_long"),)
                 await store.say(session, row, refs, reply_to=message.id)
-            elif u and expects_address(state) == context.expecting_address:
-                asked = state.lifecycle is Lifecycle.AWAITING_CONFIRMATION
-                if asked and await store.has_spoken_since(session, message):
-                    # Their yes crossed with our question, so it is no answer to it. Ask again.
-                    u = replace(u, intents=u.intents - {Intent.CONFIRM})
-                await self._decide(session, row, state, u, message.id, pincode)
+                return
+            asked = state.lifecycle is Lifecycle.AWAITING_CONFIRMATION
+            if asked and await store.has_proposed_since(session, message):
+                # Their yes crossed with our question, so it is no answer to it. Ask again.
+                u = replace(u, intents=u.intents - {Intent.CONFIRM})
+            if state.lifecycle is Lifecycle.WRITING:
+                # A "no" that takes something back was handled above. "Don't cancel", for one,
+                # agrees with what we are doing.
+                u = replace(u, intents=u.intents - {Intent.DENY})
+            await self._decide(session, row, state, u, message.id, pincode)
+
+    async def _understand(
+        self,
+        message: Message,
+        row: Conversation,
+        context: MessageContext,
+        end: float,
+        *,
+        by_rules: bool,
+    ) -> Understanding:
+        if not by_rules:
+            ledger = DatabaseLedger(self._sessions, row.tenant_id, row.id, message.id)
+            try:
+                async with asyncio.timeout(max(end - self._timer(), 0)):
+                    return await understand(message.text, context, self._provider, ledger)
+            except TimeoutError:
+                pass  # The rules read it in no time.
+        return understand_by_rules(message.text, context.expecting_address, context.today)
+
+    async def _promise_person(
+        self, session: AsyncSession, row: Conversation, message_id: uuid.UUID
+    ) -> None:
+        """Say that a person will answer, once after each handover. Then stay silent."""
+        if not await store.has_promised_person(session, row):
+            store.note(session, row, Actor.BOT, "person_promised")
+            await store.say(session, row, (TemplateRef("handover"),), reply_to=message_id)
+
+    async def _take_back(
+        self,
+        session: AsyncSession,
+        row: Conversation,
+        state: ConversationState,
+        u: Understanding,
+        text: str,
+        message_id: uuid.UUID,
+    ) -> tuple[ConversationState, bool]:
+        """If the message takes back a yes that is still being written, do that now.
+
+        Returns the state to go on with, and True if the message needs no other answer than the
+        result of what it took back. The caller has locked the conversation, and `withdraw` locks
+        the queue. So a worker either claimed the write before this, and will tell us what became
+        of it, or it finds nothing to send.
+        """
+        sending = await store.open_ops(session, row.id)
+        if not sending:
+            return state, False
+        now, before = self._clock.now(), state
+        context = await store.context_of(session, row, now, PincodeStatus.UNCHECKED)
+        if row.holder == Holder.HUMAN:
+            # Only clear words count here: a bare "no" may answer the person.
+            heard = replace(state, lifecycle=Lifecycle.HANDED_OVER)
+        else:
+            if state.lifecycle is Lifecycle.HANDED_OVER:
+                state = reopened(state, u, row.handover_reason, context.policy) or state
+            heard = state
+        refused = what_is_refused(text) if len(text) <= LONGEST_MESSAGE else None
+        wish = withdrawal(heard, u, context, sending, refused=refused)
+        if wish is None:
+            return before, False
+        taken = await self.outbox.withdraw(session, row.id, row.shipment_id, wish.ops)
+        if not taken:
+            return before, False
+
+        is_answer = wish.for_good and not u.intents & {Intent.HUMAN, Intent.OPT_OUT}
+        decisions = {one.decision_id for one in taken}
+        await store.note_withdrawal(
+            session, decisions, message_id, now, for_good=wish.for_good, is_answer=is_answer
+        )
+        owner = store.pending_decision(row) if state.lifecycle in IN_FLIGHT else None
+        # `decide` noted these as done when the customer moved on from them.
+        noted = [one.write for one in taken if one.is_new and one.decision_id != owner]
+        if noted:
+            state = undo(state, noted, await store.confirmed_booking(session, row))
+        mine = [one for one in taken if one.decision_id == owner]
+        # A return that may be under way is not a wish that they can change. `decide` gives it
+        # to a person.
+        is_returning = any(one.in_doubt and one.write.op is WriteOp.RTO for one in mine)
+        if wish.for_good:
+            state = refused_for_good(state, u, context.policy)
+        elif mine and state.lifecycle is Lifecycle.WRITING and not is_returning:
+            state = let_go(state, [one.write for one in mine])
+        if state != before:
+            store.write_state(row, state)
+        return state, is_answer
 
     async def _message_context(
         self, session: AsyncSession, row: Conversation, state: ConversationState, message: Message
@@ -386,6 +613,7 @@ class Engine:
             expecting_address=expects_address(state),
             earlier=await store.earlier_texts(session, message, _EARLIER_MESSAGES),
             question=await store.last_question(session, row.id),
+            today=self._today(),
         )
 
     async def _check_pincode(
@@ -434,6 +662,8 @@ class Engine:
         """Save the state, the courier writes and our reply together. True if there are writes."""
         replies, decision_id = decision.replies, None
         if decision.writes:
+            # These have to wait for any older write that is still in doubt.
+            await self.outbox.hurry(session, row.shipment_id)
             decision_id = await self.outbox.enqueue(
                 session, row.id, row.shipment_id, decision.writes
             )
@@ -504,12 +734,27 @@ class Engine:
             state = await store.read_state(session, row)
             owner = store.pending_decision(row)
             newer = state.pending if owner not in (None, decision_id) else None
-            if owner != decision_id and not isinstance(result, Settled):
-                # The customer had moved on, and we had noted this one as done.
-                undone = [WriteOp(w.op) for w in writes if w.state != OutboxState.SETTLED]
-                state = replace(forget(state, undone), pending=None)
+            taken = {WriteOp(w.op) for w in writes if w.error_code == Trouble.WITHDRAWN}
+            if isinstance(result, Refused) or not (
+                owner == decision_id or isinstance(result, Settled | Withdrawn)
+            ):
+                state = _without_undone(state, writes, taken, is_awaited=owner == decision_id)
 
-            if isinstance(result, Settled):
+            if isinstance(result, Withdrawn):
+                newer = None  # `on_withdrawn` looks after it.
+                ending = Ending(
+                    writes=[WriteIntent(WriteOp(w.op), w.payload) for w in writes],
+                    done=result.done,
+                    too_late=result.too_late,
+                    for_good=store.is_withdrawn_for_good(saved),
+                    is_awaited=owner == decision_id,
+                    has_newer_wish=await self._has_newer_wish(session, row, state, decision_id),
+                    others_open=await store.has_open_decision(session, row.id),
+                )
+                unchecked = PincodeStatus.UNCHECKED
+                context = await store.context_of(session, row, self._clock.now(), unchecked)
+                decision = on_withdrawn(state, ending, context)
+            elif isinstance(result, Settled):
                 replies = store.saved_refs(saved, "on_settled")
                 decision = on_settled(state, replies, newer_in_flight=newer is not None)
             elif isinstance(result, Refused):
@@ -522,17 +767,54 @@ class Engine:
                 # A later yes is still in the queue, and its result must find it here.
                 decision = replace(decision, state=replace(decision.state, pending=newer))
             late = saved.waiting_told_at is not None
-            by = Understood(saved.understood_by)
-            return await self._save(session, row, decision, saved.message_id, by, late=late)
+            by, reply_to = Understood(saved.understood_by), store.answered_message(saved)
+            has_writes = await self._save(session, row, decision, reply_to, by, late=late)
+            if isinstance(result, Settled) and decision.state.lifecycle is Lifecycle.DONE:
+                self._close_handover(session, row, {WriteOp(w.op) for w in writes})
+            return has_writes
+
+    async def _has_newer_wish(
+        self,
+        session: AsyncSession,
+        row: Conversation,
+        state: ConversationState,
+        decision_id: uuid.UUID,
+    ) -> bool:
+        """True if they want another day, or a return, by now, and still want it."""
+        if pending_ops(state).isdisjoint({WriteOp.REATTEMPT, WriteOp.RTO}):
+            return False
+        if state.lifecycle not in IN_FLIGHT:
+            return state.lifecycle is Lifecycle.AWAITING_CONFIRMATION
+        owner = store.pending_decision(row)
+        if owner is None or owner == decision_id:
+            return False
+        newer = await session.get_one(ConfirmedDecision, owner)
+        return not store.is_withdrawn_for_good(newer)
+
+    def _close_handover(self, session: AsyncSession, row: Conversation, ops: set[WriteOp]) -> None:
+        """The bot has solved it after all, so no person has to look at it any more."""
+        is_solved = not ops.isdisjoint({WriteOp.REATTEMPT, WriteOp.RTO})
+        if not is_solved or row.holder == Holder.HUMAN:
+            return
+        if is_solved_by_success(row.handover_reason):
+            data = {"reason": row.handover_reason}
+            store.note(session, row, Actor.BOT, "handover_resolved", data)
+            row.handover_reason = None
 
     async def _tell_waiting(self, conversation_id: str) -> None:
         """Our time is up and the courier has not confirmed. Say that, and nothing more."""
         async with self._sessions.begin() as session:
             row = await store.lock(session, conversation_id)
+            answered = set()
             for saved in await store.untold_decisions(session, row):
                 saved.waiting_told_at = self._clock.now()
                 refs = store.saved_refs(saved, "on_unresolved")
-                await store.say(session, row, refs, reply_to=saved.message_id)
+                reply_to = store.answered_message(saved)
+                if reply_to != saved.message_id:
+                    # One message can take back two decisions. It gets one answer.
+                    refs = () if reply_to in answered else (TemplateRef("received"),)
+                    answered.add(reply_to)
+                await store.say(session, row, refs, reply_to=reply_to)
 
     # --- silence, and people -------------------------------------------------------------
 
@@ -571,41 +853,71 @@ class Engine:
     async def take_over(self, conversation_id: str, user_id: uuid.UUID, version: int) -> bool:
         async with self._sessions.begin() as session:
             row = await store.lock(session, conversation_id)
-            if row.version != version or row.holder == Holder.HUMAN:
+            if row.version != version or row.holder == Holder.HUMAN or row.closed_at:
                 return False
+            if (await store.read_state(session, row)).lifecycle is Lifecycle.OPTED_OUT:
+                return False  # Nobody may write to them any more.
             row.holder, row.held_by = Holder.HUMAN.value, user_id
             row.version += 1
             store.note(session, row, Actor.HUMAN, "taken_over", user_id=user_id)
             return True
 
-    async def give_back(self, conversation_id: str, user_id: uuid.UUID, version: int) -> bool:
+    async def give_back(
+        self, conversation_id: str, user_id: uuid.UUID, version: int, *, as_admin: bool = False
+    ) -> bool:
+        """With `as_admin`, also if somebody else holds it: that user may be disabled by now.
+        The caller checks that this user is an admin."""
         async with self._sessions.begin() as session:
             row = await store.lock(session, conversation_id)
-            if row.version != version or row.held_by != user_id:
+            is_theirs = row.held_by == user_id or as_admin
+            if row.version != version or row.holder != Holder.HUMAN or not is_theirs:
                 return False
             with_courier = store.pending_decision(row) is not None
             state = await store.read_state(session, row)
             store.write_state(row, returned_to_bot(state, with_courier=with_courier))
             row.holder, row.held_by, row.handover_reason = Holder.BOT.value, None, None
             store.note(session, row, Actor.HUMAN, "given_back", user_id=user_id)
+            await self._answer_what_was_left(session, row)
             return True
+
+    async def _answer_what_was_left(self, session: AsyncSession, row: Conversation) -> None:
+        """If the customer wrote last, nobody has answered them, and nothing else ever would.
+
+        We ask our own question again. We do not read their message for it: a "yes" may have been
+        meant for the person.
+        """
+        message = await store.last_message(session, row.id)
+        if message is None or message.author != Author.CUSTOMER or row.closed_at:
+            return
+        state = await store.read_state(session, row)
+        if state.lifecycle is Lifecycle.OPTED_OUT or await store.has_open_decision(session, row.id):
+            return  # Silence, or the result of the write is the answer.
+        while unread := await store.next_unread(session, row.id):
+            store.mark_read(session, row, unread.id)
+        unchecked = PincodeStatus.UNCHECKED
+        context = await store.context_of(session, row, self._clock.now(), unchecked)
+        decision = ask_again(state, context)
+        store.write_state(row, decision.state)
+        await store.say(session, row, decision.replies, reply_to=message.id)
 
     async def say_as_person(
         self, conversation_id: str, user_id: uuid.UUID, text: str, client_message_id: str
     ) -> None:
         async with self._sessions.begin() as session:
             row = await store.lock(session, conversation_id)
+            if await store.has_client_message(session, row, client_message_id):
+                # It was sent, whoever holds the conversation by now.
+                return
             if await store.is_blocked(session, row):
                 raise OptedOut
-            if row.held_by != user_id:
+            # Where a conversation has been replaced, the customer cannot answer any more.
+            if row.closed_at or row.held_by != user_id:
                 raise NotYours
-            if not await store.has_client_message(session, row, client_message_id):
-                await store.add_human_message(session, row, user_id, text, client_message_id)
+            await store.add_human_message(session, row, user_id, text, client_message_id)
 
 
 # --- small helpers -----------------------------------------------------------------------
 
-_SILENT = (Lifecycle.HANDED_OVER, Lifecycle.OPTED_OUT)
 _NOTHING_SAID = Understanding(frozenset({Intent.UNKNOWN}), "rule", needs_clarification=True)
 
 
@@ -622,25 +934,86 @@ def clean(text: str | None) -> str | None:
     return text.replace("\0", "").encode("utf-8", "ignore").decode()
 
 
+def _is_silent(row: Conversation, state: ConversationState) -> bool:
+    return row.holder == Holder.HUMAN or state.lifecycle is Lifecycle.OPTED_OUT
+
+
+def _sure_reading(text: str, state: ConversationState, today: date) -> Understanding | None:
+    """What the message means, if the LLM will not be asked about it, or if it must not wait for
+    the LLM because it says "don't come"."""
+    if len(text) > LONGEST_MESSAGE:
+        return None
+    expecting = expects_address(state)
+    u = understand_by_rules(text, expecting, today)
+    if not u.needs_clarification or must_stay_local(text, expecting):
+        return u
+    return u if what_is_refused(text) is Refusal.VISIT else None
+
+
+def _without_undone(
+    state: ConversationState,
+    writes: Sequence[OutboxWrite],
+    taken: set[WriteOp],
+    *,
+    is_awaited: bool,
+) -> ConversationState:
+    """The state in which a refusal, or no answer at all, makes sense.
+
+    If the customer had moved on, we had noted the decision as done, and must forget that. What
+    they took back was never noted, and must not be called done because a later write failed.
+    """
+    if not is_awaited:
+        undone = {WriteOp(w.op) for w in writes if w.state != OutboxState.SETTLED}
+        return replace(forget(state, undone - taken), pending=None)
+    wanted = state.pending.writes if state.pending else ()
+    return replace(state, pending=as_pending(tuple(w for w in wanted if w.op not in taken)))
+
+
+# The check for STOP looks at a long message in pieces, because its time grows with the length of
+# a sentence. Neighbouring pieces share 24 words, so every sentence is seen with what is around it.
+_PIECE_WORDS, _EDGE_WORDS, _STEP_WORDS = 80, 8, 56
+# People do not write more than this. Of a longer one we check the beginning and the end.
+_CHECKED_START, _CHECKED_END = 16_000, 4_000
+_WORD = re.compile(r"\S{1,40}")
+
+
 def says_stop(text: str) -> bool:
     if len(text) <= LONGEST_MESSAGE:
         return is_opt_out(text)
-    # The check gets slow for very long sentences, so look at both ends. A sentence that we cut
-    # is left out: "please don't stop" must not become "stop".
-    first = _SENTENCE_END.split(text[:LONGEST_MESSAGE])[:-1]
-    last = _SENTENCE_END.split(text[-LONGEST_MESSAGE:])[1:]
-    return any(map(is_opt_out, (*first, *last)))
+    if len(text) <= _CHECKED_START + _CHECKED_END:
+        return _says_stop_somewhere(text)
+    return _says_stop_somewhere(text[:_CHECKED_START], cut_after=True) or _says_stop_somewhere(
+        text[-_CHECKED_END:], cut_before=True
+    )
 
 
-_SENTENCE_END = re.compile(r"[.!?।\n]")
+def _says_stop_somewhere(text: str, *, cut_before: bool = False, cut_after: bool = False) -> bool:
+    words = [match.span() for match in _WORD.finditer(text)]
+    for first in range(0, len(words), _STEP_WORDS):
+        last = min(first + _PIECE_WORDS, len(words))
+        # A piece can begin or end in the middle of a sentence, and "please don't stop" must not
+        # become "stop". So the words at a cut are only there as context: without them it must
+        # still be a STOP.
+        start = first + (_EDGE_WORDS if first or cut_before else 0)
+        end = last - (_EDGE_WORDS if last < len(words) or cut_after else 0)
+        if start < end:
+            with_context = text[words[first][0] : words[last - 1][1]]
+            alone = text[words[start][0] : words[end - 1][1]]
+            if is_opt_out(with_context) and is_opt_out(alone):
+                return True
+        if last == len(words):
+            break
+    return False
 
 
-def _only_stop(text: str, row: Conversation, state: ConversationState) -> Understanding:
+def _only_stop(
+    text: str, row: Conversation, state: ConversationState, today: date
+) -> Understanding:
     """What a message with STOP means. A yes counts only if it answers the bot's question."""
     stop = Understanding(frozenset({Intent.OPT_OUT}), "rule")
     if len(text) > LONGEST_MESSAGE or row.holder == Holder.HUMAN or row.closed_at:
         return stop
-    u = understand_by_rules(text, expects_address(state))
+    u = understand_by_rules(text, expects_address(state), today)
     return u if Intent.OPT_OUT in u.intents else stop
 
 
@@ -704,8 +1077,10 @@ async def _save_event(
 
 
 def _replace(session: AsyncSession, row: Conversation, now: datetime) -> None:
-    """End an old conversation. A STOP in it still counts."""
+    """End an old conversation. A STOP in it still counts, but it is no case for the desk any
+    more. That somebody was needed stays in the timeline."""
     row.closed_at = now
+    row.holder, row.held_by, row.handover_reason = Holder.BOT.value, None, None
     if row.lifecycle not in (Lifecycle.DONE, Lifecycle.OPTED_OUT):
         row.lifecycle = Lifecycle.CLOSED.value
     row.version += 1

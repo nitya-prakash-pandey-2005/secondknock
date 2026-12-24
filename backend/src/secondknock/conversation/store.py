@@ -5,7 +5,7 @@ messages, a timer and the worker line up there.
 """
 
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Any
@@ -49,6 +49,7 @@ from secondknock.db.models import (
     TimelineEvent,
 )
 from secondknock.decisions.state import IN_FLIGHT
+from secondknock.outbox.store import UNFINISHED, Trouble
 from secondknock.replies.render import render_message
 
 type Refs = Sequence[TemplateRef]
@@ -192,7 +193,14 @@ async def context_of(
 ) -> DecisionContext:
     shipment = await session.get_one(Shipment, row.shipment_id)
     policy = await policy_of(session, shipment.brand_id)
-    return DecisionContext(now=now, city=shipment.city or "", policy=policy, pincode=pincode)
+    return DecisionContext(
+        now=now,
+        city=shipment.city or "",
+        policy=policy,
+        pincode=pincode,
+        cod_amount=shipment.cod_amount,
+        payment_mode=shipment.payment_mode,
+    )
 
 
 # --- what the customer wrote -------------------------------------------------------------
@@ -220,8 +228,9 @@ async def find_repeat(
 
 
 async def _being_written(session: AsyncSession, message: Message) -> bool:
+    taken_back_by = ConfirmedDecision.replies["withdrawn"]["by"].astext
     open_decision = exists().where(
-        ConfirmedDecision.message_id == message.id,
+        or_(ConfirmedDecision.message_id == message.id, taken_back_by == str(message.id)),
         ConfirmedDecision.waiting_told_at.is_(None),
         OutboxWrite.decision_id == ConfirmedDecision.id,
         OutboxWrite.reported_at.is_(None),
@@ -279,16 +288,31 @@ async def next_unread(
     return await session.scalar(query)
 
 
+async def last_message(session: AsyncSession, conversation_id: str) -> Message | None:
+    query = (
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.seq.desc())
+        .limit(1)
+    )
+    return await session.scalar(query)
+
+
 async def is_unread(session: AsyncSession, message_id: uuid.UUID) -> bool:
     return bool(await session.scalar(select(_not_read(message_id))))
 
 
-async def has_spoken_since(session: AsyncSession, message: Message) -> bool:
-    """True if we wrote something after this message came in."""
+async def has_proposed_since(session: AsyncSession, message: Message) -> bool:
+    """True if we asked for a yes to something new after this message came in.
+
+    Late news about an older yes is not a question. Nor is a reminder, but none is sent while a
+    message is unread.
+    """
     ours = exists().where(
         Message.conversation_id == message.conversation_id,
         Message.author == Author.BOT,
         Message.seq > message.seq,
+        _template_keys().contains(["confirm"]),
     )
     return bool(await session.scalar(select(ours)))
 
@@ -351,10 +375,15 @@ def _public(params: Mapping[str, str]) -> dict[str, str]:
     return {k: v if k in _PUBLIC_PARAMS else "[HIDDEN]" for k, v in params.items()}
 
 
+def _template_keys() -> Any:
+    return func.string_to_array(Message.template_key, "+", type_=ARRAY(Text))
+
+
 async def _has_said(session: AsyncSession, row: Conversation, key: str) -> bool:
-    keys = func.string_to_array(Message.template_key, "+", type_=ARRAY(Text))
     said = exists().where(
-        Message.conversation_id == row.id, Message.author == Author.BOT, any_(keys) == key
+        Message.conversation_id == row.id,
+        Message.author == Author.BOT,
+        any_(_template_keys()) == key,
     )
     return bool(await session.scalar(select(said)))
 
@@ -363,6 +392,21 @@ async def has_reminded(session: AsyncSession, row: Conversation) -> bool:
     return await _has_said(session, row, "reminder") or await _has_said(
         session, row, "reminder_slot"
     )
+
+
+async def has_promised_person(session: AsyncSession, row: Conversation) -> bool:
+    """True if they have written since the last handover, and we told them that a person will
+    answer. Once is enough."""
+    query = (
+        select(TimelineEvent.kind)
+        .where(
+            TimelineEvent.conversation_id == row.id,
+            TimelineEvent.kind.in_(("handed_over", "person_promised")),
+        )
+        .order_by(TimelineEvent.seq.desc())
+        .limit(1)
+    )
+    return await session.scalar(query) == "person_promised"
 
 
 async def last_question(session: AsyncSession, conversation_id: str) -> tuple[TemplateRef, ...]:
@@ -529,6 +573,56 @@ async def has_open_decision(session: AsyncSession, conversation_id: str) -> bool
     return bool(await session.scalar(select(found)))
 
 
+async def open_ops(session: AsyncSession, conversation_id: str) -> frozenset[WriteOp]:
+    """What is still being written, and what was taken back without a result so far."""
+    query = select(OutboxWrite.op).where(
+        OutboxWrite.conversation_id == conversation_id,
+        OutboxWrite.reported_at.is_(None),
+        or_(OutboxWrite.state.in_(UNFINISHED), OutboxWrite.error_code == Trouble.WITHDRAWN),
+    )
+    return frozenset(map(WriteOp, await session.scalars(query)))
+
+
+async def note_withdrawal(
+    session: AsyncSession,
+    decision_ids: Collection[uuid.UUID],
+    message_id: uuid.UUID,
+    now: datetime,
+    *,
+    for_good: bool,
+    is_answer: bool,
+) -> None:
+    """Remember which message took these decisions back. The latest message counts.
+
+    With `is_answer`, their result is the answer to that message. Without it, the customer hears
+    something else first, and does not wait for the result.
+    """
+    query = select(ConfirmedDecision).where(ConfirmedDecision.id.in_(decision_ids))
+    for saved in await session.scalars(query):
+        withdrawn = {"by": str(message_id), "for_good": for_good}
+        saved.replies = {**saved.replies, "withdrawn": withdrawn}
+        saved.waiting_told_at = None if is_answer else (saved.waiting_told_at or now)
+
+
+def answered_message(saved: ConfirmedDecision) -> uuid.UUID:
+    """The message to which the result of this decision is the answer."""
+    withdrawn = saved.replies.get("withdrawn")
+    return uuid.UUID(withdrawn["by"]) if withdrawn else saved.message_id
+
+
+def is_withdrawn_for_good(saved: ConfirmedDecision) -> bool:
+    return bool(saved.replies.get("withdrawn", {}).get("for_good"))
+
+
+async def confirmed_booking(session: AsyncSession, row: Conversation) -> tuple[date, Slot] | None:
+    """The booking that the courier confirmed last, from our copy of the shipment."""
+    shipment = await session.get_one(Shipment, row.shipment_id)
+    day, slot = shipment.next_attempt_date, shipment.next_attempt_slot
+    if shipment.status != "REATTEMPT_SCHEDULED" or day is None or slot not in list(Slot):
+        return None
+    return day, Slot(slot)
+
+
 async def writes_of(session: AsyncSession, decision_id: uuid.UUID) -> Sequence[OutboxWrite]:
     query = (
         select(OutboxWrite)
@@ -575,7 +669,12 @@ def note(
     data: dict[str, Any] | None = None,
     **links: uuid.UUID | None,
 ) -> None:
-    """Add an event. It can never be changed or deleted, so it gets no personal text."""
+    """Add an event. It can never be changed or deleted, so it gets no personal text.
+
+    Every message has one too, so here the desk learns that something is new. Not `now()`: that is
+    when the transaction began, and one that waited for the lock would turn the time back.
+    """
+    row.updated_at = func.clock_timestamp()
     session.add(
         TimelineEvent(
             tenant_id=row.tenant_id,

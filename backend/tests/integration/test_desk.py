@@ -465,8 +465,11 @@ async def test_take_over_write_and_give_back(team: Team) -> None:
     returned = await browser.post(f"{address}/return", json={"version": version})
     assert returned.status_code == 200
     assert (returned.json()["holder"], returned.json()["held_by"]) == ("bot", None)
-    again = await browser.post(f"{address}/messages", json=message | {"text": "One more"})
-    assert code(again) == (409, "not_yours")
+    more = {"text": "One more", "client_message_id": str(uuid.uuid4())}
+    assert code(await browser.post(f"{address}/messages", json=more)) == (409, "not_yours")
+    # The first one was sent, so sending it again is no error, whoever holds the chat now.
+    again = await browser.post(f"{address}/messages", json=message)
+    assert (again.status_code, len(again.json()["messages"])) == (200, 1)
     kinds = [entry["kind"] for entry in returned.json()["timeline"]]
     assert kinds == ["taken_over", "message_sent", "given_back"]
 
@@ -480,15 +483,32 @@ async def test_an_old_version_changes_nothing(team: Team) -> None:
     assert (await team.read(row)).version == 3
 
 
-async def test_only_the_holder_may_write_or_give_back(team: Team) -> None:
+@pytest.mark.parametrize("role", [Role.AGENT, Role.ADMIN])
+async def test_only_the_holder_may_write(team: Team, role: Role) -> None:
     holder = await team.user()
     row = await team.conversation(holder="human", held_by=holder.id)
-    colleague = await team.browser(Role.ADMIN)
+    colleague = await team.browser(role)
     address = f"{DESK}/conversations/{row.ref}"
     message = {"text": "Hello", "client_message_id": str(uuid.uuid4())}
     assert code(await colleague.post(f"{address}/messages", json=message)) == (409, "not_yours")
-    assert code(await colleague.post(f"{address}/return", json={"version": 1})) == (409, "changed")
     assert (await colleague.get(address)).json()["held_by"] == {"login": holder.login, "me": False}
+
+
+async def test_only_the_holder_or_an_admin_may_give_back(team: Team) -> None:
+    """The holder may have left the company, so somebody must be able to free the chat."""
+    holder = await team.user()
+    row = await team.conversation(holder="human", held_by=holder.id)
+    address = f"{DESK}/conversations/{row.ref}"
+    agent, admin = await team.browser(Role.AGENT), await team.browser(Role.ADMIN)
+    assert code(await agent.post(f"{address}/return", json={"version": 1})) == (409, "changed")
+    assert (await team.read(row)).held_by == holder.id
+    # An admin must have seen the newest state too.
+    assert code(await admin.post(f"{address}/return", json={"version": 0})) == (409, "changed")
+    assert (await team.read(row)).held_by == holder.id
+    answer = await admin.post(f"{address}/return", json={"version": 1})
+    assert answer.status_code == 200
+    assert (answer.json()["holder"], answer.json()["held_by"]) == ("bot", None)
+    assert (await team.read(row)).held_by is None
 
 
 async def test_two_agents_take_over_at_the_same_moment(team: Team) -> None:

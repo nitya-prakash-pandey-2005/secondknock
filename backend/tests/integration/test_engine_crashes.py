@@ -28,9 +28,9 @@ from integration.engine_support import (
     said,
 )
 from integration.outbox_support import Killed, always
-from secondknock.db.models import Channel, OptOut
+from secondknock.db.models import Channel, Message, OptOut
 from secondknock.outbox.writer import Outbox
-from tms_simulator.faults import Fault, Operation
+from tms_simulator.faults import Fault, FaultPlan, Operation
 
 type OpenShop = Callable[..., AbstractAsyncContextManager[Shop]]
 CLOSING = said("opted_out")
@@ -101,6 +101,10 @@ class Story:
     # What the courier must have done in the end, and what the customer must have read once.
     done: tuple[tuple[str, Any], ...]
     proof: str
+    # The courier fails like this from the last message of `before` on.
+    fault: FaultPlan | None = None
+    recovers: bool = True
+    least_steps: int = 6
 
 
 STORIES = {
@@ -136,6 +140,50 @@ STORIES = {
     "refused address and stop": Story(
         "ADDRESS_ISSUE", (UNSERVED_ADDRESS,), "yes. STOP", (("opt-out", {}),), CLOSING
     ),
+    "taken back before it was sent": Story(
+        "CUSTOMER_NOT_REACHABLE",
+        ("tomorrow evening", "yes"),
+        "don't book it",
+        (),
+        said("request_stopped"),
+        fault=always(Fault.RATE_LIMIT, Operation.REATTEMPT),
+        least_steps=3,
+    ),
+    "taken back while the courier still refuses calls": Story(
+        "CUSTOMER_NOT_REACHABLE",
+        ("tomorrow evening", "yes"),
+        "don't book it",
+        (),
+        said("request_stopped"),
+        fault=always(Fault.RATE_LIMIT, Operation.REATTEMPT),
+        recovers=False,
+        least_steps=3,
+    ),
+    "taken back in doubt": Story(
+        "CUSTOMER_NOT_REACHABLE",
+        ("tomorrow evening", "yes"),
+        "don't book it",
+        (),
+        said("request_stopped"),
+        fault=always(Fault.ERROR_BEFORE),
+    ),
+    "taken back too late": Story(
+        "CUSTOMER_NOT_REACHABLE",
+        ("tomorrow evening", "yes"),
+        "don't book it",
+        (BOOK_TOMORROW,),
+        said(("done_reattempt", TOMORROW)),
+        fault=always(Fault.LOST_RESPONSE),
+    ),
+    "replaced before it was sent": Story(
+        "CUSTOMER_NOT_REACHABLE",
+        ("tomorrow evening", "yes"),
+        "make it the morning",
+        (),
+        said(("detail_reattempt", {**TOMORROW, "slot": "morning"})),
+        fault=always(Fault.RATE_LIMIT, Operation.REATTEMPT),
+        least_steps=3,
+    ),
 }
 
 
@@ -143,8 +191,12 @@ async def play(shops: OpenShop, story: Story, kill_at: int, after: bool, worker:
     """Tell the story with a death in the last message. False if the death never came."""
     async with shops(NO_PINCODE_CHECK, reason_code=story.reason) as shop:
         chat = await shop.open_chat(await shop.our_tenant())
-        for words in story.before:
+        for number, words in enumerate(story.before, 1):
+            if story.fault and number == len(story.before):
+                shop.faults(story.fault)
             await shop.chat(chat, words)
+        if story.recovers:
+            shop.faults(NO_PINCODE_CHECK)
         with killing(shop, kill_at, after) as reaper:
             try:
                 await shop.chat(chat, story.last, "last")
@@ -164,7 +216,10 @@ async def play(shops: OpenShop, story: Story, kill_at: int, after: bool, worker:
             row = await shop.row(chat)
             assert await shop.count(OptOut, OptOut.conversation_id == row.id) == 1
 
-        if worker:
+        # If not even the message was saved, a worker cannot know that they changed their mind. It
+        # may finish the old yes then, which is another story: see test_engine_withdrawal.py.
+        mine = Message.conversation_id == chat, Message.client_message_id == "last"
+        if worker and await shop.count(Message, *mine):
             await shop.worker(passes=3)
         # The customer's app never got an answer, so it sends the same message again.
         await shop.chat(chat, story.last, "last")
@@ -189,8 +244,8 @@ async def test_death_at_every_step(
         if not await play(shops, story, kill_at, after, worker):
             break
         deaths += 1
-    # Storing the message, deciding, claiming, writing, saving and telling, at the least.
-    assert deaths >= 6
+    # Mostly storing the message, deciding, claiming, writing, saving and telling.
+    assert deaths >= story.least_steps
 
 
 @pytest.mark.parametrize("after", [False, True], ids=["before", "after"])

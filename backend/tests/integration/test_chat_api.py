@@ -369,6 +369,17 @@ async def test_a_very_long_message_is_asked_to_be_shorter(office: Office) -> Non
     assert code(await send(office, chat["id"], "x" * 10_001)) == (422, "invalid_request")
 
 
+@pytest.mark.parametrize("key", [{}, {"client_message_id": None}, {"client_message_id": ""}])
+async def test_a_message_needs_an_id(office: Office, key: dict[str, Any]) -> None:
+    """The worker finds an unanswered message again only if it has one."""
+    chat = await open_chat(office)
+    path = f"{CHAT}/{chat['id']}/messages"
+    answer = await office.shop.browser.post(path, json={"text": "tomorrow"} | key)
+    assert code(answer) == (422, "invalid_request")
+    after = (await office.shop.browser.get(f"{CHAT}/{chat['id']}")).json()
+    assert after["messages"] == chat["messages"]
+
+
 async def test_no_demo_no_chat(office: Office) -> None:
     settings = office.shop.settings
     settings.tms_api_key = SecretStr("")

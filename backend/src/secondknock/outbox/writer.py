@@ -16,22 +16,28 @@ Nobody but this module calls `TmsClient.write`. How each answer is treated:
 
 "Try again" always means the same key and the same body, which can never act twice. After
 MAX_ROUNDS a person gets the write, with what the courier shows.
+
+A write that the customer has taken back is never sent again. Each round only reads the
+shipment: proof settles it, no trace drops it, anything between means look again. That read comes
+at least FIRST_PAUSE_SECONDS after the last request ended, so a slow one has had time to arrive.
 """
 
 import asyncio
 import logging
 import time
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Sequence
 from enum import StrEnum
+from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from secondknock.contracts import WriteIntent
+from secondknock.contracts import WriteIntent, WriteOp
 from secondknock.outbox.store import (
     Claim,
     Delay,
     Doubt,
+    Drop,
     HandOver,
     Outcome,
     Queue,
@@ -40,6 +46,7 @@ from secondknock.outbox.store import (
     Result,
     Settle,
     Store,
+    TakenBack,
     Trouble,
     Wait,
 )
@@ -51,6 +58,7 @@ from secondknock.outbox.verify import (
     judge_read,
     shows,
 )
+from secondknock.outbox.wanted import asking
 from secondknock.tms.client import DEFAULT_TOTAL_SECONDS, TmsClient
 from secondknock.tms.errors import (
     TmsError,
@@ -111,6 +119,33 @@ class Outbox:
         the commit. `writes` must be in courier order, as `decide` returns them.
         """
         return await self._store.enqueue(session, conversation_id, shipment_id, writes)
+
+    async def hurry(self, session: AsyncSession, shipment_id: uuid.UUID) -> None:
+        """The customer is waiting, so do not sit out a long pause between two tries. The next
+        one comes in FIRST_PAUSE_SECONDS at the latest, and the pauses after it grow as before.
+
+        Call it with the conversation locked, like `withdraw`, which does this too.
+        """
+        await self._store.hurry(session, shipment_id)
+
+    async def withdraw(
+        self,
+        session: AsyncSession,
+        conversation_id: str,
+        shipment_id: uuid.UUID,
+        ops: Collection[WriteOp],
+    ) -> list[TakenBack]:
+        """The customer does not want these actions any more. Returns every write that has been
+        taken back, now or earlier, in decisions that `mark_reported` has not seen yet.
+
+        A write that was surely never sent will not be sent. One that may be with the courier is
+        looked up until we know. Either way `drain` and `recover` report the decision, as
+        `Withdrawn`, or as `Unresolved` if nobody could find out.
+
+        Call it in the transaction that stores the customer's message, with the conversation
+        locked. It holds up the queue of the shipment until that transaction ends.
+        """
+        return await self._store.withdraw(session, conversation_id, shipment_id, ops)
 
     async def drain(
         self, conversation_id: str, client: TmsClient, deadline: float
@@ -191,11 +226,14 @@ class Outbox:
         """One round. No transaction is open here: this can take more than a minute."""
         if client is None:
             return HandOver(Trouble.NO_API_KEY, nothing_written=not claim.in_doubt)
+        if claim.withdrawn:
+            return await _find_out(awb, claim, client, end)
         write = claim.write
         trouble: str = Trouble.NO_ANSWER
         refused = False
         try:
-            answer = await client.write(awb, write.op, write.payload, claim.key, deadline=end)
+            with asking(partial(self._store.is_wanted, claim)):
+                answer = await client.write(awb, write.op, write.payload, claim.key, deadline=end)
         except TmsWrongShipment:
             return HandOver(Trouble.WRONG_SHIPMENT)
         except TmsUnauthorized:
@@ -225,3 +263,20 @@ class Outbox:
         if verdict is Verdict.NOT_DONE and refused:
             return Refuse(trouble)
         return Doubt(trouble, disagreement(write, state))
+
+
+async def _find_out(awb: str, claim: Claim, client: TmsClient, end: float) -> Outcome:
+    """One round for a write that the customer has taken back, but that may have happened."""
+    try:
+        state = await client.get_shipment(awb, deadline=end)
+    except TmsUnauthorized:
+        return HandOver(Trouble.UNAUTHORIZED)
+    except TmsError:
+        return Doubt(Trouble.NO_ANSWER)
+    match judge_read(claim.write, state, claim.since):
+        case Verdict.DONE:
+            return Settle(confirmation(claim.write, state, Proof.READ))
+        case Verdict.NOT_DONE:
+            return Drop()
+        case Verdict.UNCLEAR:
+            return Doubt(Trouble.MISMATCH, disagreement(claim.write, state))
