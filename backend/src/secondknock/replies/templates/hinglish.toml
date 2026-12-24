@@ -22,6 +22,8 @@ open_cod = "Namaste! Yeh ek automated delivery assistant hai. Cash ready nahi th
 open_refused = "Namaste! Yeh ek automated delivery assistant hai. Humein bataya gaya ki aapne parcel nahi liya. Kya aapko parcel chahiye, ya hum ise wapas bhej dein? Yeh messages band karne ke liye STOP likhein."
 open_other = "Namaste! Yeh ek automated delivery assistant hai. Aapka parcel deliver nahi ho saka. Kripya batayein ki kaunsa din aur time theek rahega (subah, dopahar ya shaam), ya kya dikkat hai. Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
 open_general = "Namaste! Yeh ek automated delivery assistant hai. Aapka parcel deliver nahi ho saka. Kripya batayein ki kya dikkat hai. Yeh messages band karne ke liye STOP likhein."
+# Before a line that says how the delivery stands
+open_greeting = "Namaste! Yeh ek automated delivery assistant hai. Yeh messages band karne ke liye STOP likhein."
 
 # Questions
 ask_day_slot = "Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar."
@@ -63,6 +65,7 @@ done_return = "Return confirm ho gaya hai. Parcel seller ko wapas jayega."
 # When the courier has not confirmed yet
 received = "Aapki request mil gayi hai. Courier ne abhi confirm nahi kiya hai. Hum yahin confirm karenge."
 received_before_stop = "Aapki request mil gayi hai, par courier ne abhi confirm nahi kiya hai."
+courier_unclear = "Courier ne aapki request confirm nahi ki hai. Hamari delivery team check karke aapko yahin jawab degi."
 
 # Opt-out
 opted_out = "Humne yeh messages band kar diye hain. Ab aapko hamari taraf se koi message nahi aayega."
@@ -70,6 +73,7 @@ opted_out = "Humne yeh messages band kar diye hain. Ab aapko hamari taraf se koi
 # Everything else
 already_booked = "Aapki delivery book hai: {date}, {slot}. Badalne ke liye naya din ya time bhejein."
 return_already_sent = "Return pehle hi confirm ho chuka hai. Agar ab parcel chahiye, to likhein: mujhe chahiye."
+no_open_problem = "Courier ke record mein is delivery ki koi dikkat nahi dikh rahi hai. Agar phir bhi madad chahiye, to likhein: talk to agent."
 slot_later = "Theek hai. Delivery ka din abhi book nahi hua hai. Jab din aur time tay ho jaye, to yahan likh dein."
 noted_dispute = "Batane ke liye dhanyavaad. Pichli delivery ke baare mein aapki baat humne note kar li hai."
 off_topic = "Maaf kijiye, yahan hum sirf aapki delivery mein madad kar sakte hain."

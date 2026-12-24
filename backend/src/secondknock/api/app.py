@@ -19,8 +19,11 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from secondknock.api import auth, console, events
+from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
 from secondknock.config import Settings
+from secondknock.conversation.engine import open_engine
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.safety.logging import configure_logging
 from secondknock.tms.client import open_http
@@ -51,7 +54,10 @@ def create_app(settings: Settings) -> FastAPI:
         app.state.engine = create_engine(settings.database_url.get_secret_value())
         app.state.sessions = session_factory(app.state.engine)
         try:
-            async with open_http(settings) as app.state.http:
+            async with (
+                open_http(settings) as app.state.http,
+                open_engine(settings, app.state.engine, app.state.http) as app.state.conversations,
+            ):
                 yield
         finally:
             await app.state.engine.dispose()
@@ -61,6 +67,12 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
     app.add_middleware(_RequestLog)
     install_errors(app)
+    app.include_router(auth.router)
+    app.include_router(console.router)
+    app.include_router(events.router)
+
+    if settings.eval_enabled:
+        app.include_router(evaluation.router)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

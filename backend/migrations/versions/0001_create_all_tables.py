@@ -243,6 +243,7 @@ def upgrade() -> None:
     op.create_table(
         "conversations",
         sa.Column("id", sa.Text(), nullable=False),
+        sa.Column("ref", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
         sa.Column("shipment_id", sa.Uuid(), nullable=False),
         sa.Column("ndr_event_id", sa.Uuid(), nullable=True),
         sa.Column("channel", sa.Text(), nullable=False),
@@ -254,6 +255,7 @@ def upgrade() -> None:
         sa.Column("pincode_failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("reschedules", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("needs_slot", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column("not_understood", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("holder", sa.Text(), server_default=sa.text("'bot'"), nullable=False),
         sa.Column("held_by", sa.Uuid(), nullable=True),
         sa.Column("handover_reason", sa.Text(), nullable=True),
@@ -310,6 +312,7 @@ def upgrade() -> None:
             ["tenant_id"], ["tenants.id"], name=op.f("fk_conversations_tenant_id")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_conversations")),
+        sa.UniqueConstraint("ref", name=op.f("uq_conversations_ref")),
         sa.UniqueConstraint("tenant_id", "id", name=op.f("uq_conversations_tenant_id_id")),
     )
     op.create_index(
@@ -317,6 +320,13 @@ def upgrade() -> None:
         "conversations",
         ["tenant_id", "lifecycle", "updated_at"],
     )
+    op.create_index(
+        "ix_conversations_needs_human",
+        "conversations",
+        ["tenant_id", "updated_at", "ref"],
+        postgresql_where=sa.text("lifecycle = 'handed_over' OR holder = 'human'"),
+    )
+    op.create_index("ix_conversations_newest", "conversations", ["tenant_id", "updated_at", "ref"])
     op.create_index("ix_conversations_shipment", "conversations", ["tenant_id", "shipment_id"])
     op.create_table(
         "messages",
@@ -358,6 +368,40 @@ def upgrade() -> None:
         sa.UniqueConstraint("tenant_id", "id", name=op.f("uq_messages_tenant_id_id")),
     )
     op.create_index("ix_messages_history", "messages", ["tenant_id", "conversation_id", "seq"])
+    op.create_table(
+        "decisions",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("conversation_id", sa.Text(), nullable=False),
+        sa.Column("message_id", sa.Uuid(), nullable=False),
+        sa.Column("understood_by", sa.Text(), nullable=False),
+        sa.Column("replies", postgresql.JSONB(), nullable=False),
+        sa.Column("waiting_told_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "understood_by IN ('rule', 'llm', 'local_address')",
+            name=op.f("ck_decisions_understood_by"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "conversation_id"],
+            ["conversations.tenant_id", "conversations.id"],
+            name=op.f("fk_decisions_tenant_id_conversation_id"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "message_id"],
+            ["messages.tenant_id", "messages.id"],
+            name=op.f("fk_decisions_tenant_id_message_id"),
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name=op.f("fk_decisions_tenant_id")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_decisions")),
+    )
+    op.create_index("ix_decisions_conversation", "decisions", ["tenant_id", "conversation_id"])
+    op.create_index("ix_decisions_message", "decisions", ["tenant_id", "message_id"])
     op.create_table(
         "opt_outs",
         sa.Column("scope", sa.Text(), nullable=False),
@@ -417,6 +461,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("claimed_until", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("claim_token", sa.Uuid(), nullable=True),
+        sa.Column("in_doubt_since", sa.DateTime(timezone=True), nullable=True),
         sa.Column("error_code", sa.Text(), nullable=True),
         sa.Column("replayed", sa.Boolean(), nullable=True),
         sa.Column(
@@ -424,7 +470,8 @@ def upgrade() -> None:
             postgresql.JSONB(),
             nullable=True,
         ),
-        sa.Column("settled_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("reported_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=False),
         sa.Column(
@@ -438,7 +485,8 @@ def upgrade() -> None:
             name=op.f("ck_outbox_op"),
         ),
         sa.CheckConstraint(
-            "state IN ('queued', 'in_flight', 'unknown', 'settled', 'rejected', 'handed_over')",
+            "state IN ('queued', 'in_flight', 'unknown', 'settled', 'rejected', "
+            "'dropped', 'handed_over')",
             name=op.f("ck_outbox_state"),
         ),
         sa.ForeignKeyConstraint(
@@ -463,6 +511,12 @@ def upgrade() -> None:
         "outbox",
         ["next_try_at"],
         postgresql_where=sa.text("state IN ('queued', 'in_flight', 'unknown')"),
+    )
+    op.create_index(
+        "ix_outbox_unreported",
+        "outbox",
+        ["tenant_id", "decision_id"],
+        postgresql_where=sa.text("reported_at IS NULL"),
     )
     op.create_index(
         "uq_outbox_one_in_flight",
@@ -608,11 +662,13 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_timeline_events")),
     )
+    op.create_index("ix_timeline_events_at", "timeline_events", ["tenant_id", "at"])
     op.create_index(
         "ix_timeline_events_conversation",
         "timeline_events",
         ["tenant_id", "conversation_id", "seq"],
     )
+    op.create_index("ix_timeline_events_seq", "timeline_events", ["tenant_id", "seq"])
     op.create_index(
         "ix_timeline_events_shipment",
         "timeline_events",
@@ -644,6 +700,7 @@ def downgrade() -> None:
     op.drop_table("timers")
     op.drop_table("outbox")
     op.drop_table("opt_outs")
+    op.drop_table("decisions")
     op.drop_table("messages")
     op.drop_table("conversations")
     op.drop_table("ndr_events")

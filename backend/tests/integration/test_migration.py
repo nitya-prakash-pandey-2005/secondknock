@@ -14,7 +14,7 @@ type Migrate = Callable[[str, str], None]
 
 SPEC_TABLES = {
     *("tenants", "brands", "users", "sessions", "shipments", "ndr_events", "conversations"),
-    *("messages", "outbox", "timeline_events", "opt_outs", "timers", "llm_calls"),
+    *("messages", "decisions", "outbox", "timeline_events", "opt_outs", "timers", "llm_calls"),
     *("rate_limits", "eval_runs"),
 }
 

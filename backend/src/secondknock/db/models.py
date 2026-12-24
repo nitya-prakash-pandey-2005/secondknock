@@ -90,6 +90,7 @@ class OutboxState(StrEnum):
     UNKNOWN = "unknown"  # sent, and the courier's answer is missing
     SETTLED = "settled"  # verified against the courier's state
     REJECTED = "rejected"  # the courier refused it
+    DROPPED = "dropped"  # never sent, because an earlier write of the same decision failed
     HANDED_OVER = "handed_over"  # a person decides
 
 
@@ -104,6 +105,14 @@ class Actor(StrEnum):
 class TimerKind(StrEnum):
     REMINDER = "reminder"
     HANDOVER = "handover"
+
+
+class Understood(StrEnum):
+    """Who read the message: the values of `Understanding.source`."""
+
+    RULE = "rule"
+    LLM = "llm"
+    LOCAL_ADDRESS = "local_address"
 
 
 class LlmOutcome(StrEnum):
@@ -315,6 +324,7 @@ class Conversation(_Tenant, _Created, Base):
     __tablename__ = "conversations"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("ref"),
         _own("shipment_id", "shipments"),
         _own("ndr_event_id", "ndr_events"),
         _own("held_by", "users"),
@@ -326,9 +336,20 @@ class Conversation(_Tenant, _Created, Base):
         _one_of("holder", Holder),
         Index("ix_conversations_shipment", "tenant_id", "shipment_id"),
         Index("ix_conversations_desk", "tenant_id", "lifecycle", "updated_at"),
+        # The list of the desk: newest first, and the few that wait for a person.
+        Index("ix_conversations_newest", "tenant_id", "updated_at", "ref"),
+        Index(
+            "ix_conversations_needs_human",
+            "tenant_id",
+            "updated_at",
+            "ref",
+            postgresql_where=text("lifecycle = 'handed_over' OR holder = 'human'"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_conversation_id)
+    # The name of this conversation on the desk. Its ID would let the desk write as the customer.
+    ref: Mapped[uuid.UUID] = mapped_column(server_default=func.gen_random_uuid())
     shipment_id: Mapped[uuid.UUID]
     ndr_event_id: Mapped[uuid.UUID | None]
     channel: Mapped[str]
@@ -340,6 +361,8 @@ class Conversation(_Tenant, _Created, Base):
     pincode_failures: Mapped[int] = mapped_column(server_default=text("0"))
     reschedules: Mapped[int] = mapped_column(server_default=text("0"))
     needs_slot: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Messages in a row that we could not read.
+    not_understood: Mapped[int] = mapped_column(server_default=text("0"))
     holder: Mapped[str] = mapped_column(server_default=text("'bot'"))
     held_by: Mapped[uuid.UUID | None]
     handover_reason: Mapped[str | None]
@@ -371,6 +394,32 @@ class Message(_Id, _Tenant, _Created, Base):
     text: Mapped[str]
 
 
+class ConfirmedDecision(_Tenant, _Created, Base):
+    """What the customer agreed to in one message, and what they hear when it is settled.
+
+    Saved together with its outbox rows, so that a worker can finish it after a crash.
+    """
+
+    __tablename__ = "decisions"
+    __table_args__ = (
+        _own("conversation_id", "conversations"),
+        _own("message_id", "messages"),
+        _one_of("understood_by", Understood),
+        Index("ix_decisions_conversation", "tenant_id", "conversation_id"),
+        Index("ix_decisions_message", "tenant_id", "message_id"),
+    )
+
+    # The `decision_id` of its outbox rows.
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    conversation_id: Mapped[str]
+    message_id: Mapped[uuid.UUID]
+    understood_by: Mapped[str]
+    # {"on_settled": [...], "on_unresolved": [...]}: names of approved replies.
+    replies: Mapped[dict[str, Any]]
+    # When we said that the courier has not confirmed it yet. A result after that is news.
+    waiting_told_at: Mapped[datetime | None]
+
+
 class OutboxWrite(_Id, _Tenant, _Created, Base):
     """One courier action the customer confirmed, with its key and body frozen."""
 
@@ -398,6 +447,12 @@ class OutboxWrite(_Id, _Tenant, _Created, Base):
             "next_try_at",
             postgresql_where=text("state IN ('queued', 'in_flight', 'unknown')"),
         ),
+        Index(
+            "ix_outbox_unreported",
+            "tenant_id",
+            "decision_id",
+            postgresql_where=text("reported_at IS NULL"),
+        ),
     )
 
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
@@ -413,11 +468,20 @@ class OutboxWrite(_Id, _Tenant, _Created, Base):
     next_try_at: Mapped[datetime] = mapped_column(server_default=func.now())
     # Until this moment one process owns the row, so the API and the worker do not both send.
     claimed_until: Mapped[datetime | None]
+    # New for each claim. A process that was too slow no longer knows the right one, so it
+    # cannot overwrite the result of the next owner.
+    claim_token: Mapped[uuid.UUID | None]
+    # Set before the first call that may write, and removed only when the courier client says
+    # for certain that nothing was written. So a crash leaves the doubt in place.
+    in_doubt_since: Mapped[datetime | None]
     error_code: Mapped[str | None]
     replayed: Mapped[bool | None]
     # What the courier's state was when we verified the write: the proof on the receipt.
     confirmation: Mapped[dict[str, Any] | None]
-    settled_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+    # Set by the engine in the transaction that tells the customer. Until then the outcome
+    # of the decision is reported again and again.
+    reported_at: Mapped[datetime | None]
 
 
 class TimelineEvent(_Id, _Tenant, Base):
@@ -435,6 +499,9 @@ class TimelineEvent(_Id, _Tenant, Base):
         _matches("kind", "^[a-z][a-z_]{1,39}$"),
         Index("ix_timeline_events_shipment", "tenant_id", "shipment_id", "seq"),
         Index("ix_timeline_events_conversation", "tenant_id", "conversation_id", "seq"),
+        # Live updates: what is new, and what came after the last event a browser saw.
+        Index("ix_timeline_events_at", "tenant_id", "at"),
+        Index("ix_timeline_events_seq", "tenant_id", "seq"),
     )
 
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))

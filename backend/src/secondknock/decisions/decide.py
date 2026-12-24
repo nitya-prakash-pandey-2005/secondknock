@@ -5,8 +5,9 @@ clock. `decide` reads from top to bottom, and the first rule that fits wins.
 
 The engine sends the replies of one decision as one message (`render_message`). When there
 are writes it sends nothing until the courier answers, and then:
-- all confirmed: save `settled(state)` and send `on_settled`;
+- all confirmed: follow `on_settled`;
 - still unknown: keep the state and send `on_unresolved`;
+- unknown for good: follow `on_unclear`;
 - refused: drop the later writes of the same decision and follow `on_rejected`.
 """
 
@@ -61,6 +62,8 @@ _OPENINGS = {
     Reason.REFUSED: "open_refused",
     Reason.OTHER: "open_other",
 }
+# Replies that end a conversation, so they also fit after it has ended.
+_LAST_WORDS = ((TemplateRef("handover"),), (TemplateRef("opted_out"),))
 # What each question offers. A question is not asked if the brand forbids part of it.
 _OFFERS = {
     "open_not_reachable": {WriteOp.REATTEMPT},
@@ -76,11 +79,12 @@ _OFFERS = {
 # The reason is stored in the courier's timeline, so it is never the customer's own words.
 _RETURN = WriteIntent(WriteOp.RTO, {"reason": "Customer does not want the parcel"})
 _STOP = WriteIntent(WriteOp.OPT_OUT)
+_MOST_NOT_UNDERSTOOD = 3
 _DATE_CODES = frozenset({"SUNDAY", "BAD_DATE", "BAD_SLOT"})
 _PINCODE_CODES = {"BAD_PINCODE": "pincode_bad_format", "NOT_SERVICEABLE": "pincode_not_served"}
 
 
-# --- the four entry points ------------------------------------------------------------
+# --- the entry points ------------------------------------------------------------
 
 
 def open_conversation(reason: Reason, language: Language, policy: BrandPolicy) -> Decision:
@@ -89,6 +93,15 @@ def open_conversation(reason: Reason, language: Language, policy: BrandPolicy) -
 
 
 def decide(state: ConversationState, u: Understanding, ctx: DecisionContext) -> Decision:
+    decision = _decide(state, u, ctx)
+    failed = TemplateRef("not_understood") in decision.replies
+    count = state.not_understood + 1 if failed else 0
+    if count >= _MOST_NOT_UNDERSTOOD:
+        return _hand_over(decision.state, HandoverReason.NOT_UNDERSTOOD)
+    return replace(decision, state=replace(decision.state, not_understood=count))
+
+
+def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) -> Decision:
     # 1. Rules that come before any request.
     if state.lifecycle is Lifecycle.OPTED_OUT:
         return Decision(state)
@@ -163,6 +176,33 @@ def on_silence(state: ConversationState, reminded: bool) -> Decision:
         return Decision(state, replies=(TemplateRef("reminder"), *proposal))
     key = "reminder_slot" if state.needs_slot else "reminder"
     return Decision(state, replies=(TemplateRef(key),))
+
+
+def on_settled(
+    state: ConversationState, replies: Replies, *, newer_in_flight: bool = False
+) -> Decision:
+    """The courier confirmed every write. `replies` are the `on_settled` of that decision.
+
+    With `newer_in_flight`, `pending` belongs to a later yes that is still being written.
+    """
+    # The next question fits only if nothing else has happened since the yes.
+    moved_on = newer_in_flight or state.lifecycle is not Lifecycle.WRITING
+    if moved_on and replies[-1:] not in _LAST_WORDS:
+        replies = tuple(ref for ref in replies if ref.key.startswith("done_"))
+    return Decision(state if newer_in_flight else settled(state), replies=replies)
+
+
+def on_unclear(state: ConversationState, waiting: Replies) -> Decision:
+    """Nobody could find out whether the courier did it. `waiting` is the `on_unresolved` of
+    that decision, for a customer who said STOP and has not heard from us yet."""
+    if state.lifecycle is Lifecycle.OPTED_OUT:
+        silent = replace(state, pending=None)
+        return Decision(silent, replies=waiting, handover_reason=HandoverReason.COURIER_UNCLEAR)
+    return Decision(
+        replace(state, lifecycle=Lifecycle.HANDED_OVER, pending=None),
+        replies=(TemplateRef("courier_unclear"),),
+        handover_reason=HandoverReason.COURIER_UNCLEAR,
+    )
 
 
 def on_rejected(state: ConversationState, op: WriteOp, code: str, ctx: DecisionContext) -> Decision:
