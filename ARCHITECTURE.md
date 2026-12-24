@@ -1,0 +1,126 @@
+# Architecture
+
+SecondKnock talks to customers whose cash-on-delivery parcel could not be delivered, agrees a fix, and records it with the courier.
+
+The whole design serves one sentence: **one customer decision, at most one courier action, with proof.**
+
+## The path of one message
+
+```mermaid
+flowchart TD
+    TMS[(Courier TMS)] -- "polling: the truth<br/>webhook: only a hint" --> Ingest
+    CSV[CSV of shipment numbers] --> Ingest
+    Ingest --> Engine[Conversation engine]
+    Customer((Customer)) <--> Channel[Channel: web chat]
+    Channel <--> Engine
+    Evaluator((Evaluator)) <--> Eval["/api/eval"] <--> Engine
+
+    Engine --> Stop{STOP?}
+    Stop -- yes --> Block[Block messages at once]
+    Stop -- no --> Rules[Our own rules read it<br/>addresses never go further]
+    Rules -- "only what is left,<br/>masked and checked" --> LLM[LLM labels it]
+    Rules --> Decide
+    LLM --> Decide[Decision: plain code,<br/>no network, no clock]
+    Decide -- "one transaction:<br/>state + timeline + outbox" --> DB[(Postgres)]
+    DB --> Writer[Writer: frozen key and body] --> TMS
+    Writer -- "read back if in doubt" --> TMS
+    Writer --> Reply[Approved sentence + receipt] --> Channel
+
+    DB -- live updates --> Desk[Operations desk]
+    Desk -- take over / give back --> Engine
+    Worker[Worker] -- "reminders, handovers,<br/>unfinished writes" --> Engine
+```
+
+Rules and the LLM **understand**. Code **decides**. Approved templates **speak**. Each of the three can be tested alone, and no text that an LLM wrote ever reaches a customer.
+
+## What runs
+
+One Linux server with Docker Compose: `proxy` (Caddy, HTTPS and the website), `api`, `worker` and `db` (Postgres 18). Only the proxy has public ports. [docs/deploy.md](docs/deploy.md) has the details.
+
+There is no message broker and no Redis. Postgres holds the queue, the locks and the courier's rate limit. At 30 courier calls a minute it is far from its limits, and one system fewer can fail.
+
+## Modules
+
+| Module (`backend/src/secondknock/`) | Its one job |
+|---|---|
+| `tms` | Talks to the courier: retries, limits, pages, and honest errors ("it may have happened" is not "it failed") |
+| `ingest` | Finds failed deliveries by polling, webhook hint or CSV, and starts one conversation for each |
+| `understanding` | One message in, its meaning out: STOP, address, rules, and an LLM for the rest |
+| `decisions` | Pure functions: state + meaning + brand policy give the next state, the replies and the courier actions |
+| `replies` | Approved sentences in English, Hindi, Hinglish and Tamil |
+| `conversation` | The engine. The only code that changes a conversation |
+| `outbox` | Sends each confirmed action, proves it, and recovers after a crash |
+| `channels` | Web chat, and "try as a customer" |
+| `safety` | Masking, the outbound guard, the promise checker, logs that cannot hold personal data |
+| `metrics` | Rescues, time to resolve, cost per rescue, CSV export |
+| `workers` | Everything that happens without a request |
+| `api` | HTTP: evaluation, chat, desk, login, webhook |
+
+A test (`tests/unit/test_module_borders.py`) fails if a module imports what it must not know. The website is a separate React app in `frontend/`. Its types are checked against the API's own description.
+
+To connect another courier, write one class with five methods: see [docs/adopt.md](docs/adopt.md).
+
+## Never twice, never lost
+
+A courier may do the work and then lose its answer. A simple retry would book a second visit. So:
+
+1. **A yes becomes a row before it becomes a request.** One transaction saves the new state, the timeline entry and an outbox row with a random key and the exact request body. Both are frozen.
+2. **Every retry sends the same key and the same body.** A new decision always gets a new key. We found on the sandbox that a reused key returns the *old* answer with status 200, even for a different body or shipment.
+3. **One write at a time for each shipment.** The database enforces it, not a convention.
+4. **An answer is believed only if it shows the values we asked for.** Otherwise we read the shipment. It must show the values *and* a timeline entry that is newer than our first attempt.
+5. **If we do not know, we say so.** The customer reads "we have your request and will confirm", never "booked". The worker goes on with the same key.
+6. **If it stays unclear, a person gets the case** with everything the courier shows.
+
+The process may die between any two steps. `test_engine_crashes.py` and `test_outbox_crashes.py` kill it there and check that the work ends correctly.
+
+**What we do not claim.** This is not "guaranteed exactly once". The last step relies on the courier honouring its idempotency key.
+
+## Taking a yes back
+
+A customer may write "wait, don't book it" while the booking is on its way. If the request has not left, it is dropped in the same transaction that stores the message. If it may be with the courier, it is marked, never sent again, and looked up until we know. Then the customer hears what really happened. `decisions/withdrawal.py` explains the cases.
+
+## Data model
+
+```mermaid
+erDiagram
+    tenants ||--o{ brands : has
+    tenants ||--o{ users : has
+    users ||--o{ sessions : "signs in"
+    brands ||--o{ shipments : owns
+    shipments ||--o{ ndr_events : "failed attempts"
+    ndr_events ||--o| conversations : starts
+    conversations ||--o{ messages : contains
+    messages ||--o| decisions : "a yes makes"
+    decisions ||--|{ outbox : "1 to 3 courier actions"
+    shipments ||--o{ timeline_events : "history, append only"
+    shipments ||--o{ opt_outs : "STOP"
+    conversations ||--o{ llm_calls : "masked text only"
+```
+
+`rate_limits` counts courier calls for each key. `eval_runs` holds the numbers on the Quality page.
+
+- **Every row has a tenant ID**, and foreign keys include it, so a row cannot point into another tenant.
+- **The timeline cannot be edited.** A trigger refuses changes, and the app's database role has no right to make them.
+- **No phone number is stored.** An opt-out needs only a keyed hash of it.
+- **A receipt is not a table.** It is the customer's words, the decision, the key, the attempts and the courier's confirmation, read from the rows above.
+
+## Main decisions and what they cost
+
+| Decision | Instead of | Why | The price |
+|---|---|---|---|
+| Rules + LLM understand, code decides | An LLM agent that calls the courier's API | A booking must be the same every time and explainable afterwards. An invented discount had already cost this client money | Replies are less free, and unusual wording needs the LLM or one more question |
+| The customer confirms once, with weekday and date | Booking directly | A misread "kal" becomes a question, not a wrong van | One more message |
+| The LLM may take a likely yes away, but never give one | Letting it confirm | A wrong yes sends a van. A missed yes costs one message | Some real yeses are asked again |
+| Polling is the truth, a webhook is a hint | Trusting webhooks | The client said that they get lost, and nothing signs them | Up to 2 minutes delay for new events on the last page, 10 for the rest |
+| Postgres for queue, locks and limits | Redis or Kafka | One transaction can cover state and outbox | It would need splitting far above this load |
+| One server | A cluster | A pilot with 30 courier calls a minute | A few seconds away during a release. Backups are on the same machine |
+| Server-side sessions | JWT | A disabled user is out at once | One database read for each request |
+| Web chat | Real WhatsApp | Business approval takes longer than the pilot's build | The channel is an interface, so WhatsApp is an addition and not a rewrite |
+
+## Limits you should know
+
+- **Throughput.** With 30 calls a minute and about four calls a case, one courier key handles roughly six cases a minute. More needs a higher limit from the courier.
+- **"Rescue booked" is not "delivered".** The sandbox never reports a delivery.
+- **One API process.** Login and flood limits are counted in its memory.
+- **Tenant separation is in the queries and foreign keys.** Row-level security in Postgres would be a second wall. It is not built.
+- How often the agent is right, and on which data, is in [backend/evals/README.md](backend/evals/README.md).
