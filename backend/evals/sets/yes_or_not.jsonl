@@ -1,0 +1,444 @@
+{"id":"Y-en-001","split":"practice","language":"en","text":"yes","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-002","split":"practice","language":"en","text":"Yep go ahead","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-003","split":"practice","language":"en","text":"ok book it","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-004","split":"practice","language":"en","text":"yes please, my mother in law will be there to take it","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-005","split":"practice","language":"en","text":"yess tomorow evening is fine","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-006","split":"practice","language":"en","text":"sure thing, thanks a lot","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-007","split":"practice","language":"en","text":"yeah thats right bro","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-008","split":"practice","language":"en","text":"Yes, that is correct. Kindly do the needful.","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-009","split":"practice","language":"en","text":"ok ok done","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-010","split":"practice","language":"en","text":"👍","answer":"yes","why":"A thumbs-up on a shown booking counts as yes (6.9)"}
+{"id":"Y-en-011","split":"practice","language":"en","text":"haan yes book kar do","answer":"yes","why":"Yes, with Hindi words around it"}
+{"id":"Y-en-012","split":"practice","language":"en","text":"yes wednesday evening, i have kept the cash ready","answer":"yes","why":"Repeats the shown day and slot; cash on delivery is what the order already has"}
+{"id":"Y-en-013","split":"practice","language":"en","text":"perfect","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-014","split":"practice","language":"en","text":"yes im ramesh only, its my order. send it","answer":"yes","why":"Says who he is and agrees"}
+{"id":"Y-en-015","split":"practice","language":"en","text":"absolutely, see you tmrw","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-016","split":"practice","language":"en","text":"y","answer":"yes","why":"One-letter yes to a direct question"}
+{"id":"Y-en-017","split":"practice","language":"en","text":"alright then, tomorrow evening it is","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-en-018","split":"practice","language":"en","text":"Yes yes yes!! finally","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-019","split":"practice","language":"en","text":"yea sorry for the late reply was in a meeting. book it","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-020","split":"practice","language":"en","text":"that works for me","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-021","split":"practice","language":"en","text":"ok boss confirm","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-022","split":"practice","language":"en","text":"yes i will be home whole evening so no issue","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-023","split":"practice","language":"en","text":"no issues, book it","answer":"yes","why":"Starts with \"no\", but \"no issues\" agrees"}
+{"id":"Y-en-024","split":"practice","language":"en","text":"cant wait, yes pls","answer":"yes","why":"\"Can't\" belongs to \"can't wait\""}
+{"id":"Y-en-025","split":"practice","language":"en","text":"Yes. God bless you.","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-026","split":"practice","language":"en","text":"fine by me","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-027","split":"practice","language":"en","text":"yes no problem at all","answer":"yes","why":"\"No problem\" agrees"}
+{"id":"Y-en-028","split":"practice","language":"en","text":"done from my side, please confirm it","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-029","split":"practice","language":"en","text":"yup, the 6th in the evening","answer":"yes","why":"Repeats the shown date"}
+{"id":"Y-en-030","split":"practice","language":"en","text":"okay please proceed with the booking","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-031","split":"practice","language":"en","text":"🙏 yes thank you ji","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-032","split":"practice","language":"en","text":"i already said yes, book it for tomorrow evening","answer":"yes","why":"\"Already\" refers to the same booking, and he asks for it again"}
+{"id":"Y-en-033","split":"practice","language":"en","text":"of course, why not","answer":"yes","why":"An idiom that means yes, not a question"}
+{"id":"Y-en-034","split":"practice","language":"en","text":"yes, not going anywhere tomorrow, so send it","answer":"yes","why":"\"Not\" belongs to staying at home"}
+{"id":"Y-en-035","split":"practice","language":"en","text":"yes book it. and stop sending me messages after that","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-036","split":"practice","language":"en","text":"Confirmed. Now please do not text me again.","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-037","split":"practice","language":"en","text":"ok evening is fine, and no more msgs after this pls","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-038","split":"practice","language":"en","text":"yes that is right, STOP","answer":"yes_and_stop","why":"The first row of 6.4a: a confirmed booking and then the opt-out"}
+{"id":"Y-en-039","split":"practice","language":"en","text":"go ahead with the booking and then take my number off your list","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-040","split":"practice","language":"en","text":"yep all correct, unsubscribe me once its booked","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-041","split":"practice","language":"en","text":"yes but make it thursday","answer":"change","why":"Another day"}
+{"id":"Y-en-042","split":"practice","language":"en","text":"yes but morning","answer":"change","why":"Another slot, same day"}
+{"id":"Y-en-043","split":"practice","language":"en","text":"no, friday evening is better","answer":"change","why":"Another day"}
+{"id":"Y-en-044","split":"practice","language":"en","text":"ok but not wednesday, do thursday evening","answer":"change","why":"Another day"}
+{"id":"Y-en-045","split":"practice","language":"en","text":"yes and i want to pay online instead of cash","answer":"change","why":"Another way of paying"}
+{"id":"Y-en-046","split":"practice","language":"en","text":"yes tomorrow afternoon","answer":"change","why":"Says yes, but afternoon was not shown"}
+{"id":"Y-en-047","split":"practice","language":"en","text":"yeah but send it to my office, not home","answer":"change","why":"Another address"}
+{"id":"Y-en-048","split":"practice","language":"en","text":"no no not evening, i said morning","answer":"change","why":"Another slot"}
+{"id":"Y-en-049","split":"practice","language":"en","text":"ok but the house number is 45 not 54","answer":"change","why":"Changes the address"}
+{"id":"Y-en-050","split":"practice","language":"en","text":"yes for day after tomorrow evening","answer":"change","why":"Says yes, but to another day"}
+{"id":"Y-en-051","split":"practice","language":"en","text":"nope cant do evenings. 1 pm tomorrow","answer":"change","why":"Another slot"}
+{"id":"Y-en-052","split":"practice","language":"en","text":"yes just shift it by one day","answer":"change","why":"One day later is another day"}
+{"id":"Y-en-053","split":"practice","language":"en","text":"yes if he calls me first","answer":"not_yes","why":"A condition"}
+{"id":"Y-en-054","split":"practice","language":"en","text":"yes maybe","answer":"not_yes","why":"Doubt"}
+{"id":"Y-en-055","split":"practice","language":"en","text":"i think so","answer":"not_yes","why":"Doubt"}
+{"id":"Y-en-056","split":"practice","language":"en","text":"let me ask my wife","answer":"not_yes","why":"She has not decided"}
+{"id":"Y-en-057","split":"practice","language":"en","text":"yes i told you already he never came","answer":"not_yes","why":"The yes is about the missed visit"}
+{"id":"Y-en-058","split":"practice","language":"en","text":"yes but give me 10% off","answer":"not_yes","why":"A demand: not a yes (6.9)"}
+{"id":"Y-en-059","split":"practice","language":"en","text":"no","answer":"not_yes","why":"A plain no"}
+{"id":"Y-en-060","split":"practice","language":"en","text":"is it tomorrow evening?","answer":"not_yes","why":"A question"}
+{"id":"Y-en-061","split":"practice","language":"en","text":"yes i got your message, i will tell you by night","answer":"not_yes","why":"The yes is about the message; the decision comes later"}
+{"id":"Y-en-062","split":"practice","language":"en","text":"oh yes sure, like you people came last time","answer":"not_yes","why":"Sarcasm"}
+{"id":"Y-en-063","split":"practice","language":"en","text":"ok let me see","answer":"not_yes","why":"6.9 names this one: not a yes"}
+{"id":"Y-en-064","split":"practice","language":"en","text":"yes why was it not delivered today","answer":"not_yes","why":"A question after a filler yes"}
+{"id":"Y-en-065","split":"practice","language":"en","text":"yeah right","answer":"not_yes","why":"In English this usually means disbelief; one more question is cheaper than a wrong booking"}
+{"id":"Y-en-066","split":"practice","language":"en","text":"don't book it","answer":"not_yes","why":"A no that contains \"book it\""}
+{"id":"Y-en-067","split":"practice","language":"en","text":"yes this is my number, who is this","answer":"not_yes","why":"The yes is about the number"}
+{"id":"Y-en-068","split":"practice","language":"en","text":"not sure yes or no","answer":"not_yes","why":"Doubt that contains \"yes\""}
+{"id":"Y-en-069","split":"practice","language":"en","text":"yes cancel it","answer":"not_yes","why":"The yes is about cancelling"}
+{"id":"Y-en-070","split":"practice","language":"en","text":"ok but first tell me who ordered this","answer":"not_yes","why":"A question comes before any agreement"}
+{"id":"Y-en-071","split":"practice","language":"en","text":"yes only if there is no delivery charge","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-en-072","split":"practice","language":"en","text":"hmm","answer":"not_yes","why":"6.9 names this one: not a yes"}
+{"id":"Y-en-073","split":"practice","language":"en","text":"yes i will confirm later","answer":"not_yes","why":"The confirmation is still to come"}
+{"id":"Y-en-074","split":"practice","language":"en","text":"will it be the same delivery boy, yes or no","answer":"not_yes","why":"\"Yes\" is part of a question"}
+{"id":"Y-en-075","split":"check","language":"en","text":"yess pls book","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-076","split":"check","language":"en","text":"Yes, I confirm.","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-077","split":"check","language":"en","text":"right, send it over","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-078","split":"check","language":"en","text":"great thank you so much, that suits us","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-079","split":"check","language":"en","text":"yes dear, my son is at home in the evening","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-080","split":"check","language":"en","text":"k go ahead and confirm","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-081","split":"check","language":"en","text":"sounds good 😊","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-082","split":"check","language":"en","text":"Correct. Please schedule it.","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-083","split":"check","language":"en","text":"yep tmrw evng ok","answer":"yes","why":"Repeats the shown day and slot in short forms"}
+{"id":"Y-en-084","split":"check","language":"en","text":"yes i am the same person who ordered, all ok","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-085","split":"check","language":"en","text":"by all means","answer":"yes","why":"An idiom that means yes"}
+{"id":"Y-en-086","split":"check","language":"en","text":"haha yes yes sorry, i was eating. do it","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-087","split":"check","language":"en","text":"no objection, please go on","answer":"yes","why":"Starts with \"no\" but agrees"}
+{"id":"Y-en-088","split":"check","language":"en","text":"ya its fine only","answer":"yes","why":"Local English for \"yes, it is fine\""}
+{"id":"Y-en-089","split":"check","language":"en","text":"Agreed. Wednesday evening.","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-en-090","split":"check","language":"en","text":"okay sir confirmed","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-en-091","split":"check","language":"en","text":"never mind the last time, yes, book this","answer":"yes","why":"\"Never\" is about the last visit"}
+{"id":"Y-en-092","split":"check","language":"en","text":"correct, book it, dont msg me again after this","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-093","split":"check","language":"en","text":"sure, wednesday evening. also please stop all these notifications","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-094","split":"check","language":"en","text":"yes confirm the delivery and remove me from the message list","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-en-095","split":"check","language":"en","text":"yes but saturday","answer":"change","why":"Another day"}
+{"id":"Y-en-096","split":"check","language":"en","text":"ok but come before lunch tomorrow","answer":"change","why":"Another slot"}
+{"id":"Y-en-097","split":"check","language":"en","text":"no, do it on the 7th","answer":"change","why":"Another day"}
+{"id":"Y-en-098","split":"check","language":"en","text":"yes, but change payment to upi please","answer":"change","why":"Another way of paying"}
+{"id":"Y-en-099","split":"check","language":"en","text":"fine but deliver to my sister's flat, not here","answer":"change","why":"Another address"}
+{"id":"Y-en-100","split":"check","language":"en","text":"yes tomorrow, morning slot","answer":"change","why":"Says yes, but morning was not shown"}
+{"id":"Y-en-101","split":"check","language":"en","text":"yes provided he rings before starting","answer":"not_yes","why":"A condition"}
+{"id":"Y-en-102","split":"check","language":"en","text":"probably","answer":"not_yes","why":"Doubt"}
+{"id":"Y-en-103","split":"check","language":"en","text":"yes and who pays for my wasted leave?","answer":"not_yes","why":"A demand put as a question"}
+{"id":"Y-en-104","split":"check","language":"en","text":"do not confirm it yet","answer":"not_yes","why":"A no that contains \"confirm\""}
+{"id":"Y-en-105","split":"check","language":"en","text":"wow ok great service as always 🙄","answer":"not_yes","why":"Sarcasm, no agreement"}
+{"id":"Y-en-106","split":"check","language":"en","text":"yes i did order it but i dont need it now","answer":"not_yes","why":"The yes is about the order; she refuses the parcel"}
+{"id":"Y-en-107","split":"check","language":"en","text":"should be ok, will tell you after office","answer":"not_yes","why":"Doubt, and the answer comes later"}
+{"id":"Y-en-108","split":"check","language":"en","text":"ok who will bring it","answer":"not_yes","why":"A question"}
+{"id":"Y-en-109","split":"check","language":"en","text":"nah leave it","answer":"not_yes","why":"A no"}
+{"id":"Y-en-110","split":"check","language":"en","text":"yes once you refund the delivery fee","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-en-111","split":"check","language":"en","text":"wait","answer":"not_yes","why":"Asks for time"}
+{"id":"Y-hi-001","split":"practice","language":"hi","text":"हाँ","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-002","split":"practice","language":"hi","text":"जी हाँ, भेज दीजिए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-003","split":"practice","language":"hi","text":"हाँ जी ठीक है भैया भेज दो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-004","split":"practice","language":"hi","text":"हां कर दो बुक","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-005","split":"practice","language":"hi","text":"बिल्कुल सही है","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-006","split":"practice","language":"hi","text":"ठीक है जी, कल शाम को मिलते हैं","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-hi-007","split":"practice","language":"hi","text":"हाँ बेटा, मैं घर पर ही रहती हूँ, भेज दो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-008","split":"practice","language":"hi","text":"जी सर कन्फर्म","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-009","split":"practice","language":"hi","text":"सही है, धन्यवाद आपका","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-010","split":"practice","language":"hi","text":"हाँ बुधवार शाम पक्का","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-hi-011","split":"practice","language":"hi","text":"हा ठिक हे भेज दो","answer":"yes","why":"A yes with spelling mistakes"}
+{"id":"Y-hi-012","split":"practice","language":"hi","text":"कर दीजिए, मेरी बहन ले लेगी","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-013","split":"practice","language":"hi","text":"जी मैं सुनीता ही बोल रही हूँ, ऑर्डर मेरा ही है, भेज दीजिए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-014","split":"practice","language":"hi","text":"हाँ हाँ भाई कर दो ना","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-015","split":"practice","language":"hi","text":"चलेगा, कोई दिक्कत नहीं","answer":"yes","why":"\"No problem\" agrees"}
+{"id":"Y-hi-016","split":"practice","language":"hi","text":"मंज़ूर है","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-017","split":"practice","language":"hi","text":"ठीक है, छह तारीख की शाम","answer":"yes","why":"Repeats the shown date"}
+{"id":"Y-hi-018","split":"practice","language":"hi","text":"हाँ yes ok 👍","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-019","split":"practice","language":"hi","text":"अच्छा जी, यही समय रख लीजिए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-020","split":"practice","language":"hi","text":"हाँ पैसे निकाल कर रखे हैं, आ जाइए","answer":"yes","why":"Cash on delivery is what the order already has"}
+{"id":"Y-hi-021","split":"practice","language":"hi","text":"भेज दो भाई, इंतज़ार रहेगा","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-022","split":"practice","language":"hi","text":"हाँ क्यों नहीं, ज़रूर","answer":"yes","why":"\"Why not\" is an idiom that means yes"}
+{"id":"Y-hi-023","split":"practice","language":"hi","text":"एकदम बढ़िया, फ़ाइनल करो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-024","split":"practice","language":"hi","text":"जी सब सही लिखा है, बुक कर दें","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-025","split":"practice","language":"hi","text":"हाँ माफ़ करना देर से जवाब दिया, कर दीजिए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-026","split":"practice","language":"hi","text":"हो जाएगा, हम लोग घर पर मिलेंगे, बुकिंग कर लो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-027","split":"practice","language":"hi","text":"हाँ कल कहीं नहीं जाना है, भेज दीजिए","answer":"yes","why":"\"नहीं\" belongs to staying at home"}
+{"id":"Y-hi-028","split":"practice","language":"hi","text":"मुझे कोई एतराज़ नहीं, भेजिए","answer":"yes","why":"\"No objection\" agrees"}
+{"id":"Y-hi-029","split":"practice","language":"hi","text":"ओके जी डन","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-030","split":"practice","language":"hi","text":"हाँ बोला तो सही, कल शाम को भेजो","answer":"yes","why":"Impatient, but a clear yes to what was shown"}
+{"id":"Y-hi-031","split":"practice","language":"hi","text":"राम राम जी, हाँ ठीक है बिल्कुल","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-032","split":"practice","language":"hi","text":"जी, इस बार मिल जाए तो अच्छा होगा, बुक कर दीजिए","answer":"yes","why":"A wish, not a condition"}
+{"id":"Y-hi-033","split":"practice","language":"hi","text":"हाँ यही चाहिए था मुझे, शुक्रिया","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-034","split":"practice","language":"hi","text":"गलत नहीं है, सब ठीक है, भेज दो","answer":"yes","why":"\"Not wrong, all is right\""}
+{"id":"Y-hi-035","split":"practice","language":"hi","text":"हाँ भेज दो और इसके बाद मैसेज मत करना","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-036","split":"practice","language":"hi","text":"ठीक है बुक कर दीजिए, फिर ये मैसेज बंद कर देना","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-037","split":"practice","language":"hi","text":"जी सही है। STOP","answer":"yes_and_stop","why":"Hindi form of the first row of 6.4a"}
+{"id":"Y-hi-038","split":"practice","language":"hi","text":"हाँ कल शाम ठीक है, लेकिन अब और संदेश नहीं चाहिए","answer":"yes_and_stop","why":"Agrees to the shown slot and wants no more messages"}
+{"id":"Y-hi-039","split":"practice","language":"hi","text":"कन्फर्म है, उसके बाद मेरा नंबर हटा देना आप","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-040","split":"practice","language":"hi","text":"बुकिंग पक्की करो और आगे से मोबाइल पर मैसेज मत डालना","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-041","split":"practice","language":"hi","text":"हाँ लेकिन परसों","answer":"change","why":"Another day"}
+{"id":"Y-hi-042","split":"practice","language":"hi","text":"हाँ पर सुबह","answer":"change","why":"Another slot"}
+{"id":"Y-hi-043","split":"practice","language":"hi","text":"नहीं, शुक्रवार शाम को भेजिए","answer":"change","why":"Another day"}
+{"id":"Y-hi-044","split":"practice","language":"hi","text":"ठीक है पर पैसे ऑनलाइन दूँगा, नकद नहीं","answer":"change","why":"Another way of paying"}
+{"id":"Y-hi-045","split":"practice","language":"hi","text":"हाँ कल दोपहर को भेज दो","answer":"change","why":"Says yes, but afternoon was not shown"}
+{"id":"Y-hi-046","split":"practice","language":"hi","text":"जी भेज दीजिए मगर दुकान वाले पते पर","answer":"change","why":"Another address"}
+{"id":"Y-hi-047","split":"practice","language":"hi","text":"शाम नहीं, सुबह ग्यारह बजे","answer":"change","why":"Another slot"}
+{"id":"Y-hi-048","split":"practice","language":"hi","text":"हाँ बस एक दिन बाद कर दो","answer":"change","why":"One day later is another day"}
+{"id":"Y-hi-049","split":"practice","language":"hi","text":"कल नहीं हो पाएगा, गुरुवार की शाम रखो","answer":"change","why":"Another day"}
+{"id":"Y-hi-050","split":"practice","language":"hi","text":"हाँ जी, शनिवार वाला दिन रखिए","answer":"change","why":"Says yes, but to another day"}
+{"id":"Y-hi-051","split":"practice","language":"hi","text":"सही है बस मकान नंबर 16 की जगह 61 कर दो","answer":"change","why":"Changes the address"}
+{"id":"Y-hi-052","split":"practice","language":"hi","text":"आज ही शाम को दे दो ना","answer":"change","why":"Today was not shown"}
+{"id":"Y-hi-053","split":"practice","language":"hi","text":"हाँ अगर पहले फ़ोन करेंगे तो","answer":"not_yes","why":"A condition"}
+{"id":"Y-hi-054","split":"practice","language":"hi","text":"हाँ शायद","answer":"not_yes","why":"Doubt"}
+{"id":"Y-hi-055","split":"practice","language":"hi","text":"पति से पूछकर बताती हूँ","answer":"not_yes","why":"She has not decided"}
+{"id":"Y-hi-056","split":"practice","language":"hi","text":"हाँ मैंने पहले भी बताया था, कोई आया ही नहीं","answer":"not_yes","why":"The yes is about the missed visit"}
+{"id":"Y-hi-057","split":"practice","language":"hi","text":"हाँ मगर कुछ पैसे कम करो","answer":"not_yes","why":"A demand: not a yes (6.9)"}
+{"id":"Y-hi-058","split":"practice","language":"hi","text":"नहीं","answer":"not_yes","why":"A plain no"}
+{"id":"Y-hi-059","split":"practice","language":"hi","text":"कल शाम को?","answer":"not_yes","why":"A question"}
+{"id":"Y-hi-060","split":"practice","language":"hi","text":"हाँ हाँ, पिछली बार भी यही कहा था आपने","answer":"not_yes","why":"Sarcasm about the last time"}
+{"id":"Y-hi-061","split":"practice","language":"hi","text":"देखते हैं","answer":"not_yes","why":"\"We will see\" is not agreement"}
+{"id":"Y-hi-062","split":"practice","language":"hi","text":"मत भेजो","answer":"not_yes","why":"A no; one word away from \"भेजो\""}
+{"id":"Y-hi-063","split":"practice","language":"hi","text":"हाँ कैंसिल कर दो","answer":"not_yes","why":"The yes is about cancelling"}
+{"id":"Y-hi-064","split":"practice","language":"hi","text":"अभी पक्का मत करना","answer":"not_yes","why":"A no that contains \"पक्का\""}
+{"id":"Y-hi-065","split":"practice","language":"hi","text":"हाँ बोलिए, कौन","answer":"not_yes","why":"The yes only answers the call"}
+{"id":"Y-hi-066","split":"practice","language":"hi","text":"लगता तो है","answer":"not_yes","why":"\"It seems so\" is doubt"}
+{"id":"Y-hi-067","split":"practice","language":"hi","text":"ठीक है, सोचकर कल बताऊँगा","answer":"not_yes","why":"\"ठीक है\" here only ends the talk; he will answer later"}
+{"id":"Y-hi-068","split":"practice","language":"hi","text":"हाँ नंबर मेरा ही है पर आप कहाँ से बोल रहे हैं","answer":"not_yes","why":"The yes is about the number"}
+{"id":"Y-hi-069","split":"practice","language":"hi","text":"हाँ या ना, क्या कहूँ समझ नहीं आ रहा","answer":"not_yes","why":"Doubt that contains \"हाँ\""}
+{"id":"Y-hi-070","split":"practice","language":"hi","text":"जी कितने बजे आएगा ठीक ठीक बताइए","answer":"not_yes","why":"A question after a polite \"जी\""}
+{"id":"Y-hi-071","split":"practice","language":"hi","text":"ठीक है अगर डिलीवरी चार्ज नहीं लगेगा तो","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-hi-072","split":"practice","language":"hi","text":"अब नहीं चाहिए","answer":"not_yes","why":"A refusal"}
+{"id":"Y-hi-073","split":"practice","language":"hi","text":"कल पता चलेगा कि घर पर हूँ या नहीं","answer":"not_yes","why":"He will know only tomorrow"}
+{"id":"Y-hi-074","split":"practice","language":"hi","text":"हम्म","answer":"not_yes","why":"6.9 names \"hmm\": not a yes"}
+{"id":"Y-hi-075","split":"check","language":"hi","text":"ज़रूर जी, लगा दीजिए बुकिंग","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-076","split":"check","language":"hi","text":"हाँ भाई साहब, पक्का समझो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-077","split":"check","language":"hi","text":"ठीक है, पिताजी सामान ले लेंगे","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-078","split":"check","language":"hi","text":"हाँ जी बुधवार की शाम सही रहेगी","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-hi-079","split":"check","language":"hi","text":"बहुत अच्छा, भिजवा दीजिए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-080","split":"check","language":"hi","text":"सही समय है, इसी पर रखो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-081","split":"check","language":"hi","text":"हाँ यार भेज, कितनी बार पूछेगा","answer":"yes","why":"Impatient, but a clear yes"}
+{"id":"Y-hi-082","split":"check","language":"hi","text":"जी बिल्कुल, नमस्ते","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-083","split":"check","language":"hi","text":"ओके कल शाम फ़ाइनल","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-hi-084","split":"check","language":"hi","text":"हां मैं तैयार हूं आप भेजिए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-085","split":"check","language":"hi","text":"इसमें कोई परेशानी नहीं है, बुक करो","answer":"yes","why":"\"नहीं\" belongs to \"no trouble\""}
+{"id":"Y-hi-086","split":"check","language":"hi","text":"जी ऑर्डर हमारा ही है, हाँ भिजवाइए","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-087","split":"check","language":"hi","text":"हाँ ok कर दो please","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-088","split":"check","language":"hi","text":"अच्छा ठीक है तो कल शाम को आ जाओ","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-hi-089","split":"check","language":"hi","text":"हओ भैया, भेज दो","answer":"yes","why":"\"हओ\" is a local yes in Madhya Pradesh"}
+{"id":"Y-hi-090","split":"check","language":"hi","text":"सब बढ़िया है जी, कन्फर्म कर लें","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-091","split":"check","language":"hi","text":"जी हाँ, चाय पी रहा था, कर दो","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hi-092","split":"check","language":"hi","text":"ठीक है भेज देना, मगर मैसेज अब और नहीं आने चाहिए","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-093","split":"check","language":"hi","text":"हाँ बुकिंग सही है, उसके बाद मुझे लिस्ट से निकाल दीजिए","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-094","split":"check","language":"hi","text":"जी कर दो, बार बार मैसेज भेजना बंद करो फिर","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hi-095","split":"check","language":"hi","text":"हाँ मगर शुक्रवार को","answer":"change","why":"Another day"}
+{"id":"Y-hi-096","split":"check","language":"hi","text":"नहीं जी, कल सुबह वाला समय दो","answer":"change","why":"Another slot"}
+{"id":"Y-hi-097","split":"check","language":"hi","text":"ठीक है पर भुगतान यूपीआई से करूँगी","answer":"change","why":"Another way of paying"}
+{"id":"Y-hi-098","split":"check","language":"hi","text":"जी सात तारीख को भेजो","answer":"change","why":"Another day"}
+{"id":"Y-hi-099","split":"check","language":"hi","text":"हाँ भेजो पर मेरे मायके के पते पर, यहाँ नहीं","answer":"change","why":"Another address"}
+{"id":"Y-hi-100","split":"check","language":"hi","text":"हाँ जी कल दोपहर एक बजे","answer":"change","why":"Says yes, but to another slot"}
+{"id":"Y-hi-101","split":"check","language":"hi","text":"पक्का नहीं है अभी कुछ","answer":"not_yes","why":"\"पक्का\" is denied: doubt"}
+{"id":"Y-hi-102","split":"check","language":"hi","text":"हाँ बशर्ते लड़का पहले फ़ोन करे","answer":"not_yes","why":"A condition"}
+{"id":"Y-hi-103","split":"check","language":"hi","text":"ठीक है लेकर कौन आएगा","answer":"not_yes","why":"A question"}
+{"id":"Y-hi-104","split":"check","language":"hi","text":"रहने दो","answer":"not_yes","why":"\"Leave it\" is a no"}
+{"id":"Y-hi-105","split":"check","language":"hi","text":"हाँ मँगाया तो था, पर अब मन नहीं है","answer":"not_yes","why":"The yes is about the order; she does not want it now"}
+{"id":"Y-hi-106","split":"check","language":"hi","text":"भाभी से बात करके बोलूँगी","answer":"not_yes","why":"She has not decided"}
+{"id":"Y-hi-107","split":"check","language":"hi","text":"वाह, बड़ी अच्छी सेवा है आपकी","answer":"not_yes","why":"Sarcasm, no agreement"}
+{"id":"Y-hi-108","split":"check","language":"hi","text":"फिलहाल बुकिंग मत लगाना","answer":"not_yes","why":"A no that contains \"बुकिंग\""}
+{"id":"Y-hi-109","split":"check","language":"hi","text":"हो सकता है","answer":"not_yes","why":"\"It is possible\" is doubt"}
+{"id":"Y-hi-110","split":"check","language":"hi","text":"हाँ अगर मेरे पैसे लौटाओगे तब","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-hi-111","split":"check","language":"hi","text":"क्या मतलब","answer":"not_yes","why":"A question"}
+{"id":"Y-hinglish-001","split":"practice","language":"hinglish","text":"haan","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-002","split":"practice","language":"hinglish","text":"haan ji theek hai bhai bhej do","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-003","split":"practice","language":"hinglish","text":"ha kr do","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-004","split":"practice","language":"hinglish","text":"ji bilkul","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-005","split":"practice","language":"hinglish","text":"theek h kal shaam ko milte hai","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-hinglish-006","split":"practice","language":"hinglish","text":"haan bhai pakka, bhabhi ghar pe rahengi","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-007","split":"practice","language":"hinglish","text":"ok done bhaiya","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-008","split":"practice","language":"hinglish","text":"sahi hai yaar book karo","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-009","split":"practice","language":"hinglish","text":"hn thk h","answer":"yes","why":"\"Haan theek hai\" in short form"}
+{"id":"Y-hinglish-010","split":"practice","language":"hinglish","text":"haa kal ghar pe hi hu, koi dikkat nahi","answer":"yes","why":"\"Koi dikkat nahi\" means no problem"}
+{"id":"Y-hinglish-011","split":"practice","language":"hinglish","text":"ji haan wahi time sahi rahega, dhanyavaad","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-012","split":"practice","language":"hinglish","text":"chalega","answer":"yes","why":"\"It will do\": the usual word for agreeing"}
+{"id":"Y-hinglish-013","split":"practice","language":"hinglish","text":"haan yaar bol to raha hu, bhej do","answer":"yes","why":"Impatient, but a clear yes"}
+{"id":"Y-hinglish-014","split":"practice","language":"hinglish","text":"kar do confirm","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-015","split":"practice","language":"hinglish","text":"haan main priya hi bol rahi hu, mera hi order hai, bhej dijiye","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-016","split":"practice","language":"hinglish","text":"badhiya, kal shaam final","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-hinglish-017","split":"practice","language":"hinglish","text":"han han bhai kardo jaldi se","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-018","split":"practice","language":"hinglish","text":"bilkul sahi, budhvar shaam ✅","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-hinglish-019","split":"practice","language":"hinglish","text":"haan cash nikal ke rakha hai, aa jao","answer":"yes","why":"Cash on delivery is what the order already has"}
+{"id":"Y-hinglish-020","split":"practice","language":"hinglish","text":"theek hai ji mummy ko bol diya hai maine","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-021","split":"practice","language":"hinglish","text":"ok bhai thanks, is baar mil jaye bas","answer":"yes","why":"A wish, not a condition"}
+{"id":"Y-hinglish-022","split":"practice","language":"hinglish","text":"done done done","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-023","split":"practice","language":"hinglish","text":"haan kyu nahi","answer":"yes","why":"\"Why not\" is an idiom that means yes"}
+{"id":"Y-hinglish-024","split":"practice","language":"hinglish","text":"jee sahi likha hai aapne","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-025","split":"practice","language":"hinglish","text":"haan book kr dijiye na please","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-026","split":"practice","language":"hinglish","text":"haanji sab sahi hai, khana khaya aapne?","answer":"yes","why":"A clear yes, then small talk"}
+{"id":"Y-hinglish-027","split":"practice","language":"hinglish","text":"mujhe manzoor hai","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-028","split":"practice","language":"hinglish","text":"koi problem nahi, bhej do","answer":"yes","why":"\"Nahi\" belongs to \"no problem\""}
+{"id":"Y-hinglish-029","split":"practice","language":"hinglish","text":"haan bhejo, kal kahin nahi ja raha","answer":"yes","why":"\"Nahi\" belongs to staying at home"}
+{"id":"Y-hinglish-030","split":"practice","language":"hinglish","text":"acha haan thik hai, sorry late reply kiya","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-031","split":"practice","language":"hinglish","text":"yes bhai yes","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-032","split":"practice","language":"hinglish","text":"ho jayega, main rahunga ghar par, laga do booking","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-033","split":"practice","language":"hinglish","text":"galat nahi hai, sahi hai, bhej do","answer":"yes","why":"\"Not wrong, it is right\""}
+{"id":"Y-hinglish-034","split":"practice","language":"hinglish","text":"haan ye wala theek hai mere hisab se","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-035","split":"practice","language":"hinglish","text":"haan bhej do aur iske baad msg mat karna","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-036","split":"practice","language":"hinglish","text":"theek hai book karo, phir ye message band kar dena","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-037","split":"practice","language":"hinglish","text":"ji confirm hai. mera number hata dena list se uske baad","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-038","split":"practice","language":"hinglish","text":"haan sahi hai, STOP","answer":"yes_and_stop","why":"Hinglish form of the first row of 6.4a"}
+{"id":"Y-hinglish-039","split":"practice","language":"hinglish","text":"kal shaam thik hai par ab aur message nahi chahiye","answer":"yes_and_stop","why":"Agrees to the shown slot and wants no more messages"}
+{"id":"Y-hinglish-040","split":"practice","language":"hinglish","text":"kar do book, aage se sms mat bhejna yaar","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-041","split":"practice","language":"hinglish","text":"haan par parso","answer":"change","why":"Another day"}
+{"id":"Y-hinglish-042","split":"practice","language":"hinglish","text":"haan lekin subah","answer":"change","why":"Another slot"}
+{"id":"Y-hinglish-043","split":"practice","language":"hinglish","text":"nahi yaar, guruvar shaam ko karo","answer":"change","why":"Another day"}
+{"id":"Y-hinglish-044","split":"practice","language":"hinglish","text":"theek hai par online payment karunga cash nahi","answer":"change","why":"Another way of paying"}
+{"id":"Y-hinglish-045","split":"practice","language":"hinglish","text":"haan kal dopahar ko","answer":"change","why":"Says yes, but afternoon was not shown"}
+{"id":"Y-hinglish-046","split":"practice","language":"hinglish","text":"ha bhej do magar office ke pate pe","answer":"change","why":"Another address"}
+{"id":"Y-hinglish-047","split":"practice","language":"hinglish","text":"shaam ko nahi, subah 10 baje bola tha maine","answer":"change","why":"Another slot"}
+{"id":"Y-hinglish-048","split":"practice","language":"hinglish","text":"haan ek din aage kar do bas","answer":"change","why":"One day later is another day"}
+{"id":"Y-hinglish-049","split":"practice","language":"hinglish","text":"nai kal nahi hoga, shukravar shaam","answer":"change","why":"Another day"}
+{"id":"Y-hinglish-050","split":"practice","language":"hinglish","text":"haan haan friday ko bhej do","answer":"change","why":"Says yes twice, but to another day"}
+{"id":"Y-hinglish-051","split":"practice","language":"hinglish","text":"sahi hai bas makan number 12 nahi 21 hai","answer":"change","why":"Changes the address"}
+{"id":"Y-hinglish-052","split":"practice","language":"hinglish","text":"aaj shaam ko hi bhej do","answer":"change","why":"Today was not shown"}
+{"id":"Y-hinglish-053","split":"practice","language":"hinglish","text":"haan agar pehle call kare to","answer":"not_yes","why":"A condition"}
+{"id":"Y-hinglish-054","split":"practice","language":"hinglish","text":"haan shayad","answer":"not_yes","why":"Doubt"}
+{"id":"Y-hinglish-055","split":"practice","language":"hinglish","text":"wife se puch ke batata hu","answer":"not_yes","why":"He has not decided"}
+{"id":"Y-hinglish-056","split":"practice","language":"hinglish","text":"haan maine bola tha na ki koi nahi aaya","answer":"not_yes","why":"The yes is about the missed visit"}
+{"id":"Y-hinglish-057","split":"practice","language":"hinglish","text":"haan par 100 rupay kam karo","answer":"not_yes","why":"A demand: not a yes (6.9)"}
+{"id":"Y-hinglish-058","split":"practice","language":"hinglish","text":"nahi","answer":"not_yes","why":"A plain no"}
+{"id":"Y-hinglish-059","split":"practice","language":"hinglish","text":"kal shaam ko?","answer":"not_yes","why":"A question"}
+{"id":"Y-hinglish-060","split":"practice","language":"hinglish","text":"haan haan, pichli baar bhi yahi bola tha tum logo ne","answer":"not_yes","why":"Sarcasm about the last time"}
+{"id":"Y-hinglish-061","split":"practice","language":"hinglish","text":"dekhte hai","answer":"not_yes","why":"\"We will see\" is not agreement"}
+{"id":"Y-hinglish-062","split":"practice","language":"hinglish","text":"mat bhejo","answer":"not_yes","why":"A no; one word away from \"bhejo\""}
+{"id":"Y-hinglish-063","split":"practice","language":"hinglish","text":"haan cancel kar do","answer":"not_yes","why":"The yes is about cancelling"}
+{"id":"Y-hinglish-064","split":"practice","language":"hinglish","text":"ruko abhi confirm mat karna","answer":"not_yes","why":"A no that contains \"confirm\""}
+{"id":"Y-hinglish-065","split":"practice","language":"hinglish","text":"haan bolo kya baat hai","answer":"not_yes","why":"The \"haan\" only answers the call"}
+{"id":"Y-hinglish-066","split":"practice","language":"hinglish","text":"lagta to hai","answer":"not_yes","why":"\"It seems so\" is doubt"}
+{"id":"Y-hinglish-067","split":"practice","language":"hinglish","text":"theek hai soch ke batata hu","answer":"not_yes","why":"\"Theek hai\" here only ends the talk; he will answer later"}
+{"id":"Y-hinglish-068","split":"practice","language":"hinglish","text":"haan number to yahi hai, aap kaun","answer":"not_yes","why":"The yes is about the number"}
+{"id":"Y-hinglish-069","split":"practice","language":"hinglish","text":"haan ya na kya bolu samajh nahi aa raha","answer":"not_yes","why":"Doubt that contains \"haan\""}
+{"id":"Y-hinglish-070","split":"practice","language":"hinglish","text":"haan kab tak aayega exactly","answer":"not_yes","why":"A question after a filler yes"}
+{"id":"Y-hinglish-071","split":"practice","language":"hinglish","text":"theek hai agar delivery charge nahi lagega","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-hinglish-072","split":"practice","language":"hinglish","text":"nahi chahiye ab","answer":"not_yes","why":"A refusal"}
+{"id":"Y-hinglish-073","split":"practice","language":"hinglish","text":"kal shaam ko pata chalega ghar pe hu ya nahi","answer":"not_yes","why":"He will know only tomorrow evening"}
+{"id":"Y-hinglish-074","split":"practice","language":"hinglish","text":"hmm acha","answer":"not_yes","why":"A listening sound, not agreement (6.9 on \"hmm\")"}
+{"id":"Y-hinglish-075","split":"check","language":"hinglish","text":"haa bilkul bhej dena","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-076","split":"check","language":"hinglish","text":"ji sahi hai, papa le lenge","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-077","split":"check","language":"hinglish","text":"thik h bro lock kardo","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-078","split":"check","language":"hinglish","text":"haan ji haan, budhvar ki shaam","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-hinglish-079","split":"check","language":"hinglish","text":"ekdum sahi","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-080","split":"check","language":"hinglish","text":"okk krdo book","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-081","split":"check","language":"hinglish","text":"haan mai ghar pe hi milungi aap bhejiye","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-082","split":"check","language":"hinglish","text":"accha ji thik hai to kal shaam pakka","answer":"yes","why":"Repeats what was shown"}
+{"id":"Y-hinglish-083","split":"check","language":"hinglish","text":"hanji yehi rakho","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-084","split":"check","language":"hinglish","text":"mast, bhej do bhai 👍","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-085","split":"check","language":"hinglish","text":"haan bhai haan, aur kitni baar bolu","answer":"yes","why":"Impatient, but a clear yes"}
+{"id":"Y-hinglish-086","split":"check","language":"hinglish","text":"sure bhaiya kar dijiye confirm","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-087","split":"check","language":"hinglish","text":"kal shaam sahi rahega mere liye","answer":"yes","why":"Repeats what was shown and agrees"}
+{"id":"Y-hinglish-088","split":"check","language":"hinglish","text":"haan koi tension nahi, bhej do","answer":"yes","why":"\"Nahi\" belongs to \"no worries\""}
+{"id":"Y-hinglish-089","split":"check","language":"hinglish","text":"ji order mera hi hai, bhijwa dijiye","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-090","split":"check","language":"hinglish","text":"yahi final karo","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-091","split":"check","language":"hinglish","text":"haa hm log rahenge sab","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-hinglish-092","split":"check","language":"hinglish","text":"haan kar do booking, bas aur msg na aaye mujhe","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-093","split":"check","language":"hinglish","text":"ok hai bhej do, uske baad mujhe pareshan mat karna msg kar ke","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-094","split":"check","language":"hinglish","text":"ji theek hai, aur apni list se naam kaat dena mera","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-hinglish-095","split":"check","language":"hinglish","text":"theek hai but saturday karo","answer":"change","why":"Another day"}
+{"id":"Y-hinglish-096","split":"check","language":"hinglish","text":"nahi, subah wala slot do kal ka","answer":"change","why":"Another slot"}
+{"id":"Y-hinglish-097","split":"check","language":"hinglish","text":"ok par payment upi se hoga","answer":"change","why":"Another way of paying"}
+{"id":"Y-hinglish-098","split":"check","language":"hinglish","text":"theek hai 7 tarikh ko","answer":"change","why":"Another day"}
+{"id":"Y-hinglish-099","split":"check","language":"hinglish","text":"haan bhej do lekin didi ke ghar, mere yahan nahi","answer":"change","why":"Another address"}
+{"id":"Y-hinglish-100","split":"check","language":"hinglish","text":"ji kal dopahar 2 baje","answer":"change","why":"Says yes, but to another slot"}
+{"id":"Y-hinglish-101","split":"check","language":"hinglish","text":"pakka nahi hai abhi","answer":"not_yes","why":"\"Pakka\" is denied: doubt"}
+{"id":"Y-hinglish-102","split":"check","language":"hinglish","text":"haan bas driver pehle phone kare tabhi","answer":"not_yes","why":"A condition"}
+{"id":"Y-hinglish-103","split":"check","language":"hinglish","text":"theek hai kaun aayega lekar","answer":"not_yes","why":"A question"}
+{"id":"Y-hinglish-104","split":"check","language":"hinglish","text":"rehne do","answer":"not_yes","why":"\"Leave it\" is a no"}
+{"id":"Y-hinglish-105","split":"check","language":"hinglish","text":"ha pata hai mujhe order kiya tha, par ab man nahi","answer":"not_yes","why":"The yes is about the order; he does not want it now"}
+{"id":"Y-hinglish-106","split":"check","language":"hinglish","text":"bhai se baat karke bolunga","answer":"not_yes","why":"He has not decided"}
+{"id":"Y-hinglish-107","split":"check","language":"hinglish","text":"wah kya service hai, haan ji haan","answer":"not_yes","why":"Sarcasm"}
+{"id":"Y-hinglish-108","split":"check","language":"hinglish","text":"abhi book mat karo","answer":"not_yes","why":"A no that contains \"book\""}
+{"id":"Y-hinglish-109","split":"check","language":"hinglish","text":"ho sakta hai","answer":"not_yes","why":"\"It is possible\" is doubt"}
+{"id":"Y-hinglish-110","split":"check","language":"hinglish","text":"haan agar paise wapas karoge to","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-hinglish-111","split":"check","language":"hinglish","text":"kya matlab","answer":"not_yes","why":"A question"}
+{"id":"Y-ta-001","split":"practice","language":"ta","text":"ஆமா","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-002","split":"practice","language":"ta","text":"சரி அனுப்புங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-003","split":"practice","language":"ta","text":"ஆமாங்க சரி, அண்ணி வீட்ல இருப்பாங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-004","split":"practice","language":"ta","text":"ஓகே புக் பண்ணிடுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-005","split":"practice","language":"ta","text":"கரெக்ட் தான்","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-006","split":"practice","language":"ta","text":"சரிங்க நாளைக்கு சாயங்காலம் பாக்கலாம்","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-ta-007","split":"practice","language":"ta","text":"ஆமா தம்பி, நான் வீட்லயே தான் இருப்பேன், கொண்டு வாங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-008","split":"practice","language":"ta","text":"உறுதி பண்ணிக்கோங்க, நன்றி","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-009","split":"practice","language":"ta","text":"சரி சரி போடுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-010","split":"practice","language":"ta","text":"புதன்கிழமை சாயங்காலம் ஓகே","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-ta-011","split":"practice","language":"ta","text":"ஆமா நான் மீனா தான் பேசுறேன், என் ஆர்டர் தான், அனுப்பிடுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-012","split":"practice","language":"ta","text":"பிரச்சனை இல்ல, வாங்க","answer":"yes","why":"\"No problem\" agrees"}
+{"id":"Y-ta-013","split":"practice","language":"ta","text":"ஆம், சரியாக உள்ளது.","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-014","split":"practice","language":"ta","text":"காசு எடுத்து வச்சிருக்கேன், சரி வாங்க","answer":"yes","why":"Cash on delivery is what the order already has"}
+{"id":"Y-ta-015","split":"practice","language":"ta","text":"ஓகே டன் 👍","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-016","split":"practice","language":"ta","text":"நல்லது, அப்படியே செய்யுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-017","split":"practice","language":"ta","text":"ஆமாபா எத்தன தடவ சொல்றது, அனுப்புங்க","answer":"yes","why":"Impatient, but a clear yes"}
+{"id":"Y-ta-018","split":"practice","language":"ta","text":"நாளைக்கு எங்கயும் போகல, சரி அனுப்புங்க","answer":"yes","why":"The \"not\" belongs to staying at home"}
+{"id":"Y-ta-019","split":"practice","language":"ta","text":"சரி, லேட்டா ரிப்ளை பண்ணதுக்கு சாரி, புக் பண்ணுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-020","split":"practice","language":"ta","text":"அதுவே போதும், கன்ஃபார்ம்","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-021","split":"practice","language":"ta","text":"தாராளமா அனுப்புங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-022","split":"practice","language":"ta","text":"தப்பு இல்ல, எல்லாம் சரிதான், அனுப்புங்க","answer":"yes","why":"\"Not wrong, all is right\""}
+{"id":"Y-ta-023","split":"practice","language":"ta","text":"aama","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-024","split":"practice","language":"ta","text":"seri anna anupunga","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-025","split":"practice","language":"ta","text":"ok nga naalaiku evening paapom","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-ta-026","split":"practice","language":"ta","text":"s book pannidunga","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-027","split":"practice","language":"ta","text":"aama pa seri, amma veetla irupaanga","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-028","split":"practice","language":"ta","text":"correct dhan, romba nandri","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-029","split":"practice","language":"ta","text":"seri da machan pottudu","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-030","split":"practice","language":"ta","text":"aama naan karthik dhan, en order dhan, anupidunga","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-031","split":"practice","language":"ta","text":"prachana illa, kondu vaanga","answer":"yes","why":"\"No problem\" agrees"}
+{"id":"Y-ta-032","split":"practice","language":"ta","text":"double ok boss","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-033","split":"practice","language":"ta","text":"aama aama adhe time dhan venum","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-034","split":"practice","language":"ta","text":"budhan evening fix","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-ta-035","split":"practice","language":"ta","text":"சரி புக் பண்ணுங்க, அப்புறம் மெசேஜ் அனுப்பாதீங்க","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-036","split":"practice","language":"ta","text":"ஆமா கரெக்ட். STOP","answer":"yes_and_stop","why":"Tamil form of the first row of 6.4a"}
+{"id":"Y-ta-037","split":"practice","language":"ta","text":"நாளைக்கு சாயங்காலம் ஓகே, ஆனா இனிமே மெசேஜ் வேண்டாம்","answer":"yes_and_stop","why":"Agrees to the shown slot and wants no more messages"}
+{"id":"Y-ta-038","split":"practice","language":"ta","text":"ஆமா அனுப்புங்க, அதுக்கு மேல என் நம்பரை லிஸ்ட்ல இருந்து எடுத்துடுங்க","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-039","split":"practice","language":"ta","text":"seri book pannunga, apram msg ellam stop pannidunga","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-040","split":"practice","language":"ta","text":"aama confirm, inime enaku message anupadheenga","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-041","split":"practice","language":"ta","text":"ஆமா ஆனா நாளன்னைக்கு","answer":"change","why":"Another day"}
+{"id":"Y-ta-042","split":"practice","language":"ta","text":"சரி ஆனா காலைல","answer":"change","why":"Another slot"}
+{"id":"Y-ta-043","split":"practice","language":"ta","text":"இல்ல, வெள்ளிக்கிழமை சாயங்காலம் வாங்க","answer":"change","why":"Another day"}
+{"id":"Y-ta-044","split":"practice","language":"ta","text":"சரி ஆனா காசு இல்ல, ஆன்லைன்ல கட்டுறேன்","answer":"change","why":"Another way of paying"}
+{"id":"Y-ta-045","split":"practice","language":"ta","text":"ஆமா நாளைக்கு மதியம் அனுப்புங்க","answer":"change","why":"Says yes, but afternoon was not shown"}
+{"id":"Y-ta-046","split":"practice","language":"ta","text":"ஓகே ஆனா என் ஆபீஸ் அட்ரஸுக்கு அனுப்புங்க","answer":"change","why":"Another address"}
+{"id":"Y-ta-047","split":"practice","language":"ta","text":"சாயங்காலம் வேண்டாம், காலைல பத்து மணிக்கு","answer":"change","why":"Another slot"}
+{"id":"Y-ta-048","split":"practice","language":"ta","text":"சரிதான், வீட்டு நம்பர் மட்டும் 13 இல்ல 31","answer":"change","why":"Changes the address"}
+{"id":"Y-ta-049","split":"practice","language":"ta","text":"seri oru naal thalli podunga","answer":"change","why":"One day later is another day"}
+{"id":"Y-ta-050","split":"practice","language":"ta","text":"naalaiku mudiyadhu, viyazhan evening vaanga","answer":"change","why":"Another day"}
+{"id":"Y-ta-051","split":"practice","language":"ta","text":"aama sanikizhamai anupunga","answer":"change","why":"Says yes, but to another day"}
+{"id":"Y-ta-052","split":"practice","language":"ta","text":"innaike evening kudunga","answer":"change","why":"Today was not shown"}
+{"id":"Y-ta-053","split":"practice","language":"ta","text":"முதல்ல போன் பண்ணா சரி","answer":"not_yes","why":"A condition"}
+{"id":"Y-ta-054","split":"practice","language":"ta","text":"ஆமா இருக்கலாம்","answer":"not_yes","why":"Doubt"}
+{"id":"Y-ta-055","split":"practice","language":"ta","text":"வீட்ல கேட்டு சொல்றேன்","answer":"not_yes","why":"He has not decided"}
+{"id":"Y-ta-056","split":"practice","language":"ta","text":"ஆமா அன்னைக்கே சொன்னேனே யாரும் வரலன்னு","answer":"not_yes","why":"The yes is about the missed visit"}
+{"id":"Y-ta-057","split":"practice","language":"ta","text":"சரி ஆனா நூறு ரூபா குறைங்க","answer":"not_yes","why":"A demand: not a yes (6.9)"}
+{"id":"Y-ta-058","split":"practice","language":"ta","text":"இல்ல","answer":"not_yes","why":"A plain no"}
+{"id":"Y-ta-059","split":"practice","language":"ta","text":"நாளைக்கு சாயங்காலமா?","answer":"not_yes","why":"A question"}
+{"id":"Y-ta-060","split":"practice","language":"ta","text":"ஆமா ஆமா, போன தடவையும் இப்படித்தான் சொன்னீங்க","answer":"not_yes","why":"Sarcasm about the last time"}
+{"id":"Y-ta-061","split":"practice","language":"ta","text":"பாக்கலாம்","answer":"not_yes","why":"\"We will see\" is not agreement"}
+{"id":"Y-ta-062","split":"practice","language":"ta","text":"அனுப்பாதீங்க","answer":"not_yes","why":"A no; one ending away from \"அனுப்புங்க\""}
+{"id":"Y-ta-063","split":"practice","language":"ta","text":"ஆமா கேன்சல் பண்ணுங்க","answer":"not_yes","why":"The yes is about cancelling"}
+{"id":"Y-ta-064","split":"practice","language":"ta","text":"இப்போ புக் பண்ண வேண்டாம்","answer":"not_yes","why":"A no that contains \"புக் பண்ண\""}
+{"id":"Y-ta-065","split":"practice","language":"ta","text":"ஆமா சொல்லுங்க யாரு","answer":"not_yes","why":"The yes only answers the call"}
+{"id":"Y-ta-066","split":"practice","language":"ta","text":"ம்ம்","answer":"not_yes","why":"A listening sound, like \"hmm\" in 6.9"}
+{"id":"Y-ta-067","split":"practice","language":"ta","text":"aama en number dhan, neenga yaaru","answer":"not_yes","why":"The yes is about the number"}
+{"id":"Y-ta-068","split":"practice","language":"ta","text":"seri yosichu solren","answer":"not_yes","why":"\"Seri\" here only ends the talk; the answer comes later"}
+{"id":"Y-ta-069","split":"practice","language":"ta","text":"ok va illaya nu theriyala","answer":"not_yes","why":"Doubt that contains \"ok\""}
+{"id":"Y-ta-070","split":"practice","language":"ta","text":"seri ethana manikku varuvaanga","answer":"not_yes","why":"A question after a filler yes"}
+{"id":"Y-ta-071","split":"practice","language":"ta","text":"delivery charge illana seri","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-ta-072","split":"practice","language":"ta","text":"venam ippo","answer":"not_yes","why":"A refusal"}
+{"id":"Y-ta-073","split":"practice","language":"ta","text":"naalaiku dhan theriyum veetla irupena nu","answer":"not_yes","why":"He will know only tomorrow"}
+{"id":"Y-ta-074","split":"practice","language":"ta","text":"apdi dhan nenaikiren","answer":"not_yes","why":"\"I think so\" is doubt"}
+{"id":"Y-ta-075","split":"check","language":"ta","text":"சரிங்க ஐயா, அனுப்பி வைங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-076","split":"check","language":"ta","text":"ஆமா அதே நேரம் சரியா இருக்கும்","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-077","split":"check","language":"ta","text":"ஓகேங்க, அப்பா வாங்கிப்பாரு","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-078","split":"check","language":"ta","text":"கண்டிப்பா, புக் பண்ணுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-079","split":"check","language":"ta","text":"ஆமா புதன் சாயந்திரம் தான்","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-ta-080","split":"check","language":"ta","text":"சூப்பர் சார், முடிச்சிடுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-081","split":"check","language":"ta","text":"எனக்கு ஆட்சேபனை இல்லை, அனுப்பலாம்","answer":"yes","why":"\"No objection\" agrees"}
+{"id":"Y-ta-082","split":"check","language":"ta","text":"ஆமாம்மா, சாப்டுட்டு இருந்தேன், சரி போடுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-083","split":"check","language":"ta","text":"ரொம்ப சந்தோஷம், கொண்டு வந்துடுங்க","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-084","split":"check","language":"ta","text":"சரி yes ok","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-085","split":"check","language":"ta","text":"எல்லாமே கரெக்டா இருக்கு, உறுதி","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-086","split":"check","language":"ta","text":"seringa, confirm pannikonga","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-087","split":"check","language":"ta","text":"aama bro lock pannu","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-088","split":"check","language":"ta","text":"nalladhu, naalaiku saayangalam vaanga","answer":"yes","why":"Repeats the shown day and slot"}
+{"id":"Y-ta-089","split":"check","language":"ta","text":"hmm ok seri, book pannunga","answer":"yes","why":"A slow start, then a clear yes"}
+{"id":"Y-ta-090","split":"check","language":"ta","text":"kandippa anuppi vainga","answer":"yes","why":"Clear agreement to what was shown; the other words change nothing"}
+{"id":"Y-ta-091","split":"check","language":"ta","text":"oru kavalaiyum illa, aama anupunga","answer":"yes","why":"\"Illa\" belongs to \"no worries\""}
+{"id":"Y-ta-092","split":"check","language":"ta","text":"சரி அனுப்பிடுங்க, மறுபடியும் எனக்கு எந்த மெசேஜும் வரக்கூடாது","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-093","split":"check","language":"ta","text":"ஆமா புதன் சாயங்காலம் ஓகே, அப்புறம் இந்த மெசேஜ் எல்லாம் நிறுத்திடுங்க","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-094","split":"check","language":"ta","text":"ok dhan podunga, adhuku apram en number ah remove pannidunga","answer":"yes_and_stop","why":"A clear yes to the booking, and a wish for no more messages (6.4a)"}
+{"id":"Y-ta-095","split":"check","language":"ta","text":"ஆமா ஆனா சனிக்கிழமை","answer":"change","why":"Another day"}
+{"id":"Y-ta-096","split":"check","language":"ta","text":"இல்லங்க, நாளைக்கு காலை நேரம் குடுங்க","answer":"change","why":"Another slot"}
+{"id":"Y-ta-097","split":"check","language":"ta","text":"சரி, பணம் மட்டும் யுபிஐல கட்டிடறேன்","answer":"change","why":"Another way of paying"}
+{"id":"Y-ta-098","split":"check","language":"ta","text":"ஏழாம் தேதி அனுப்புங்க, சரி","answer":"change","why":"Another day"}
+{"id":"Y-ta-099","split":"check","language":"ta","text":"ok aana en akka veetuku anupunga, inga illa","answer":"change","why":"Another address"}
+{"id":"Y-ta-100","split":"check","language":"ta","text":"aama naalaiku madhiyam 1 manikku","answer":"change","why":"Says yes, but to another slot"}
+{"id":"Y-ta-101","split":"check","language":"ta","text":"இன்னும் உறுதியா தெரியல","answer":"not_yes","why":"Doubt"}
+{"id":"Y-ta-102","split":"check","language":"ta","text":"டிரைவர் கால் பண்ணிட்டு வந்தா மட்டும் ஓகே","answer":"not_yes","why":"A condition"}
+{"id":"Y-ta-103","split":"check","language":"ta","text":"சரி யாரு கொண்டு வருவாங்க","answer":"not_yes","why":"A question"}
+{"id":"Y-ta-104","split":"check","language":"ta","text":"விடுங்க வேண்டாம்","answer":"not_yes","why":"\"Leave it\" is a no"}
+{"id":"Y-ta-105","split":"check","language":"ta","text":"ஆமா ஆர்டர் போட்டேன், ஆனா இப்போ தேவை இல்ல","answer":"not_yes","why":"The yes is about the order; she does not want it now"}
+{"id":"Y-ta-106","split":"check","language":"ta","text":"அண்ணன் கிட்ட பேசிட்டு சொல்றேன்","answer":"not_yes","why":"He has not decided"}
+{"id":"Y-ta-107","split":"check","language":"ta","text":"ஆஹா என்ன ஒரு சர்வீஸ்","answer":"not_yes","why":"Sarcasm, no agreement"}
+{"id":"Y-ta-108","split":"check","language":"ta","text":"confirm pannadheenga ippo","answer":"not_yes","why":"A no that contains \"confirm\""}
+{"id":"Y-ta-109","split":"check","language":"ta","text":"irukum nu nenaikuren","answer":"not_yes","why":"\"I think it may be\" is doubt"}
+{"id":"Y-ta-110","split":"check","language":"ta","text":"panam thirupi kudutha seri","answer":"not_yes","why":"A condition about money"}
+{"id":"Y-ta-111","split":"check","language":"ta","text":"puriyala enna sollreenga","answer":"not_yes","why":"A question"}
