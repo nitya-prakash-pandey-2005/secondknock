@@ -259,7 +259,7 @@ class TmsClient:
         """Make a new failed delivery. Only the sandbox can do that.
 
         This has no idempotency key. After a lost answer the retry makes a second shipment.
-        That one hurts nobody: polling finds it, and it looks like a customer who never answers.
+        That one hurts nobody: polling knows the names that we give and leaves it alone.
         """
 
         def parse(body: Any, replayed: bool) -> NdrEvent:

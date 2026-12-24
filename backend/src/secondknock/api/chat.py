@@ -83,9 +83,7 @@ def _json_only(request: Request) -> None:
         raise ApiError(415, "json_only", "Please send JSON.")
 
 
-router = APIRouter(
-    prefix="/api/chat", lifespan=_open_chat, dependencies=[Depends(_from_our_page)]
-)
+router = APIRouter(prefix="/api/chat", lifespan=_open_chat, dependencies=[Depends(_from_our_page)])
 
 
 def _engine(request: Request) -> Engine:
@@ -130,9 +128,7 @@ async def start(
                 extra = {"reason": body.reason, "language": body.language}
                 _log.info(ChatEvent.STARTED, extra=extra)
     except NoDemo:
-        raise ApiError(
-            503, "chat_unavailable", "The demo chat is not available now."
-        ) from None
+        raise ApiError(503, "chat_unavailable", "The demo chat is not available now.") from None
     except TmsError:
         raise ApiError(
             503,

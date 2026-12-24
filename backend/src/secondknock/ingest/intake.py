@@ -27,8 +27,11 @@ from secondknock.tms.models import NdrEvent
 
 type Hours = tuple[time | None, time | None]
 
-# The name of every customer that we play ourselves. It travels with the shipment, so whoever
-# finds it first, in whatever process, marks the conversation as simulated.
+# The demo makes failed deliveries on the sandbox for its visitors and its scripted customers.
+# Whoever made one starts it. If the answer of the courier got lost, nobody knows about it, and
+# a message about it would only wait for a customer who does not exist. The name travels with
+# the shipment, so every process can tell.
+VISITOR_NAME = "Demo Customer"
 SIMULATED_NAME = "Simulated Customer"
 # A start costs one courier call. The rest of a long list waits for the next pass.
 MOST_STARTS = 10
@@ -100,7 +103,6 @@ class Intake:
             event,
             channel=Channel.WEB_CHAT,
             source=source,
-            simulated=event.customer.name == SIMULATED_NAME,
             seconds=START_SECONDS,
         )
 
@@ -113,12 +115,19 @@ class Intake:
         return max(now - self._max_age, tenant.created_at)
 
 
+def made_by_us(event: NdrEvent) -> bool:
+    return event.customer.name in (VISITOR_NAME, SIMULATED_NAME)
+
+
 def _open_since(events: Iterable[NdrEvent], since: datetime | None) -> list[NdrEvent]:
-    """The open events that are new enough, and only the latest attempt of each shipment."""
+    """The open events that are new enough and somebody else's, and only the latest attempt of
+    each shipment."""
     latest: dict[str, NdrEvent] = {}
     for event in events:
         at = event.attempted_at
-        if event.status != "open" or (since and (at is None or at < since)):
+        if event.status != "open" or made_by_us(event):
+            continue
+        if since and (at is None or at < since):
             continue
         known = latest.get(event.awb)
         if known is None or _is_before(known.attempted_at, at):

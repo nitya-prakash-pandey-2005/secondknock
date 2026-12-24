@@ -30,7 +30,7 @@ from secondknock.db.models import (
     TenantKind,
 )
 from secondknock.ingest.background import own_tenants
-from secondknock.ingest.intake import SIMULATED_NAME, unknown
+from secondknock.ingest.intake import SIMULATED_NAME, made_by_us, unknown
 from secondknock.ingest.poller import pages_in
 from secondknock.tms.client import TmsClient
 from secondknock.tms.models import NdrEvent
@@ -169,8 +169,7 @@ class SimulatedCustomers:
             return today, latest
 
     async def _make(self, client: TmsClient, seed: str) -> NdrEvent:
-        """A fresh failure. Polling may find it before we start it. It knows the name, so the
-        conversation is marked as simulated in any case."""
+        """A fresh failure. Polling leaves it alone because of the name."""
         reason = _REASONS[pick(f"reason {seed}", len(_REASONS))]
         language = _LANGUAGES[pick(f"language {seed}", len(_LANGUAGES))]
         return await client.create_ndr(reason, language, SIMULATED_NAME, deadline=self._deadline())
@@ -184,7 +183,10 @@ class SimulatedCustomers:
         old = [
             event
             for event in page.events
-            if event.status == "open" and event.attempted_at and event.attempted_at < before
+            if event.status == "open"
+            and not made_by_us(event)
+            and event.attempted_at
+            and event.attempted_at < before
         ]
         async with self._sessions() as session:
             free = await unknown(session, tenant_id, old)

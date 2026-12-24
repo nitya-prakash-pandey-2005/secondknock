@@ -1,4 +1,4 @@
-""""Try as customer": a new shipment on the courier's sandbox, and the conversation about it.
+""" "Try as customer": a new shipment on the courier's sandbox, and the conversation about it.
 
 The browser may ask twice: a double tap, a reload, an answer that got lost. So it sends an ID
 with its request. The shipment that was made for an ID is saved before anything else happens,
@@ -19,8 +19,7 @@ from secondknock.conversation.engine import Engine
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Channel, Conversation, NdrSource, Shipment, TenantKind
 from secondknock.ingest.background import own_tenants
-
-VISITOR_NAME = "Demo Customer"
+from secondknock.ingest.intake import VISITOR_NAME
 
 
 class NoDemo(Exception):
@@ -83,7 +82,6 @@ class Visitors:
         else:
             event = await client.create_ndr(reason, language, VISITOR_NAME, deadline=end)
             await self._save(tenant_id, event.awb, request_id, times.clock.now())
-        # Polling may have found this shipment first. Then this returns its conversation.
         started = await engine.start(
             tenant_id,
             event,

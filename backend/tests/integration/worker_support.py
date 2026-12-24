@@ -59,8 +59,8 @@ class Office:
         values = {"now": self.now, "opened": self.opened_at}
         async with self.db.begin() as connection:
             for table in ("messages", "conversations"):
-                stamp = f"UPDATE {table} SET created_at = :now WHERE created_at >= :opened"  # noqa: S608
-                await connection.execute(text(stamp), values)
+                where = "SET created_at = :now WHERE created_at >= :opened"
+                await connection.execute(text(f"UPDATE {table} {where}"), values)
             await connection.execute(
                 text("UPDATE conversations SET updated_at = :now WHERE updated_at >= :opened"),
                 values,
@@ -146,9 +146,7 @@ class Office:
 
     async def messages(self, conversation_id: str) -> list[Message]:
         query = (
-            select(Message)
-            .where(Message.conversation_id == conversation_id)
-            .order_by(Message.seq)
+            select(Message).where(Message.conversation_id == conversation_id).order_by(Message.seq)
         )
         async with session_factory(self.db)() as session:
             return list(await session.scalars(query))

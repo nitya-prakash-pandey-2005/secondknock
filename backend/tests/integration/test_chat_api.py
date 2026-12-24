@@ -16,13 +16,13 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.engine_support import BOOK_TOMORROW, BOOKED, TOMORROW, said
-from integration.outbox_support import always
+from integration.outbox_support import always, failing
 from integration.worker_support import Office, open_office
 from secondknock.api.chat import _Limits
 from secondknock.channels.visitor import Visitors
 from secondknock.contracts import Language, Reason
 from secondknock.conversation.engine import Engine
-from secondknock.db.models import Conversation, NdrSource
+from secondknock.db.models import Channel, Conversation, NdrSource
 from tms_simulator.faults import Fault, Operation
 
 type OpenOffice = Callable[..., AbstractAsyncContextManager[Office]]
@@ -177,7 +177,9 @@ async def test_a_chat_that_a_newer_one_has_replaced(office: Office) -> None:
     chat = await open_chat(office)
     event = await office.event(chat["awb"])
     newer = event.model_copy(update={"ndr_id": "NDRTEST2"})
-    await office.worker.intake.take(office.tenant_id, [newer], NdrSource.POLL)
+    await office.worker.engine.start(
+        office.tenant_id, newer, channel=Channel.WEB_CHAT, source=NdrSource.POLL
+    )
     old = (await office.shop.browser.get(f"{CHAT}/{chat['id']}")).json()
     assert old["ended"] is True
     assert code(await send(office, chat["id"], "tomorrow")) == (409, "conversation_ended")
@@ -201,9 +203,7 @@ async def test_the_same_request_id_makes_one_shipment(offices: OpenOffice) -> No
     async with offices(real_time=True) as office:
         before = len(office.courier_shipments)
         body = new_chat()
-        first = await asyncio.gather(
-            *(office.shop.browser.post(CHAT, json=body) for _ in range(5))
-        )
+        first = await asyncio.gather(*(office.shop.browser.post(CHAT, json=body) for _ in range(5)))
         restart(office)
         first.append(await office.shop.browser.post(CHAT, json=body | {"reason": "OTHER"}))
         assert {answer.status_code for answer in first} == {201}
@@ -227,6 +227,18 @@ async def test_a_start_that_failed_half_way_goes_on_with_its_shipment(
     answer = await office.shop.browser.post(CHAT, json=body)
     assert answer.status_code == 201
     assert set(office.courier_shipments) - before == {answer.json()["awb"]}
+
+
+async def test_a_shipment_whose_answer_was_lost_is_no_silent_customer(office: Office) -> None:
+    before = set(office.courier_shipments)
+    office.shop.faults(failing(Fault.ERROR_AFTER, [1], Operation.CREATE_NDR))
+    chat = await open_chat(office)
+    # The courier made the first one too, but we never heard of it.
+    made = set(office.courier_shipments) - before
+    assert len(made) == 2
+    await office.worker.newest()
+    await office.worker.sweep()
+    assert await office.started_awbs() & made == {chat["awb"]}
 
 
 async def test_polling_finds_the_visitor_s_shipment_before_or_after(

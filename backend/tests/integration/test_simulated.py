@@ -5,21 +5,22 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager, suppress
 from datetime import timedelta
 from functools import partial
+from itertools import pairwise
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from integration.outbox_support import always
+from integration.outbox_support import always, failing
 from integration.worker_support import Office, open_office
 from secondknock.clock import IST
 from secondknock.contracts import Language, Reason
 from secondknock.db.models import Conversation, NdrEvent
-from secondknock.ingest.intake import SIMULATED_NAME
+from secondknock.ingest.intake import SIMULATED_NAME, VISITOR_NAME
 from secondknock.tms.errors import TmsUnavailable
 from secondknock.workers.main import JobName
 from secondknock.workers.scripts import _SCRIPTS, _TEXTS, Line, next_line, pick
 from secondknock.workers.simulated import SimulatedCustomers
-from tms_simulator.faults import Fault
+from tms_simulator.faults import Fault, Operation
 
 type OpenOffice = Callable[..., AbstractAsyncContextManager[Office]]
 
@@ -76,7 +77,6 @@ def test_a_customer_follows_one_script_to_its_end() -> None:
 async def test_a_day_in_the_demo(offices: OpenOffice) -> None:
     async with offices() as office:
         office.add_old(300)
-        office.courier_shipments.pop(office.shop.awb)
         simulated = customers(office, per_day=6, fresh=2)
         made_before = len(office.courier_shipments)
         # From 10:00 in India to 10:00 on the next day, over midnight.
@@ -91,7 +91,7 @@ async def test_a_day_in_the_demo(offices: OpenOffice) -> None:
         rows = await office.conversations()
         assert len(rows) == len(starts) == 6
         assert all(row.simulated for row in rows)
-        gaps = [late - early for early, late in zip(starts, starts[1:], strict=False)]
+        gaps = [late - early for early, late in pairwise(starts)]
         assert min(gaps) >= timedelta(hours=4)
         # Two on the first day, and the first one of the next.
         assert len(office.courier_shipments) - made_before == 3
@@ -101,9 +101,10 @@ async def test_a_day_in_the_demo(offices: OpenOffice) -> None:
         for row in rows:
             said = sum(m.author == "customer" for m in await office.messages(row.id))
             open_ = row.lifecycle.startswith("awaiting")
-            assert not open_ or next_line(
-                Reason(row.reason), Language(row.language), row.id, said
-            ) is None
+            assert (
+                not open_
+                or next_line(Reason(row.reason), Language(row.language), row.id, said) is None
+            )
 
 
 async def test_the_daily_cap_holds_and_a_new_day_begins_at_midnight_in_india(
@@ -160,17 +161,29 @@ async def test_only_the_demo_has_them(offices: OpenOffice) -> None:
         assert len(await office.conversations()) == 1
 
 
-async def test_a_fresh_one_that_polling_finds_first_is_still_marked(offices: OpenOffice) -> None:
+async def test_a_fresh_one_whose_answer_was_lost_leaves_nobody_waiting(
+    offices: OpenOffice,
+) -> None:
     async with offices() as office:
+        before = set(office.courier_shipments)
         simulated = customers(office, fresh=24)
-        client = await office.worker.engine.background_client(office.tenant_id)
-        assert client
-        event = await client.create_ndr(Reason.OTHER, Language.HI, SIMULATED_NAME)
-        await office.worker.newest()
-        (row,) = await office.conversations(event.awb)
-        assert (row.simulated, row.language) == (True, "hi")
+        office.shop.faults(failing(Fault.ERROR_AFTER, [1], Operation.CREATE_NDR))
         await simulated.start_one(office.tenant_id)
-        assert len(await office.conversations(event.awb)) == 1
+        await office.worker.newest()
+        made = set(office.courier_shipments) - before
+        assert len(made) == 2
+        # One of the two is played. The other one is nobody's.
+        assert len(await office.started_awbs() & made) == 1
+
+
+@pytest.mark.parametrize("name", [VISITOR_NAME, SIMULATED_NAME])
+async def test_a_lost_one_is_not_played_later_either(offices: OpenOffice, name: str) -> None:
+    async with offices() as office:
+        office.courier_shipments.pop(office.shop.awb)
+        office.shop.new_shipment(customer_name=name)
+        await office.wait(2 * 24 * 60)
+        await customers(office).start_one(office.tenant_id)
+        assert await office.conversations() == []
 
 
 async def test_two_workers_play_one_customer_once(offices: OpenOffice) -> None:
