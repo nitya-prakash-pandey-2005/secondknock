@@ -9,6 +9,7 @@ Make it again after every change of the API, in the container and from the backe
 A part whose code is not on this branch keeps what the file already says.
 """
 
+import difflib
 import inspect
 import json
 import re
@@ -88,6 +89,7 @@ def main(arguments: list[str]) -> int:
     new = json.dumps({name: parts.get(name, {}) for name in PARTS}, indent=2) + "\n"
     if "--check" in arguments:
         print("up to date" if new == old else "api-schema.json is old. Make it again.")
+        print(*difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm=""), sep="\n")
         return int(new != old)
     FILE.write_text(new, encoding="utf-8", newline="\n")
     return 0
