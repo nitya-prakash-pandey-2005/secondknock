@@ -2,9 +2,9 @@
 
 import pytest
 
-from secondknock.api.desk_privacy import HIDDEN, View, asks_for_address, without_secrets
 from secondknock.contracts import Language, TemplateRef
 from secondknock.db.models import Role
+from secondknock.desk_privacy import HIDDEN, View, asks_for_address, without_secrets
 from secondknock.replies.render import catalogue, placeholders, render_message
 from secondknock.safety.masking import KnownValues
 

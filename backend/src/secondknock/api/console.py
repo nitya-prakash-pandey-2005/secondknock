@@ -40,7 +40,6 @@ from secondknock.api.desk_models import (
     Summary,
     TimelineItem,
 )
-from secondknock.api.desk_privacy import View, asks_for_address, masked_words, without_secrets
 from secondknock.api.desk_store import Case, Cursor, Filters
 from secondknock.api.desk_suggestion import suggested_reply
 from secondknock.api.errors import ApiError
@@ -64,6 +63,7 @@ from secondknock.db.models import (
     TimelineEvent,
     Tone,
 )
+from secondknock.desk_privacy import View, asks_for_address, masked_words, without_secrets
 from secondknock.metrics.export import export_lines
 from secondknock.metrics.period import EARLIEST, LATEST, Period
 from secondknock.metrics.queries import Metrics, read_metrics

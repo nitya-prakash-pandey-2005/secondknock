@@ -31,6 +31,7 @@ from secondknock.outbox.store import (
     TakenBack,
 )
 from secondknock.outbox.writer import Outbox
+from secondknock.tms import port
 from secondknock.tms.client import TmsClient
 from tms_simulator.app import SimulatorApp
 from tms_simulator.clock import ManualClock
@@ -177,7 +178,9 @@ class JudgedOutbox(Outbox):
     pause: tuple[asyncio.Event, asyncio.Event] | None = None
     overrule: Outcome | None = None
 
-    async def _send(self, awb: str, claim: Claim, client: TmsClient | None, end: float) -> Outcome:
+    async def _send(
+        self, awb: str, claim: Claim, client: port.Courier | None, end: float
+    ) -> Outcome:
         self.kill_before_send -= 1
         self.kill_after_send -= 1
         if self.kill_before_send == 0:

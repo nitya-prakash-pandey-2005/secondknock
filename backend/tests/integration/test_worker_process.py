@@ -109,6 +109,12 @@ async def test_it_stays_alive_without_a_database(tmp_path: Path) -> None:
     url = "postgresql+asyncpg://app:canary-password@127.0.0.1:1/none"
     worker = start(url, "canary-key", tmp_path)
     try:
+        # A busy computer may need many seconds to start it.
+        for _ in range(60):
+            if healthy(tmp_path):
+                break
+            time.sleep(0.2)
+        # Long enough to try the database more than once.
         time.sleep(4)
         assert worker.poll() is None
         assert healthy(tmp_path)

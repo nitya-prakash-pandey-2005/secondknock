@@ -21,8 +21,8 @@ from enum import StrEnum
 from secondknock.conversation.engine import Engine
 from secondknock.db.models import NdrSource
 from secondknock.ingest.intake import Intake
-from secondknock.tms.client import EVENTS_PER_PAGE
 from secondknock.tms.models import NdrPage
+from secondknock.tms.port import EVENTS_PER_PAGE
 
 NEWEST_EVERY_SECONDS = 120.0
 SWEEP_SECONDS = 600.0
