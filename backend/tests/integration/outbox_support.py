@@ -1,7 +1,7 @@
 """Shared by the outbox tests: one shipment with a conversation, and a courier we can watch.
 
-`app.effects` is the judge of truth. TestOutbox asks it at the end of every round, so each test
-also proves that nothing is called settled or refused wrongly.
+`app.effects` is the judge of truth. JudgedOutbox asks it at the end of every round, so each
+test also proves that nothing is called settled or refused wrongly.
 """
 
 import asyncio
@@ -122,10 +122,42 @@ class Road:
         return answer
 
 
+@dataclass
+class Judge:
+    """Compares what a round claims with what the courier did.
+
+    It keeps a list, because `recover` survives any error, also one from here.
+    """
+
+    app: SimulatorApp
+    wrong: list[str] = field(default_factory=list)
+    sending: set[str] = field(default_factory=set)
+
+    def start(self, awb: str) -> None:
+        if awb in self.sending:
+            self.wrong.append("two processes were sending for one shipment")
+        self.sending.add(awb)
+
+    def check(self, awb: str, claim: Claim, outcome: Outcome) -> None:
+        try:
+            effects = self.app.effects(awb)
+        except KeyError:
+            effects = []
+        same_op = [effect for effect in effects if effect.operation.value == claim.write.op.value]
+        mine = [effect for effect in effects if effect.idempotency_key == str(claim.key)]
+        if isinstance(outcome, Settle):
+            if len(mine) != 1 or mine[0].payload != claim.write.payload:
+                self.wrong.append(f"{claim.write.op} settled with {len(mine)} effects")
+            elif same_op[-1] != mine[0]:
+                self.wrong.append(f"{claim.write.op} settled, but the courier has something newer")
+        if isinstance(outcome, Refuse | Delay) and mine:
+            self.wrong.append(f"{claim.write.op} was done, and we say it was not")
+
+
 class JudgedOutbox(Outbox):
     """The real outbox, plus a judge at the end of each round, and accidents on demand."""
 
-    app: SimulatorApp
+    judge: Judge
     kill_before_send = 0  # counts down: 1 means the next round
     kill_after_send = 0
     # Set `reached` and wait for `go_on` between the courier's answer and saving it.
@@ -137,8 +169,12 @@ class JudgedOutbox(Outbox):
         self.kill_after_send -= 1
         if self.kill_before_send == 0:
             raise Killed
-        outcome = await super()._send(awb, claim, client, end)
-        self._judge(awb, claim, outcome)
+        self.judge.start(awb)
+        try:
+            outcome = await super()._send(awb, claim, client, end)
+        finally:
+            self.judge.sending.discard(awb)
+        self.judge.check(awb, claim, outcome)
         if self.kill_after_send == 0:
             raise Killed
         if self.pause:
@@ -146,20 +182,6 @@ class JudgedOutbox(Outbox):
             reached.set()
             await go_on.wait()
         return self.overrule or outcome
-
-    def _judge(self, awb: str, claim: Claim, outcome: Outcome) -> None:
-        try:
-            effects = self.app.effects(awb)
-        except KeyError:
-            effects = []
-        same_op = [effect for effect in effects if effect.operation.value == claim.write.op.value]
-        mine = [effect for effect in effects if effect.idempotency_key == str(claim.key)]
-        if isinstance(outcome, Settle):
-            assert len(mine) == 1
-            assert same_op[-1] == mine[0], "settled, but the courier now has something else"
-            assert mine[0].payload == claim.write.payload
-        if isinstance(outcome, Refuse | Delay):
-            assert mine == []
 
 
 @dataclass
@@ -217,7 +239,7 @@ class Desk:
             return await _add_conversation(session, self.tenant_id, self.shipment_id)
 
     def second_outbox(self) -> JudgedOutbox:
-        return judged_outbox(self.tms, self.engine)
+        return judged_outbox(self.tms, self.engine, self.outbox.judge)
 
     def wait(self, seconds: float) -> None:
         self.tms.time.clock.advance(seconds)
@@ -226,6 +248,13 @@ class Desk:
         """The courier no longer knows our idempotency keys."""
         for tenant in self.tms.app._tenants.values():
             tenant.responses.clear()
+
+    def stop_elsewhere(self) -> None:
+        """They told the courier to stop. Much later: it refuses every write but an opt-out,
+        and no longer knows our keys."""
+        self.forget_keys()
+        for tenant in self.tms.app._tenants.values():
+            tenant.shipments[self.tms.awb].opted_out = True
 
     def close_account(self) -> None:
         """From now on every call gets 401."""
@@ -268,10 +297,10 @@ def wanted(*writes: WriteIntent) -> list[tuple[str, Any]]:
     return [(write.op.value, write.payload) for write in writes]
 
 
-def judged_outbox(tms: Courier, engine: AsyncEngine) -> JudgedOutbox:
+def judged_outbox(tms: Courier, engine: AsyncEngine, judge: Judge) -> JudgedOutbox:
     time = tms.time
     outbox = JudgedOutbox(engine, read_time=time.read_time, timer=time.timer, sleep=time.sleep)
-    outbox.app = tms.app
+    outbox.judge = judge
     return outbox
 
 
@@ -327,4 +356,6 @@ async def desk(
         road = Road(tms.app, tms.time.clock)
         STAGE.app = road
         ids = await add_shipment(engine, tms.awb)
-        yield Desk(tms, road, judged_outbox(tms, engine), engine, *ids)
+        judge = Judge(tms.app)
+        yield Desk(tms, road, judged_outbox(tms, engine, judge), engine, *ids)
+        assert judge.wrong == []

@@ -1,6 +1,6 @@
 """Random decisions, faults, crashes, recoveries and two workers at once.
 
-TestOutbox checks with the courier at the end of every round. The rules below add what must
+JudgedOutbox checks with the courier at the end of every round. The rules below add what must
 hold between the rounds, for every decision so far.
 """
 
@@ -37,7 +37,7 @@ from integration.outbox_support import (
 )
 from secondknock.contracts import WriteIntent
 from secondknock.db.engine import create_engine
-from secondknock.outbox.store import Settled
+from secondknock.outbox.store import Refused, Result, Settled
 from tms_simulator.faults import Fault, FaultPlan, FaultRule
 
 DECISIONS: list[tuple[WriteIntent, ...]] = [
@@ -102,6 +102,12 @@ class OutboxMachine(RuleBasedStateMachine):
         self.stopped = True
         self.run(self.shop.confirm(STOP))
 
+    @precondition(lambda self: not self.stopped)
+    @rule()
+    def customer_stops_elsewhere(self) -> None:
+        self.stopped = True
+        self.shop.stop_elsewhere()
+
     @rule(seconds=st.sampled_from([1, 9, 70]))
     def api_drains(self, seconds: float) -> None:
         self.run(self.shop.drain(seconds))
@@ -134,22 +140,30 @@ class OutboxMachine(RuleBasedStateMachine):
                 if engine_dies:
                     return
                 assert report.is_final
-                if await self.shop.tell(report.result.decision_id):
-                    self.told[report.result.decision_id] += 1
-                    await self.check_result(report.result)
+                decision = report.result.decision_id
+                # The API and the worker both know the outcome, and both want to tell it.
+                firsts = await asyncio.gather(self.shop.tell(decision), self.shop.tell(decision))
+                self.told[decision] += sum(firsts)
+                await self.check_result(report.result)
 
         self.run(work())
 
-    async def check_result(self, result: Any) -> None:
+    async def check_result(self, result: Result) -> None:
+        """What the customer hears must be true at the courier."""
         rows = [row for row in await self.shop.rows() if row.decision_id == result.decision_id]
+        keys = {effect.idempotency_key for effect in self.shop.effects}
+        done = [str(row.idempotency_key) in keys for row in rows]
         if isinstance(result, Settled):
-            keys = {effect.idempotency_key for effect in self.shop.effects}
-            assert {str(row.idempotency_key) for row in rows} <= keys
+            assert all(done)
+        if isinstance(result, Refused):
+            position = [row.op for row in rows].index(result.op)
+            assert done == [number < position for number in range(len(rows))]
 
     @invariant()
     def the_courier_and_the_outbox_agree(self) -> None:
         if not hasattr(self, "shop"):
             return
+        assert self.shop.outbox.judge.wrong == []
         rows = {str(row.idempotency_key): row for row in self.run(self.shop.rows())}
         effects = self.shop.effects
         per_key = Counter(effect.idempotency_key for effect in effects)

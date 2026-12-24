@@ -173,6 +173,7 @@ async def test_a_second_teller_waits_for_the_first(engine: AsyncEngine) -> None:
         await first.commit()
         assert await second is False
 
+
 async def test_telling_that_fails_is_told_again(engine: AsyncEngine) -> None:
     async with desk(engine) as shop:
         decision = await shop.confirm(MORNING)
@@ -370,7 +371,7 @@ async def real_world(
         api_key = app.new_key()
         awb = app.seed_shipment(api_key)
         STAGE.app = road = Road(app, None)
-        shop.outbox.app = app
+        shop.outbox.judge.app = app
         shop.tenant_id, shop.shipment_id, shop.conversation_id = await add_shipment(engine, awb)
         yield app, road, api_key, awb, shop
 

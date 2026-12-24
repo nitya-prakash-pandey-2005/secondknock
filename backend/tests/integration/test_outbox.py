@@ -255,6 +255,7 @@ async def test_a_courier_that_is_away_does_not_remove_an_older_doubt(engine: Asy
         assert row.confirmation["proof"] == "read"
         assert len(shop.effects) == 1
 
+
 # --- a wrong key, and a courier that is away ------------------------------------------
 
 
