@@ -1,0 +1,99 @@
+"""The real worker process: it does its work, says nothing private and stops when asked."""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
+from functools import partial
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from integration.support import STAGE
+from integration.worker_support import Office, open_office
+
+type OpenOffice = Callable[..., AbstractAsyncContextManager[Office]]
+SECRET = "canary-secret-" + "k" * 32
+NAME, REMARK = "Canary Name", "canary remark"
+
+
+@pytest.fixture
+def offices(engine: AsyncEngine, database_url: str) -> OpenOffice:
+    return partial(open_office, engine, database_url)
+
+
+def start(url: str, api_key: str) -> subprocess.Popen[str]:
+    environment = {
+        "PATH": os.environ["PATH"],
+        "DATABASE_URL": url,
+        "SECRET_KEY": SECRET,
+        "TMS_BASE_URL": STAGE.url,
+        "TMS_API_KEY": api_key,
+    }
+    return subprocess.Popen(
+        [sys.executable, "-m", "secondknock.workers.main"],
+        env=environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+
+
+def healthy() -> bool:
+    check = [sys.executable, "-m", "secondknock.workers.health"]
+    return subprocess.run(check, check=False).returncode == 0
+
+
+async def test_two_workers_by_mistake_then_sigterm(offices: OpenOffice, database_url: str) -> None:
+    options = {"customer_name": NAME, "courier_remark": REMARK}
+    async with offices(real_time=True, **options) as office:
+        assert not healthy()
+        workers = [start(database_url, office.shop.api_key) for _ in range(2)]
+        try:
+            for _ in range(100):
+                if await office.conversations() and healthy():
+                    break
+                time.sleep(0.2)
+            assert healthy()
+            (conversation,) = await office.conversations()
+            assert await office.said_by_bot(conversation.id) == ["open_not_reachable"]
+            asked = time.monotonic()
+            for worker in workers:
+                worker.send_signal(signal.SIGTERM)
+            outputs = [worker.communicate(timeout=20)[0] for worker in workers]
+            assert time.monotonic() - asked < 10
+        finally:
+            for worker in workers:
+                worker.kill()
+                worker.wait()
+        assert [worker.returncode for worker in workers] == [0, 0]
+        assert not healthy()
+
+    for output in outputs:
+        lines = [json.loads(line) for line in output.splitlines()]
+        events = [line["event"] for line in lines]
+        assert (events[0], events[-1]) == ("worker_started", "worker_stopped")
+        assert "text_removed" not in events
+        assert not any("errors" in line for line in lines)
+        private = ("anary", "Example Street", "900000000", conversation.id, office.shop.api_key)
+        assert not [text for text in private if text in output]
+
+
+async def test_it_stays_alive_without_a_database(offices: OpenOffice) -> None:
+    worker = start("postgresql+asyncpg://app:canary-password@127.0.0.1:1/none", "canary-key")
+    try:
+        time.sleep(4)
+        assert worker.poll() is None
+        assert healthy()
+        worker.send_signal(signal.SIGTERM)
+        output, _ = worker.communicate(timeout=20)
+    finally:
+        worker.kill()
+        worker.wait()
+    assert worker.returncode == 0
+    assert "canary" not in output
+    assert "job_failed" in [json.loads(line)["event"] for line in output.splitlines()]
