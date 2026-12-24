@@ -105,10 +105,12 @@ lie: liar liars lied lying
 nobody: nobody noone none
 call: call calls calling phone phoned ring mobile callback
 message: message messages messaging msg msgs messge text texts texting sms smses whatsapp mail mails
+message: whatsapping ping pings pinging
 message: email emails notification notifications notify contact contacting spam spamming reminder
 message: reminders updates alert alerts msging mesage mesages
-stop: stop stopp stp
-unsubscribe: unsubscribe unsubscribed optout dnd
+stop: stop stopp stp stpo sotp
+unsubscribe: unsubscribe unsubscribed optout dnd unsubcribe unsuscribe unsubscibe
+unsubscribe: unsubscrbe unsubscribd
 cancel: cancel cancle cancell cancal cncl kancel cansel canceling cancelling cancelation
 cancel: cancellation
 cancelled: cancelled canceled
@@ -395,7 +397,7 @@ new: pudhu puthiya புதிய புது மாற்ற*
 neighbour: பக்கத்து* pakkathu
 talk: pesanum pesa பேச* 
 insult: muttal muttaal loosu poda podi dei thevdiya punda முட்டாள்* பயனற்ற* லூசு கேவலமான போடா
-waste: thollai thontharavu தொல்லை* தொந்தரவு*
+waste: thollai thontharavu thondharavu thondaravu thonthiravu தொல்லை* தொந்தரவு*
 lie: பொய்
 offtopic: வானிலை கிரிக்கெட் பாட்டு padam பாடல்
 match: மேட்ச்* மேட்சு

@@ -28,7 +28,8 @@ _OTHERS = word_set(
 )
 # "Stop, brother" speaks to us. "Don't call my brother" does not.
 _FAMILY = word_set(
-    "wife husband brother sister mother father mom dad son daughter friend office family parents"
+    """wife husband brother sister mother father mom dad son daughter friend office family parents
+    neighbour neighbours neighbor neighbors guard watchman security maid"""
 )
 _WHOSE = word_set("my his her the our your meri mera")
 _MYSELF = word_set("mujhe mujhko mereko mere hamko humko ham hum number मुझे मुझको मेरे हमको नंबर")
@@ -41,6 +42,11 @@ _ONLY_SOMETIMES = word_set(
     """before after until since pehle baad now later night if today tomorrow kal parso tonight
     morning afternoon evening hour_morning hour_afternoon hour_evening monday tuesday wednesday
     thursday friday saturday sunday"""
+)
+# "After this" names no hour. It means from now on.
+_FROM_NOW_ON = re.compile(
+    r" (?:uske baad|iske baad|uske bad|iske bad|उसके बाद|इसके बाद|from now on|from now)(?= )"
+    r"| (?:after|post) (?:this|that)(?= $)|^ after (?:this|that)(?= )"
 )
 _WHILE = word_set("during while when unless jab whenever जब")
 _WHY = word_set("why kyu")
@@ -62,6 +68,7 @@ def _joined(part: Typed) -> tuple[str, ...]:
     said = said.replace(" do not ", " dont ")
     # "I don't need to message you" is about the customer, not about us.
     said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
+    said = _FROM_NOW_ON.sub("", said)
     words = said.replace(" any more ", " anymore ").split()
     # In "stop the delivery updates" the delivery only names the updates.
     names_it = [a in _KINDS_OF_MESSAGE and b in _MANY_MESSAGES for a, b in pairwise([*words, ""])]
@@ -73,7 +80,9 @@ def _asks_to_stop(typed: tuple[str, ...]) -> bool:
         return True
     if _is_about_others(typed) or _OLD_NUMBER.search(" ".join(typed)):
         return False
-    return _says_stop(typed) or _says_band(typed) or _refuses_messages(typed)
+    return any(
+        says(typed) for says in (_says_stop, _says_band, _refuses_messages, _wants_number_deleted)
+    )
 
 
 def _is_about_others(typed: tuple[str, ...]) -> bool:
@@ -103,7 +112,9 @@ _NOT_A_REQUEST = word_set("dont not didnt cant never mat why")
 _PLACE_AFTER = word_set("at here there near by trying yahan yaha idhar यहां inge இங்கே")
 _PLACE_BEFORE = word_set("my the a near last next full non every")
 _SENDING = word_set("send sending bhejna")
-_BOTHERING = word_set("bothering disturbing harassing bother disturb harass pestering")
+_BOTHERING = word_set(
+    "bothering disturbing harassing bother disturb harass pestering irritating annoying"
+)
 # "I said stop" asks for it. "He said stop" tells a story.
 _SAYING = word_set(
     """said say saying told tell telling asked asking bola boli bol bolo kaha keh kehta bataya
@@ -317,3 +328,22 @@ def _refused_after(after: list[str]) -> bool:
             # "Message me, don't call."
             return after[i + 1 : i + 2] not in (["call"], ["come"], ["aana"])
     return False
+
+
+# --- "delete my number" ---------------------------------------------------------------
+
+# "Don't bother me" and "leave me alone" are not here: the client counts them as anger, which
+# ends the chat politely and writes nothing to the courier.
+_BESIDE_NUMBER = _PLEASE | word_set("yes ok okay no now just sir madam bhai bhaiya haan ji हां जी")
+_NUMBER = r"(?:(?:phone |mobile |whatsapp )?(?:number|nambar|no)|नंबर|நம்பரை|நம்பர்|எண்ணை)"
+_DELETE_NUMBER = re.compile(
+    rf"(?:mera|mere|my|मेरा|en|என்) {_NUMBER} (?:ko |को )?"
+    r"(?:delete|remove|hata|hatao|हटा|हटाओ|डिलीट|neekkunga|நீக்குங்க|நீக்குங்கள்)"
+    r"(?: (?:karo|kar do|kardo|do|dena|dijiye|kar dijiye|करो|कर दो|दो|दीजिए|कर दीजिए|pannunga))?"
+)
+
+
+def _wants_number_deleted(typed: tuple[str, ...]) -> bool:
+    """True only if the sentence says nothing else."""
+    rest = " ".join(word for word in typed if word not in _BESIDE_NUMBER)
+    return _DELETE_NUMBER.fullmatch(rest) is not None

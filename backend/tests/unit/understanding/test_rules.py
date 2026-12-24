@@ -81,6 +81,41 @@ def test_a_yes_and_a_stop_are_both_kept() -> None:
 
 
 @pytest.mark.parametrize(
+    "text",
+    [
+        "leave me alone",
+        "please just leave me alone",
+        "do not disturb",
+        "don't disturb me again",
+        "pareshan mat karo",
+        "mujhe tang mat karo",
+        "disturb mat karo",
+        "मुझे परेशान मत करो",
+        "तंग मत कीजिए",
+        "தொந்தரவு பண்ணாதீங்க",
+        "என்னை தொந்தரவு செய்யாதீர்கள்",
+        "thondharavu pannadhinga",
+    ],
+)
+def test_do_not_bother_me_ends_the_chat_but_is_no_opt_out(text: str) -> None:
+    """The client closes such a chat politely and writes nothing to the courier."""
+    assert read(text).intents == {ABUSE}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "yes and stop messaging me after this",
+        "yes but don't message me again",
+        "haan theek hai, uske baad message mat bhejna",
+        "ஆமா, இனிமேல் மெசேஜ் பண்ணாதீங்க",
+    ],
+)
+def test_a_yes_with_a_longer_stop_is_both(text: str) -> None:
+    assert read(text).intents == {CONFIRM, OPT_OUT}
+
+
+@pytest.mark.parametrize(
     ("text", "intent", "day"),
     [
         ("Give me 10% off and come tomorrow", DISCOUNT, DayWord.TOMORROW),
