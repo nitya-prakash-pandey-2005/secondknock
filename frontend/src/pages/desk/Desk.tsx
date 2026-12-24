@@ -8,6 +8,7 @@ import { shortTime } from "../../lib/format";
 import {
   AUTHORS,
   handover,
+  holderName,
   languageLabel,
   LANGUAGES,
   lifecycleLabel,
@@ -40,6 +41,7 @@ const LIVE: Record<LiveState, { tone: "good" | "watch" | "neutral"; text: string
   connecting: { tone: "neutral", text: "Connecting" },
   live: { tone: "good", text: "Live" },
   reconnecting: { tone: "watch", text: "Reconnecting" },
+  crowded: { tone: "watch", text: "Slow updates: too many pages open" },
 };
 
 function Preview({ last_message: message }: Summary) {
@@ -54,6 +56,7 @@ function Preview({ last_message: message }: Summary) {
 function RowDetail({ item }: { item: Summary }) {
   const state = lifecycleLabel(item.lifecycle);
   const held = item.holder === "human";
+  const reason = item.handover_reason && handover(item.handover_reason).title;
   return (
     <>
       <span className="row-line">
@@ -61,17 +64,18 @@ function RowDetail({ item }: { item: Summary }) {
       </span>
       <Preview {...item} />
       <span className="row-badges">
-        {held ? (
+        {held && (
           <Badge tone="info" dot>
-            Held by a person
-          </Badge>
-        ) : (
-          <Badge tone={state.tone} dot={state.tone === "alert"}>
-            {item.lifecycle === "handed_over" && item.handover_reason
-              ? handover(item.handover_reason).title
-              : state.label}
+            {holderName(item)} {item.held_by?.me ? "have" : "has"} it
           </Badge>
         )}
+        {reason && (
+          <Badge tone="alert" dot>
+            {reason}
+          </Badge>
+        )}
+        {/* The reason says more than "handed over", and the holder says more than the state. */}
+        {!held && !(reason && item.lifecycle === "handed_over") && <Badge tone={state.tone}>{state.label}</Badge>}
         {item.simulated && <Badge tone="watch">Simulated</Badge>}
       </span>
     </>
@@ -140,6 +144,11 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
     navigate(`${openRef ? `/desk/${openRef}` : "/desk"}${writeFilters(next)}`, { replace: true });
   const more = () => {
     pages.current.count += 1;
+    list.refresh();
+  };
+  /** From the first page on, because the place where we stopped may not exist any more. */
+  const loadAgain = () => {
+    pages.current.count = 1;
     list.refresh();
   };
   const refreshAll = () => {
@@ -252,6 +261,9 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
           {list.stale && (
             <p className="notice" role="alert">
               <span>The list may be out of date. {list.stale}</span>
+              <Button size="sm" onClick={loadAgain}>
+                Load again
+              </Button>
             </p>
           )}
           <div className="desk-rows">
@@ -314,7 +326,7 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
                       ? "1 conversation needs a person"
                       : `${counts.needs_human} conversations need a person`}
                   </h2>
-                  <p>The assistant has stopped there. Open it to see why, and take over.</p>
+                  <p>Open it to see why, and take over.</p>
                   {!filters.needs_human && (
                     <Button variant="primary" onClick={() => filterBy({ needs_human: "true" })}>
                       {counts.needs_human === 1 ? "Show it" : "Show them"}

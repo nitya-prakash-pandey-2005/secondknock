@@ -1,20 +1,26 @@
 import { ReceiptText } from "lucide-react";
 import type { Receipt } from "../../lib/contract";
 import { fullTime } from "../../lib/format";
-import { errorLabel, opLabel, UNDERSTOOD, writeState } from "../../lib/labels";
+import { opLabel, UNDERSTOOD, writeState } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { Badge, Card } from "../../ui";
-import { courierText, wantedText } from "./caseState";
+import { courierText, problemText, wantedText } from "./caseState";
 import { Pairs } from "./Facts";
+
+/** What the server writes instead of words that may hold an address or a name. */
+const HIDDEN = "•••";
 
 const PROOF: Record<string, string> = {
   answer: "Its answer to our request",
-  read: "Read back from its record afterwards",
+  read: "Read from its own record",
 };
+
+const triesText = (count: number) => (count === 0 ? "None" : count === 1 ? "1" : `${count}, all with the same key`);
 
 function ReceiptCard({ receipt }: { receipt: Receipt }) {
   const state = writeState(receipt.state);
   const wanted = wantedText(receipt);
+  const problem = problemText(receipt);
   const proof = PROOF[String(receipt.confirmation?.proof)];
   return (
     <li className={`receipt tone-${state.tone}`}>
@@ -28,13 +34,26 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
         <div>
           <dt>Customer agreed to</dt>
           <dd lang={langOf(wanted)}>{wanted}</dd>
+          <dd className="receipt-words">
+            {receipt.customer_words === HIDDEN ? (
+              "With words that are hidden here"
+            ) : (
+              <>
+                With the words <q lang={langOf(receipt.customer_words)}>{receipt.customer_words}</q>
+              </>
+            )}
+            , {fullTime(receipt.customer_confirmed_at)}
+          </dd>
         </div>
         <div>
           <dt>Courier's record shows</dt>
           <dd>{courierText(receipt) ?? <span className="quiet">Not confirmed</span>}</dd>
+          {receipt.courier_confirmed_at && (
+            <dd className="receipt-words">Confirmed, {fullTime(receipt.courier_confirmed_at)}</dd>
+          )}
         </div>
       </dl>
-      {receipt.error_code && <p className="receipt-note">{errorLabel(receipt.error_code)}.</p>}
+      {problem && <p className="receipt-note">{problem}.</p>}
       {receipt.replayed && (
         <p className="receipt-note">
           We asked again after a lost answer. The courier knew the key and repeated its earlier answer, so nothing was
@@ -46,9 +65,8 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
         <Pairs
           rows={[
             ["Understood by", UNDERSTOOD[receipt.understood_by] ?? receipt.understood_by],
-            ["Tries", receipt.attempts === 1 ? "1" : `${receipt.attempts}, all with the same key`],
+            ["Tries", triesText(receipt.attempts)],
             ...(proof ? [["Proof", proof] as [string, string]] : []),
-            ...(receipt.confirmed_at ? [["Confirmed", fullTime(receipt.confirmed_at)] as [string, string]] : []),
             ["Key", <code>{receipt.idempotency_key}</code>],
           ]}
         />

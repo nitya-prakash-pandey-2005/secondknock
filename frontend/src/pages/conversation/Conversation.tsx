@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Detail, Me, Message } from "../../lib/contract";
 import { fullTime } from "../../lib/format";
-import { AUTHORS, eventLabel, languageLabel, lifecycleLabel, reasonLabel } from "../../lib/labels";
+import { AUTHORS, eventLabel, languageLabel, lifecycleLabel, needsPerson, reasonLabel } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { notYetShown, type Outgoing, queueFor } from "../../lib/sendQueue";
 import { loginAddress, mayAct } from "../../lib/session";
@@ -25,7 +25,7 @@ import {
   Timeline,
   useToast,
 } from "../../ui";
-import { eventDetail, newer, turnOf, whatChanged } from "./caseState";
+import { eventDetail, mayReturn, newer, saidStop, turnOf, whatChanged } from "./caseState";
 import { CourierRecord, CustomerFacts } from "./Facts";
 import { HolderBand } from "./HolderBand";
 import { Receipts } from "./Receipts";
@@ -39,6 +39,15 @@ interface ConversationProps {
   backTo: string;
   /** Tells the list that something changed here. */
   onChange: () => void;
+}
+
+/** The server stores no longer message. */
+const LONGEST = 2_000;
+
+/** Why a button did nothing, in plain words. */
+interface Conflict {
+  title: string;
+  lines: string[];
 }
 
 const FROM = { customer: "customer", bot: "bot", human: "agent" } as const;
@@ -101,11 +110,11 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
   const toast = useToast();
   const [view, setView] = useState<"chat" | "case">("chat");
   const [busy, setBusy] = useState(false);
-  const [conflict, setConflict] = useState<string[] | null>(null);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
   const [draft, setDraft] = useDraft(`desk:draft:${me.login}:${detail.ref}`);
   const input = useRef<HTMLTextAreaElement>(null);
 
-  const queue = queueFor<Detail>(`desk:${me.login}:${detail.ref}`, (text, id) => api.reply(detail.ref, text, id));
+  const queue = queueFor<Detail>(`desk:${me.login}:${detail.ref}`, (message) => api.reply(detail.ref, message));
   const outgoing = useQueue(queue, put);
   const refused = outgoing.filter((m) => m.state === "refused").length;
   useEffect(() => {
@@ -115,30 +124,40 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
 
   const turn = turnOf(detail);
   const canAct = mayAct(me);
+  const isStopped = saidStop(detail);
+  const canWrite = turn === "mine" && canAct && !isStopped;
 
   const change = async (what: "takeOver" | "giveBack") => {
     if (busy) return;
     setBusy(true);
     setConflict(null);
     try {
-      put(await api[what](detail.ref, detail.version));
+      put(await api[what](detail.ref, { version: detail.version }));
       if (what === "takeOver") setTimeout(() => input.current?.focus());
     } catch (error) {
       const lost = error instanceof ApiError && error.status === 0;
-      if (error instanceof ApiError && (error.code === "changed" || lost)) {
-        try {
-          const fresh = await api.conversation(detail.ref);
-          put(fresh);
-          const done = turnOf(fresh) === (what === "takeOver" ? "person" : "assistant");
-          // A lost answer may still have been a yes. The fresh state tells.
-          if (!(lost && done))
-            setConflict(lost ? ["The connection was lost, and nothing was changed."] : whatChanged(detail, fresh));
-        } catch (second) {
-          toast(messageOf(second), "alert");
-        }
-      } else toast(messageOf(error), "alert");
+      const changed = error instanceof ApiError && error.code === "changed";
+      if (changed || lost) await explain(what, lost);
+      else toast(messageOf(error), "alert");
     }
     setBusy(false);
+  };
+
+  /** Reads the new state and says what happened. The person decides again: nothing is repeated here. */
+  const explain = async (what: "takeOver" | "giveBack", lost: boolean) => {
+    const title = lost ? "The connection was lost." : "Nothing was done, because the conversation changed.";
+    try {
+      const fresh = await api.conversation(detail.ref);
+      put(fresh);
+      const isDone = what === "takeOver" ? Boolean(fresh.held_by?.me) : fresh.holder === "bot";
+      // A lost answer may still have been a yes. The fresh state tells.
+      if (lost && isDone) return;
+      const news = whatChanged(detail, fresh);
+      setConflict({ title, lines: lost ? ["Your last press did nothing. You can try again."] : news });
+    } catch (error) {
+      setConflict({ title, lines: [`The new state could not be loaded. ${messageOf(error)}`] });
+      refresh();
+    }
   };
 
   const editAgain = (m: Outgoing) => {
@@ -147,8 +166,7 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
     input.current?.focus();
   };
 
-  const newest = detail.messages.at(-1)?.seq ?? 0;
-  const waiting = notYetShown(outgoing, detail.messages, "human").map((m): ChatMessage => ({
+  const waiting = notYetShown(outgoing, detail.messages).map((m): ChatMessage => ({
     id: m.id,
     from: "agent",
     text: m.text,
@@ -161,7 +179,7 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
             Send again
           </Button>
         )}
-        {m.state === "refused" && turn === "person" && (
+        {m.state === "refused" && canWrite && (
           <Button size="sm" onClick={() => editAgain(m)}>
             Edit
           </Button>
@@ -174,16 +192,18 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
   }));
 
   const state = lifecycleLabel(detail.lifecycle);
-  const action =
-    turn === "person" ? (
-      <Button size="sm" icon={Bot} loading={busy} disabled={!canAct} onClick={() => void change("giveBack")}>
-        Return to the assistant
-      </Button>
-    ) : (
+  const canTakeOver = ["waiting", "flagged", "check", "assistant"].includes(turn);
+  const action = mayReturn(detail, me) ? (
+    <Button size="sm" icon={Bot} loading={busy} onClick={() => void change("giveBack")}>
+      Return to the assistant
+    </Button>
+  ) : (
+    canTakeOver && (
       <Button variant="primary" icon={Hand} loading={busy} disabled={!canAct} onClick={() => void change("takeOver")}>
         Take over
       </Button>
-    );
+    )
+  );
 
   return (
     <div className="case-open" data-view={view}>
@@ -195,7 +215,8 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
           </p>
         </div>
         <div className="case-badges">
-          <Badge tone={state.tone}>{state.label}</Badge>
+          {needsPerson(detail) && <Badge tone="alert">Needs a person</Badge>}
+          {detail.lifecycle !== "handed_over" && <Badge tone={state.tone}>{state.label}</Badge>}
           <Badge>{reasonLabel(detail.reason)}</Badge>
           <Badge>{languageLabel(detail.language)}</Badge>
           {detail.simulated && <Badge tone="watch">Simulated customer</Badge>}
@@ -215,10 +236,10 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
           <div className="notice" role="alert">
             <div>
               <p>
-                <strong>Nothing was done, because the conversation changed.</strong> This is the new state:
+                <strong>{conflict.title}</strong>
               </p>
               <ul>
-                {conflict.map((line) => (
+                {conflict.lines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
@@ -230,7 +251,23 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
         )}
 
         <HolderBand detail={detail} action={action} />
-        {!canAct && turn !== "stopped" && (
+        {draft && canAct && !canWrite && (
+          <div className="notice">
+            <div>
+              <p>
+                <strong>Your unsent text is kept.</strong>{" "}
+                {canTakeOver && !isStopped ? "It is back in the box when you take over." : "Nobody has received it."}
+              </p>
+              <p className="kept-text" lang={langOf(draft)}>
+                {draft}
+              </p>
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => setDraft("")}>
+              Delete it
+            </Button>
+          </div>
+        )}
+        {!canAct && turn !== "stopped" && turn !== "closed" && (
           <p className="quiet reason">
             Your view cannot change anything. <Link href={loginAddress()}>Sign in with a team account</Link> to take
             over conversations and write.
@@ -253,18 +290,23 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
           {detail.messages.length + waiting.length === 0 ? (
             <EmptyState title="No messages yet" text="The assistant is about to contact the customer." />
           ) : (
-            <LiveChat label="Messages" messages={toBubbles(detail.messages, waiting)} />
+            <LiveChat
+              label="Messages"
+              messages={toBubbles(detail.messages, waiting)}
+              before={detail.has_older_messages && "Older messages are not shown."}
+            />
           )}
           {detail.suggested_reply &&
             !draft.includes(detail.suggested_reply) &&
-            (turn === "person" || turn === "waiting") && (
+            !isStopped &&
+            (turn === "mine" || turn === "waiting" || turn === "flagged") && (
               <div className="suggestion">
                 <Sparkles aria-hidden="true" />
                 <div>
                   <h3>Suggested reply</h3>
                   <p lang={langOf(detail.suggested_reply)}>{detail.suggested_reply}</p>
                 </div>
-                {turn === "person" && canAct && (
+                {canWrite && (
                   <Button
                     size="sm"
                     onClick={() => {
@@ -277,20 +319,28 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
                 )}
               </div>
             )}
-          {turn === "person" && canAct && (
+          {isStopped && turn !== "stopped" && turn !== "closed" && (
+            <p className="quiet reason">
+              Nobody can write to this customer, because they said STOP.
+              {canAct && turn === "mine" && " Check the courier's record, then return the conversation."}
+            </p>
+          )}
+          {canWrite && (
             <Composer
               label="Message to the customer"
               placeholder="Write to the customer"
               value={draft}
               onChange={setDraft}
-              onSend={(text) => queue.add(text, newest)}
+              onSend={(text) => queue.add(text)}
+              longest={LONGEST}
               inputRef={input}
             />
           )}
         </div>
       </div>
 
-      <div className="case-side">
+      {/* It scrolls by itself, so the keyboard has to reach it even when nothing inside can be pressed. */}
+      <div className="case-side" role="region" aria-label="Case and receipts" tabIndex={0}>
         <CourierRecord shipment={detail.shipment} />
         <CustomerFacts detail={detail} masked={!canAct} />
         <Receipts receipts={detail.receipts} />

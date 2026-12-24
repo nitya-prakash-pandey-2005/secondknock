@@ -1,11 +1,22 @@
-import { BellOff, Bot, BotOff, Hourglass } from "lucide-react";
+import { Archive, BellOff, Bot, BotOff, Hourglass } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Detail } from "../../lib/contract";
-import { handover, opLabel, writeState } from "../../lib/labels";
+import { handover, holderName, opLabel, writeState } from "../../lib/labels";
 import { Badge } from "../../ui";
 import { type Turn, turnOf, unfinished, wantedText } from "./caseState";
 
 const BANDS: Record<Turn, { icon: typeof Bot; title: string; text: string }> = {
+  // The name comes from the conversation.
+  colleague: {
+    icon: BotOff,
+    title: "has this conversation. The assistant is silent.",
+    text: "The person who took it over, or an admin, can return it to the assistant.",
+  },
+  closed: {
+    icon: Archive,
+    title: "This conversation is closed",
+    text: "A newer one about the same parcel has replaced it, so nobody writes here any more.",
+  },
   assistant: {
     icon: Bot,
     title: "The assistant is answering",
@@ -14,12 +25,22 @@ const BANDS: Record<Turn, { icon: typeof Bot; title: string; text: string }> = {
   waiting: {
     icon: Hourglass,
     title: "Waiting for a person",
-    text: "The assistant has stopped. The customer gets no answer until you take over.",
+    text: "Nobody from your team has it yet. Take over to write to the customer.",
   },
-  person: {
+  flagged: {
+    icon: Hourglass,
+    title: "A person is needed, although the assistant is answering again",
+    text: "The case stays open until your team has looked at it.",
+  },
+  check: {
+    icon: BellOff,
+    title: "The customer said STOP, but the case is still open",
+    text: "Take over, check the courier's record, and return the conversation. That closes the case.",
+  },
+  mine: {
     icon: BotOff,
-    title: "The assistant is silent",
-    text: "A person holds this conversation. The assistant writes nothing until it is returned.",
+    title: "You have this conversation. The assistant is silent.",
+    text: "It writes nothing until you return the conversation.",
   },
   stopped: {
     icon: BellOff,
@@ -34,20 +55,25 @@ export function HolderBand({ detail, action }: { detail: Detail; action?: ReactN
   const { icon: Icon, title, text } = BANDS[turn];
   const reason = detail.handover_reason ? handover(detail.handover_reason) : null;
   const open = unfinished(detail.receipts);
+  const isHeld = turn === "mine" || turn === "colleague";
+  const isWaiting = turn === "waiting" || turn === "flagged" || turn === "check";
   return (
-    <section className={`band band-${turn}`} aria-label="Who is answering">
+    <section className={`band band-${isHeld ? "person" : isWaiting ? "waiting" : turn}`} aria-label="Who is answering">
       <div className="band-main">
         <Icon aria-hidden="true" />
         <div role="status">
-          <p className="band-title">{title}</p>
+          <p className="band-title">
+            {turn === "colleague" && `${holderName(detail)} `}
+            {title}
+          </p>
           <p>{text}</p>
         </div>
-        {action && turn !== "stopped" && <div className="band-action">{action}</div>}
+        {action && <div className="band-action">{action}</div>}
       </div>
       {reason && (
         <p className="band-reason">
           <strong>{reason.title}.</strong> <span className="band-advice">{reason.advice}</span>{" "}
-          {reason.urgent && turn === "waiting" && <Badge tone="alert">High priority</Badge>}
+          {reason.urgent && isWaiting && <Badge tone="alert">High priority</Badge>}
         </p>
       )}
       {open.map((r) => (
