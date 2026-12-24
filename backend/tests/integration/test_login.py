@@ -5,6 +5,8 @@ import json
 import threading
 import uuid
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
 import argon2
 import httpx
@@ -13,13 +15,14 @@ from sqlalchemy import func, select, update
 
 from integration.signing_in import PASSWORD, Site, open_site, sign_in
 from secondknock.admin import ensure_demo
-from secondknock.api.auth import MAX_PASSWORD, hash_password
+from secondknock.api.auth import MAX_PASSWORD, _Door, hash_password
 from secondknock.db.models import Role, Session, Tenant, TenantKind, User
 from secondknock.safety.logging import configure_logging
 
 COOKIE = "__Host-secondknock"
 WRONG = "wrong"
 MINUTE = 60
+START = datetime(2026, 12, 21, 6, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -196,19 +199,33 @@ async def test_half_a_letter_is_refused_and_breaks_nothing(site: Site, field: st
     assert answer.status_code in {401, 422}
 
 
-async def test_five_failures_close_a_login_for_everyone_who_tries_it(site: Site) -> None:
+async def test_five_failures_close_a_login_for_that_visitor_only(site: Site) -> None:
     user = await site.add_user()
+    attacker = site.browser("203.0.113.66")
     spellings = [user.login, user.login.upper(), f" {user.login}", f"{user.login} ", user.login]
-    for number, spelling in enumerate(spellings):
-        answer = await try_login(site.browser(f"203.0.113.{number}"), spelling)
+    for spelling in spellings:
+        answer = await try_login(attacker, spelling)
         assert code(answer) == (401, "wrong_login")
         site.clock.advance(MINUTE)
     # The right password must be refused too, or guessing could go on.
-    refused = await try_login(site.browser("203.0.113.99"), user.login, PASSWORD)
+    refused = await try_login(attacker, user.login, PASSWORD)
     assert code(refused) == (429, "slow_down")
     assert refused.headers["Retry-After"] == str(10 * MINUTE)
-    site.clock.advance(10 * MINUTE)
+    # Otherwise anybody could lock the owner out, again and again.
     await sign_in(site.browser("203.0.113.99"), user.login)
+    site.clock.advance(10 * MINUTE)
+    await sign_in(attacker, user.login)
+
+
+async def test_two_hundred_failures_from_many_addresses_close_a_login_for_everyone() -> None:
+    with ThreadPoolExecutor(1) as pool:
+        door = _Door(pool)
+    for number in range(200):
+        assert door.take_try(f"203.0.113.{number}", "agent", START) == 0
+    assert door.take_try("198.51.100.1", "agent", START) == 15 * MINUTE
+    # A refused try uses up nothing, and other logins stay open.
+    for _ in range(5):
+        assert door.take_try("198.51.100.1", "other", START) == 0
 
 
 async def test_unknown_logins_close_in_the_same_way(site: Site) -> None:
@@ -220,7 +237,7 @@ async def test_unknown_logins_close_in_the_same_way(site: Site) -> None:
 
 async def test_many_guesses_at_the_same_moment_do_not_slip_through(site: Site) -> None:
     user = await site.add_user()
-    tries = [try_login(site.browser(f"203.0.113.{n}"), user.login) for n in range(15)]
+    tries = [try_login(site.browser(), user.login) for _ in range(15)]
     statuses = [answer.status_code for answer in await asyncio.gather(*tries)]
     assert statuses.count(401) == 5
     assert statuses.count(429) == 10

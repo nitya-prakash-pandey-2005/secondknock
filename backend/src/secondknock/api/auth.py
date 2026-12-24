@@ -78,25 +78,38 @@ class _Door:
     def __init__(self, pool: ThreadPoolExecutor) -> None:
         self._pool = pool
         self._by_address = Throttle(20, 15 * 60)
-        self._by_login = Throttle(5, 15 * 60)
+        # Not per login alone: then anybody could lock everyone out of the public demo login.
+        self._by_login_there = Throttle(5, 15 * 60)
+        # Against guessing one password from many addresses.
+        self._by_login = Throttle(200, 15 * 60)
         self.guests = Throttle(30, 60 * 60)
         # Checked when there is no such user, so that the answer takes as long as a real one.
         self._nobody = hash_password(secrets.token_urlsafe(32))
 
     def take_try(self, address: str, login: str, now: datetime) -> int:
         """Count a try before checking it, or many at the same moment would all get through."""
-        wait = self._by_address.take(address, now)
-        if wait:
-            return wait
-        wait = self._by_login.take(login, now)
-        if wait:
-            self._by_address.give_back(address, now)
-        return wait
+        taken: list[tuple[Throttle, str]] = []
+        for throttle, key in self._counts(address, login):
+            wait = throttle.take(key, now)
+            if wait:
+                for earlier, its_key in taken:
+                    earlier.give_back(its_key, now)
+                return wait
+            taken.append((throttle, key))
+        return 0
 
     def give_back_try(self, address: str, login: str, taken_at: datetime) -> None:
         """Only failures count."""
-        self._by_address.give_back(address, taken_at)
-        self._by_login.give_back(login, taken_at)
+        for throttle, key in self._counts(address, login):
+            throttle.give_back(key, taken_at)
+
+    def _counts(self, address: str, login: str) -> tuple[tuple[Throttle, str], ...]:
+        # No address contains a space, so two different pairs never share a key.
+        return (
+            (self._by_address, address),
+            (self._by_login_there, f"{address} {login}"),
+            (self._by_login, login),
+        )
 
     async def fits(self, user: User | None, password: str) -> bool:
         """Check a password in a thread: it takes long on purpose and would block every request."""
