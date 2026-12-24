@@ -62,7 +62,7 @@
 {"id":"Y-en-062","split":"practice","language":"en","text":"oh yes sure, like you people came last time","answer":"not_yes","why":"Sarcasm"}
 {"id":"Y-en-063","split":"practice","language":"en","text":"ok let me see","answer":"not_yes","why":"6.9 names this one: not a yes"}
 {"id":"Y-en-064","split":"practice","language":"en","text":"yes why was it not delivered today","answer":"not_yes","why":"A question after a filler yes"}
-{"id":"Y-en-065","split":"practice","language":"en","text":"yeah right","answer":"not_yes","why":"In English this usually means disbelief; one more question is cheaper than a wrong booking"}
+{"id":"Y-en-065","split":"practice","language":"en","text":"yeah right, as if he will really come","answer":"not_yes","why":"Sarcasm: \"yeah right\" means disbelief here"}
 {"id":"Y-en-066","split":"practice","language":"en","text":"don't book it","answer":"not_yes","why":"A no that contains \"book it\""}
 {"id":"Y-en-067","split":"practice","language":"en","text":"yes this is my number, who is this","answer":"not_yes","why":"The yes is about the number"}
 {"id":"Y-en-068","split":"practice","language":"en","text":"not sure yes or no","answer":"not_yes","why":"Doubt that contains \"yes\""}
