@@ -408,9 +408,10 @@ export const noMetrics = (): Metrics => ({
 
 export const runs = (): EvalRun[] => [
   {
-    set_name: "Set B: new hard conversations",
-    approach: "rules and language model",
-    code_version: "abc1234",
+    // As `python -m evals.save` writes them.
+    set_name: "Set B",
+    approach: "rules + LLM",
+    code_version: "abc1234def5678abc1234def5678abc1234def56",
     total: 300,
     passed: 282,
     results: {

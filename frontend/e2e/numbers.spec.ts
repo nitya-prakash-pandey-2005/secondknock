@@ -56,7 +56,10 @@ test.describe("metrics", () => {
 test.describe("quality", () => {
   test("names each test set with its size", async ({ page, mock }) => {
     await signIn(page, "guest", "/quality");
+    await expect(page.getByRole("heading", { name: "Hard new conversations" })).toBeVisible();
     await expect(page.getByText("282 of 300 conversations")).toBeVisible();
+    // The whole version is wider than its column.
+    await expect(page.getByText("abc1234", { exact: true })).toBeVisible();
     await expect(page.getByRole("table", { name: "By language" })).toContainText("Tamil");
     await expect(page.getByText("These are tests, not real customers.")).toBeVisible();
     await expectAccessible(page);

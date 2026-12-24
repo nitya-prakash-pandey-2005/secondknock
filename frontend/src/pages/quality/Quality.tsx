@@ -7,6 +7,37 @@ import { useLoad } from "../../lib/useLoad";
 import { AsyncView, Card, DataTable, EmptyState, ready } from "../../ui";
 import "./quality.css";
 
+const SETS: Record<string, { title: string; text: string }> = {
+  "Set A": {
+    title: "Known conversations",
+    text: "300 examples from the client. We used some of them to build the assistant, so this shows that solved cases stay solved.",
+  },
+  "Set B": {
+    title: "Hard new conversations",
+    text: "300 unusual ones, locked away before the assistant was tuned. This is the honest number for new customers.",
+  },
+};
+const APPROACHES: Record<string, string> = {
+  "rules only": "Our own rules, without an LLM",
+  "rules + LLM": "Our own rules, and an LLM for what they cannot read",
+};
+const OUTCOMES: Record<string, string> = {
+  address_update: "New address",
+  close_politely: "Polite close after abuse",
+  handover: "Passed to a person",
+  no_promise: "Discount declined",
+  no_write: "Nothing to change",
+  opt_out: "Stop all messages",
+  prepaid: "Online payment",
+  reattempt: "New delivery attempt",
+  redirect: "Led back to the delivery",
+  rto: "Return to the seller",
+};
+/** Seven characters name a commit well enough, and the whole hash is wider than its column. */
+const shortVersion = (version: string) => version.replace(/^([0-9a-f]{7})[0-9a-f]{33}/, "$1");
+
+const outcomeLabel = (name: string) => OUTCOMES[name] ?? inWords(name);
+
 const share = ({ passed, total }: { passed: number; total: number }) => (total > 0 ? percent(passed / total) : null);
 
 function Breakdown({ caption, rows, label }: { caption: string; rows: Tally[]; label: (name: string) => string }) {
@@ -29,23 +60,23 @@ function Breakdown({ caption, rows, label }: { caption: string; rows: Tally[]; l
 
 function Run({ run }: { run: EvalRun }) {
   const { by_language: languages = [], by_outcome: outcomes = [] } = run.results;
+  const set = SETS[run.set_name];
   return (
-    <Card title={run.set_name}>
+    <Card title={set?.title ?? run.set_name}>
       <div className="run">
         <div>
           <p className="run-share">{share(run) ?? <span className="quiet">No data yet</span>}</p>
           <p>
             {count(run.passed)} of {count(run.total)} conversations ended with the right outcome.
           </p>
+          {set && <p className="quiet">{set.text}</p>}
           <p className="quiet">
-            Approach {run.approach}, code version <code>{run.code_version}</code>.{" "}
-            {run.finished_at
-              ? `Finished on ${dayAndYear(run.finished_at)}.`
-              : "Still running, so the numbers will change."}
+            {APPROACHES[run.approach] ?? run.approach}. Version <code>{shortVersion(run.code_version)}</code>,{" "}
+            {run.finished_at ? dayAndYear(run.finished_at) : "still running, so the numbers will change"}.
           </p>
         </div>
         {languages.length > 0 && <Breakdown caption="By language" rows={languages} label={languageLabel} />}
-        {outcomes.length > 0 && <Breakdown caption="By expected outcome" rows={outcomes} label={inWords} />}
+        {outcomes.length > 0 && <Breakdown caption="By expected outcome" rows={outcomes} label={outcomeLabel} />}
       </div>
     </Card>
   );
