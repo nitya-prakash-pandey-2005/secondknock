@@ -109,6 +109,7 @@ def _confirms(answer: Understanding, rules: Understanding, context: MessageConte
     midnight = datetime.combine(context.today, time(), IST) if context.today else None
     day_fits = answer.day in (None, rules.day) or (
         answer.day is not None
+        and shown_day is not None
         and midnight is not None
         and resolve(answer.day, None, midnight) == DateOffer(shown_day, None)
     )
