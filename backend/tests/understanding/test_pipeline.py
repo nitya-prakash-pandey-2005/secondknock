@@ -17,6 +17,7 @@ from secondknock.contracts import (
     DayWord,
     Intent,
     Language,
+    Question,
     Slot,
     TemplateRef,
     Understanding,
@@ -200,6 +201,31 @@ def test_a_hostile_provider_cannot_bring_a_date_or_an_address() -> None:
     )
     answer = ask(UNREADABLE[0], FakeLlm(hostile))
     assert (answer.source, answer.on_date, answer.address) == ("llm", None, None)
+
+
+DATED = Understanding(frozenset({Intent.RESCHEDULE}), "llm", on_date=date(2026, 12, 23))
+
+
+def test_a_date_from_the_llm_counts_if_the_customer_typed_its_month() -> None:
+    answer = ask("the twenty third of december suits us", FakeLlm(DATED))
+    assert (answer.source, answer.day, answer.on_date) == ("llm", None, date(2026, 12, 23))
+
+
+@pytest.mark.parametrize("text", ["the twenty third suits us", "the twenty third of january"])
+def test_a_date_from_the_llm_does_not_count_without_its_month(text: str) -> None:
+    assert ask(text, FakeLlm(DATED)).on_date is None
+
+
+def test_a_question_that_only_the_llm_can_read_is_kept() -> None:
+    asked = Understanding(frozenset({Intent.UNKNOWN}), "llm", question=Question.CONTENTS)
+    answer = ask(UNREADABLE[0], FakeLlm(asked))
+    assert (answer.question, answer.needs_clarification) == (Question.CONTENTS, False)
+
+
+def test_a_question_the_rules_can_read_makes_no_call() -> None:
+    llm = FakeLlm(reading(Intent.HUMAN))
+    assert ask("what is in the parcel?", llm).question is Question.CONTENTS
+    assert llm.sent == []
 
 
 CONFLICT = "cancel it or else come at 5 pm"
