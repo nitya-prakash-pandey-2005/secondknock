@@ -19,10 +19,14 @@ const TryAsCustomer = lazy(() => import("../pages/try/TryAsCustomer"));
 // The build replaces DEV with `false` and then drops the import, so the gallery never ships.
 const Gallery = import.meta.env.DEV ? lazy(() => import("../pages/dev/Gallery")) : null;
 
-/** The menu stays in place while the code of a screen arrives. */
+/**
+ * The menu stays in place while the code of a screen arrives. The key makes React drop the screen
+ * before: without it, that one waits hidden in the page and receives the focus meant for the new one.
+ */
 function Late({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Suspense
+      key={title}
       fallback={
         <AppShell title={title}>
           <Skeleton lines={4} />

@@ -122,6 +122,10 @@
   gap: 14px;
   margin-bottom: 22px;
 }
+.page-head > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
 .page-head h1 {
   font-size: 29px;
 }
@@ -141,6 +145,10 @@
 }
 
 @media (max-width: 900px) {
+  /* A field that gets the focus is never left behind the bars. */
+  html:has(.tabbar) {
+    scroll-padding: calc(var(--topbar) + 8px) 0 calc(var(--bottomnav) + 16px);
+  }
   .shell {
     display: block;
   }
@@ -171,6 +179,7 @@
   }
   .phone-top .account p {
     text-align: right;
+    white-space: nowrap;
   }
   .phone-top .account p span {
     display: none;

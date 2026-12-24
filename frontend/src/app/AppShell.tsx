@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Link, useRoute } from "wouter";
 import { AccountBar } from "./Account";
 import { Brand } from "./Brand";
 import { NAV, type NavItem } from "./nav";
+import { useKeepFocus } from "./useKeepFocus";
 import { usePageTitle } from "./usePageTitle";
 
 interface AppShellProps {
@@ -32,6 +33,8 @@ function NavLink({ item, text }: { item: NavItem; text: string }) {
 /** Sidebar on a desktop, tab bar at the bottom on a phone. CSS shows one of the two. */
 export function AppShell({ title, subtitle, tabTitle = title, actions, fill = false, children }: AppShellProps) {
   usePageTitle(tabTitle);
+  const main = useRef<HTMLElement>(null);
+  useKeepFocus(main);
   return (
     <div className={fill ? "shell shell-fill" : "shell"}>
       <a className="skip-link" href="#main">
@@ -50,7 +53,7 @@ export function AppShell({ title, subtitle, tabTitle = title, actions, fill = fa
         <Brand />
         <AccountBar />
       </header>
-      <main id="main" tabIndex={-1}>
+      <main ref={main} id="main" tabIndex={-1}>
         <header className="page-head">
           <div>
             <h1>{title}</h1>

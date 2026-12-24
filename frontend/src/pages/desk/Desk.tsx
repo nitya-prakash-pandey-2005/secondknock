@@ -314,10 +314,10 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
                       ? "1 conversation needs a person"
                       : `${counts.needs_human} conversations need a person`}
                   </h2>
-                  <p>The assistant has stopped in these. Open one to see why, and take over.</p>
+                  <p>The assistant has stopped there. Open it to see why, and take over.</p>
                   {!filters.needs_human && (
                     <Button variant="primary" onClick={() => filterBy({ needs_human: "true" })}>
-                      Show them
+                      {counts.needs_human === 1 ? "Show it" : "Show them"}
                     </Button>
                   )}
                 </>
