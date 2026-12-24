@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test as base } from "@playwright/test";
+import { moveClock, TO_NOON } from "./noon";
 
 /** Every test fails if the page logs an error or asks another host for anything. */
 export const test = base.extend<{ allowedProblems: RegExp | null; cleanPage: void }>({
@@ -7,6 +8,7 @@ export const test = base.extend<{ allowedProblems: RegExp | null; cleanPage: voi
   allowedProblems: [null, { option: true }],
   cleanPage: [
     async ({ page, baseURL, allowedProblems }, use) => {
+      await page.addInitScript(moveClock, TO_NOON);
       const problems: string[] = [];
       page.on("console", (m) => {
         // The browser notes every refused or lost API call. The screens have to handle those.
