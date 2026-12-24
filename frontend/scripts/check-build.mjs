@@ -29,6 +29,10 @@ const scene = Object.keys(manifest).find((key) => key.endsWith("journey/scene.ts
 if (!scene || first.has(scene)) problems.push("The 3D scene must be a separate file that loads late.");
 else console.log(`3D scene, loaded late: ${((await compressed(manifest[scene].file)) / 1000).toFixed(1)} kB`);
 
+const call = Object.keys(manifest).find((key) => key.endsWith("voice/CallPanel.tsx"));
+if (!call || first.has(call)) problems.push("The part for calls must be a separate file that loads late.");
+else console.log(`Call, loaded when it rings: ${((await compressed(manifest[call].file)) / 1000).toFixed(1)} kB`);
+
 for (const file of await readdir("dist/assets")) {
   if (!file.endsWith(".js")) continue;
   const code = await readFile(`dist/assets/${file}`, "utf8");
