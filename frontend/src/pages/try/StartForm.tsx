@@ -1,0 +1,99 @@
+import { MessageCircle } from "lucide-react";
+import { type FormEvent, useRef, useState } from "react";
+import { api, ApiError, messageOf } from "../../lib/api";
+import type { Chat, Language, Reason } from "../../lib/contract";
+import { LANGUAGES } from "../../lib/labels";
+import { Button, Segmented } from "../../ui";
+
+const CASES: { reason: Reason; title: string; text: string }[] = [
+  {
+    reason: "CUSTOMER_NOT_REACHABLE",
+    title: "You were not at home",
+    text: "Nobody opened and nobody answered the phone.",
+  },
+  { reason: "ADDRESS_ISSUE", title: "The address was unclear", text: "The courier could not find your door." },
+  { reason: "COD_NOT_READY", title: "The cash was not ready", text: "You wanted to pay in cash and had none at hand." },
+  {
+    reason: "FUTURE_DELIVERY_REQUESTED",
+    title: "You asked for another day",
+    text: "The courier should come back later.",
+  },
+  { reason: "CUSTOMER_REFUSED", title: "You did not take it", text: "The courier says that you refused the parcel." },
+];
+
+function explain(error: unknown): string {
+  if (error instanceof ApiError && error.status === 429) {
+    const minutes = Math.ceil((error.retryAfter ?? 3600) / 60);
+    return `You have started many conversations. Each makes a new test shipment, so there is a limit. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+  }
+  return `The conversation did not start. ${messageOf(error)}`;
+}
+
+export function StartForm({ onStart }: { onStart: (chat: Chat, language: Language) => void }) {
+  const [reason, setReason] = useState<Reason>("CUSTOMER_NOT_REACHABLE");
+  const [language, setLanguage] = useState<Language>("en");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // Two quick taps arrive before React has switched the button off.
+  const asked = useRef(false);
+
+  const start = async (event: FormEvent) => {
+    event.preventDefault();
+    if (asked.current) return;
+    asked.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      onStart(await api.startChat(reason, language), language);
+    } catch (error) {
+      setProblem(explain(error));
+      setBusy(false);
+      asked.current = false;
+    }
+  };
+
+  return (
+    <form className="try-start" onSubmit={(e) => void start(e)}>
+      <fieldset className="try-cases">
+        <legend>What went wrong with the delivery?</legend>
+        {CASES.map((c) => (
+          <label key={c.reason}>
+            <input type="radio" name="reason" checked={c.reason === reason} onChange={() => setReason(c.reason)} />
+            <span>
+              <strong>{c.title}</strong>
+              <span>{c.text}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="try-language">
+        <h2>Which language should it start in?</h2>
+        <Segmented
+          label="Language"
+          value={language}
+          onChange={setLanguage}
+          options={Object.entries(LANGUAGES).map(([id, { name, tag }]) => ({
+            value: id as Language,
+            label: name,
+            lang: tag,
+          }))}
+        />
+        <p className="field-hint">After that it follows you: write in any of the four and it answers the same way.</p>
+      </div>
+      <div className="try-go">
+        <Button type="submit" variant="primary" size="lg" icon={MessageCircle} loading={busy}>
+          {busy ? "Making a shipment" : "Start the conversation"}
+        </Button>
+        <p className="field-hint">
+          This makes a new shipment in the courier's test system. Please do not write real names, addresses or phone
+          numbers.
+        </p>
+        {problem && (
+          <p className="field-error" role="alert">
+            {problem}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}

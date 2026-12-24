@@ -1,0 +1,66 @@
+.login {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: clamp(20px, 7vh, 72px);
+  min-height: 100dvh;
+  padding: 20px var(--gutter) 48px;
+}
+.login > header {
+  width: min(100%, 980px);
+}
+.login > main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 26px 56px;
+  width: min(100%, 980px);
+}
+.login h1,
+.login-note {
+  grid-column: 1 / -1;
+}
+.login h1 {
+  font-size: 40px;
+}
+.login-note {
+  color: var(--amber);
+}
+.login h2 {
+  font-size: 19px;
+}
+.login-guest,
+.login form {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 16px;
+}
+.login-guest {
+  padding: 26px;
+  border: 1px solid rgb(255 77 157 / 0.3);
+  border-radius: var(--r-lg);
+  background: var(--grad-soft);
+}
+.login-guest p:not(.field-error) {
+  color: var(--text-2);
+}
+.login form {
+  padding-top: 26px;
+}
+.login .field {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .login > main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .login h1 {
+    font-size: 31px;
+  }
+  .login-guest {
+    padding: 20px;
+  }
+  .login form {
+    padding-top: 6px;
+  }
+}

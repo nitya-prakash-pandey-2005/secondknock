@@ -1,0 +1,272 @@
+/* ---------- the start ---------- */
+.try-start {
+  display: grid;
+  gap: 28px;
+  max-width: 860px;
+}
+.try-cases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.try-cases legend,
+.try-language h2 {
+  margin-bottom: 12px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.try-cases label {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--surface);
+  cursor: pointer;
+}
+.try-cases label:hover {
+  background: var(--surface-2);
+}
+.try-cases label:has(:checked) {
+  border-color: var(--pink);
+  background: rgb(255 77 157 / 0.1);
+}
+.try-cases label:has(:focus-visible) {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.try-cases input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  outline: 0;
+  accent-color: var(--pink);
+}
+.try-cases label > span {
+  display: grid;
+  gap: 2px;
+}
+.try-cases label > span > span {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.try-language .field-hint {
+  margin-top: 10px;
+}
+.try-go {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.try-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ---------- the chat and the courier ---------- */
+.try {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 400px);
+  align-items: start;
+  gap: 36px;
+}
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: max(440px, calc(100dvh - 150px));
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 28px;
+  background: var(--solid);
+  box-shadow: var(--shadow);
+}
+.phone-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.phone-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.phone-head h2 {
+  font-size: 16px;
+}
+.phone-head p {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.phone-face {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--grad-soft);
+  color: var(--violet-text);
+}
+.phone-face svg {
+  width: 21px;
+  height: 21px;
+}
+.writing {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--violet-text);
+  animation: dot 1.2s ease-in-out infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ideas button {
+  min-height: 32px;
+  padding: 3px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.ideas button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.ended {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  text-align: center;
+}
+.courier {
+  display: grid;
+  gap: 14px;
+  padding-top: 8px;
+}
+.courier h2 {
+  font-size: 19px;
+}
+.courier-note {
+  font-size: 14px;
+}
+.courier dl {
+  border-top: 1px solid var(--line-2);
+}
+.courier dl > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.courier dl > div[data-changed="true"] {
+  background: linear-gradient(90deg, rgb(34 211 238 / 0.1), transparent);
+}
+.courier dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.courier dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-weight: 600;
+}
+.courier-awb {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.courier-desk {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  color: var(--text-2);
+}
+
+@media (max-width: 1160px) {
+  .try {
+    gap: 24px;
+  }
+}
+@media (max-width: 900px) {
+  .try-cases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  /* The courier's record comes above the chat, so that a change is seen while writing. */
+  .courier {
+    order: -1;
+    gap: 6px;
+    padding: 0;
+  }
+  .courier h2 {
+    font-size: 15px;
+  }
+  .courier-note {
+    display: none;
+  }
+  .courier dl > div {
+    grid-template-columns: 104px minmax(0, 1fr);
+    min-height: 38px;
+    padding: 4px 0;
+  }
+  .phone {
+    height: max(420px, calc(100dvh - 330px));
+    padding: 12px;
+    border-radius: 22px;
+  }
+}
