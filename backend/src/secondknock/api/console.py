@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from secondknock.api import desk_store as store
@@ -423,7 +424,7 @@ async def quality(request: Request, who: Viewer) -> Quality:
     query = (
         select(EvalRun)
         .where(EvalRun.tenant_id == who.tenant_id)
-        .distinct(EvalRun.set_name, EvalRun.approach)
+        .ext(distinct_on(EvalRun.set_name, EvalRun.approach))
         .order_by(EvalRun.set_name, EvalRun.approach, EvalRun.created_at.desc())
     )
     async with _sessions(request)() as db:

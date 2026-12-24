@@ -20,6 +20,7 @@ from sqlalchemy import (
     select,
     tuple_,
 )
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from secondknock.contracts import Language, Lifecycle, Reason
@@ -144,7 +145,7 @@ async def last_messages(
     query = (
         select(Message)
         .where(Message.tenant_id == tenant_id, Message.conversation_id.in_(conversation_ids))
-        .distinct(Message.conversation_id)
+        .ext(distinct_on(Message.conversation_id))
         .order_by(Message.conversation_id, Message.seq.desc())
     )
     return {message.conversation_id: message for message in await db.scalars(query)}

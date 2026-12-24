@@ -186,7 +186,8 @@ async def test_the_list_shows_one_line_for_each_conversation(team: Team) -> None
     assert answer.json()["counts"] == {"needs_human": 1, "active": 0, "done": 0}
     assert answer.json()["next_cursor"] is None
     [item] = answer.json()["items"]
-    assert item.pop("started_at") and item.pop("updated_at")
+    assert item.pop("started_at")
+    assert item.pop("updated_at")
     assert item.pop("last_message")["at"] == last.created_at.isoformat().replace("+00:00", "Z")
     assert item == {
         "ref": str(row.ref),
@@ -382,7 +383,8 @@ async def test_a_suggested_reply_makes_no_promise(
     }
     row = await team.conversation(**waiting)
     stopped = await team.conversation(**waiting, shipment={"opted_out": True})
-    working = await team.conversation(**waiting | {"lifecycle": "awaiting_customer"})
+    waiting["lifecycle"] = "awaiting_customer"
+    working = await team.conversation(**waiting)
     browser = await team.browser()
 
     async def suggestion(ref: uuid.UUID) -> str | None:

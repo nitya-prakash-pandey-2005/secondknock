@@ -252,6 +252,7 @@ def _on_shutdown(stop: Callable[[], None]) -> Iterator[None]:
         if callable(handler):
             handler(number, frame)
 
+    number: int
     for number in (signal.SIGTERM, signal.SIGINT):
         # If nobody handles it, the process ends at once, and that is fine.
         if callable(signal.getsignal(number)):
