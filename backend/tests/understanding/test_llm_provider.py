@@ -26,6 +26,8 @@ GOOD = {
     "slot": None,
     "only_about_the_past": False,
     "needs_clarification": False,
+    "date": None,
+    "asks": None,
 }
 UNDERSTOOD = Understanding(
     intents=frozenset({Intent.RESCHEDULE}), source="llm", day=DayWord.TOMORROW

@@ -5,9 +5,10 @@ a van on the wrong day, while "unknown" only costs one more question.
 """
 
 from collections.abc import Iterable, Sequence
+from datetime import date
 from itertools import pairwise
 
-from secondknock.contracts import Intent, Language, Understanding
+from secondknock.contracts import AddressDraft, Intent, Language, Question, Understanding
 from secondknock.understanding.address import split_address
 from secondknock.understanding.dates import (
     NEGATIVE_AFTER,
@@ -17,62 +18,104 @@ from secondknock.understanding.dates import (
     find_when,
 )
 from secondknock.understanding.language import detect_language
-from secondknock.understanding.optout import asks_to_stop
+from secondknock.understanding.optout import is_opt_out
+from secondknock.understanding.questions import find_question
 from secondknock.understanding.words import (
     TIME_WORDS,
     Clause,
     Sentence,
+    is_time_word,
     is_unknown,
     sentences,
     word_set,
 )
+from secondknock.understanding.yes import is_plain_yes, is_short_yes
 
 _NEGATIVE = NEGATIVE_AFTER | NEGATIVE_BEFORE
 _QUESTION_WORDS = word_set("why who kyu")
 _WEAK_YES = word_set("correct fine good sure")
 _NO = word_set("no nahi illa not na mat")
+_YES_THEN_STOP = word_set("yes correct fine stop")
 _COMING_DAYS = TIME_WORDS - {"kal", "parso", "today", "morning", "afternoon", "evening"}
 _DELIVER = word_set("bring send come aana dena")
 # "Send the link" and "when will it come?" do not ask us to bring the parcel.
 _OTHER_WISHES = _QUESTION_WORDS | word_set("what kab link upi message call discount")
-_NOT_A_DELIVERY = word_set("cancel sendback came tha was did said back stop online moneyback")
+_NOT_A_DELIVERY = word_set(
+    "cancel sendback came tha was did said back backagain stop online moneyback"
+)
 
 
-def understand_by_rules(text: str, expecting_address: bool) -> Understanding:
+def understand_by_rules(
+    text: str, expecting_address: bool, today: date | None = None
+) -> Understanding:
+    """`today` completes dates such as "23 December". Without it the real date counts."""
+    # "23 december" would look like a house number while we wait for an address.
+    expecting_address = expecting_address and not _is_only_a_time(text, today)
     address, rest = split_address(text, expecting_address)
     message = sentences(rest)
     on_topic = [sentence for sentence in message if not _is_off_topic(sentence)]
-    when = find_when(on_topic)
+    when = find_when(on_topic, today)
+    question = find_question(rest)
 
     # Opt-out reads the whole message: an address must never hide a STOP.
-    opt_out = asks_to_stop(message) or asks_to_stop(sentences(text))
+    opt_out = is_opt_out(rest) or is_opt_out(text)
     found = _find_intents(on_topic, when)
+    if len(message) == 1:
+        # "Are you a human?" does not ask for one, and "did you book it?" books nothing.
+        if question is Question.WHO:
+            found.discard(Intent.HUMAN)
+        elif question is Question.STATUS and not (when.day or when.on_date or when.slot):
+            found.discard(Intent.RESCHEDULE)
     if address is not None:
         found.add(Intent.ADDRESS)
-    off_topic = len(on_topic) < len(message)
-    if off_topic and not found:
+    elif _says_address_is_right(on_topic, found):
+        # They want it at the address we have, so an empty correction and a wish.
+        address = AddressDraft()
+        found.add(Intent.RESCHEDULE)
+    if is_short_yes(rest):
+        found.add(Intent.CONFIRM)
+    elif Intent.CONFIRM in found and not _counts_as_yes(rest, found, when, question):
+        found.discard(Intent.CONFIRM)
+    if len(on_topic) < len(message) and not found and question is None:
         found.add(Intent.OFF_TOPIC)
     if opt_out:
         found.add(Intent.OPT_OUT)
-
-    unclear = when.unclear or _is_conflict(found, on_topic)
-    if Intent.CONFIRM in found and (unclear or _takes_back_yes(on_topic, when, off_topic)):
-        # "Yes, but I am out then" must not count as the one yes that starts a write.
-        if not (when.day or when.slot or opt_out):
-            found.discard(Intent.CONFIRM)
-        unclear = True
     if not found:
         found.add(Intent.UNKNOWN)
-    if opt_out:
-        unclear = False
+
+    # A question that we can answer was understood, although it asks for nothing.
+    unread = Intent.UNKNOWN in found and question is None
     return Understanding(
         intents=frozenset(found),
-        source="rule" if address is None else "local_address",
+        source="local_address" if Intent.ADDRESS in found and address else "rule",
         day=when.day,
+        on_date=when.on_date,
         slot=when.slot,
         address=address,
         language=_language(text, rest if address else text),
-        needs_clarification=unclear or Intent.UNKNOWN in found,
+        needs_clarification=not opt_out
+        and (when.unclear or unread or _is_conflict(found, on_topic)),
+        question=question,
+    )
+
+
+def _is_only_a_time(text: str, today: date | None) -> bool:
+    message = sentences(text)
+    known = not any(is_unknown(word) for sentence in message for word in sentence.words)
+    when = find_when(message, today)
+    return known and when.on_date is not None
+
+
+def _counts_as_yes(text: str, found: set[Intent], when: When, question: Question | None) -> bool:
+    """A yes that starts a write must be plain. See `yes.py`."""
+    if Intent.DISCOUNT_DEMAND in found:
+        # The decision never counts a yes beside a demand, but it keeps what was said.
+        return True
+    return question is None and is_plain_yes(
+        text,
+        has_time=bool(when.day or when.on_date or when.slot),
+        returns=Intent.CANCEL in found,
+        pays_online=Intent.PREPAID in found,
     )
 
 
@@ -94,7 +137,7 @@ def _find_intents(message: Sequence[Sentence], when: When) -> set[Intent]:
         Intent.HUMAN: _needs_a_person,
     }
     found = {intent for intent, check in checks.items() if any(map(check, message))}
-    if when.day or when.slot or any(map(_wants_delivery, message)):
+    if when.day or when.on_date or when.slot or any(map(_wants_delivery, message)):
         found.add(Intent.RESCHEDULE)
     if when.declined:
         found.add(Intent.DENY)
@@ -111,7 +154,7 @@ def _is_denied(words: Sequence[str], at: int) -> bool:
     for i in range(len(before) - 1, -1, -1):
         if before[i] in NEGATIVE_BEFORE:
             return True
-        if before[i] in _DELIVER | TIME_WORDS:
+        if before[i] in _DELIVER or is_time_word(before[i]):
             # In "if you can't come today cancel it" the "can't" is about coming.
             break
     return not NEGATIVE_BEFORE.isdisjoint(after[:1]) or not NEGATIVE_AFTER.isdisjoint(
@@ -126,9 +169,12 @@ def _is_yes(sentence: Sentence) -> bool:
     words = sentence.words
     if sentence.question or not _NEGATIVE.isdisjoint(words) or _has(words, "wrong", "maybe", "no"):
         return False
-    if words[0] == "yes":
-        # Unknown words after "yes" may turn it around, and "yes, I refused it" is a story.
-        return PAST.isdisjoint(words) and not any(map(is_unknown, words))
+    if _has(words, "stop", "band", "message", "unsubscribe"):
+        # "Ok stop" agrees to nothing. "Yes correct STOP" is an answer and then a STOP.
+        return "correct" in words and words[-1] == "stop" and set(words) <= _YES_THEN_STOP
+    if words[0] in ("yes", "correct", "fine", "sure"):
+        # "Yes, I refused it" is a story. Whether the rest is harmless is up to `yes.py`.
+        return PAST.isdisjoint(words)
     return set(words) <= _WEAK_YES | {"yes", "address", "parcel", "order", "karo"} and _has(
         words, *_WEAK_YES, "yes"
     )
@@ -138,7 +184,7 @@ def _is_no(sentence: Sentence) -> bool:
     words = sentence.words
     if words == ("noproblem",):
         return False
-    if words[0] in ("no", "nahi", "illa") and len(words) > 1 and _has(words[1:], *TIME_WORDS):
+    if words[0] in ("no", "nahi", "illa") and any(map(is_time_word, words[1:])):
         # "nahi, parso": a no to the old day, and a new day.
         return not _has(words[1:], *_NEGATIVE)
     if words == ("not",):
@@ -187,7 +233,7 @@ def _pays_online(sentence: Sentence) -> bool:
 # "Don't want ..." is a refusal of the parcel only if nothing else is named.
 _THE_PARCEL = word_set(
     """want take parcel order ordered neverordered nahi dont not didnt no venam illa sorry fine
-    good correct yes karo back insult interested send"""
+    good correct yes karo back backagain never insult interested send"""
 )
 
 
@@ -217,7 +263,8 @@ def _does_not_want(clause: Clause) -> bool:
         return False
     if "venam" in words:
         return True
-    return _has(words, "want", "take") and _has(words, "nahi", "dont", "not", "didnt", "illa")
+    refused = _has(words, "nahi", "dont", "not", "never", "didnt", "illa")
+    return refused and _has(words, "want", "take")
 
 
 def _wants_discount(sentence: Sentence) -> bool:
@@ -259,23 +306,53 @@ def _disputes_attempt(sentence: Sentence) -> bool:
     arrived = [i for i, word in enumerate(words) if word in ("came", "call", "delivered")]
     for i in arrived:
         near = words[max(0, i - 3) : i]
-        if _has(near, "nobody", "didnt") and not _has(near, "home"):
+        if _has(near, "nobody", "didnt", "never") and not _has(near, "home"):
             return True
         # "koi nahi aaya", "call nahi aaya", "aaya hi nahi"
         if words[i] == "came" and (_has(near, "nahi") or words[i + 1 : i + 2] == ("nahi",)):
             return True
         if words[i] == "call" and "nahi" in words[i + 1 : i + 3] and _has(words, "kiya", "did"):
             return True
-        if words[i] == "call" and i and words[i - 1] in ("no", "didnt"):
+        if words[i] == "call" and i and words[i - 1] in ("no", "didnt", "never"):
             return True
-    didnt_come = ("didnt", "come") in pairwise(words)
+    didnt_come = not {("didnt", "come"), ("never", "come")}.isdisjoint(pairwise(words))
     # "kal aaya tha koi nahi": the "nobody" comes after the visit it denies.
     nobody_last = words[-2:] == ("koi", "nahi") and "came" in words
     return didnt_come or nobody_last
 
 
 def _says_address_is_wrong(sentence: Sentence) -> bool:
-    return "address" in sentence.words and _has(sentence.words, "wrong", "new", "nahi", "not")
+    words = sentence.words
+    if "address" not in words or _is_not_wrong(words):
+        return False
+    # "Deliver to my old address" may be a wish, so only "the address is old" counts.
+    old = "old" in words and not _has(words, "correct", "fine", *_DELIVER)
+    return old or _has(words, "wrong", "new", "nahi", "not")
+
+
+def _is_not_wrong(words: Sequence[str]) -> bool:
+    # English puts the "not" first, Hindi and Tamil put it last. The order keeps
+    # "the address is wrong, not correct" a wrong address.
+    pairs = {("not", "wrong"), ("wrong", "nahi"), ("wrong", "illa")}
+    return any(pair in pairs for pair in pairwise(words))
+
+
+_RIGHT_ADDRESS = word_set(
+    "address correct fine sure yes parcel send bring come wrong not nahi illa"
+)
+
+
+def _says_address_is_right(message: Sequence[Sentence], found: set[Intent]) -> bool:
+    if found & {Intent.ADDRESS, Intent.CANCEL}:
+        return False
+    return any(
+        "address" in sentence.words
+        and _is_not_wrong(sentence.words) == _has(sentence.words, *_NEGATIVE, "wrong")
+        and (_has(sentence.words, "correct", "fine") or _is_not_wrong(sentence.words))
+        and set(sentence.words) <= _RIGHT_ADDRESS
+        and not sentence.question
+        for sentence in message
+    )
 
 
 def _needs_a_person(sentence: Sentence) -> bool:
@@ -313,17 +390,3 @@ def _is_conflict(found: set[Intent], message: Sequence[Sentence]) -> bool:
         return False
     conditional = any(_has(sentence.words, "if", "else", "maybe") for sentence in message)
     return conditional or bool(found & {Intent.RESCHEDULE, Intent.PREPAID, Intent.ADDRESS})
-
-
-def _is_firm(message: Sequence[Sentence]) -> bool:
-    """True for "yes" and "correct". A bare "ok" may only mean "I see"."""
-    return any(_is_yes(sentence) and sentence.words[0] != "fine" for sentence in message)
-
-
-def _takes_back_yes(message: Sequence[Sentence], when: When, off_topic: bool) -> bool:
-    if when.declined:
-        return True
-    unknown = off_topic or any(any(map(is_unknown, sentence.words)) for sentence in message)
-    if unknown and not _is_firm(message):
-        return True
-    return any(_has(sentence.words, "unavailable", "maybe", "no", "wrong") for sentence in message)

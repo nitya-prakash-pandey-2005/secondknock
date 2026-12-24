@@ -5,12 +5,14 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Literal
 
-from secondknock.clock import IST
+from secondknock.clock import IST, SystemClock
 from secondknock.contracts import DayWord, Slot
+from secondknock.understanding.times import calendar_parts, is_calendar
 from secondknock.understanding.words import (
     TIME_WORDS,
     Clause,
     Sentence,
+    is_time_word,
     is_unknown,
     sentences,
     word_set,
@@ -96,7 +98,29 @@ def _today_or_next(today: date, slot: Slot | None, clock: time) -> DateOffer:
     return DateOffer(tomorrow, None if slot is None else Slot.MORNING, "past")
 
 
-# --- from words to a day word ---------------------------------------------------------
+# --- from a day of the month to a date ------------------------------------------------
+
+
+def nearest_date(day: int, month: int | None, year: int | None, today: date) -> date | None:
+    """Fill in what the customer left out with the date nearest to today.
+
+    In December "2 January" is next year, and a day that has just gone by is past, not
+    eleven months ahead. None means that there is no such date.
+    """
+    years = [year] if year else [today.year - 1, today.year, today.year + 1]
+    months = [month] if month else list(range(1, 13))
+    dates = [found for y in years for m in months if (found := _real_date(y, m, day))]
+    return min(dates, key=lambda found: abs(found - today), default=None)
+
+
+def _real_date(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+# --- from words to a day --------------------------------------------------------------
 
 _DAYS = {
     # "kal" and "parso" also mean yesterday and the day before. Past use is removed below.
@@ -111,7 +135,7 @@ _SLOTS = {
     **{f"hour_{slot.value}": slot for slot in Slot},
 }
 # English puts these before the thing they deny. Hindi and Tamil put theirs after it.
-NEGATIVE_BEFORE = word_set("not dont didnt cant insteadof")
+NEGATIVE_BEFORE = word_set("not dont didnt cant never insteadof")
 NEGATIVE_AFTER = word_set(
     "nahi mat na illa venam maaten nosend notdo nocome nocomeplease bajay nodo"
 )
@@ -126,6 +150,10 @@ _REQUEST = word_set("bring send come aana dena karo want fine good hoga take del
 _AGREES = word_set("fine good available home")
 _CORRECTIONS = word_set("sorry nahi no illa instead")
 _UNCLEAR = word_set("far maybe nowadays why")
+# "Any time" is an answer only if nothing beside it can turn it around.
+_ANY_TIME = word_set("anytime anyday")
+_WITH_ANY_TIME = _REQUEST | _AGREES | TIME_WORDS | _ANY_TIME
+_WITH_ANY_TIME |= word_set("yes correct sure parcel address instead sorry take")
 
 Verdict = Literal["yes", "no", "past", "unclear"]
 
@@ -135,6 +163,8 @@ class When:
     """The day and slot of a message, after negations and past days are removed."""
 
     day: DayWord | None = None
+    # A calendar date, such as "23 December". Then `day` is None.
+    on_date: date | None = None
     slot: Slot | None = None
     # Something about time was said that these rules cannot settle.
     unclear: bool = False
@@ -144,12 +174,17 @@ class When:
 
 @dataclass(slots=True)
 class _Findings:
-    days: list[DayWord] = field(default_factory=list)
+    today: date
+    days: list[DayWord | date] = field(default_factory=list)
     slots: list[Slot] = field(default_factory=list)
-    declined_days: list[DayWord] = field(default_factory=list)
+    declined_days: list[DayWord | date] = field(default_factory=list)
     declined_slots: list[Slot] = field(default_factory=list)
     # "kal subah nahi, shaam ko" refuses the morning, not the day.
-    days_with_declined_slot: list[DayWord] = field(default_factory=list)
+    days_with_declined_slot: list[DayWord | date] = field(default_factory=list)
+    any_time: bool = False
+    any_day: bool = False
+    # "Tomorrow night" is a clear day, but we have no slot at night.
+    at_night: bool = False
     unclear: bool = False
     # After "sorry" or "no", the next day or slot replaces the earlier one.
     replace_days: bool = False
@@ -158,12 +193,13 @@ class _Findings:
 
 
 def find_day(text: str) -> DayWord | None:
-    """Return the one day the customer asks for, or None if there is none or a doubt."""
+    """Return the one day word the customer asks for, or None if there is none or a doubt."""
     return find_when(sentences(text)).day
 
 
-def find_when(message: Sequence[Sentence]) -> When:
-    found = _Findings()
+def find_when(message: Sequence[Sentence], today: date | None = None) -> When:
+    """`today` is only needed to complete a calendar date. Without it the real date counts."""
+    found = _Findings(today or SystemClock().now().date())
     for sentence in message:
         before: Clause | None = None
         for clause in sentence.clauses:
@@ -176,23 +212,38 @@ def _groups(words: Sequence[str]) -> list[tuple[int, int]]:
     """Find runs such as ("kal", "evening") that name one moment."""
     groups: list[tuple[int, int]] = []
     for i, word in enumerate(words):
-        if word not in TIME_WORDS:
+        if not is_time_word(word):
             continue
         if groups and groups[-1][1] == i:
             start = groups[-1][0]
-            # "kal parso" is two moments, "kal evening" is one.
-            if word not in _DAYS or not any(w in _DAYS for w in words[start:i]):
+            days = [w for w in words[start : i + 1] if _names_day(w)]
+            # "kal parso" is two moments. "kal evening" and "friday 25 december" are one.
+            pair = len(days) == 2 and sum(map(is_calendar, days)) == 1
+            if not _names_day(word) or len(days) == 1 or pair:
                 groups[-1] = (start, i + 1)
                 continue
         groups.append((i, i + 1))
     return groups
 
 
+def _names_day(word: str) -> bool:
+    return word in _DAYS or is_calendar(word)
+
+
 def _read_clause(clause: Clause, before: Clause | None, found: _Findings) -> None:
     words = clause.words
     if not _UNCLEAR.isdisjoint(words):
         found.unclear = True
+    found.at_night = found.at_night or "night" in words
+    beside = {word for word in words if not is_calendar(word)}
+    if beside & _ANY_TIME and beside <= _WITH_ANY_TIME and not clause.question:
+        found.any_time = found.any_time or "anytime" in words
+        found.any_day = found.any_day or "anyday" in words
     groups = _groups(words)
+    if any(map(is_calendar, words)) and any(word[1:2].isdigit() for word in words):
+        # In "23 or 24 december" the 23 has no month of its own, so two days are meant.
+        found.unclear = True
+        return
     if not groups and not _LATER.isdisjoint(words) and not _REQUEST.isdisjoint(words):
         # "Back on Friday, deliver after that": the day is a limit, not the answer.
         found.after_that = True
@@ -230,7 +281,10 @@ def _verdict(
     is_hour: bool,
 ) -> Verdict:
     words = clause.words
-    if "yesterday" in words:
+    if "stop" in words:
+        # "Stop the delivery today"
+        return "unclear"
+    if "yesterday" in words or "ordered" in (*left[-1:], *right[:1]):
         return "past"
     if right and right[0] in _AGREES and (NEGATIVE_AFTER | _AWAY).isdisjoint(right):
         return "yes"
@@ -276,7 +330,10 @@ def _has_limit(left: Sequence[str], right: Sequence[str]) -> bool:
 
 
 def _record(group: Sequence[str], verdict: Verdict, found: _Findings) -> None:
-    days = [_DAYS[word] for word in group if word in _DAYS]
+    days = _days_named(group, found.today)
+    if days is None:
+        found.unclear = True
+        return
     named = [_SLOTS[w] for w in group if w in _SLOTS and not w.startswith("hour_")]
     # In "subah 8 baje" the word is clearer than the number.
     slots = named or [_SLOTS[w] for w in group if w in _SLOTS]
@@ -296,6 +353,34 @@ def _record(group: Sequence[str], verdict: Verdict, found: _Findings) -> None:
         found.declined_slots += slots
 
 
+def _days_named(group: Sequence[str], today: date) -> list[DayWord | date] | None:
+    """Return the day of one moment. None means no such date, or "friday" on a wrong date."""
+    words = [_DAYS[word] for word in group if word in _DAYS]
+    dates = [nearest_date(*calendar_parts(word), today) for word in group if is_calendar(word)]
+    if not dates:
+        return [*words]
+    on_date = dates[0]
+    if on_date is None or not all(_is_same_day(word, on_date, today) for word in words):
+        return None
+    return [on_date]
+
+
+def _is_same_day(word: DayWord, on_date: date, today: date) -> bool:
+    if word in _DAYS_AHEAD:
+        return on_date == today + timedelta(days=_DAYS_AHEAD[word])
+    return on_date.weekday() == _WEEKDAYS.index(word)
+
+
+def _without_repeats(days: list[DayWord | date], today: date) -> list[DayWord | date]:
+    """In "Wednesday, 23 December" both words name the same day. Keep the date."""
+    dates = [day for day in days if isinstance(day, date)]
+    return [
+        day
+        for day in days
+        if not (isinstance(day, DayWord) and any(_is_same_day(day, d, today) for d in dates))
+    ]
+
+
 def _one[T](values: list[T]) -> tuple[T | None, bool]:
     """Return the only value, or report that there are several."""
     if len(set(values)) > 1:
@@ -307,15 +392,22 @@ def _settle(found: _Findings) -> When:
     days = found.days
     if not days and found.slots:
         days = found.days_with_declined_slot
-    day, two_days = _one(days)
+    day, two_days = _one(_without_repeats(days, found.today))
     slot, two_slots = _one(found.slots)
     if two_days or found.after_that or day in found.declined_days or slot in found.declined_slots:
         return When(unclear=True)
+    any_time = found.any_time and not (found.unclear or found.declined_slots or two_slots)
+    if slot is None and any_time:
+        # The last slot is the one that is still open whichever day they take.
+        slot = max(SLOT_STARTS, key=lambda s: SLOT_STARTS[s])
+    if day is None and found.any_day and not found.declined_days:
+        day = DayWord.TOMORROW
     nothing = day is None and slot is None
     refused = found.declined_days or found.declined_slots or found.days_with_declined_slot
     return When(
-        day=day,
+        day=day if isinstance(day, DayWord) else None,
+        on_date=None if isinstance(day, DayWord) else day,
         slot=slot,
-        unclear=two_slots or (nothing and found.unclear),
+        unclear=two_slots or (nothing and found.unclear) or (slot is None and found.at_night),
         declined=nothing and bool(refused),
     )

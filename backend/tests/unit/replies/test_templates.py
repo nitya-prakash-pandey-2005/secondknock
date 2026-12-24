@@ -13,6 +13,7 @@ SAMPLE = {
     "slot": "evening",
     "address": "12 Example Road, near the park, 560038",
     "pincode": "560038",
+    "amount": "1499",
 }
 AUTOMATED = {
     Language.EN: "automated",
