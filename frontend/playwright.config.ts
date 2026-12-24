@@ -5,6 +5,10 @@ const DEVELOPMENT = "http://localhost:5174";
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const desktop = { viewport: { width: 1440, height: 900 } };
 
+// The gallery needs the development server. The pictures are made for people, on request:
+// set PICTURES to the folder they should go to.
+const OTHERS = ["gallery.spec.ts", ...(process.env.PICTURES ? [] : ["pictures.spec.ts"])];
+
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env.CI,
@@ -17,8 +21,8 @@ export default defineConfig({
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },
   projects: [
-    { name: "phone", testIgnore: "gallery.spec.ts", use: phone },
-    { name: "desktop", testIgnore: "gallery.spec.ts", use: desktop },
+    { name: "phone", testIgnore: OTHERS, use: phone },
+    { name: "desktop", testIgnore: OTHERS, use: desktop },
     { name: "gallery-phone", testMatch: "gallery.spec.ts", use: { ...phone, baseURL: DEVELOPMENT } },
     { name: "gallery-desktop", testMatch: "gallery.spec.ts", use: { ...desktop, baseURL: DEVELOPMENT } },
   ],

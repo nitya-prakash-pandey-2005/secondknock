@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-test("a visitor reads the page, tries the chat and the calculator, and moves on", async ({ page }) => {
+test("a visitor reads the page, tries the chat and the calculator", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rescue failed deliveries over chat");
   await expect(page.getByRole("link", { name: "Try as customer" }).first()).toBeInViewport();
@@ -24,17 +24,6 @@ test("a visitor reads the page, tries the chat and the calculator, and moves on"
   await expect(page.getByText("₹90,000").first()).toBeVisible();
   await expect(page.getByText("not a result we measured")).toBeVisible();
   await expectNoSidewaysScroll(page);
-
-  await page.getByRole("link", { name: "Try as customer" }).first().click();
-  await expect(page).toHaveURL("/try");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try as customer");
-  await expect(page.getByText("This screen is being connected")).toBeVisible();
-  await expect(page.getByRole("main")).toBeFocused();
-  await page.goBack();
-
-  await page.getByRole("link", { name: "View the console" }).first().click();
-  await expect(page).toHaveURL("/desk");
-  await expect(page.getByText("This screen is being connected")).toBeVisible();
 });
 
 test("each language is drawn with our own font", async ({ page }) => {
