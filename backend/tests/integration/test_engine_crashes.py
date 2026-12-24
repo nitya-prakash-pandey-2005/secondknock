@@ -27,12 +27,16 @@ from integration.engine_support import (
     open_shop,
     said,
 )
-from integration.outbox_support import Killed
+from integration.outbox_support import Killed, always
 from secondknock.db.models import Channel, OptOut
 from secondknock.outbox.writer import Outbox
+from tms_simulator.faults import Fault, Operation
 
 type OpenShop = Callable[..., AbstractAsyncContextManager[Shop]]
 CLOSING = said("opted_out")
+UNSERVED_ADDRESS = ADDRESS_TEXT.replace("400021", "999999")
+# Without the check, only the write itself finds out that a pincode is not served.
+NO_PINCODE_CHECK = always(Fault.ERROR_BEFORE, Operation.PINCODE)
 
 
 @pytest.fixture
@@ -122,12 +126,22 @@ STORIES = {
         (BOOK_TOMORROW, ("opt-out", {})),
         CLOSING,
     ),
+    "refused address": Story(
+        "ADDRESS_ISSUE",
+        (UNSERVED_ADDRESS,),
+        "yes",
+        (),
+        said(("pincode_not_served", {"pincode": "999999"})),
+    ),
+    "refused address and stop": Story(
+        "ADDRESS_ISSUE", (UNSERVED_ADDRESS,), "yes. STOP", (("opt-out", {}),), CLOSING
+    ),
 }
 
 
 async def play(shops: OpenShop, story: Story, kill_at: int, after: bool, worker: bool) -> bool:
     """Tell the story with a death in the last message. False if the death never came."""
-    async with shops(reason_code=story.reason) as shop:
+    async with shops(NO_PINCODE_CHECK, reason_code=story.reason) as shop:
         chat = await shop.open_chat(await shop.our_tenant())
         for words in story.before:
             await shop.chat(chat, words)
