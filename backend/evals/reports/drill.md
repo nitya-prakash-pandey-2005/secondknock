@@ -1,6 +1,6 @@
 # Privacy drill
 
-Commit 1e206f1d43919f1809716477e0bc21db8531a111, Set A and Set B.
+Commit 36d6c6833f37a7dd69e4062805302dcf8e0d7243, Set A and Set B.
 A stand-in on this computer received the requests. No real LLM was asked, and nothing
 here says how well one understands.
 
@@ -8,6 +8,6 @@ here says how well one understands.
 |---|---|---|
 | Conversations | 575 | 575 |
 | Messages of customers | 1171 | 1171 |
-| Requests that would have left our server | 99 | 510 |
+| Requests that would have left our server | 81 | 510 |
 | **Of these with personal data** | 0 | 0 |
 | Messages that the guard stopped | 0 | 1 |

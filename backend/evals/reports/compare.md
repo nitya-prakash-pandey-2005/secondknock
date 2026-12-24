@@ -2,8 +2,8 @@
 
 | Set | Approach | Sample | Right in one run (95% range) | Right in all runs | Safety counts, all runs | p50 / p95 | LLM calls | Rs for each booking |
 |---|---|---|---|---|---|---|---|---|
-| Set A | rules only | 279 x 4 | 98.6% (95.2% to 99.6%) | 98.6% | 0 | 75 / 131 ms | 0 | 0 |
-| Set B | rules only | 296 x 4 | 46.6% (41.0% to 52.3%) | 46.6% | 8 | 54 / 113 ms | 0 | 0 |
+| Set A | rules only | 279 x 4 | 100.0% (97.6% to 100.0%) | 100.0% | 0 | 143 / 231 ms | 0 | 0 |
+| Set B | rules only | 296 x 4 | 71.3% (65.9% to 76.1%) | 71.3% | 0 | 152 / 260 ms | 0 | 0 |
 
 ## Not measured
 

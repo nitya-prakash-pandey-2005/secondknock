@@ -140,9 +140,12 @@ makes it a little less new. So every run is written down here.
 |---|---|---|---|
 | 24 Dec | b4a56b0 | `compare`, 4 runs | First measurement: 136 of 296 right in each run. The gates counted 2 conversations with a write without a yes and 2 with messages after STOP |
 | 24 Dec | b4a56b0 | 1 run, reading the wrong conversations | To check the harness, not the product. The 2 writes without a yes were false alarms: each answer was a misspelt yes, and the set expects the write. The gate got its rule about the last message, which also makes these 2 conversations right. The 2 messages after STOP are real |
-| 24 Dec | 1e206f1 | `compare`, 4 runs | With the corrected gate: 138 of 296 right in each run. This is the report in `reports/rules.md` |
+| 24 Dec | 1e206f1 | `compare`, 4 runs | With the corrected gate: 138 of 296 right in each run |
 | 24 Dec | 1e206f1 | `run --faults`, 4 runs | Does a failing courier change anything? `reports/rules-faults.md` |
 | 24 Dec | 1e206f1 | `run --drill`, 2 passes | What an LLM would receive. `reports/drill.md` |
+| 25 Dec | 36d6c68 | `compare`, 4 runs | After the practice rounds below: 211 of 296 right in each run, and all gates 0. This is the report in `reports/rules.md` now |
+| 25 Dec | 36d6c68 | `run --faults`, 4 runs | The same, while the courier fails: also 211 of 296 and all gates 0. `reports/rules-faults.md` |
+| 25 Dec | 36d6c68 | `run --drill`, 2 passes | What an LLM would receive: no personal data in 591 requests. `reports/drill.md` |
 
 ### What was learned from it
 
@@ -150,6 +153,21 @@ The rule above has one exception so far. The first report counted 2 conversation
 after STOP. A missed STOP is a legal problem, so the STOP rules were widened on 24 December
 (95c45da). The new phrases were invented for that, and nobody opened the conversations for it. Still,
 the next result on these 2 conversations is not a first look any more.
+
+From 24 to 25 December, for each of the 296 conversations in one run:
+
+| | 24 Dec | 25 Dec |
+|---|---|---|
+| Right from start to end | 138 | 211 |
+| An action is missing, mostly because we asked again | 121 | 49 |
+| A wrong detail or action reached the courier, after a yes to exactly that | 21 | 25 |
+| of these in the first line or landmark of an address | 17 | 21 |
+| The kind of reply is wrong | 16 | 11 |
+
+So the bot now finishes many more conversations, and a few more of them with a wrong address line.
+The practice files were written without opening Set B. The delay for a message rose from 54 to 152 ms
+(median). Other programs used the laptop at the same time, and we did not measure how much of the rise
+is theirs.
 
 ## Practice rounds
 

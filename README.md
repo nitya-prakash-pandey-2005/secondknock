@@ -38,14 +38,16 @@ Customers with the label "simulated" are scripted, so that the demo is never emp
 
 ## How well does it work?
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `1e206f1`:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `36d6c68`, 4 runs with the same result:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
-| Set A: the client's conversations | 275 of 279 (98.6%) | 0 | 0 |
-| Set B: 300 hard ones, locked before the rules were tuned | 138 of 296 (46.6%) | 0 | 0 |
+| Set A: the client's conversations | 279 of 279 (100%) | 0 | 0 |
+| Set B: 300 hard ones, locked before the rules were tuned | 211 of 296 (71.3%) | 0 | 0 |
 
-**Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers: when the wording is unusual, the bot often asks again or calls a person. It is built so that not understanding costs a question and not a wrong van. An AI model wrote Set B, and native speakers have not checked it. [The evaluation notes](backend/evals/README.md) have the method, the limits and every run.
+**Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers. It was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations, and nobody opened Set B for that.
+
+Of the 85 that are still wrong, 49 miss an action, mostly because the bot asked again and the conversation ended there. 25 end with a wrong detail or action, 21 of these in the first line or landmark of an address. The customer had seen exactly that and said yes, but a careless yes is still a wrong van, so this is what we would work on next. The other 11 got a wrong kind of reply. An AI model wrote Set B, and native speakers have not checked it. [The evaluation notes](backend/evals/README.md) have the method, the limits and every run.
 
 **"Rescue booked" is not "delivered".** The sandbox never reports a delivery, so we never claim one.
 
@@ -77,7 +79,7 @@ docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"
 
 ## Tests
 
-About 1,360 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 7,000. Those are executions, not 7,000 written tests.
+About 1,360 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 9,500. Those are executions, not 9,500 written tests.
 
 They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls. Some kill the process between two steps and check that the work still ends right. [Every push runs all of them](.github/workflows/ci.yml), and starts the whole production stack once.
 
@@ -91,7 +93,7 @@ They run against a real Postgres and a courier simulator that loses answers, fai
 
 | What happened | How we noticed |
 |---|---|
-| Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would say 98.6% |
+| Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would have said 98.6%. After a round of practice on other conversations, the locked set gave 71.3% |
 | The first STOP rules missed two customers of Set B, who then got one more message | The safety gate "messages after STOP" counted them. A missed STOP is a legal problem, so the rules were widened the same day, and the evaluation log says why |
 | With more than 8,000 green tests, "ok morning bhejo" still booked the evening: "ok morning" counted as a greeting, and "bhejo" as a yes | We sent about 32,000 invented answers to our own questions and looked for actions that nobody had asked for. 321 of them are tests now |
 | The evaluation accused the bot of two bookings without a yes | Reading both by hand: each was a misspelt yes. The check was wrong, not the bot, and the evaluation log says so |
