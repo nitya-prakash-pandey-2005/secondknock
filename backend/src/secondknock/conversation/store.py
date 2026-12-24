@@ -281,6 +281,16 @@ async def next_unread(
     return await session.scalar(query)
 
 
+async def last_message(session: AsyncSession, conversation_id: str) -> Message | None:
+    query = (
+        select(Message)
+        .where(Message.conversation_id == conversation_id)
+        .order_by(Message.seq.desc())
+        .limit(1)
+    )
+    return await session.scalar(query)
+
+
 async def is_unread(session: AsyncSession, message_id: uuid.UUID) -> bool:
     return bool(await session.scalar(select(_not_read(message_id))))
 

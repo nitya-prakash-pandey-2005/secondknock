@@ -1,21 +1,25 @@
 """Which message may bring the bot back after it has promised a person."""
 
+from datetime import UTC, date, datetime
+
 import pytest
 
 from secondknock.contracts import (
     BrandPolicy,
     ConversationState,
+    DecisionContext,
     Facts,
     Intent,
     Language,
     Lifecycle,
     Pending,
     Reason,
+    Slot,
     Understanding,
     WriteIntent,
     WriteOp,
 )
-from secondknock.decisions.handover import is_solved_by_success, reopened
+from secondknock.decisions.handover import ask_again, is_solved_by_success, reopened
 from secondknock.decisions.state import HandoverReason as Why
 
 WAITING = ConversationState(
@@ -101,3 +105,28 @@ def test_a_booking_ends_only_what_it_solves() -> None:
         Why.COURIER_SAYS_OPTED_OUT,
     }
     assert not is_solved_by_success(None)
+
+
+@pytest.mark.parametrize(
+    ("reason", "facts", "expected", "lifecycle"),
+    [
+        (Reason.NOT_REACHABLE, Facts(), "ask_day_slot", Lifecycle.AWAITING_CUSTOMER),
+        (Reason.ADDRESS, Facts(), "ask_address", Lifecycle.AWAITING_CUSTOMER),
+        (Reason.REFUSED, Facts(), "ask_deliver_or_return", Lifecycle.AWAITING_CUSTOMER),
+        (Reason.REFUSED, Facts(cancel=True), "return_already_sent", Lifecycle.DONE),
+        (
+            Reason.NOT_REACHABLE,
+            Facts(on_date=date(2026, 12, 23), slot=Slot.EVENING),
+            "already_booked",
+            Lifecycle.DONE,
+        ),
+    ],
+)
+def test_after_a_person_the_bot_asks_what_is_still_open(
+    reason: Reason, facts: Facts, expected: str, lifecycle: Lifecycle
+) -> None:
+    ctx = DecisionContext(now=datetime(2026, 12, 21, 6, tzinfo=UTC), city="Mumbai")
+    state = ConversationState(Lifecycle.AWAITING_CUSTOMER, reason, Language.EN, facts=facts)
+    decision = ask_again(state, ctx)
+    assert [ref.key for ref in decision.replies] == [expected]
+    assert decision.state.lifecycle is lifecycle

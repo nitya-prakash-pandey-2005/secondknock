@@ -14,6 +14,7 @@ it at `app.state.conversations`.
     apply(report)                                     for each report of `outbox.recover(...)`
     take_over(conversation_id, user_id, version)      False: it has changed, or it is over
     give_back(conversation_id, user_id, version, as_admin=)         False: it has changed
+        If the customer wrote last, the bot asks its question again.
     say_as_person(conversation_id, user_id, text, client_message_id)
         Raises NotYours or OptedOut. Check the text for promises before calling it. The same
         `client_message_id` again changes nothing and raises nothing.
@@ -94,6 +95,7 @@ from secondknock.db.engine import session_factory
 from secondknock.db.models import (
     CONVERSATION_ID_PATTERN,
     Actor,
+    Author,
     Brand,
     Channel,
     ConfirmedDecision,
@@ -108,7 +110,12 @@ from secondknock.db.models import (
 )
 from secondknock.db.models import NdrEvent as NdrEventRow
 from secondknock.decisions.decide import decide, on_rejected, on_settled, on_silence, on_unclear
-from secondknock.decisions.handover import is_solved_by_success, needs_a_person, reopened
+from secondknock.decisions.handover import (
+    ask_again,
+    is_solved_by_success,
+    needs_a_person,
+    reopened,
+)
 from secondknock.decisions.state import (
     IN_FLIGHT,
     as_pending,
@@ -162,7 +169,7 @@ class ConversationEnded(Exception):
 
 
 class NotYours(Exception):
-    """Another person, or the bot, holds the conversation."""
+    """Another person, or the bot, holds the conversation, or it is closed."""
 
 
 class OptedOut(Exception):
@@ -415,6 +422,8 @@ class Engine:
                 u = _NOTHING_SAID
                 await self._take_back(session, row, state, u, text, arrival.message_id)
                 store.mark_read(session, row, arrival.message_id)
+                # So nobody can give the chat back without having seen this.
+                row.version += 1
             elif reading := _sure_reading(text, state):
                 _, is_answered = await self._take_back(
                     session, row, state, reading, text, arrival.message_id
@@ -861,7 +870,28 @@ class Engine:
             store.write_state(row, returned_to_bot(state, with_courier=with_courier))
             row.holder, row.held_by, row.handover_reason = Holder.BOT.value, None, None
             store.note(session, row, Actor.HUMAN, "given_back", user_id=user_id)
+            await self._answer_what_was_left(session, row)
             return True
+
+    async def _answer_what_was_left(self, session: AsyncSession, row: Conversation) -> None:
+        """If the customer wrote last, nobody has answered them, and nothing else ever would.
+
+        We ask our own question again. We do not read their message for it: a "yes" may have been
+        meant for the person.
+        """
+        message = await store.last_message(session, row.id)
+        if message is None or message.author != Author.CUSTOMER or row.closed_at:
+            return
+        state = await store.read_state(session, row)
+        if state.lifecycle is Lifecycle.OPTED_OUT or await store.has_open_decision(session, row.id):
+            return  # Silence, or the result of the write is the answer.
+        while unread := await store.next_unread(session, row.id):
+            store.mark_read(session, row, unread.id)
+        unchecked = PincodeStatus.UNCHECKED
+        context = await store.context_of(session, row, self._clock.now(), unchecked)
+        decision = ask_again(state, context)
+        store.write_state(row, decision.state)
+        await store.say(session, row, decision.replies, reply_to=message.id)
 
     async def say_as_person(
         self, conversation_id: str, user_id: uuid.UUID, text: str, client_message_id: str
@@ -873,7 +903,8 @@ class Engine:
                 return
             if await store.is_blocked(session, row):
                 raise OptedOut
-            if row.held_by != user_id:
+            # Where a conversation has been replaced, the customer cannot answer any more.
+            if row.closed_at or row.held_by != user_id:
                 raise NotYours
             await store.add_human_message(session, row, user_id, text, client_message_id)
 
@@ -1037,8 +1068,10 @@ async def _save_event(
 
 
 def _replace(session: AsyncSession, row: Conversation, now: datetime) -> None:
-    """End an old conversation. A STOP in it still counts."""
+    """End an old conversation. A STOP in it still counts, but it is no case for the desk any
+    more. That somebody was needed stays in the timeline."""
     row.closed_at = now
+    row.holder, row.held_by, row.handover_reason = Holder.BOT.value, None, None
     if row.lifecycle not in (Lifecycle.DONE, Lifecycle.OPTED_OUT):
         row.lifecycle = Lifecycle.CLOSED.value
     row.version += 1

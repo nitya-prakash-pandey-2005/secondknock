@@ -22,12 +22,15 @@ from dataclasses import replace
 from secondknock.contracts import (
     BrandPolicy,
     ConversationState,
+    Decision,
+    DecisionContext,
     Intent,
     Lifecycle,
+    TemplateRef,
     Understanding,
     WriteOp,
 )
-from secondknock.decisions.decide import _asked_actions
+from secondknock.decisions.decide import _ask_next, _asked_actions
 from secondknock.decisions.state import HandoverReason
 
 _ONLY_A_PERSON = frozenset(
@@ -69,3 +72,13 @@ def reopened(
     # Writes that were with the courier when we handed it over may still be there.
     lifecycle = Lifecycle.WRITING if state.pending else Lifecycle.AWAITING_CUSTOMER
     return replace(state, lifecycle=lifecycle, not_understood=0)
+
+
+def ask_again(state: ConversationState, ctx: DecisionContext) -> Decision:
+    """A person has given the conversation back without answering the customer. Say how things
+    stand, or ask what we still need to know."""
+    if state.facts.cancel:
+        return Decision(
+            replace(state, lifecycle=Lifecycle.DONE), replies=(TemplateRef("return_already_sent"),)
+        )
+    return _ask_next(state, ctx, (), wants_parcel=False)
