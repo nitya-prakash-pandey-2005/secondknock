@@ -19,11 +19,21 @@ from secondknock.db.models import Author, Role
 from secondknock.replies.render import catalogue
 from secondknock.safety.masking import KnownValues, mask
 from secondknock.understanding.address import must_stay_local
-from secondknock.understanding.words import fold, is_word_char, meaning_of, split_words
+from secondknock.understanding.words import (
+    ENGLISH,
+    HINDI,
+    TAMIL,
+    fold,
+    is_word_char,
+    split_words,
+)
 
 HIDDEN = "•••"
 
 _NOTHING_KNOWN = KnownValues(None, None, ())
+# Only these exact words. The rules also accept a word that begins like one of them, but then
+# "varadh" (Tamil for "will not come") would show the name Varadharajan.
+_VOCABULARY = frozenset(word.removesuffix("*") for word in (*ENGLISH, *HINDI, *TAMIL))
 # Values of an approved reply, and of a courier action, that say nothing about the person.
 _PUBLIC_PARAMS = frozenset({"date", "slot"})
 _PUBLIC_WISHES = frozenset({"date", "slot", "mode", "reason"})
@@ -115,7 +125,7 @@ def masked_words(text: str, known: KnownValues, *, may_be_address: bool) -> str:
 
 def _if_ordinary(word: str) -> str:
     folded = split_words(fold(word))
-    ordinary = all(_CLOCK_TIME.fullmatch(w) or meaning_of(w) is not None for w in folded)
+    ordinary = all(_CLOCK_TIME.fullmatch(w) or w in _VOCABULARY for w in folded)
     return word if ordinary else HIDDEN
 
 
