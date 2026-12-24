@@ -1,4 +1,4 @@
-import { Check, Package, Pause, Play, RotateCcw } from "lucide-react";
+import { Check, Package, PackageX, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { wantsCalm } from "../../../lib/motion";
 import { useOnScreen } from "../../../lib/useOnScreen";
@@ -106,6 +106,10 @@ export function Journey() {
             ))}
           </div>
           <ol className="story-chat">
+            <li className="story-report">
+              <PackageX aria-hidden="true" />
+              Delivery failed, cash not ready
+            </li>
             {lines.slice(0, moment.messages).map((text, i) => (
               <li key={i} lang={language} data-from={i % 2 ? "customer" : "assistant"}>
                 <span className="sr-only">{i % 2 ? "Customer: " : "Assistant: "}</span>

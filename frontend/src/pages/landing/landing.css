@@ -96,6 +96,10 @@
   gap: 10px;
   margin-top: 30px;
 }
+.hero .actions .btn {
+  /* Both fit beside each other in the 400 px column. */
+  padding-inline: 20px;
+}
 .pitch {
   margin-top: 26px;
   padding-top: 18px;
@@ -248,6 +252,29 @@
     opacity: 0;
     transform: translateY(12px);
   }
+}
+/* The chat fills from the top. Once it is full, the oldest lines leave at the top. */
+.story-chat li:last-child {
+  margin-bottom: auto;
+}
+.story-chat .story-report {
+  display: flex;
+  gap: 10px;
+  max-width: none;
+  margin-top: 4px;
+  padding: 10px 13px;
+  border: 1px solid var(--watch-line);
+  background: var(--watch-soft);
+  font-weight: 500;
+  font-size: 14.5px;
+  animation: none;
+}
+.story-report svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1.5px;
+  color: var(--watch);
 }
 .story-chat [data-from="assistant"],
 .story-chat .story-writing {
