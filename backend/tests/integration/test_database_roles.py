@@ -33,6 +33,7 @@ NORMAL_WORK = [
     "SELECT version_num FROM alembic_version",
     "UPDATE shipments SET status = 'booked'",
     "DELETE FROM rate_limits",
+    "DELETE FROM sessions",
 ]
 
 

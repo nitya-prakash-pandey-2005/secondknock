@@ -19,6 +19,14 @@ PUBLIC = {
     ("GET", "/readyz"),
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/guest"),
+    # The customer's chat has no login. Starting one is limited for each address, and reading
+    # or writing needs the random ID of that one conversation.
+    ("POST", "/api/chat"),
+    ("GET", "/api/chat/{conversation_id}"),
+    ("POST", "/api/chat/{conversation_id}/messages"),
+    # The courier has no login either. We only take a shipment number from it and always answer
+    # the same.
+    ("POST", "/api/webhooks/tms"),
 }
 # Only with EVAL_ENABLED. Without it, these addresses do not exist.
 PUBLIC_FOR_EVALUATORS = {

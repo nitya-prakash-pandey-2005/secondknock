@@ -8,7 +8,7 @@ One Ubuntu 24.04 server runs everything in Docker. You work from Git Bash on you
 |---|---|
 | `proxy` | Caddy. The only one the internet can reach. Gets the HTTPS certificate, serves the website, passes `/api` on. |
 | `api` | Our Python server. |
-| `worker` | Will finish courier writes in the background. Switched off until its code exists. |
+| `worker` | Everything that happens without a request: finds new failed deliveries, sends the one reminder, and finishes courier writes that were interrupted. |
 | `migrate` | Brings the database tables up to date, sets permissions, then stops. |
 | `db` | Postgres. The data is in a Docker volume, so it survives restarts and releases. |
 

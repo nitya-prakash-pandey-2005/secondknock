@@ -13,7 +13,7 @@ from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.support import Script, Step, calling, courier
-from secondknock.contracts import WriteOp
+from secondknock.contracts import Language, Reason, WriteOp
 from secondknock.tms.client import TmsClient, TmsKey
 from secondknock.tms.errors import TmsError, TmsUnauthorized
 from tms_simulator.faults import Fault, FaultPlan, FaultRule
@@ -90,6 +90,7 @@ CALLS: dict[str, Call] = {
     "get_ndr": lambda tms: tms.get_ndr(AWB),
     "list_ndrs": lambda tms: tms.list_ndrs(1),
     "check_pincode": lambda tms: tms.check_pincode("560038"),
+    "create_ndr": lambda tms: tms.create_ndr(Reason.OTHER, Language.EN, "Test"),
 }
 
 

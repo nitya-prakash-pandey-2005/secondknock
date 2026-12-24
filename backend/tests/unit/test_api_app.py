@@ -103,7 +103,8 @@ def test_no_line_of_the_running_server_holds_anything_private(
         except httpx.ConnectError:
             time.sleep(0.05)
     answer = httpx.post(f"{base}/api/chat/{CONVERSATION_ID}/messages?token={QUERY}", content=QUERY)
-    assert answer.status_code == 404
+    # The chat takes JSON only, and this is not. What counts here is the log below.
+    assert answer.status_code == 415
     assert "server" not in answer.headers
     assert httpx.get(f"{base}/readyz").status_code == 503
 
@@ -115,7 +116,7 @@ def test_no_line_of_the_running_server_holds_anything_private(
     assert "uvicorn.error" in {line["logger"] for line in lines}
     requests = [line for line in lines if line["event"] == "request"]
     # Health checks run every few seconds, so they are not logged.
-    assert [line["status_code"] for line in requests] == [404]
+    assert [line["status_code"] for line in requests] == [415]
     assert requests[0]["duration_ms"] >= 0
     assert "not_ready" in {line["event"] for line in lines}
 

@@ -26,7 +26,7 @@ import httpx
 from pydantic import SecretStr, ValidationError
 
 from secondknock.config import Settings
-from secondknock.contracts import PincodeStatus, WriteOp
+from secondknock.contracts import Language, PincodeStatus, Reason, WriteOp
 from secondknock.tms.errors import (
     RejectCode,
     TmsError,
@@ -64,6 +64,10 @@ class ReadOp(StrEnum):
     LIST_NDRS = "list_ndrs"
     GET_SHIPMENT = "get_shipment"
     CHECK_PINCODE = "check_pincode"
+
+
+class SandboxOp(StrEnum):
+    CREATE_NDR = "create_ndr"
 
 
 class TmsEvent(StrEnum):
@@ -124,7 +128,7 @@ def open_http(settings: Settings) -> httpx.AsyncClient:
 
 @dataclass(frozen=True, slots=True)
 class _Request[T]:
-    op: ReadOp | WriteOp
+    op: ReadOp | SandboxOp | WriteOp
     method: str
     path: str
     parse: Callable[[Any, bool], T]
@@ -242,6 +246,35 @@ class TmsClient:
         if _PINCODE.fullmatch(pin) is None:
             return PincodeStatus.BAD_FORMAT
         request = _Request(ReadOp.CHECK_PINCODE, "GET", f"/v1/pincodes/{pin}", parse)
+        return await self._call(request, deadline)
+
+    async def create_ndr(
+        self,
+        reason: Reason,
+        language: Language,
+        customer_name: str,
+        *,
+        deadline: float | None = None,
+    ) -> NdrEvent:
+        """Make a new failed delivery. Only the sandbox can do that.
+
+        This has no idempotency key. After a lost answer the retry makes a second shipment.
+        That one hurts nobody: polling knows the names that we give and leaves it alone.
+        """
+
+        def parse(body: Any, replayed: bool) -> NdrEvent:
+            # The answer has no status, and what has just been made is open.
+            return NdrEvent.model_validate({"status": "open"} | body)
+
+        content = {
+            "reason_code": reason.value,
+            "language": language.value,
+            "customer_name": customer_name,
+        }
+        body = json.dumps(content).encode()
+        headers = {"Content-Type": "application/json"}
+        path = "/v1/sandbox/ndr"
+        request = _Request(SandboxOp.CREATE_NDR, "POST", path, parse, headers=headers, body=body)
         return await self._call(request, deadline)
 
     async def write(
