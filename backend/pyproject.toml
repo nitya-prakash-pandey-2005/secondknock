@@ -5,6 +5,7 @@ description = "Rescues failed deliveries over chat, with a receipt for every cou
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "alembic>=1.14",
+  "argon2-cffi>=25.1.0",
   "asyncpg>=0.30",
   "cryptography>=44",
   "fastapi>=0.168.4",
