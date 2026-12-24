@@ -280,6 +280,26 @@ async def test_the_llm_alone_never_books(text: str) -> None:
     assert await written(text, Model()) == ()
 
 
+@pytest.mark.parametrize(
+    ("change", "books"),
+    [
+        ({"day": DayWord.TOMORROW, "slot": Slot.EVENING}, True),
+        ({"day": DayWord.WEDNESDAY, "slot": Slot.EVENING}, True),
+        ({"date": "01-06"}, True),
+        ({"day": DayWord.THURSDAY, "slot": Slot.EVENING}, False),
+        ({"day": DayWord.SUNDAY}, False),
+        # Nobody typed a date here, so the pipeline has dropped this one already.
+        ({"date": "01-07"}, True),
+        ({"day": DayWord.WEDNESDAY, "slot": Slot.MORNING}, False),
+    ],
+)
+async def test_the_llm_may_repeat_only_the_time_that_we_showed(
+    change: dict[str, object], books: bool
+) -> None:
+    model = Model(A_YES.model_copy(update=change))
+    assert await written(LIKELY, model) == ((BOOKING,) if books else ())
+
+
 async def test_another_time_is_never_booked_as_the_shown_one() -> None:
     assert BOOKING not in await written("haan ji, shanivar wala din rakhiye", Model())
     assert BOOKING not in await written("yes please, Ramu will be there in the morning", Model())
