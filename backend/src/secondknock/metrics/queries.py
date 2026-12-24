@@ -5,8 +5,9 @@ period. What happened to them later counts too, also after the period. So a rate
 part of the same group and can never pass 1.
 
     contacted            conversations in the group
-    rescue booked        the last thing the courier confirmed for this shipment is a re-attempt,
-                         made in this conversation. It does not mean delivered
+    rescue booked        the courier confirmed a re-attempt in this conversation, and nothing has
+                         replaced it since: no return and no later re-attempt in another
+                         conversation. It does not mean delivered
     resolved             the courier confirmed a re-attempt, a return or an opt-out
     fixed without slot   the courier confirmed an address or online payment, but no re-attempt
                          and no return
@@ -199,11 +200,12 @@ def _results(tenant_id: uuid.UUID) -> CTE:
     """What the courier confirmed in each conversation. Any other state proves nothing."""
     op = OutboxWrite.op
     confirmed = (OutboxWrite.tenant_id == tenant_id, OutboxWrite.state == OutboxState.SETTLED)
-    # The writes of a shipment go one at a time in this order. It can be in two conversations,
-    # and then only the later one counts.
+    # Only a return cancels a booking: the courier keeps it after a new address, online payment or
+    # an opt-out. The writes of a shipment go one at a time in this order. It can be in two
+    # conversations, and then only the later one counts.
     last = (
         select(OutboxWrite.seq)
-        .where(*confirmed)
+        .where(*confirmed, op.in_((WriteOp.REATTEMPT, WriteOp.RTO)))
         .ext(distinct_on(OutboxWrite.shipment_id))
         .order_by(OutboxWrite.shipment_id, OutboxWrite.seq.desc())
         .subquery()

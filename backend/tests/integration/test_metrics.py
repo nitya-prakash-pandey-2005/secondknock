@@ -16,7 +16,7 @@ D belongs to a second brand. Its last message was written by a person.
 
     contacted            6: all of them
     resolved             4: A, B, D and I
-    rescue booked        2: A and I, so the rate is 2/6. Both end with a reattempt
+    rescue booked        2: A and I, so the rate is 2/6. No return came after them
     fixed without slot   1: C. I was also fixed, but it has a slot
     first message        0, 10, 20, 30, 40 minutes, so the median is 20. D is unknown
     time to resolve      50 (A), 60 (I), 120 (B), so the median is 60. D is unknown
@@ -201,9 +201,15 @@ async def test_nothing_to_count_gives_null_and_not_zero(team: Team) -> None:
         # The courier did not confirm the return, so the booking still stands.
         ([(WriteOp.RTO, "rejected")], 1, 1),
         ([(WriteOp.RTO, "unknown")], 1, 1),
+        # The courier keeps a booking after each of these. Only a return cancels it.
+        ([(WriteOp.OPT_OUT, "settled")], 1, 1),
+        ([(WriteOp.ADDRESS, "settled")], 1, 1),
+        ([(WriteOp.PREPAID, "settled")], 1, 1),
+        ([(WriteOp.RTO, "settled"), (WriteOp.OPT_OUT, "settled")], 0, 1),
+        ([(WriteOp.RTO, "settled"), (WriteOp.ADDRESS, "settled")], 0, 1),
     ],
 )
-async def test_the_last_confirmed_action_decides_about_a_rescue(
+async def test_a_booking_counts_until_the_courier_confirms_a_return(
     team: Team, later: list[tuple[WriteOp, str]], booked: int, resolved: int
 ) -> None:
     row = await contact(team, at(20, "10:00"))
@@ -216,7 +222,9 @@ async def test_the_last_confirmed_action_decides_about_a_rescue(
     assert numbers["fixed_without_slot"] == 0
 
 
-@pytest.mark.parametrize(("op", "booked"), [(WriteOp.RTO, 0), (WriteOp.REATTEMPT, 1)])
+@pytest.mark.parametrize(
+    ("op", "booked"), [(WriteOp.RTO, 0), (WriteOp.REATTEMPT, 1), (WriteOp.OPT_OUT, 1)]
+)
 async def test_two_conversations_about_one_shipment_are_at_most_one_rescue(
     team: Team, op: WriteOp, booked: int
 ) -> None:
