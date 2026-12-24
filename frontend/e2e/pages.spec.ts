@@ -91,6 +91,7 @@ test("a script in every text the server sends stays plain letters", async ({ pag
       by_outcome: [{ name: SCRIPT, total: 1, passed: 1 }],
     },
   }));
+  // The hostile conversation names "asha" as its holder, so that the box and the buttons are there too.
   const clean = async () => {
     await page.waitForTimeout(200);
     expect(await page.title()).not.toBe("broken");
@@ -119,7 +120,8 @@ test("a script in every text the server sends stays plain letters", async ({ pag
   await clean();
 });
 
-test("no page makes a claim we cannot prove", async ({ page }) => {
+test("no page makes a claim we cannot prove", async ({ page, mock, isMobile }) => {
+  test.slow();
   await page.goto("/");
   await page.getByRole("button", { name: "Fill in round numbers" }).click();
   const texts: string[] = [];
@@ -135,12 +137,21 @@ test("no page makes a claim we cannot prove", async ({ page }) => {
     await expect(page.getByRole("main").getByText("Loading")).toHaveCount(0);
     texts.push(await page.locator("body").innerText());
   }
+  // The list, and one conversation in each state, with the names and buttons that an agent sees.
   await page.goto("/desk");
   await caseList(page).getByRole("link", { name: "S•••" }).click();
   await expect(page.getByRole("log")).toBeVisible();
   texts.push(await page.locator("body").innerText());
+  await signIn(page, "asha");
+  for (const { ref } of mock.conversations) {
+    await page.goto(`/desk/${ref}`);
+    await expect(page.getByRole("log")).toBeVisible();
+    if (isMobile) await page.getByRole("radio", { name: /Case and receipts/ }).check({ force: true });
+    texts.push(await page.locator("body").innerText());
+  }
   const all = texts.join("\n");
   expect(all).toContain("not a result we measured");
   expect(all).not.toMatch(/\b(first|only|guarantee[ds]?|dellivery|rto|fake|trusted by|customers love)\b/i);
   expect(all).not.toMatch(/[6-9]\d{9}/);
+  expect(all).not.toMatch(/[—–]/);
 });

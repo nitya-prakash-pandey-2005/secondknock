@@ -8,7 +8,7 @@ import { caseList, openCase, signIn, test } from "./screens";
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 test("pictures", async ({ page, mock }, info) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const size = info.project.name === "phone" ? 390 : 1440;
   const save = async (name: string, fullPage = false) => {
     await page.evaluate(() => document.fonts.ready);
@@ -27,6 +27,8 @@ test("pictures", async ({ page, mock }, info) => {
   await caseList(page).getByRole("link").nth(1).click();
   await save("conversation-guest");
 
+  await page.goto("/");
+  await save("landing", true);
   await signIn(page, "asha");
   await caseList(page).waitFor();
   await page.getByRole("button", { name: "Filters" }).click();
@@ -37,6 +39,45 @@ test("pictures", async ({ page, mock }, info) => {
   await page.getByRole("button", { name: "Take over" }).click();
   await page.getByLabel("Message to the customer").fill("வணக்கம், நான் டெலிவரி குழுவிலிருந்து பேசுகிறேன்.");
   await save("conversation-held");
+  await page.getByLabel("Message to the customer").fill("அ".repeat(2_050));
+  await save("conversation-too-long");
+  await page.getByLabel("Message to the customer").fill("வணக்கம், நான் டெலிவரி குழுவிலிருந்து பேசுகிறேன்.");
+  // Somebody returns it at the same moment.
+  mock.streamsWork = false;
+  mock.dropStreams();
+  mock.happen(mock.find("Meera Iyer"), "given_back", (c) => {
+    c.holder = "bot";
+    c.held_by = c.handover_reason = c.suggested_reply = null;
+    c.lifecycle = "awaiting_customer";
+  });
+  await page.getByRole("button", { name: "Return to the assistant" }).click();
+  await page.getByText("Nothing was done").waitFor();
+  await save("conversation-changed", true);
+  mock.streamsWork = true;
+  mock.find("Rahul Nair").holder = "human";
+  mock.find("Rahul Nair").held_by = { login: "ravi", me: false };
+  mock.find("Rahul Nair").has_older_messages = true;
+  await page.goto("/desk");
+  await openCase(page, "Rahul Nair");
+  await save("conversation-colleague");
+  await page.goto("/desk");
+  await openCase(page, "Fatima Sheikh");
+  await save("conversation-stopped");
+  Object.assign(mock.find("Fatima Sheikh"), { handover_reason: "withdrawn_too_late" });
+  Object.assign(mock.find("Sunita Devi"), { handover_reason: "asked_for_human" });
+  await page.goto("/desk");
+  await openCase(page, "Sunita Devi");
+  await save("conversation-flagged");
+  await page.goto("/desk");
+  await openCase(page, "Fatima Sheikh");
+  await save("conversation-stop-open");
+  await page.getByRole("button", { name: "Take over" }).click();
+  await page.getByRole("button", { name: "Return to the assistant" }).waitFor();
+  await save("conversation-stop-held");
+  await page.goto("/desk");
+  await caseList(page).waitFor();
+  await save("desk-reasons");
+  mock.find("Sunita Devi").handover_reason = null;
   await page.goto("/desk");
   await openCase(page, "Arjun Verma");
   await save("conversation-unclear");
@@ -44,7 +85,9 @@ test("pictures", async ({ page, mock }, info) => {
   await save("conversation-unclear-case", true);
   await page.goto("/desk");
   await openCase(page, "Sunita Devi");
+  await save("conversation-hindi");
   await showCase();
+  await page.getByText("Evidence").click();
   await save("receipt", true);
   mock.streamsWork = false;
   mock.dropStreams();
@@ -66,6 +109,11 @@ test("pictures", async ({ page, mock }, info) => {
   await page.goto("/settings");
   await page.getByRole("heading", { name: "Neem & Co" }).waitFor();
   await save("settings-agent", true);
+  await page.context().clearCookies();
+  await signIn(page, "admin", "/settings");
+  await page.getByRole("heading", { name: "Neem & Co" }).waitFor();
+  await page.getByRole("switch", { name: "Tamil" }).uncheck();
+  await save("settings-admin", true);
 
   await page.goto("/try");
   await save("try-start", true);
@@ -83,6 +131,18 @@ test("pictures", async ({ page, mock }, info) => {
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByText("Not sent", { exact: true }).waitFor({ timeout: 30_000 });
   await save("try-not-sent");
+  mock.repair();
+  await page.getByRole("button", { name: "Start over" }).click();
+  mock.break("POST", /chat$/, "unreachable");
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  await page.getByRole("alert").waitFor();
+  await save("try-no-answer", true);
+  await page.getByRole("radio", { name: "தமிழ்" }).check();
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  await box.fill("STOP");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByText("This conversation has ended.").waitFor();
+  await save("try-ended", true);
 
   mock.conversations = [hostile()];
   await page.goto("/desk");

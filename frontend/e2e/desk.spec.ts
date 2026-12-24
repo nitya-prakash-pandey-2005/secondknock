@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { nextDay } from "./mock/data";
+import type { Detail } from "../src/lib/contract";
+import { nextDay, receipt } from "./mock/data";
 import { caseList, expect, expectAccessible, expectNoSidewaysScroll, openCase, signIn, test } from "./screens";
 
 const band = (page: Page) => page.getByRole("region", { name: "Who is answering" });
@@ -14,8 +15,19 @@ async function hold(page: Page, name = "Meera Iyer") {
   await signIn(page, "asha");
   await openCase(page, name);
   await page.getByRole("button", { name: "Take over" }).click();
-  await expect(band(page)).toContainText("The assistant is silent");
+  await expect(band(page)).toContainText("You have this conversation. The assistant is silent.");
 }
+
+/** Somebody else at the desk has it. */
+const heldBy = (login: string) => (c: Detail) => {
+  c.holder = "human";
+  c.held_by = { login, me: false };
+};
+const backToTheBot = (c: Detail) => {
+  c.holder = "bot";
+  c.held_by = c.handover_reason = c.suggested_reply = null;
+  c.lifecycle = "awaiting_customer";
+};
 
 test.describe("signing in", () => {
   test("a stranger is asked to sign in and comes back to the same place", async ({ page, mock }) => {
@@ -36,7 +48,7 @@ test.describe("signing in", () => {
   });
 
   test("too many tries are explained with the waiting time", async ({ page, mock }) => {
-    mock.break("POST", /login/, { status: 429, code: "too_many", retryAfter: 600 });
+    mock.break("POST", /login/, { status: 429, code: "slow_down", retryAfter: 600 });
     await page.goto("/login");
     await page.getByLabel("Name").fill("asha");
     await page.getByLabel("Password").fill("x");
@@ -123,7 +135,7 @@ test.describe("the list", () => {
     mock.release();
     await expect(page.getByText("No conversations yet")).toBeVisible();
     await expectAccessible(page);
-    mock.break("GET", /conversations/, { status: 500, code: "broken" }, 99);
+    mock.break("GET", /conversations/, { status: 500, code: "internal_error" }, 99);
     await page.reload();
     await expect(page.getByText("This could not be loaded")).toBeVisible();
     await expectAccessible(page);
@@ -159,6 +171,30 @@ test.describe("live updates", () => {
   });
 });
 
+test.describe("limits of the server", () => {
+  test("too many open pages are explained, and this one still gets news", async ({ page, mock }) => {
+    test.slow();
+    mock.crowded = true;
+    await signIn(page, "asha");
+    await expect(page.getByText("Slow updates: too many pages open")).toBeVisible();
+    mock.write(mock.find("Rahul Nair"), "customer", "Without the stream");
+    await expect(caseList(page).getByText("Without the stream")).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("a place in the list that the server does not know leads back to the start", async ({ page, mock }) => {
+    mock.pageSize = 2;
+    await signIn(page, "asha");
+    await expect(caseList(page).getByRole("link")).toHaveCount(2);
+    mock.break("GET", /cursor=/, { status: 422, code: "bad_cursor", message: "Please load the list again." });
+    await page.getByRole("button", { name: "Show more" }).click();
+    await expect(page.getByRole("alert")).toContainText("Please load the list again.");
+    await page.getByRole("button", { name: "Load again" }).click();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await page.getByRole("button", { name: "Show more" }).click();
+    await expect(caseList(page).getByRole("link")).toHaveCount(4);
+  });
+});
+
 test.describe("a conversation", () => {
   test("shows the chat, the facts, the courier's record, the receipt and the timeline", async ({
     page,
@@ -174,25 +210,60 @@ test.describe("a conversation", () => {
     const receipt = page.getByRole("listitem").filter({ hasText: "Customer agreed to" });
     await expect(receipt).toContainText("Courier confirmed");
     await expect(receipt).toContainText("nothing was booked twice");
+    await expect(receipt).toContainText(/With the words हाँ, \d\d:\d\d/);
+    await expect(receipt).toContainText(/Confirmed, \d\d:\d\d/);
     await receipt.getByText("Evidence").click();
     await expect(receipt).toContainText("2, all with the same key");
     await expect(receipt).toContainText(mock.find("Sunita Devi").receipts[0]?.idempotency_key ?? "?");
     await expect(page.getByText("New attempt booked")).toBeVisible();
     await expect(page.getByText("₹649.50")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Timeline" })).toContainText("Delivery failed");
+    const timeline = page.getByRole("list", { name: "Timeline" });
+    await expect(timeline.getByRole("listitem").first()).toContainText("Conversation started");
+    await expect(timeline).toContainText("Understood by: Our fixed rules");
     await expect(page.getByRole("main")).not.toContainText(/delivered/i);
     await expectNoSidewaysScroll(page);
     await expectAccessible(page);
   });
 
-  test("a handover shows the reason, the priority, the unfinished change and a suggestion", async ({ page }) => {
+  test("a handover shows the reason, the priority, the unfinished change and a suggestion", async ({
+    page,
+    isMobile,
+  }) => {
     await signIn(page, "asha");
     await openCase(page, "Arjun Verma");
     await expect(band(page)).toContainText("Waiting for a person");
     await expect(band(page)).toContainText("Nobody could confirm the change");
     await expect(band(page)).toContainText("High priority");
     await expect(band(page)).toContainText("Not finished with the courier. New delivery attempt");
+    await expect(box(page)).toHaveCount(0);
+    await showCase(page, isMobile);
+    const receipt = page.getByRole("listitem").filter({ hasText: "Customer agreed to" });
+    await expect(receipt).toContainText("Not confirmed");
+    await expect(receipt).not.toContainText(/Confirmed, \d\d:\d\d/);
+    await page.goto("/desk");
+    await openCase(page, "Meera Iyer");
     await expect(page.getByRole("heading", { name: "Suggested reply" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use it" })).toHaveCount(0);
+  });
+
+  test("a very long one says that older messages are missing", async ({ page, mock }) => {
+    mock.find("Rahul Nair").has_older_messages = true;
+    await signIn(page, "asha");
+    await openCase(page, "Rahul Nair");
+    await expect(log(page)).toContainText(/^Older messages are not shown\./);
+    await expectAccessible(page);
+    await page.goto("/desk");
+    await openCase(page, "Sunita Devi");
+    await expect(log(page)).toBeVisible();
+    await expect(log(page)).not.toContainText("Older messages");
+  });
+
+  test("a closed one offers nothing to press", async ({ page, mock }) => {
+    mock.find("Rahul Nair").lifecycle = "closed";
+    await signIn(page, "admin");
+    await openCase(page, "Rahul Nair");
+    await expect(band(page)).toContainText("This conversation is closed");
+    await expect(band(page).getByRole("button")).toHaveCount(0);
     await expect(box(page)).toHaveCount(0);
   });
 
@@ -204,9 +275,97 @@ test.describe("a conversation", () => {
     await expect(box(page)).toHaveCount(0);
   });
 
+  test("a person is still needed while the assistant answers again", async ({ page, mock }) => {
+    mock.happen(mock.find("Rahul Nair"), "person_promised", (c) => {
+      c.handover_reason = "asked_for_human";
+      c.suggested_reply = "Please tell us what the problem is.";
+    });
+    mock.find("Sunita Devi").handover_reason = "parcel_is_wet";
+    await signIn(page, "asha");
+    await expect(page.getByRole("radio", { name: "Needs a person (4)" })).toBeAttached();
+    await expect(page.getByText("0 active, 1 settled")).toBeVisible();
+    const row = caseList(page).getByRole("link", { name: "Rahul Nair" });
+    await expect(row).toContainText("The customer asked for a person");
+    await expect(row).toContainText("Waiting for a yes");
+    await expect(caseList(page).getByRole("link", { name: "Sunita Devi" })).toContainText("Parcel is wet");
+    await row.click();
+    await expect(band(page)).toContainText("A person is needed, although the assistant is answering again");
+    await expect(band(page)).toContainText("The customer asked for a person");
+    await expect(page.getByText("Please tell us what the problem is.")).toBeVisible();
+    await expect(box(page)).toHaveCount(0);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Take over" }).click();
+    await page.getByRole("button", { name: "Use it" }).click();
+    await expect(box(page)).toHaveValue("Please tell us what the problem is.");
+    await page.goto("/desk");
+    await expect(row).toContainText("You have it");
+    await expect(row).toContainText("The customer asked for a person");
+  });
+
+  test("after STOP an open case can be checked and closed, but nobody can write", async ({ page, mock }) => {
+    mock.find("Fatima Sheikh").handover_reason = "withdrawn_too_late";
+    await signIn(page, "asha");
+    const row = caseList(page).getByRole("link", { name: "Fatima Sheikh" });
+    await expect(row).toContainText("The customer took it back too late");
+    await expect(row).toContainText("Customer said STOP");
+    await row.click();
+    await expect(band(page)).toContainText("The customer said STOP, but the case is still open");
+    const why = page.getByText("Nobody can write to this customer, because they said STOP.");
+    await expect(why).toBeVisible();
+    await page.getByRole("button", { name: "Take over" }).click();
+    await expect(band(page)).toContainText("You have this conversation.");
+    await expect(why).toBeVisible();
+    await expect(box(page)).toHaveCount(0);
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByRole("button", { name: "Return to the assistant" }).click();
+    await expect(band(page)).toContainText("Nobody may write any more");
+    await expect(page.getByRole("button", { name: "Take over" })).toHaveCount(0);
+    await page.goto("/desk");
+    await expect(page.getByRole("radio", { name: "Needs a person (2)" })).toBeAttached();
+  });
+
+  test("receipts say why a change was not sent, or could not be stopped", async ({ page, mock, isMobile }) => {
+    const notDone = { confirmation: null, courier_confirmed_at: null, attempts: 0 };
+    mock.find("Sunita Devi").receipts = [
+      receipt({ ...notDone, state: "dropped", error_code: "EARLIER_FAILED" }),
+      receipt({ ...notDone, state: "dropped", error_code: "WITHDRAWN" }),
+      receipt({ state: "settled", error_code: "WITHDRAWN" }),
+    ];
+    await signIn(page, "asha");
+    await openCase(page, "Sunita Devi");
+    await showCase(page, isMobile);
+    const receipts = page.getByRole("listitem").filter({ hasText: "Customer agreed to" });
+    await expect(receipts.nth(0)).toContainText(
+      "Not sent, because the new address or online payment before it was not accepted.",
+    );
+    await expect(receipts.nth(1)).toContainText("The customer took it back.");
+    await expect(receipts.nth(1)).toContainText("Not confirmed");
+    await expect(receipts.nth(2)).toContainText("Courier confirmed");
+    await expect(receipts.nth(2)).toContainText("The customer took it back too late.");
+    await receipts.nth(0).getByText("Evidence").click();
+    await expect(receipts.nth(0)).toContainText("None");
+  });
+
+  test("a STOP closes the box of the person who is writing, and keeps the text", async ({ page, mock }) => {
+    await hold(page);
+    await box(page).fill("Half a sentence");
+    mock.happen(mock.find("Meera Iyer"), "opted_out", (c) => {
+      c.lifecycle = "opted_out";
+      c.suggested_reply = null;
+      c.shipment = { ...c.shipment, opted_out: true };
+    });
+    await expect(box(page)).toHaveCount(0);
+    await expect(page.getByText("Nobody can write to this customer, because they said STOP.")).toBeVisible();
+    await expect(page.getByText("Half a sentence")).toBeVisible();
+    await expect(page.getByText("Nobody has received it.")).toBeVisible();
+    await page.getByRole("button", { name: "Return to the assistant" }).click();
+    await expect(band(page)).toContainText("Nobody may write any more");
+  });
+
   test("one that does not exist says so", async ({ page }) => {
     await signIn(page, "asha", "/desk/6f1f2a52-0000-4000-8000-00000000dead");
-    await expect(page.getByText("There is no such conversation.")).toBeVisible();
+    await expect(page.getByText("This was not found.")).toBeVisible();
   });
 });
 
@@ -216,7 +375,7 @@ test.describe("takeover", () => {
     await expect(box(page)).toBeFocused();
     await expectAccessible(page);
     await page.getByRole("button", { name: "Use it" }).click();
-    await expect(box(page)).toHaveValue(/வணக்கம்/);
+    await expect(box(page)).toHaveValue("டெலிவரியில் என்ன சிக்கல் என்று சொல்லுங்கள்.");
     await page.keyboard.press("Enter");
     await expect(log(page).getByText("Sent", { exact: true })).toBeVisible();
     await expect(box(page)).toHaveValue("");
@@ -231,14 +390,116 @@ test.describe("takeover", () => {
     await signIn(page, "asha");
     await openCase(page, "Meera Iyer");
     await expect(band(page)).toContainText("Waiting for a person");
-    mock.happen(mock.find("Meera Iyer"), "taken_over", (c) => (c.holder = "human"));
+    mock.happen(mock.find("Meera Iyer"), "taken_over", heldBy("ravi"));
     await page.getByRole("button", { name: "Take over" }).click();
     const notice = page.getByRole("alert").filter({ hasText: "Nothing was done" });
-    await expect(notice).toContainText("A colleague took over the conversation.");
-    await expect(band(page)).toContainText("The assistant is silent");
+    await expect(notice).toContainText("ravi took over the conversation.");
+    await expect(band(page)).toContainText("ravi has this conversation. The assistant is silent.");
+    await expect(box(page)).toHaveCount(0);
+    expect(mock.callsTo("POST", /takeover/)).toHaveLength(1);
     await expectAccessible(page);
     await page.getByRole("button", { name: "Understood" }).click();
     await expect(notice).toHaveCount(0);
+  });
+
+  test("a customer who writes meanwhile stops the takeover, and the person decides again", async ({ page, mock }) => {
+    mock.streamsWork = false;
+    await signIn(page, "asha");
+    await openCase(page, "Meera Iyer");
+    await expect(band(page)).toContainText("Waiting for a person");
+    mock.write(mock.find("Meera Iyer"), "customer", "Are you still there?");
+    await page.getByRole("button", { name: "Take over" }).click();
+    await expect(page.getByRole("alert")).toContainText("The customer wrote a new message.");
+    await expect(log(page).getByText("Are you still there?")).toBeVisible();
+    await page.waitForTimeout(1_500);
+    expect(mock.callsTo("POST", /takeover/)).toHaveLength(1);
+    expect(mock.find("Meera Iyer").holder).toBe("bot");
+    await page.getByRole("button", { name: "Take over" }).click();
+    await expect(band(page)).toContainText("You have this conversation.");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("a return that is refused keeps the typed text and is not repeated", async ({ page, mock }) => {
+    mock.streamsWork = false;
+    await hold(page);
+    await box(page).fill("Half a sentence");
+    mock.write(mock.find("Meera Iyer"), "customer", "One more thing");
+    await page.getByRole("button", { name: "Return to the assistant" }).click();
+    await expect(page.getByRole("alert")).toContainText("Nothing was done, because the conversation changed.");
+    await expect(page.getByRole("alert")).toContainText("The customer wrote a new message.");
+    await expect(log(page).getByText("One more thing")).toBeVisible();
+    await expect(box(page)).toHaveValue("Half a sentence");
+    await page.waitForTimeout(1_500);
+    expect(mock.callsTo("POST", /return/)).toHaveLength(1);
+    expect(mock.find("Meera Iyer").holder).toBe("human");
+  });
+
+  test("text that was being typed is kept when somebody returns the chat", async ({ page, mock }) => {
+    mock.streamsWork = false;
+    await hold(page);
+    await box(page).fill("Half a sentence");
+    mock.happen(mock.find("Meera Iyer"), "given_back", backToTheBot);
+    await page.getByRole("button", { name: "Return to the assistant" }).click();
+    await expect(page.getByRole("alert")).toContainText("The conversation went back to the assistant.");
+    await expect(box(page)).toHaveCount(0);
+    await expect(page.getByText("Your unsent text is kept.")).toBeVisible();
+    await expect(page.getByText("Half a sentence")).toBeVisible();
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    await page.reload();
+    await expect(page.getByText("Half a sentence")).toBeVisible();
+    await page.getByRole("button", { name: "Take over" }).click();
+    await expect(box(page)).toHaveValue("Half a sentence");
+    await expect(page.getByText("Your unsent text is kept.")).toHaveCount(0);
+  });
+
+  test("when the new state cannot be loaded either, the page says so", async ({ page, mock }) => {
+    mock.streamsWork = false;
+    await signIn(page, "asha");
+    await openCase(page, "Meera Iyer");
+    await expect(band(page)).toContainText("Waiting for a person");
+    mock.happen(mock.find("Meera Iyer"), "taken_over", heldBy("ravi"));
+    const { ref } = mock.find("Meera Iyer");
+    mock.break("GET", new RegExp(ref), { status: 500, code: "internal_error", message: "Something went wrong." }, 99);
+    await page.getByRole("button", { name: "Take over" }).click();
+    await expect(page.getByText("The new state could not be loaded. Something went wrong.")).toBeVisible();
+    mock.repair();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(band(page)).toContainText("ravi has this conversation.");
+    expect(mock.callsTo("POST", /takeover/)).toHaveLength(1);
+  });
+
+  test("only the holder or an admin can return a conversation", async ({ page, mock }) => {
+    heldBy("ravi")(mock.find("Rahul Nair"));
+    const giveBack = page.getByRole("button", { name: "Return to the assistant" });
+    await signIn(page, "asha");
+    await expect(caseList(page).getByRole("link", { name: "Rahul Nair" })).toContainText("ravi has it");
+    await openCase(page, "Rahul Nair");
+    await expect(band(page)).toContainText("ravi has this conversation.");
+    await expect(band(page).getByRole("button")).toHaveCount(0);
+    await expect(box(page)).toHaveCount(0);
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("/login");
+    await signIn(page, "admin");
+    await openCase(page, "Rahul Nair");
+    await expect(band(page)).toContainText("ravi has this conversation.");
+    await expect(box(page)).toHaveCount(0);
+    await giveBack.click();
+    await expect(band(page)).toContainText("The assistant is answering");
+    await expect(giveBack).toHaveCount(0);
+  });
+
+  test("a message that is too long is not cut and not sent", async ({ page, mock }) => {
+    await hold(page);
+    await box(page).fill("a".repeat(2_001));
+    await expect(page.getByText("This is too long to send: 2001 characters. The most is 2000.")).toBeVisible();
+    await expect(send(page)).toBeDisabled();
+    await box(page).press("Enter");
+    await expect(box(page)).toHaveValue("a".repeat(2_001));
+    expect(mock.callsTo("POST", /messages/)).toHaveLength(0);
+    await box(page).fill("a".repeat(2_000));
+    await expect(send(page)).toBeEnabled();
   });
 
   test("a takeover whose answer is lost is recognised, not repeated", async ({ page, mock }) => {
@@ -246,8 +507,8 @@ test.describe("takeover", () => {
     await openCase(page, "Meera Iyer");
     mock.break("POST", /takeover/, "answer lost");
     await page.getByRole("button", { name: "Take over" }).click();
-    await expect(band(page)).toContainText("The assistant is silent");
-    await expect(page.getByText("Nothing was done")).toHaveCount(0);
+    await expect(band(page)).toContainText("You have this conversation.");
+    await expect(page.getByText("The connection was lost.")).toHaveCount(0);
     expect(mock.callsTo("POST", /takeover/)).toHaveLength(1);
   });
 
@@ -279,7 +540,7 @@ test.describe("takeover", () => {
     await hold(page);
     await box(page).fill("You get a refund today");
     await page.keyboard.press("Enter");
-    await expect(log(page).getByText("This promises money.")).toBeVisible();
+    await expect(log(page).getByText("This message could be read as a promise")).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("button", { name: "Edit" }).click();
     await expect(box(page)).toHaveValue("You get a refund today");
@@ -294,10 +555,11 @@ test.describe("takeover", () => {
   test("a reply after the case went back is refused and the new state is shown", async ({ page, mock }) => {
     mock.streamsWork = false;
     await hold(page);
-    mock.happen(mock.find("Meera Iyer"), "returned", (c) => (c.holder = "bot"));
+    mock.happen(mock.find("Meera Iyer"), "given_back", backToTheBot);
     await box(page).fill("Hello, are you there?");
     await page.keyboard.press("Enter");
-    await expect(log(page).getByText("This conversation is not held by you any more.")).toBeVisible();
+    await expect(log(page).getByText("Please take over the conversation first.")).toBeVisible();
+    await expect(log(page).getByText("Hello, are you there?")).toBeVisible();
     await expect(band(page)).toContainText("The assistant is answering");
     await expect(box(page)).toHaveCount(0);
   });
@@ -326,6 +588,7 @@ test.describe("takeover", () => {
 test.describe("a guest", () => {
   test("sees masked fields and disabled buttons with the reason", async ({ page, mock, isMobile }) => {
     const mine = mock.find("Meera Iyer");
+    heldBy("ravi")(mock.find("Rahul Nair"));
     mine.facts = { ...mine.facts, line1: "12 Garden Street", pincode: "600004", slot: "evening", on_date: nextDay(1) };
     await signIn(page, "guest", `/desk/${mine.ref}`);
     await expect(page.getByRole("heading", { name: "M•••" })).toBeVisible();
@@ -333,7 +596,12 @@ test.describe("a guest", () => {
     await expect(page.getByText("Your view cannot change anything.")).toBeVisible();
     await showCase(page, isMobile);
     await expect(page.getByText("Full names and addresses are hidden in this view.")).toBeVisible();
+    await expect(page.getByText("Garden Street")).toHaveCount(0);
     await expectAccessible(page);
+    await page.goto(`/desk/${mock.find("Rahul Nair").ref}`);
+    await expect(band(page)).toContainText("r••• has this conversation.");
+    await expect(band(page).getByRole("button")).toHaveCount(0);
+    await expect(box(page)).toHaveCount(0);
     await page.goto("/metrics");
     await expect(page.getByRole("button", { name: /Export/ })).toBeDisabled();
     await expect(page.getByText("The export needs a team account.")).toBeVisible();

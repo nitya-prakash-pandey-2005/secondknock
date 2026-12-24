@@ -9,6 +9,7 @@ import type {
   Reason,
   Receipt,
   Summary,
+  TimelineItem,
 } from "../../src/lib/contract";
 
 /** Made-up conversations for the tests. No name, address or shipment here is real. */
@@ -32,8 +33,34 @@ interface Start {
   talk: [Author, string][];
 }
 
+/** What the engine notes down while it talks. */
+function timelineOf(talk: Start["talk"], minutes: number): TimelineItem[] {
+  const entry = (actor: TimelineItem["actor"], kind: string, at: string, data = {}) => ({
+    seq: nextSeq(),
+    actor,
+    kind,
+    at,
+    data,
+  });
+  return [
+    entry("system", "conversation_started", ago(minutes)),
+    ...talk.flatMap(([author], i) => {
+      const at = ago(minutes - i);
+      if (author !== "customer") return [entry(author, "message_sent", at)];
+      const read = { understood_by: "rule", intents: ["reschedule"] };
+      return [entry("customer", "message_received", at), entry("bot", "message_read", at, read)];
+    }),
+  ];
+}
+
 function conversation({ name, city, reason, language, minutes, talk }: Start, change: Partial<Detail> = {}): Detail {
-  const messages = talk.map(([author, text], i) => ({ seq: nextSeq(), author, text, at: ago(minutes - i) }));
+  const messages = talk.map(([author, text], i) => ({
+    seq: nextSeq(),
+    author,
+    text,
+    at: ago(minutes - i),
+    client_message_id: author === "human" ? randomUUID() : null,
+  }));
   const newest = messages.at(-1);
   return {
     ref: randomUUID(),
@@ -45,6 +72,7 @@ function conversation({ name, city, reason, language, minutes, talk }: Start, ch
     language,
     lifecycle: "awaiting_customer",
     holder: "bot",
+    held_by: null,
     handover_reason: null,
     simulated: false,
     last_message: newest ? { author: newest.author, text: newest.text, at: newest.at } : null,
@@ -70,13 +98,15 @@ function conversation({ name, city, reason, language, minutes, talk }: Start, ch
       opted_out: false,
     },
     messages,
-    timeline: [
-      { seq: nextSeq(), actor: "courier", kind: "delivery_failed", at: ago(minutes + 9), data: {} },
-      { seq: nextSeq(), actor: "bot", kind: "contacted", at: ago(minutes), data: {} },
-    ],
-    receipts: [],
+    has_older_messages: false,
+    timeline: timelineOf(talk, minutes),
     suggested_reply: null,
     ...change,
+    receipts: (change.receipts ?? []).map((one) => {
+      // The times of a receipt follow from the message in which the customer said yes.
+      const yes = messages.find((m) => m.author === "customer" && m.text === one.customer_words)?.at;
+      return yes ? { ...one, customer_confirmed_at: yes, courier_confirmed_at: one.courier_confirmed_at && yes } : one;
+    }),
   };
 }
 
@@ -93,7 +123,9 @@ export function receipt(change: Partial<Receipt> = {}): Receipt {
     error_code: null,
     confirmation: { proof: "answer", status: "REATTEMPT_SCHEDULED", date: day, slot: "evening" },
     understood_by: "rule",
-    confirmed_at: ago(3),
+    customer_words: "haan",
+    customer_confirmed_at: ago(4),
+    courier_confirmed_at: ago(3),
     ...change,
   };
 }
@@ -120,7 +152,7 @@ export function conversations(): Detail[] {
       {
         lifecycle: "handed_over",
         handover_reason: "asked_for_human",
-        suggested_reply: "வணக்கம், நான் டெலிவரி குழுவைச் சேர்ந்தவன். உங்கள் வீட்டு எண்ணையும் தெருவின் பெயரையும் அனுப்ப முடியுமா?",
+        suggested_reply: "டெலிவரியில் என்ன சிக்கல் என்று சொல்லுங்கள்.",
       },
     ),
     conversation(
@@ -159,10 +191,9 @@ export function conversations(): Detail[] {
             attempts: 5,
             error_code: "NO_ANSWER",
             confirmation: null,
-            confirmed_at: null,
+            courier_confirmed_at: null,
           }),
         ],
-        suggested_reply: "Namaste, main delivery team se hoon. Main courier se check karke aapko yahin bataunga.",
       },
     ),
     conversation(
@@ -203,7 +234,7 @@ export function conversations(): Detail[] {
           next_attempt_slot: "evening",
           opted_out: false,
         },
-        receipts: [receipt({ attempts: 2, replayed: true })],
+        receipts: [receipt({ attempts: 2, replayed: true, customer_words: "हाँ" })],
       },
     ),
     conversation(
@@ -253,7 +284,7 @@ export function conversations(): Detail[] {
             op: "opt-out",
             wanted: {},
             confirmation: { proof: "read", opted_out: true },
-            understood_by: "rule",
+            customer_words: "STOP",
           }),
         ],
       },
@@ -261,14 +292,14 @@ export function conversations(): Detail[] {
   ];
 }
 
-/** What a hostile customer, courier or brand could put into every text the server passes on. */
+/** What a hostile customer, courier or brand could put into every free text the server passes on. */
 export function hostile(): Detail {
   return conversation(
     {
       name: SCRIPT,
       city: SCRIPT,
-      reason: SCRIPT as Reason,
-      language: SCRIPT as Language,
+      reason: "OTHER",
+      language: "en",
       minutes: 2,
       talk: [
         ["customer", SCRIPT],
@@ -281,10 +312,11 @@ export function hostile(): Detail {
       brand: SCRIPT,
       lifecycle: "handed_over",
       holder: "human",
+      held_by: { login: "asha", me: true },
       handover_reason: SCRIPT,
       suggested_reply: SCRIPT,
       facts: {
-        on_date: SCRIPT,
+        on_date: null,
         slot: SCRIPT,
         line1: SCRIPT,
         landmark: SCRIPT,
@@ -296,8 +328,8 @@ export function hostile(): Detail {
       shipment: {
         status: SCRIPT,
         payment_mode: SCRIPT,
-        cod_amount: SCRIPT,
-        next_attempt_date: SCRIPT,
+        cod_amount: "1.00",
+        next_attempt_date: nextDay(1),
         next_attempt_slot: SCRIPT,
         opted_out: false,
       },
@@ -312,13 +344,11 @@ export function hostile(): Detail {
       ],
       receipts: [
         receipt({
-          op: SCRIPT as Receipt["op"],
-          state: SCRIPT as Receipt["state"],
-          understood_by: SCRIPT as Receipt["understood_by"],
-          wanted: { [SCRIPT]: SCRIPT },
-          confirmation: { [SCRIPT]: SCRIPT, proof: SCRIPT },
+          op: "address",
+          wanted: { line1: SCRIPT, landmark: SCRIPT, pincode: SCRIPT },
+          confirmation: { matched: [SCRIPT], proof: SCRIPT },
+          customer_words: SCRIPT,
           error_code: SCRIPT,
-          idempotency_key: SCRIPT,
         }),
       ],
     },
@@ -335,6 +365,7 @@ export const summaryOf = (d: Detail): Summary => ({
   language: d.language,
   lifecycle: d.lifecycle,
   holder: d.holder,
+  held_by: d.held_by,
   handover_reason: d.handover_reason,
   simulated: d.simulated,
   last_message: d.last_message,
@@ -370,7 +401,7 @@ export const noMetrics = (): Metrics => ({
   median_minutes_to_first_message: null,
   median_minutes_to_resolve: null,
   cost_per_rescue_inr: null,
-  cost_parts: { llm: 0, messages: 0, hosting: 0 },
+  cost_parts: { llm: null, messages: null, hosting: null },
   by_reason: [],
   includes_simulated: false,
 });

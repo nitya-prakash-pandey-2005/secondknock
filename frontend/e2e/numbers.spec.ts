@@ -7,7 +7,9 @@ test.describe("metrics", () => {
     const main = page.getByRole("main");
     await expect(main.getByText("41.7%")).toBeVisible();
     await expect(main).toContainText("20 new attempts confirmed by the courier, out of 48 customers contacted.");
-    await expect(main).toContainText("Booked is not the same as delivered.");
+    await expect(main).toContainText("The courier confirmed a new delivery date, and no return has replaced it.");
+    await expect(main).toContainText("Booked is not the same as delivered:");
+    await expect(main).toContainText("From the failed delivery to the courier's confirmation.");
     await expect(main.getByText("Includes simulated customers")).toBeVisible();
     await expect(main.getByText("24 sec")).toBeVisible();
     await expect(main.getByText("2 h 15 min")).toBeVisible();
@@ -32,8 +34,8 @@ test.describe("metrics", () => {
     mock.metrics = noMetrics();
     await signIn(page, "asha", "/metrics");
     const main = page.getByRole("main");
-    // The rate, the two times, the cost, and the chart.
-    await expect(main.getByText("No data yet")).toHaveCount(5);
+    // The rate, the two times, the cost with its three parts and their sum, and the chart.
+    await expect(main.getByText("No data yet")).toHaveCount(9);
     await expect(main).not.toContainText("0%");
     await expect(main).not.toContainText("0 sec");
     await expect(main).not.toContainText("0 min");
@@ -45,7 +47,7 @@ test.describe("metrics", () => {
     const file = page.waitForEvent("download");
     await page.getByRole("button", { name: /Export/ }).click();
     expect((await file).suggestedFilename()).toMatch(/^secondknock-.*\.csv$/);
-    mock.break("GET", /export/, { status: 500, code: "broken", message: "The export failed." });
+    mock.break("GET", /export/, { status: 500, code: "internal_error", message: "The export failed." });
     await page.getByRole("button", { name: /Export/ }).click();
     await expect(page.getByText("The file was not made. The export failed.")).toBeVisible();
   });
@@ -75,7 +77,7 @@ test.describe("settings", () => {
     await page.getByLabel("Changes of a booked slot").selectOption("1");
     await expectAccessible(page);
     await expectNoSidewaysScroll(page);
-    mock.break("PUT", /brands/, { status: 500, code: "broken", message: "Try later." });
+    mock.break("PUT", /brands/, { status: 500, code: "internal_error", message: "Try later." });
     await save.click();
     await expect(page.getByText("Not saved. Try later.")).toBeVisible();
     await expect(page.getByRole("switch", { name: "Return to the seller" })).not.toBeChecked();
@@ -109,7 +111,7 @@ for (const { path, api, empty } of [
     mock.hold();
     await page.reload();
     await expect(page.getByRole("main").getByText("Loading").first()).toBeAttached();
-    mock.break("GET", api, { status: 500, code: "broken", message: "The database is resting." }, 99);
+    mock.break("GET", api, { status: 500, code: "internal_error", message: "The database is resting." }, 99);
     mock.release();
     await expect(page.getByRole("alert")).toContainText("The database is resting.");
     await expectAccessible(page);

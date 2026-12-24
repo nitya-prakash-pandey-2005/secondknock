@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test as base } from "./helpers";
+import { expect, test as base } from "./helpers";
 import { MockServer } from "./mock/server";
 
 /** Every test gets its own server, so it may break it. The site is served from there too. */
@@ -9,6 +9,7 @@ export const test = base.extend<{ mock: MockServer }>({
     await mock.start();
     await provide(mock);
     await mock.stop();
+    expect([...new Set(mock.misfits)], "what the real server would not send or accept").toEqual([]);
   },
   baseURL: async ({ mock }, provide) => provide(mock.url),
 });

@@ -24,7 +24,7 @@ test("a visitor picks a case, agrees a day, and sees the courier's record change
   await page.getByRole("radio", { name: "தமிழ்" }).check();
   await page.getByRole("button", { name: "Start the conversation" }).click();
   await expect(log(page)).toBeVisible();
-  expect(mock.callsTo("POST", /chat$/)[0]?.body).toEqual({ reason: "COD_NOT_READY", language: "ta" });
+  expect(mock.callsTo("POST", /chat$/)[0]?.body).toMatchObject({ reason: "COD_NOT_READY", language: "ta" });
   await expect(courier(page)).toContainText("Delivery failed");
   await expect(courier(page)).toContainText("Not booked");
 
@@ -58,6 +58,42 @@ test("two quick taps start one conversation and send one message", async ({ page
   await box(page).fill("Tomorrow evening");
   await send(page).evaluate(twice);
   await expect(log(page).getByText("Is this correct?")).toBeVisible();
+  expect(mock.callsTo("POST", /messages/)).toHaveLength(1);
+});
+
+test("a start whose answer is lost leads to the same shipment, also after a reload", async ({ page, mock }) => {
+  const press = () => page.getByRole("button", { name: "Start the conversation" }).click();
+  await page.goto("/try");
+  mock.break("POST", /chat$/, "answer lost", 2);
+  await press();
+  await expect(page.getByRole("alert")).toContainText("we do not know if the conversation started");
+  await press();
+  await expect.poll(() => mock.callsTo("POST", /chat$/).length).toBe(2);
+  await page.reload();
+  await press();
+  await expect(log(page)).toBeVisible();
+  const ids = mock.callsTo("POST", /chat$/).map((c) => c.body.client_request_id);
+  expect(ids).toHaveLength(3);
+  expect(new Set(ids).size).toBe(1);
+  expect(mock.shipmentsMade).toBe(1);
+
+  await page.getByRole("button", { name: "Start over" }).click();
+  await press();
+  await expect(log(page)).toBeVisible();
+  expect(mock.shipmentsMade).toBe(2);
+});
+
+test("a chat that a newer one replaced says so and keeps the words", async ({ page, mock }) => {
+  await start(page);
+  mock.break("POST", /messages/, {
+    status: 409,
+    code: "conversation_ended",
+    message: "A newer conversation has replaced this one.",
+  });
+  await say(page, "Tomorrow evening");
+  await expect(log(page).getByText("A newer conversation has replaced this one.")).toBeVisible();
+  await expect(log(page).getByText("Tomorrow evening", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send again" })).toHaveCount(0);
   expect(mock.callsTo("POST", /messages/)).toHaveLength(1);
 });
 
@@ -105,7 +141,13 @@ test("without a network the message waits, says so, and goes when asked", async 
 
 test("a person from the desk appears in the chat by themselves", async ({ page, mock }) => {
   await start(page);
-  mock.chat?.messages.push({ seq: 9001, author: "human", text: "This is Asha.", at: new Date().toISOString() });
+  mock.chat?.messages.push({
+    seq: 9001,
+    author: "human",
+    text: "This is Asha.",
+    at: new Date().toISOString(),
+    client_message_id: null,
+  });
   await expect(log(page).getByText("This is Asha.")).toBeVisible({ timeout: 10_000 });
   await expect(log(page).getByText("Person from the delivery team")).toBeVisible();
 });
@@ -129,7 +171,7 @@ test("an idea goes into the box and is not sent by itself", async ({ page, mock 
 });
 
 test("limits, errors and an old conversation are explained", async ({ page, mock }) => {
-  mock.break("POST", /chat$/, { status: 429, code: "too_many", retryAfter: 1200 });
+  mock.break("POST", /chat$/, { status: 429, code: "slow_down", retryAfter: 1200 });
   await page.goto("/try");
   await page.getByRole("button", { name: "Start the conversation" }).click();
   await expect(page.getByRole("alert")).toContainText("Try again in 20 minutes.");
