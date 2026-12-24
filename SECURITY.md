@@ -1,0 +1,50 @@
+# Security
+
+## Report a problem
+
+Please use GitHub's private "Report a vulnerability" button in the Security tab, and not a public issue. This is a one-person project, so allow a few days for an answer.
+
+## What we protect
+
+Names, phone numbers and addresses of customers; the courier key; and the customer's right to be left alone. The threats that matter most: personal data reaching an AI provider or a log, a wrong or double booking, a message after STOP, and one tenant seeing another.
+
+## How, and where it is tested
+
+Test files are in `backend/tests/` unless a path is given.
+
+| Threat | What stops it | Test |
+|---|---|---|
+| Personal data reaches an AI provider | Messages that may hold an address never leave our server. The rest is masked. A second check, which shares no pattern with the first, blocks what still looks personal | `security/test_masking.py`, `security/test_guard.py`, `integration/test_engine_privacy.py`, `python -m evals.run --drill` |
+| Personal data in logs | A log line can only hold names of events, IDs, small numbers and values from a fixed list. The proxy and Postgres are set to log no addresses, rows or statements | `security/test_logging.py`, `deploy/stack-test.sh` |
+| A submitted courier key leaks | Encrypted in the database, forgotten after 24 hours, never logged or returned, also not in error answers | `integration/test_client_leaks.py`, `security/test_api_errors.py` |
+| Prompt injection | The LLM has no tools, no keys and a closed form as its answer. It cannot confirm a booking, stop the messages or write to a customer | `understanding/test_pipeline.py`, `understanding/test_llm_answer.py` |
+| A promise of money | Every sentence is an approved template, and each is checked for promises. The desk is stopped when a person types one | `unit/replies/`, `integration/test_desk.py` |
+| A double or lost booking | Outbox, frozen key and body, proof by reading back | `integration/test_outbox*.py`, `integration/test_engine_crashes.py` |
+| Messages after STOP | Decided by our own rules before anything else. It blocks the bot, the reminders and the staff in the same transaction | `integration/test_engine.py`, `integration/test_timers.py` |
+| Reading another tenant's data | Every query names the tenant, and foreign keys include it. The answer for "not yours" and "does not exist" is the same | `integration/test_schema_rules.py`, `integration/test_desk.py` |
+| Doing more than the role allows | Every route names its lowest role. A route without one must be on a short public list | `security/test_route_roles.py` |
+| Password guessing | Argon2id, limits by address and by login, the same answer for unknown users | `integration/test_login.py`, `deploy/stack-test.sh` |
+| Session theft, requests from other sites | `__Host-` cookie, `HttpOnly`, a CSRF token, two hours idle, twelve hours at most. Only a hash of the cookie is stored | `integration/test_sessions.py` |
+| Scripts in the browser | React text only, and a content policy without inline scripts or styles | `frontend/e2e/`, `deploy/stack-test.sh` |
+| Formulas in the CSV export | No cell can start like a formula | `integration/test_export.py` |
+| Forged webhooks | A webhook can only make us read a shipment again. Nothing in it is believed | `integration/test_ingest.py` |
+| Rewriting history | The app's database role cannot change or delete the timeline, and a trigger refuses it too | `integration/test_database_roles.py`, `deploy/stack-test.sh` |
+| Private data in this repository | A test fails on data files, key files and phone numbers outside a reserved test range | `repo/test_no_private_data.py` |
+
+Containers run without root, with a read-only file system and without extra rights. Only the proxy has public ports, and the database has no way to the internet.
+
+## What is open to everyone on purpose
+
+- **`/api/eval`** has no login, because the brief fixes its shape. It is off unless `EVAL_ENABLED=true`. A valid courier key opens a conversation, and only who knows its 256-bit ID can write in it. Turn it off for a real client.
+- **"Try as customer"** and the **guest view of the desk**. A guest reads only the demo, and sees no address, pincode or full name.
+- **The demo logins in the README.** They reach only the demo tenant, whose shipments are the sandbox's invented ones.
+
+## Not done yet
+
+We would rather say it here than have you find it.
+
+- No two-factor login. Needed before the first real client.
+- Backups are on the same server as the database.
+- No row-level security in Postgres as a second wall between tenants.
+- No outside penetration test.
+- A tenant's customer data has no automatic deletion date yet. A real rollout needs one, together with a data processing agreement.
