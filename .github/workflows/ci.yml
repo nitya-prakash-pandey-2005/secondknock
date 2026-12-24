@@ -21,6 +21,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      # The web app checks its types against this file.
+      - run: uv run python ../frontend/scripts/api-schema.py --check
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 25
