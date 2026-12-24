@@ -1,4 +1,4 @@
-"""Every table. The first migration creates exactly this; a test compares the two.
+"""Every table. The migrations create exactly this; a test compares the two.
 
 Rules that hold everywhere:
 - Every row has a tenant ID, and a row can only point to rows of its own tenant, because
@@ -123,6 +123,50 @@ class LlmOutcome(StrEnum):
     ERROR = "error"
     INVALID = "invalid"
     BLOCKED = "blocked"
+
+
+class CallAsker(StrEnum):
+    """Why we called: nobody answered the reminder, or a visitor wanted to see a call now."""
+
+    SILENCE = "silence"
+    VISITOR = "visitor"
+
+
+class CallState(StrEnum):
+    RINGING = "ringing"
+    ACTIVE = "active"
+    ENDED = "ended"
+
+
+class CallOutcome(StrEnum):
+    """How a call ended. `conversation/calls.py` says which of them need a person."""
+
+    COMPLETED = "completed"
+    STOPPED = "stopped"
+    HANDED_OVER = "handed_over"
+    ADDRESS_IN_CHAT = "address_in_chat"
+    TYPED = "typed"
+    TAKEN_OVER = "taken_over"
+    REPLACED = "replaced"
+    DECLINED = "declined"
+    MISSED = "missed"
+    HUNG_UP = "hung_up"
+    NO_MICROPHONE = "no_microphone"
+    SILENT = "silent"
+    NOT_HEARD = "not_heard"
+    LOST = "lost"
+    SPEECH_FAILED = "speech_failed"
+    TOO_LONG = "too_long"
+    NO_BUDGET = "no_budget"
+
+
+class SpeechOutcome(StrEnum):
+    OK = "ok"
+    # It answered, and heard no words.
+    EMPTY = "empty"
+    TIMEOUT = "timeout"
+    ERROR = "error"
+    INVALID = "invalid"
 
 
 class RateLimitKind(StrEnum):
@@ -397,6 +441,7 @@ class Message(_Id, _Tenant, _Created, Base):
         UniqueConstraint("conversation_id", "client_message_id"),
         _own("conversation_id", "conversations"),
         _own("user_id", "users"),
+        _own("call_id", "calls"),
         _one_of("author", Author),
         Index("ix_messages_history", "tenant_id", "conversation_id", "seq"),
     )
@@ -408,6 +453,60 @@ class Message(_Id, _Tenant, _Created, Base):
     client_message_id: Mapped[str | None]
     template_key: Mapped[str | None]
     text: Mapped[str]
+    # The call in which it was said. Empty for everything that was written.
+    call_id: Mapped[uuid.UUID | None]
+
+
+class Call(_Id, _Tenant, _Created, Base):
+    """The one voice call of a conversation. It has no audio and no words: what was said is in
+    `messages`."""
+
+    __tablename__ = "calls"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        # Nobody is called twice about one failed delivery.
+        UniqueConstraint("conversation_id"),
+        _own("conversation_id", "conversations"),
+        _one_of("asked_by", CallAsker),
+        _one_of("state", CallState),
+        _one_of("outcome", CallOutcome),
+        CheckConstraint("(state = 'ended') = (outcome IS NOT NULL)", name="ended_with_outcome"),
+        Index("ix_calls_open", "created_at", postgresql_where=text("state <> 'ended'")),
+    )
+
+    conversation_id: Mapped[str]
+    asked_by: Mapped[str]
+    state: Mapped[str] = mapped_column(server_default=text("'ringing'"))
+    outcome: Mapped[str | None]
+    # The page that answered. Another page of the same customer cannot speak in this call.
+    device: Mapped[uuid.UUID | None]
+    answered_at: Mapped[datetime | None]
+    # The last sign of life from that page.
+    heard_at: Mapped[datetime | None]
+    ended_at: Mapped[datetime | None]
+    turns: Mapped[int] = mapped_column(server_default=text("0"))
+    # Turns in a row without any words.
+    misses: Mapped[int] = mapped_column(server_default=text("0"))
+
+
+class SpeechCall(_Id, _Tenant, _Created, Base):
+    """One request to the speech service, with its price. Never the audio, never the words."""
+
+    __tablename__ = "speech_calls"
+    __table_args__ = (
+        _own("call_id", "calls"),
+        _one_of("outcome", SpeechOutcome),
+        Index("ix_speech_calls_spend", "created_at"),
+        Index("ix_speech_calls_call", "tenant_id", "call_id"),
+    )
+
+    call_id: Mapped[uuid.UUID]
+    provider: Mapped[str]
+    model: Mapped[str]
+    outcome: Mapped[str]
+    audio_ms: Mapped[int]
+    cost_inr: Mapped[Decimal] = mapped_column(Numeric(12, 6), server_default=text("0"))
+    duration_ms: Mapped[int]
 
 
 class ConfirmedDecision(_Tenant, _Created, Base):
