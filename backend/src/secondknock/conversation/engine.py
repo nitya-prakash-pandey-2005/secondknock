@@ -18,6 +18,9 @@ it at `app.state.conversations`.
     say_as_person(conversation_id, user_id, text, client_message_id)
         Raises NotYours or OptedOut. Check the text for promises before calling it. The same
         `client_message_id` again changes nothing and raises nothing.
+    hear(conversation_id, text, call_id=, client_message_id=)      what a customer said in a call
+        The same as `receive`, and it returns the replies with their names. voice/ needs those to
+        find the audio files.
 
 The worker needs `engine.outbox.recover(engine.background_client)`, and now and then
 `engine.couriers.delete_old_keys()`.
@@ -53,7 +56,7 @@ proposal. `decisions.replies["withdrawn"]` names the message that took the decis
 `conversations.closed_at` means that a newer conversation has replaced this one.
 Timeline kinds from here: conversation_started, message_received, message_read, message_sent,
 opted_out, handed_over, person_promised, handover_resolved, taken_over, given_back,
-conversation_replaced.
+conversation_replaced. And from calls.py: call_ringing, call_answered, call_ended.
 """
 
 import asyncio
@@ -86,17 +89,18 @@ from secondknock.contracts import (
     WriteIntent,
     WriteOp,
 )
-from secondknock.conversation import store
+from secondknock.conversation import calls, store
 from secondknock.conversation.couriers import Couriers
 from secondknock.conversation.ledger import DatabaseLedger
 from secondknock.conversation.opening import open_for
-from secondknock.conversation.store import Arrival, UnknownConversation
+from secondknock.conversation.store import Arrival, Said, UnknownConversation
 from secondknock.db.engine import session_factory
 from secondknock.db.models import (
     CONVERSATION_ID_PATTERN,
     Actor,
     Author,
     Brand,
+    CallOutcome,
     Channel,
     ConfirmedDecision,
     Conversation,
@@ -307,6 +311,7 @@ class Engine:
         shipment_id = await self._save_shipment(session, tenant_id, event, shipment)
         event_id = await _save_event(session, tenant_id, shipment_id, event, source)
         if earlier:
+            await calls.end_open(session, earlier, CallOutcome.REPLACED, self._clock.now())
             _replace(session, earlier, self._clock.now())
 
         saved = await session.get_one(Shipment, shipment_id, populate_existing=True)
@@ -384,9 +389,35 @@ class Engine:
         The same `client_message_id` again returns the same answer and does nothing new.
         Raises UnknownConversation or ConversationEnded.
         """
+        said = await self._receive(conversation_id, text, channel, client_message_id, seconds)
+        return tuple(one.text for one in said)
+
+    async def hear(
+        self,
+        conversation_id: str,
+        text: str,
+        *,
+        call_id: uuid.UUID,
+        client_message_id: str,
+        seconds: float,
+    ) -> tuple[Said, ...]:
+        """Act on what the customer said in a call, exactly as if they had written it."""
+        return await self._receive(
+            conversation_id, text, Channel.WEB_CHAT, client_message_id, seconds, call_id
+        )
+
+    async def _receive(
+        self,
+        conversation_id: str,
+        text: str,
+        channel: Channel,
+        client_message_id: str | None,
+        seconds: float,
+        call_id: uuid.UUID | None = None,
+    ) -> tuple[Said, ...]:
         end = self._timer() + seconds - SAVE_SECONDS
         text, client_message_id = clean(text), clean(client_message_id)
-        arrival = await self._take_in(conversation_id, channel, text, client_message_id)
+        arrival = await self._take_in(conversation_id, channel, text, client_message_id, call_id)
         async with self._turn(conversation_id, end) as is_our_turn:
             await self._read_up_to(arrival, end, by_rules=not is_our_turn)
         await self._finish_writes(arrival.tenant_id, conversation_id, end)
@@ -427,7 +458,12 @@ class Engine:
             await self._read(message, end, by_rules=by_rules or in_a_hurry)
 
     async def _take_in(
-        self, conversation_id: str, channel: Channel, text: str, client_message_id: str | None
+        self,
+        conversation_id: str,
+        channel: Channel,
+        text: str,
+        client_message_id: str | None,
+        call_id: uuid.UUID | None = None,
     ) -> Arrival:
         if re.fullmatch(CONVERSATION_ID_PATTERN, conversation_id) is None:
             raise UnknownConversation
@@ -439,7 +475,12 @@ class Engine:
                 return repeat
             if row.closed_at and not stop:
                 raise ConversationEnded
-            arrival = await store.add_customer_message(session, row, stored, client_message_id)
+            if call_id is None:
+                # They would rather write, and the assistant answers them there.
+                await calls.end_open(session, row, CallOutcome.TYPED, self._clock.now())
+            arrival = await store.add_customer_message(
+                session, row, stored, client_message_id, call_id
+            )
             state = await store.read_state(session, row)
             if stop:
                 question = await self._last_question(session, row, state)
@@ -735,6 +776,9 @@ class Engine:
         if decision.handover_reason:
             self._note_handover(session, row, Actor.BOT, HandoverReason(decision.handover_reason))
         await store.say(session, row, replies, reply_to=message_id, late=late)
+        if stopped:
+            # After the goodbye, because the voice says that one too.
+            await calls.end_open(session, row, CallOutcome.STOPPED, self._clock.now())
         return bool(decision.writes)
 
     # --- the courier's answers -----------------------------------------------------------
@@ -898,18 +942,41 @@ class Engine:
                 or row.channel == Channel.EVALUATION
                 or await store.next_unread(session, conversation_id)
                 or (not reminded and await store.has_reminded(session, row))
+                or await calls.open_call(session, conversation_id)
             ):
                 return False
-            state = await store.read_state(session, row)
-            decision = on_silence(state, reminded)
-            if decision == Decision(state):
-                return False
-            store.write_state(row, decision.state)
-            if decision.handover_reason:
-                reason = HandoverReason(decision.handover_reason)
-                self._note_handover(session, row, Actor.SYSTEM, reason)
-            await store.say(session, row, decision.replies, reply_to=None)
-            return True
+            return await self.after_silence(session, row, reminded=reminded)
+
+    async def after_silence(
+        self, session: AsyncSession, row: Conversation, *, reminded: bool
+    ) -> bool:
+        """The reminder, or a person. In the transaction of the caller, who has locked the row
+        and has checked that the customer really owes us an answer."""
+        state = await store.read_state(session, row)
+        decision = on_silence(state, reminded)
+        if decision == Decision(state):
+            return False
+        store.write_state(row, decision.state)
+        if decision.handover_reason:
+            reason = HandoverReason(decision.handover_reason)
+            self._note_handover(session, row, Actor.SYSTEM, reason)
+        await store.say(session, row, decision.replies, reply_to=None)
+        return True
+
+    async def ask_in_call(self, session: AsyncSession, row: Conversation) -> tuple[Said, ...]:
+        """Say the open question once more, because a call has just begun. The same conditions."""
+        state = await store.read_state(session, row)
+        if state.lifecycle is Lifecycle.AWAITING_CONFIRMATION and state.pending:
+            # What the reminder says about an open proposal, without its first line.
+            decision = on_silence(state, reminded=False)
+            decision = replace(decision, replies=decision.replies[1:])
+        else:
+            unchecked = PincodeStatus.UNCHECKED
+            context = await store.context_of(session, row, self._clock.now(), unchecked)
+            decision = ask_again(state, context)
+        store.write_state(row, decision.state)
+        await store.say(session, row, decision.replies, reply_to=None)
+        return await store.last_said(session, row.id)
 
     async def take_over(self, conversation_id: str, user_id: uuid.UUID, version: int) -> bool:
         async with self._sessions.begin() as session:
@@ -921,6 +988,7 @@ class Engine:
                 # Nobody may write to them any more. With a reason, somebody still has to look
                 # at it and close the case, and `say_as_person` refuses every message.
                 return False
+            await calls.end_open(session, row, CallOutcome.TAKEN_OVER, self._clock.now())
             row.holder, row.held_by = Holder.HUMAN.value, user_id
             row.version += 1
             store.note(session, row, Actor.HUMAN, "taken_over", user_id=user_id)

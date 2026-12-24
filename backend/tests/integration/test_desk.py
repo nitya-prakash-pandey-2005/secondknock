@@ -355,6 +355,7 @@ async def test_a_conversation_with_facts_timeline_and_receipt(team: Team) -> Non
         "confirmation": {"proof": "answer", "date": "2026-12-22", "slot": "evening"},
         "understood_by": "rule",
         "customer_words": "Yes",
+        "spoken": False,
         "customer_confirmed_at": said_at,
         "courier_confirmed_at": "2026-12-21T04:30:00Z",
     }
@@ -409,6 +410,28 @@ async def test_the_words_on_a_receipt_are_masked_for_everybody(team: Team, role:
     answer = await (await team.browser(role)).get(f"{DESK}/conversations/{row.ref}")
     [receipt] = answer.json()["receipts"]
     assert receipt["customer_words"] == "•••"
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_what_was_said_in_a_call_is_marked_and_masked_like_a_message(
+    team: Team, role: Role
+) -> None:
+    row = await team.conversation()
+    call = await team.call(row, answered_at=MONDAY)
+    await team.message(row, "bot", "Is this correct?", call_id=call.id)
+    yes = await team.message(row, "customer", f"yes my number is {PHONE}", call_id=call.id)
+    await team.message(row, "bot", "Your delivery is booked.")
+    await team.write(row, WriteOp.REATTEMPT, yes=yes)
+    data = {"outcome": "completed", "seconds": 21, "turns": 1, "device": "private"}
+    await team.note(row, "call_ended", data=data)
+    answer = await (await team.browser(role)).get(f"{DESK}/conversations/{row.ref}")
+    detail = answer.json()
+    assert [m["spoken"] for m in detail["messages"]] == [True, True, False]
+    [receipt] = detail["receipts"]
+    assert receipt["spoken"] is True
+    assert PHONE not in answer.text
+    [event] = detail["timeline"]
+    assert event["data"] == {"outcome": "completed", "seconds": 21, "turns": 1}
 
 
 async def test_the_conversation_id_opens_nothing(team: Team) -> None:

@@ -34,6 +34,33 @@ export interface Message {
   at: string;
   /** Chosen by the page that sent it. `null` on what the assistant wrote, and at the desk on the customer's. */
   client_message_id: string | null;
+  /** Said in the voice call, by the customer or by our voice. */
+  spoken: boolean;
+}
+
+export type CallOutcome =
+  | "completed"
+  | "stopped"
+  | "handed_over"
+  | "address_in_chat"
+  | "typed"
+  | "taken_over"
+  | "replaced"
+  | "declined"
+  | "missed"
+  | "hung_up"
+  | "no_microphone"
+  | "silent"
+  | "not_heard"
+  | "lost"
+  | "speech_failed"
+  | "too_long"
+  | "no_budget";
+
+/** The one voice call of a conversation. It rings in the customer's page. */
+export interface Call {
+  state: "ringing" | "active" | "ended";
+  outcome: CallOutcome | null;
 }
 
 export interface Courier {
@@ -50,6 +77,33 @@ export interface Chat {
   ended: boolean;
   messages: Message[];
   courier: Courier;
+  call: Call | null;
+  /** The customer owes an answer, was not called yet, and calls are switched on. */
+  can_call: boolean;
+}
+
+/** One approved sentence of a call. */
+export interface Spoken {
+  /** On the screen. */
+  text: string;
+  /** For the voice, and the language it speaks. Hinglish is spoken from the Hindi sentence. */
+  aloud: string;
+  voice: Language;
+  /** The pieces that have an audio file each. Empty: there is none. */
+  parts: string[];
+  /** It holds something about this customer, so only a voice inside the device may read it. */
+  is_private: boolean;
+}
+
+export interface CallStep {
+  chat: Chat;
+  language: Language;
+  /** What the speech service understood. */
+  heard: string | null;
+  say: Spoken[];
+  is_over: boolean;
+  /** What the page says without asking the server. */
+  prompts: { say_again: Spoken; still_there: Spoken; moment: Spoken; trouble: Spoken };
 }
 
 export interface Summary {
@@ -103,6 +157,8 @@ export interface Receipt {
   understood_by: "rule" | "llm" | "local_address";
   /** The message with the yes. Private words in it are hidden for everybody. */
   customer_words: string;
+  /** They said it in the voice call, so these are the words that the speech service heard. */
+  spoken: boolean;
   customer_confirmed_at: string;
   /** `null` until the courier's own record has proved the change. */
   courier_confirmed_at: string | null;
@@ -135,10 +191,13 @@ export interface Metrics {
   /** A share between 0 and 1. */
   rescue_booked_rate: number | null;
   fixed_without_slot: number;
+  /** Voice calls that rang, and those that the customer answered. */
+  calls: number;
+  calls_answered: number;
   median_minutes_to_first_message: number | null;
   median_minutes_to_resolve: number | null;
   cost_per_rescue_inr: number | null;
-  cost_parts: { llm: number | null; messages: number | null; hosting: number | null };
+  cost_parts: { llm: number | null; messages: number | null; voice: number | null; hosting: number | null };
   by_reason: { reason: Reason; contacted: number; rescue_booked: number }[];
   includes_simulated: boolean;
 }
@@ -200,3 +259,13 @@ export interface NewMessage {
   text: string;
   client_message_id: string;
 }
+export interface AnswerCall {
+  /** Chosen by the page, so that a second window cannot speak in the same call. */
+  device: string;
+}
+export interface EndCall {
+  device: string;
+  reason: HangUp;
+}
+/** Why the page ends a call. The other reasons only the server can know. */
+export type HangUp = "declined" | "missed" | "hung_up" | "no_microphone" | "silent" | "not_heard" | "lost" | "typed";

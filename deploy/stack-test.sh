@@ -66,6 +66,10 @@ grep -q '"event": "worker_started"' <<< "$logs" || fail "the worker has not star
 if grep -q '"level": "\(ERROR\|CRITICAL\)"' <<< "$logs"; then fail "the worker logs an error"; fi
 passed "the worker is up and healthy"
 
+guest=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$site/api/auth/guest")
+same "a guest who looks around" 200 "$guest"
+passed "the release has set up the demo"
+
 # Read here without the tool that builds the image, so that a mistake there shows up.
 policy=$(sed -n 's/^  "\(.*\)",$/\1/p' "$repo/frontend/security-headers.ts" | paste -sd '|' | sed 's/|/; /g')
 [ -n "$policy" ] || fail "no policy found in security-headers.ts"

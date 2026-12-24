@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from secondknock.api import auth, chat, console, events, webhooks
+from secondknock.api import auth, calls, chat, console, events, webhooks
 from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
 from secondknock.config import Settings
@@ -27,6 +27,7 @@ from secondknock.conversation.engine import open_engine
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.safety.logging import configure_logging
 from secondknock.tms.client import open_http
+from secondknock.voice.calls import open_voice
 
 READY_TIMEOUT_SECONDS = 3
 # Longer than most answers. A courier write that is cut off is finished from the outbox.
@@ -57,6 +58,7 @@ def create_app(settings: Settings) -> FastAPI:
             async with (
                 open_http(settings) as app.state.http,
                 open_engine(settings, app.state.engine, app.state.http) as app.state.conversations,
+                open_voice(settings, app.state.engine, app.state.conversations) as app.state.voice,
             ):
                 yield
         finally:
@@ -74,6 +76,7 @@ def create_app(settings: Settings) -> FastAPI:
     if settings.eval_enabled:
         app.include_router(evaluation.router)
     app.include_router(chat.router)
+    app.include_router(calls.router)
     app.include_router(webhooks.router)
 
     @app.get("/healthz")

@@ -1,4 +1,14 @@
-import { MessageCircle } from "lucide-react";
+import {
+  Banknote,
+  CalendarClock,
+  DoorClosed,
+  ListChecks,
+  type LucideIcon,
+  MapPinOff,
+  MessageCircle,
+  PackageX,
+  Truck,
+} from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Chat, Language, Reason } from "../../lib/contract";
@@ -6,20 +16,55 @@ import { LANGUAGES } from "../../lib/labels";
 import { forgetStart, startId } from "./startId";
 import { Button, Segmented } from "../../ui";
 
-const CASES: { reason: Reason; title: string; text: string }[] = [
+const CASES: { reason: Reason; icon: LucideIcon; title: string; text: string }[] = [
   {
     reason: "CUSTOMER_NOT_REACHABLE",
+    icon: DoorClosed,
     title: "You were not at home",
     text: "Nobody opened and nobody answered the phone.",
   },
-  { reason: "ADDRESS_ISSUE", title: "The address was unclear", text: "The courier could not find your door." },
-  { reason: "COD_NOT_READY", title: "The cash was not ready", text: "You wanted to pay in cash and had none at hand." },
+  {
+    reason: "ADDRESS_ISSUE",
+    icon: MapPinOff,
+    title: "The address was unclear",
+    text: "The courier could not find your door.",
+  },
+  {
+    reason: "COD_NOT_READY",
+    icon: Banknote,
+    title: "The cash was not ready",
+    text: "You wanted to pay in cash and had none at hand.",
+  },
   {
     reason: "FUTURE_DELIVERY_REQUESTED",
+    icon: CalendarClock,
     title: "You asked for another day",
     text: "The courier should come back later.",
   },
-  { reason: "CUSTOMER_REFUSED", title: "You did not take it", text: "The courier says that you refused the parcel." },
+  {
+    reason: "CUSTOMER_REFUSED",
+    icon: PackageX,
+    title: "You did not take it",
+    text: "The courier says that you refused the parcel.",
+  },
+];
+
+const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: MessageCircle,
+    title: "The assistant writes to you",
+    text: "In the language you choose, about the problem you pick here.",
+  },
+  {
+    icon: ListChecks,
+    title: "You agree on something",
+    text: "A new day, a better address or a return. Nothing goes to the courier before you say yes.",
+  },
+  {
+    icon: Truck,
+    title: "The courier's record changes",
+    text: "It is beside the chat, as the courier's test system has confirmed it.",
+  },
 ];
 
 function explain(error: unknown): string {
@@ -68,6 +113,7 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
               <strong>{c.title}</strong>
               <span>{c.text}</span>
             </span>
+            <c.icon aria-hidden="true" />
           </label>
         ))}
       </fieldset>
@@ -99,6 +145,19 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
           </p>
         )}
       </div>
+      <section className="try-steps" aria-labelledby="try-steps">
+        <h2 id="try-steps">What you will see</h2>
+        <ol>
+          {STEPS.map((step) => (
+            <li key={step.title}>
+              <step.icon aria-hidden="true" />
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+        <p>Make it hard: change your mind halfway, ask for a person, or write STOP.</p>
+      </section>
     </form>
   );
 }

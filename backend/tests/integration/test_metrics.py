@@ -49,10 +49,12 @@ NOTHING: dict[str, Any] = {
     "rescue_booked": 0,
     "rescue_booked_rate": None,
     "fixed_without_slot": 0,
+    "calls": 0,
+    "calls_answered": 0,
     "median_minutes_to_first_message": None,
     "median_minutes_to_resolve": None,
     "cost_per_rescue_inr": None,
-    "cost_parts": {"llm": None, "messages": None, "hosting": None},
+    "cost_parts": {"llm": None, "messages": None, "voice": None, "hosting": None},
     "by_reason": [],
     "includes_simulated": False,
 }
@@ -173,10 +175,12 @@ async def test_the_numbers_of_the_table(team: Team) -> None:
         "rescue_booked": 2,
         "rescue_booked_rate": pytest.approx(1 / 3),
         "fixed_without_slot": 1,
+        "calls": 0,
+        "calls_answered": 0,
         "median_minutes_to_first_message": 20,
         "median_minutes_to_resolve": 60,
         "cost_per_rescue_inr": 51.075,
-        "cost_parts": {"llm": 1.0, "messages": 1.15, "hosting": 100.0},
+        "cost_parts": {"llm": 1.0, "messages": 1.15, "voice": 0.0, "hosting": 100.0},
         "by_reason": [
             {"reason": "ADDRESS_ISSUE", "contacted": 2, "rescue_booked": 1},
             {"reason": "CUSTOMER_NOT_REACHABLE", "contacted": 2, "rescue_booked": 0},
@@ -245,7 +249,8 @@ async def test_without_the_scripted_customers(team: Team) -> None:
     assert (numbers["contacted"], numbers["rescue_booked"]) == (5, 2)
     assert numbers["rescue_booked_rate"] == 0.4
     assert numbers["median_minutes_to_first_message"] == 25
-    assert numbers["cost_parts"] == {"llm": 1.0, "messages": 1.035, "hosting": 83.3333}
+    parts = {"llm": 1.0, "messages": 1.035, "voice": 0.0, "hosting": 83.3333}
+    assert numbers["cost_parts"] == parts
     assert numbers["cost_per_rescue_inr"] == 42.6842
     assert "OTHER" not in {reason["reason"] for reason in numbers["by_reason"]}
 
@@ -257,7 +262,7 @@ async def test_only_the_scripted_customers(team: Team) -> None:
         "contacted": 1,
         "rescue_booked_rate": 0.0,
         "median_minutes_to_first_message": 0.0,
-        "cost_parts": {"llm": 0.0, "messages": 0.115, "hosting": 16.6667},
+        "cost_parts": {"llm": 0.0, "messages": 0.115, "voice": 0.0, "hosting": 16.6667},
         "by_reason": [{"reason": "OTHER", "contacted": 1, "rescue_booked": 0}],
         "includes_simulated": True,
     }
@@ -270,10 +275,33 @@ async def test_one_brand(team: Team) -> None:
         "contacted": 1,
         "resolved": 1,
         "rescue_booked_rate": 0.0,
-        "cost_parts": {"llm": 0.0, "messages": 0.23, "hosting": 16.6667},
+        "cost_parts": {"llm": 0.0, "messages": 0.23, "voice": 0.0, "hosting": 16.6667},
         "by_reason": [{"reason": "CUSTOMER_NOT_REACHABLE", "contacted": 1, "rescue_booked": 0}],
     }
     assert await ask(team, brand_id=uuid.uuid4()) == NOTHING
+
+
+async def test_calls_and_what_they_cost(team: Team) -> None:
+    """Two calls in the group, one answered: 0.03 + 0.05 for its two turns. What our voice said is
+    no message on WhatsApp, so two messages count. With two days of hosting that makes
+    (2 x 0.115 + 0.08 + 100) / 1 = 100.31."""
+    booked = await contact(team, at(20, "10:00"))
+    call = await team.call(booked, "0.03", "0.05", answered_at=at(20, "10:30"))
+    await team.message(
+        booked, "bot", "Is this correct?", created_at=at(20, "10:31"), call_id=call.id
+    )
+    await settled(team, booked, WriteOp.REATTEMPT, at(20, "10:32"))
+    missed = await contact(team, at(20, "11:00"))
+    await team.call(missed, outcome="missed")
+    # First written to on the 22nd, so this one belongs to another period.
+    later = await contact(team, at(22, "10:00"))
+    await team.call(later, "7.00", answered_at=at(22, "10:30"))
+
+    numbers = await ask(team)
+    assert (numbers["contacted"], numbers["calls"], numbers["calls_answered"]) == (2, 2, 1)
+    parts = {"llm": 0.0, "messages": 0.23, "voice": 0.08, "hosting": 100.0}
+    assert numbers["cost_parts"] == parts
+    assert numbers["cost_per_rescue_inr"] == 100.31
 
 
 async def test_a_period_that_is_not_over_costs_only_the_days_so_far(team: Team) -> None:

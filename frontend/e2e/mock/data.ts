@@ -60,6 +60,7 @@ function conversation({ name, city, reason, language, minutes, talk }: Start, ch
     text,
     at: ago(minutes - i),
     client_message_id: author === "human" ? randomUUID() : null,
+    spoken: false,
   }));
   const newest = messages.at(-1);
   return {
@@ -124,6 +125,7 @@ export function receipt(change: Partial<Receipt> = {}): Receipt {
     confirmation: { proof: "answer", status: "REATTEMPT_SCHEDULED", date: day, slot: "evening" },
     understood_by: "rule",
     customer_words: "haan",
+    spoken: false,
     customer_confirmed_at: ago(4),
     courier_confirmed_at: ago(3),
     ...change,
@@ -379,10 +381,12 @@ export const metrics = (): Metrics => ({
   rescue_booked: 20,
   rescue_booked_rate: 20 / 48,
   fixed_without_slot: 3,
+  calls: 9,
+  calls_answered: 5,
   median_minutes_to_first_message: 0.4,
   median_minutes_to_resolve: 135,
   cost_per_rescue_inr: 1.4,
-  cost_parts: { llm: 3.2, messages: 14.4, hosting: 10.4 },
+  cost_parts: { llm: 3.0, messages: 14.4, voice: 0.2, hosting: 10.4 },
   by_reason: [
     { reason: "CUSTOMER_NOT_REACHABLE", contacted: 21, rescue_booked: 12 },
     { reason: "ADDRESS_ISSUE", contacted: 11, rescue_booked: 3 },
@@ -398,19 +402,22 @@ export const noMetrics = (): Metrics => ({
   rescue_booked: 0,
   rescue_booked_rate: null,
   fixed_without_slot: 0,
+  calls: 0,
+  calls_answered: 0,
   median_minutes_to_first_message: null,
   median_minutes_to_resolve: null,
   cost_per_rescue_inr: null,
-  cost_parts: { llm: null, messages: null, hosting: null },
+  cost_parts: { llm: null, messages: null, voice: null, hosting: null },
   by_reason: [],
   includes_simulated: false,
 });
 
 export const runs = (): EvalRun[] => [
   {
-    set_name: "Set B: new hard conversations",
-    approach: "rules and language model",
-    code_version: "abc1234",
+    // As `python -m evals.save` writes them.
+    set_name: "Set B",
+    approach: "rules + LLM",
+    code_version: "abc1234def5678abc1234def5678abc1234def56",
     total: 300,
     passed: 282,
     results: {

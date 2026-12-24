@@ -27,7 +27,7 @@ export type Part = "desk" | "chat";
 
 /** Made from the server's code by scripts/api-schema.py, where the command is. */
 export const SCHEMA = JSON.parse(readFileSync(path.resolve("api-schema.json"), "utf8")) as Record<Part, Routes> & {
-  words: Record<"timeline_kinds" | "handover_reasons" | "write_problems", string[]>;
+  words: Record<"timeline_kinds" | "handover_reasons" | "write_problems" | "call_outcomes", string[]>;
 };
 
 const FORMATS: Record<string, RegExp> = {

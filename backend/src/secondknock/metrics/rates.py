@@ -1,8 +1,11 @@
 """The prices behind "cost per rescue". They are assumptions, so they stand here in one place.
 
-    cost per rescue = (LLM + messages + hosting) / rescues booked
+    cost per rescue = (LLM + messages + voice + hosting) / rescues booked
 
-The LLM part is what each call really cost, from our own records.
+The LLM part is what each request really cost, from our own records. So is the voice part: the
+published price of the speech service for the seconds that it heard (voice/recogniser.py). Our own
+sentences are audio files made once, and the call rings in the browser. A real phone line would
+cost extra for each minute.
 """
 
 from decimal import Decimal

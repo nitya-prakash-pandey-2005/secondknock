@@ -75,6 +75,8 @@ class ShipmentView(BaseModel):
 class MessageView(LastMessage):
     seq: int
     client_message_id: str | None
+    # In the voice call, by the customer or by our voice.
+    spoken: bool
 
 
 class TimelineItem(BaseModel):
@@ -97,6 +99,8 @@ class Receipt(BaseModel):
     confirmation: dict[str, Any] | None
     understood_by: Understood
     customer_words: str
+    # They said it in the voice call, so these are the words that the speech service heard.
+    spoken: bool
     customer_confirmed_at: datetime
     # Null until the courier's own state has proved the write.
     courier_confirmed_at: datetime | None

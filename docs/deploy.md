@@ -56,12 +56,54 @@ What happens on the server, in order:
 1. The code arrives over SSH in its own folder, named after the commit. The server needs no GitHub login.
 2. The images are built. The old release is still running.
 3. The database is backed up, then migrated. If the migration fails, the script stops and the old release keeps running.
-4. The new containers replace the old ones. The site is away for some seconds.
-5. The script asks `/readyz` through the proxy. If there is no good answer within about two minutes, the previous release is started again.
+4. The demo gets its brand and its guest, if they are missing. `DEMO=false` in the settings file skips this.
+5. The new containers replace the old ones. The site is away for some seconds.
+6. The script waits until all of them are healthy, and asks `/readyz` through the proxy. If there is no good answer in time, the previous release is started again.
 
 If your connection breaks halfway, run the same command again.
 
+After the first release, make the people who may use the desk. The command asks for a password:
+
+```bash
+ssh -t -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stack.sh exec api \
+  python -m secondknock.admin create-user --tenant demo --login agent --role agent
+```
+
+The Quality page shows the newest saved evaluation. To save the report of this release, on the server:
+
+```bash
+cd /opt/secondknock/current
+sudo deploy/stack.sh run --rm --no-deps -v "$PWD/backend/evals:/app/evals:ro" api \
+  python -m evals.save evals/reports/rules.json
+```
+
+To check a release from end to end, play five customers against the real courier sandbox. It needs `EVAL_ENABLED=true` and `TMS_API_KEY`:
+
+```bash
+ssh -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stack.sh \
+  exec -T api python - < deploy/live-check.py
+```
+
 After changing the settings file, run the release command again to apply it. The two database passwords are the exception: they are set when the database is first made.
+
+## Voice calls
+
+A customer who does not answer the reminder gets one automated call, which rings in their browser page. Speech is turned into text by [Sarvam AI](https://docs.sarvam.ai). **Without `SARVAM_API_KEY` there are no calls**, and the website does not mention them. With the key, calls are on.
+
+1. In Sarvam's dashboard, set *Settings → Workspace → Data policy → Retention period* to "No retention (0 days)". Do this **before** the key is used: by default Sarvam keeps what it is sent. We keep the words like any other message, and never the sound.
+2. Make the audio files of our approved sentences, once, on your own computer. This costs money, so without `--yes` the command only tells how much. Until the files exist, the browser's own voice speaks.
+
+   ```bash
+   export MSYS_NO_PATHCONV=1
+   read -rs SARVAM_API_KEY && export SARVAM_API_KEY
+   docker compose -f compose.dev.yaml run --rm --no-deps -e SARVAM_API_KEY dev \
+     uv run python -m secondknock.voice.make_clips --yes
+   ```
+
+   Listen to some of them, then commit `frontend/src/voice/clips`. After a sentence has changed, a test fails until you run this again; it only makes what is new.
+3. Put the key in the settings file on the server and release.
+
+Speech costs ₹0.49 for each minute that the customer speaks, without tax. All calls together stop at ₹10 in 24 hours (`voice/ledger.py`), and from then on cases go to a person without a call.
 
 ## Go back
 

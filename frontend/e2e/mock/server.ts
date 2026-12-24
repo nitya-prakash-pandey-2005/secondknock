@@ -4,7 +4,19 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { CONTENT_SECURITY_POLICY } from "../../security-headers";
-import type { Author, Brand, Chat, Detail, EvalRun, Me, Message, Metrics, Role } from "../../src/lib/contract";
+import type {
+  Author,
+  Brand,
+  CallStep,
+  Chat,
+  Detail,
+  EvalRun,
+  Me,
+  Message,
+  Metrics,
+  Role,
+  Spoken,
+} from "../../src/lib/contract";
 import { brands, conversations, metrics, nextDay, nextSeq, runs, summaryOf } from "./data";
 import { type Part, SCHEMA, shapeProblems } from "./shape";
 
@@ -18,6 +30,8 @@ export interface Call {
   method: string;
   path: string;
   body: Record<string, unknown>;
+  /** The size of the sound that came instead of a body. */
+  sound: number;
   csrf: string | undefined;
 }
 
@@ -40,6 +54,10 @@ const ROUTES: [method: string, path: RegExp, part: Part, takes: string | null, g
   ["POST", /^\/api\/chat$/, "chat", "NewChat", "Chat"],
   ["GET", /^\/api\/chat\/[^/]+$/, "chat", null, "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/messages$/, "chat", "NewMessage", "Chat"],
+  ["POST", /^\/api\/chat\/[^/]+\/call$/, "chat", null, "Chat"],
+  ["POST", /^\/api\/chat\/[^/]+\/call\/answer$/, "chat", "AnswerCall", "CallStep"],
+  ["POST", /^\/api\/chat\/[^/]+\/call\/turns$/, "chat", null, "CallStep"],
+  ["POST", /^\/api\/chat\/[^/]+\/call\/end$/, "chat", "EndCall", "Chat"],
 ];
 
 type Trouble =
@@ -77,7 +95,18 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".webp": "image/webp",
+  ".wasm": "application/wasm",
 };
+/** The sentences of a call that are not in the chat. */
+const CALL_LINES = {
+  greeting: "Hello! This is an automated call about your parcel.",
+  say_again: "Sorry, we could not hear that well. Please say it once more.",
+  still_there: "Are you still there? Please tell us your answer.",
+  moment: "One moment, please.",
+  trouble: "Sorry, there is a technical problem on our side.",
+  goodbye: "Thank you. Goodbye!",
+};
+const spoken = (text: string): Spoken => ({ text, aloud: text, voice: "en", parts: [], is_private: false });
 const COOKIE = "__Host-secondknock";
 const PASSWORDS: Record<string, { password: string; role: Role }> = {
   asha: { password: "desk-password", role: "agent" },
@@ -107,6 +136,12 @@ export class MockServer {
   /** The request that made the chat. */
   private chatRequest: unknown = null;
   pageSize = 50;
+  /** The server has a key for the speech service. */
+  hasCalls = false;
+  /** What the speech service understands, one entry for each turn. An empty one is noise. */
+  hears: string[] = [];
+  private callDevice: unknown = null;
+  private readonly callSteps = new Map<string, CallStep>();
   /** How many shipments the courier's test system had to make. */
   shipmentsMade = 0;
   /** Holds back every API answer until `release()` is called. */
@@ -190,7 +225,8 @@ export class MockServer {
   }
 
   private store(conversation: Detail, author: Author, text: string, client_message_id: string | null) {
-    const message: Message = { seq: nextSeq(), author, text, at: new Date().toISOString(), client_message_id };
+    const at = new Date().toISOString();
+    const message: Message = { seq: nextSeq(), author, text, at, client_message_id, spoken: false };
     this.happen(conversation, author === "customer" ? "message_received" : "message_sent", (c) => {
       c.messages.push(message);
       c.last_message = { author, text, at: message.at };
@@ -212,12 +248,14 @@ export class MockServer {
 
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk as Buffer);
-    const text = Buffer.concat(chunks).toString();
+    const sent = Buffer.concat(chunks);
+    const isSound = request.headers["content-type"] === "audio/pcm";
     const csrf = request.headers["x-csrf-token"] as string | undefined;
     const call: Call = {
       method: request.method ?? "GET",
       path: url.pathname + url.search,
-      body: text ? (JSON.parse(text) as Record<string, unknown>) : {},
+      body: sent.length && !isSound ? (JSON.parse(sent.toString()) as Record<string, unknown>) : {},
+      sound: isSound ? sent.length : 0,
       csrf,
     };
     this.calls.push(call);
@@ -303,6 +341,7 @@ export class MockServer {
       return this.open(response, String(body.login), (user as { role: Role }).role);
     }
     if (route === "POST /api/auth/guest") return this.open(response, "guest", "viewer");
+    if (/^\/api\/chat\/[^/]+\/call/.test(url.pathname)) return this.voiceCall(url, body);
     if (url.pathname.startsWith("/api/chat")) return this.customer(method, url.pathname, body, response);
 
     if (!me) throw new Refusal(401, "not_signed_in");
@@ -439,8 +478,6 @@ export class MockServer {
 
   /** A very small assistant: a day, then a yes, then it is booked. */
   private customer(method: string, name: string, body: Record<string, unknown>, response: ServerResponse): Chat {
-    const say = (author: Author, text: string, client_message_id: string | null = null) =>
-      this.chat?.messages.push({ seq: nextSeq(), author, text, at: new Date().toISOString(), client_message_id });
     if (name === "/api/chat") {
       response.statusCode = 201;
       // The same request again leads to the same chat, and makes no second shipment.
@@ -453,21 +490,36 @@ export class MockServer {
         ended: false,
         messages: [],
         courier: { status: "NDR", next_attempt_date: null, next_attempt_slot: null, opted_out: false },
+        call: null,
+        can_call: this.hasCalls,
       };
-      say("bot", "Hello! This is an automated delivery assistant. Which day and time would suit you?");
+      this.say("bot", "Hello! This is an automated delivery assistant. Which day and time would suit you?");
       return this.chat;
     }
     const chat = this.chat;
     if (!chat || name.split("/")[3] !== chat.id)
       throw new Refusal(404, "unknown_conversation", "There is no such conversation.");
     if (method === "GET") return chat;
-    const text = String(body.text);
-    const id = String(body.client_message_id);
-    if (this.known.has(id)) return chat;
+    if (chat.call && chat.call.state !== "ended") chat.call = { state: "ended", outcome: "typed" };
+    this.hear(chat, String(body.text), String(body.client_message_id));
+    return chat;
+  }
+
+  /** In a call, everything that is written down was spoken. */
+  private say(author: Author, text: string, client_message_id: string | null = null) {
+    const isSpoken = this.chat?.call?.state === "active";
+    const at = new Date().toISOString();
+    this.chat?.messages.push({ seq: nextSeq(), author, text, at, client_message_id, spoken: isSpoken });
+  }
+
+  private hear(chat: Chat, text: string, id: string) {
+    const say = this.say.bind(this);
+    if (this.known.has(id)) return;
     this.known.add(id);
     say("customer", text, id);
     if (/^stop$/i.test(text)) {
       chat.ended = true;
+      chat.can_call = false;
       chat.courier = { ...chat.courier, opted_out: true };
       say("bot", "We have stopped these messages. You will not receive any more from us.");
     } else if (/^(yes|haan)$/i.test(text) && this.pending) {
@@ -484,6 +536,73 @@ export class MockServer {
       this.pending = { date: nextDay(1), slot: "evening" };
       say("bot", "Delivery: tomorrow, evening. Is this correct? Please reply Yes.");
     } else say("bot", "Sorry, we did not understand that.");
-    return chat;
+  }
+
+  /** It rings, somebody answers, and every turn is heard as the next of `hears`. */
+  private voiceCall(url: URL, body: Record<string, unknown>): Chat | CallStep {
+    const [, , , id, , action] = url.pathname.split("/");
+    const chat = this.chat;
+    if (!chat || id !== chat.id) throw new Refusal(404, "unknown_conversation", "There is no such conversation.");
+    if (!action) {
+      if (chat.call) return chat;
+      if (!chat.can_call) throw new Refusal(409, "cannot_call", "There is nothing to call about now.");
+      this.say("bot", "We have not heard from you. Shall we bring your parcel tomorrow?");
+      this.ring();
+      return chat;
+    }
+    const device = action === "turns" ? url.searchParams.get("device") : body.device;
+    if (this.callDevice && device !== this.callDevice)
+      throw new Refusal(409, "other_window", "The call is in another window.");
+    if (action === "end") {
+      if (chat.call && chat.call.state !== "ended") {
+        const reason = body.reason as NonNullable<Chat["call"]>["outcome"];
+        chat.call = { state: "ended", outcome: reason };
+        if (reason !== "typed") this.say("bot", "Our delivery team will take this over.");
+      }
+      return chat;
+    }
+    const turn = url.searchParams.get("client_message_id") ?? "";
+    const before = this.callSteps.get(turn);
+    if (before) return { ...before, chat };
+    if (!chat.call || chat.call.state === "ended") throw new Refusal(409, "call_over", "This call is over.");
+    if (action === "answer") {
+      this.callDevice = device;
+      chat.call = { state: "active", outcome: null };
+      return this.step(chat, null, [CALL_LINES.greeting, "Which day and time would suit you?"]);
+    }
+    const heard = this.hears.shift();
+    if (!heard) return this.step(chat, null, [CALL_LINES.say_again]);
+    const known = chat.messages.length + 1;
+    this.hear(chat, heard, turn);
+    const answers = chat.messages.slice(known).map((m) => m.text);
+    const isBooked = chat.courier.status !== "NDR";
+    if (chat.ended || isBooked) chat.call = { state: "ended", outcome: chat.ended ? "stopped" : "completed" };
+    const step = this.step(chat, heard, isBooked ? [...answers, CALL_LINES.goodbye] : answers);
+    this.callSteps.set(turn, step);
+    return step;
+  }
+
+  /** The reminder has had no answer, or the visitor did not want to wait. */
+  ring() {
+    if (!this.chat) return;
+    this.chat.can_call = false;
+    this.chat.call = { state: "ringing", outcome: null };
+  }
+
+  private step(chat: Chat, heard: string | null, say: string[]): CallStep {
+    const { say_again, still_there, moment, trouble } = CALL_LINES;
+    return {
+      chat: structuredClone(chat),
+      language: "en",
+      heard,
+      say: say.map(spoken),
+      is_over: chat.call?.state === "ended",
+      prompts: {
+        say_again: spoken(say_again),
+        still_there: spoken(still_there),
+        moment: spoken(moment),
+        trouble: spoken(trouble),
+      },
+    };
   }
 }

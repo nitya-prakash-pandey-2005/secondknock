@@ -1,6 +1,7 @@
 import type { Detail, Me, Receipt } from "../../lib/contract";
 import { deliveryDay } from "../../lib/format";
 import {
+  callOutcome,
   errorLabel,
   handover,
   holderName,
@@ -162,6 +163,10 @@ export function eventDetail(data: Record<string, unknown>): string | undefined {
   if (reason) parts.push(handover(reason).title);
   const reader = text(data.understood_by);
   if (reader) parts.push(`Understood by: ${UNDERSTOOD[reader] ?? inWords(reader)}`);
+  if (data.asked_by === "visitor") parts.push("The visitor did not want to wait for it");
+  const outcome = text(data.outcome);
+  if (outcome) parts.push(callOutcome(outcome));
+  if (typeof data.seconds === "number") parts.push(`After ${data.seconds} seconds`);
   if (data.may_have_happened === true) parts.push("The courier may have done it");
   if (data.late === true) parts.push("After a late answer from the courier");
   return parts.length ? parts.join(". ") : undefined;

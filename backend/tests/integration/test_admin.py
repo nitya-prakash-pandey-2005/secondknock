@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from integration.signing_in import PASSWORD, Site, open_site, sign_in
-from secondknock.admin import AdminError, create_user, ensure_demo
+from secondknock.admin import AdminError, create_shop, create_user, ensure_demo
 from secondknock.contracts import Language, WriteOp
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.db.models import Brand, OptOutScope, Role, Session, Tenant, TenantKind, User
@@ -79,6 +79,51 @@ async def test_ensure_demo_keeps_what_an_admin_changed(site: Site) -> None:
     async with site.sessions() as db:
         after = (await db.scalars(select(Brand).where(Brand.id == brand.id))).one()
     assert after.max_reschedules == 7
+
+
+def test_a_server_belongs_to_one_shop(
+    empty_database: Callable[[], AbstractContextManager[str]],
+    migrate: Callable[[str, str], None],
+) -> None:
+    async def run(url: str) -> tuple[list[str], Tenant, list[Brand]]:
+        engine = create_engine(url)
+        sessions = session_factory(engine)
+        said = [
+            await create_shop(sessions, "acme", brand)
+            for brand in ("Acme Shoes", "Acme Shoes", "Acme Bags")
+        ]
+        # An evaluator's tenant is nobody's shop, so it is not in the way.
+        async with sessions.begin() as db:
+            db.add(Tenant(kind=TenantKind.EVALUATION, opt_out_scope=OptOutScope.SHIPMENT))
+        said.append(await create_shop(sessions, "acme", "Acme Hats"))
+        with pytest.raises(AdminError, match='belongs to "acme"'):
+            await create_shop(sessions, "other", "Other")
+        async with sessions() as db:
+            shop = (await db.scalars(select(Tenant).where(Tenant.kind == TenantKind.PILOT))).one()
+            brands = list(await db.scalars(select(Brand).order_by(Brand.name)))
+        await engine.dispose()
+        return said, shop, brands
+
+    with empty_database() as url:
+        migrate(url, "head")
+        said, shop, brands = asyncio.run(run(url))
+    assert said == ["Brand created.", "Nothing to change.", "Brand created.", "Brand created."]
+    # A real person who says STOP means every parcel.
+    assert (shop.name, shop.opt_out_scope) == ("acme", OptOutScope.PERSON)
+    assert [brand.name for brand in brands] == ["Acme Bags", "Acme Hats", "Acme Shoes"]
+    assert {brand.tenant_id for brand in brands} == {shop.id}
+
+
+async def test_no_shop_beside_the_demo(site: Site) -> None:
+    with pytest.raises(AdminError, match='belongs to "demo"'):
+        await create_shop(site.sessions, "demo", "Shop")
+
+
+@pytest.mark.parametrize("name", ["", " ", " acme", "a" * 201])
+async def test_impossible_shop_names(site: Site, name: str) -> None:
+    for names in ((name, "Brand"), ("shop", name)):
+        with pytest.raises(AdminError, match="1 to 200"):
+            await create_shop(site.sessions, *names)
 
 
 async def test_a_new_user_can_sign_in(site: Site) -> None:

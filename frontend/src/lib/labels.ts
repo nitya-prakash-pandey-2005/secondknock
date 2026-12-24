@@ -1,5 +1,16 @@
 import type { Tone } from "../ui/Badge";
-import type { Author, Language, Lifecycle, Reason, Role, Summary, TimelineItem, WriteOp, WriteState } from "./contract";
+import type {
+  Author,
+  CallOutcome,
+  Language,
+  Lifecycle,
+  Reason,
+  Role,
+  Summary,
+  TimelineItem,
+  WriteOp,
+  WriteState,
+} from "./contract";
 
 /** "write_settled" becomes "Write settled". Used for names that the server may add later. */
 export const inWords = (code: string) => {
@@ -180,7 +191,32 @@ export const EVENTS: Record<string, { title: string; tone?: Tone }> = {
   write_dropped: { title: "Change not made" },
   write_withdrawn: { title: "Customer took the change back", tone: "watch" },
   write_handed_over: { title: "Change given to your team", tone: "alert" },
+  call_ringing: { title: "Automated call to the customer" },
+  call_answered: { title: "Customer answered the call", tone: "info" },
+  call_ended: { title: "Call ended" },
 };
+
+/** Why the one automated call was over. */
+export const CALL_OUTCOMES: Record<CallOutcome, string> = {
+  completed: "Everything was said",
+  stopped: "The customer said STOP",
+  handed_over: "A person has to answer",
+  address_in_chat: "Goes on in the chat, because addresses are not taken by voice",
+  typed: "The customer writes instead",
+  taken_over: "A person took over",
+  replaced: "A newer conversation replaced this one",
+  declined: "The customer declined it",
+  missed: "Nobody answered",
+  hung_up: "The customer hung up",
+  no_microphone: "The microphone could not be used",
+  silent: "The customer said nothing",
+  not_heard: "The customer could not be heard well enough",
+  lost: "The connection was lost",
+  speech_failed: "The speech service did not work",
+  too_long: "It took too long",
+  no_budget: "The money for speech was used up for the day",
+};
+export const callOutcome = (outcome: string) => CALL_OUTCOMES[outcome as CallOutcome] ?? inWords(outcome);
 /** A kind that is newer than this page is shown by its own name, without a colour. */
 export const eventLabel = ({ kind, actor }: Pick<TimelineItem, "kind" | "actor">): { title: string; tone?: Tone } =>
   kind === "message_sent" && actor === "human"

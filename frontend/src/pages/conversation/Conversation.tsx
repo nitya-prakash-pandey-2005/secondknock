@@ -58,7 +58,7 @@ function toBubbles(messages: readonly Message[], waiting: ChatMessage[]): ChatMe
     id: String(m.seq),
     from: FROM[m.author],
     text: m.text,
-    time: fullTime(m.at),
+    time: m.spoken ? `${fullTime(m.at)}, in the call` : fullTime(m.at),
     status: m.seq === lastOurs ? "sent" : undefined,
     name: messages[i - 1]?.author === m.author ? undefined : AUTHORS[m.author],
   }));

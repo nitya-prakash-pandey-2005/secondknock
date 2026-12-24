@@ -25,6 +25,7 @@ const RECEIPT: Receipt = {
   confirmation: null,
   understood_by: "rule",
   customer_words: "haan",
+  spoken: false,
   customer_confirmed_at: "2026-12-24T09:00:00Z",
   courier_confirmed_at: null,
 };
@@ -40,6 +41,8 @@ const CASE = {
   timeline: [{ seq: 9, actor: "bot", kind: "message_sent", at: "", data: {} }],
   receipts: [],
 } as unknown as Detail;
+
+const NEW = { seq: 6, author: "customer", at: "", client_message_id: null, spoken: false } as const;
 
 const MINE = { holder: "human", held_by: { login: "asha", me: true } } as const;
 const THEIRS = { holder: "human", held_by: { login: "ravi", me: false } } as const;
@@ -93,7 +96,7 @@ describe("answers in the wrong order", () => {
   it("keeps the longer chat when the version is the same", () => {
     const longer = {
       ...CASE,
-      messages: [...CASE.messages, { seq: 6, author: "customer" as const, text: "", at: "", client_message_id: null }],
+      messages: [...CASE.messages, { ...NEW, text: "" }],
     };
     expect(newer(longer, CASE)).toBe(longer);
   });
@@ -109,7 +112,7 @@ describe("what changed", () => {
       ...CASE,
       version: 6,
       ...THEIRS,
-      messages: [...CASE.messages, { seq: 6, author: "customer", text: "kal", at: "", client_message_id: null }],
+      messages: [...CASE.messages, { ...NEW, text: "kal" }],
       receipts: [RECEIPT],
     };
     expect(whatChanged(CASE, after)).toEqual([
@@ -185,6 +188,9 @@ it("turns the data of an event into words, and leaves out what it does not know"
   expect(eventDetail({ op: "reattempt", code: "EARLIER_FAILED" })).toMatch(/Not sent, because the new address/);
   expect(eventDetail({ reason: "withdrawn_too_late" })).toBe("The customer took it back too late");
   expect(eventDetail({ late: true })).toBe("After a late answer from the courier");
+  expect(eventDetail({ asked_by: "visitor" })).toBe("The visitor did not want to wait for it");
+  expect(eventDetail({ asked_by: "silence" })).toBeUndefined();
+  expect(eventDetail({ outcome: "declined", seconds: 3, turns: 0 })).toBe("The customer declined it. After 3 seconds");
   expect(eventDetail({ something: "else" })).toBeUndefined();
 });
 

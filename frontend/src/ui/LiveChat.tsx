@@ -10,6 +10,8 @@ interface LiveChatProps {
   messages: ChatMessage[];
   /** A line above the first message, for example when older ones are left out. */
   before?: ReactNode;
+  /** Something else tells the news right now, so new messages are not read aloud. */
+  isQuiet?: boolean;
   /** Shown below the newest message, for example "The assistant is writing". */
   children?: ReactNode;
 }
@@ -18,7 +20,7 @@ interface LiveChatProps {
  * A running conversation in its own scroll box. New messages are read aloud. The box follows
  * them, unless the reader has scrolled up: then a button offers to go down.
  */
-export function LiveChat({ label, messages, before, children }: LiveChatProps) {
+export function LiveChat({ label, messages, before, isQuiet = false, children }: LiveChatProps) {
   const box = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const [unseen, setUnseen] = useState(false);
@@ -57,7 +59,15 @@ export function LiveChat({ label, messages, before, children }: LiveChatProps) {
 
   return (
     <div className="live-chat">
-      <div ref={box} className="live-chat-box" role="log" aria-label={label} tabIndex={0} onScroll={onScroll}>
+      <div
+        ref={box}
+        className="live-chat-box"
+        role="log"
+        aria-live={isQuiet ? "off" : undefined}
+        aria-label={label}
+        tabIndex={0}
+        onScroll={onScroll}
+      >
         {before && <p className="chat-before">{before}</p>}
         <ChatList messages={messages} />
         {children}

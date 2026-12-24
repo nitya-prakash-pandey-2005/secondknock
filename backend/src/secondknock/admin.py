@@ -1,16 +1,21 @@
-"""Set up users and the demo from the command line.
+"""Set up shops, users and the demo from the command line.
 
     python -m secondknock.admin ensure-demo
+    python -m secondknock.admin create-shop --tenant acme --brand "Acme Shoes"
     python -m secondknock.admin create-user --tenant demo --login agent --role agent
 
+A server is for the demo or for one shop, because all of them would share TMS_API_KEY. Set
+DEMO=false in the settings file before the first release of a shop's own server.
+
 The password comes from standard input. An argument would stay in the shell's history and in
-the list of running programs. Both commands can be repeated.
+the list of running programs. All commands can be repeated.
 """
 
 import argparse
 import asyncio
 import getpass
 import sys
+import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -36,6 +41,7 @@ from secondknock.safety.logging import configure_logging
 DEMO = "demo"
 _DEMO_BRAND = "Demo Store"
 _MIN_PASSWORD = 12
+_MAX_NAME = 200
 # Not a hash, so no password fits it.
 _NO_PASSWORD = "!"  # noqa: S105
 # Two runs at the same time must not both find nothing and both add it.
@@ -62,18 +68,7 @@ async def ensure_demo(sessions: Sessions) -> None:
             db.add(tenant)
             await db.flush()
         if not await db.scalar(select(Brand.id).where(Brand.tenant_id == tenant.id).limit(1)):
-            policy = BrandPolicy()
-            db.add(
-                Brand(
-                    tenant_id=tenant.id,
-                    name=_DEMO_BRAND,
-                    tone=policy.tone,
-                    allowed_ops=sorted(policy.allowed_ops),
-                    languages=sorted(policy.languages),
-                    max_reschedules=policy.max_reschedules,
-                    max_pincode_failures=policy.max_pincode_failures,
-                )
-            )
+            db.add(_new_brand(tenant.id, _DEMO_BRAND))
         if not await db.scalar(select(User.id).where(User.login == GUEST_LOGIN)):
             db.add(
                 User(
@@ -83,6 +78,50 @@ async def ensure_demo(sessions: Sessions) -> None:
                     role=Role.VIEWER,
                 )
             )
+
+
+async def create_shop(sessions: Sessions, tenant_name: str, brand_name: str) -> str:
+    """Add a shop with its first brand, or another brand to a shop. Return what happened."""
+    names = (tenant_name, brand_name)
+    if not all(name == name.strip() and 0 < len(name) <= _MAX_NAME for name in names):
+        raise AdminError(f"Both names need 1 to {_MAX_NAME} characters, without spaces around.")
+    async with sessions.begin() as db:
+        await db.execute(select(func.pg_advisory_xact_lock(_LOCK)))
+        others = await db.scalars(select(Tenant).where(Tenant.kind != TenantKind.EVALUATION))
+        tenant = None
+        for other in others:
+            if other.kind != TenantKind.PILOT or other.name != tenant_name:
+                raise AdminError(
+                    f'This server already belongs to "{other.name}". A second one would write to '
+                    "the same customers, because both use TMS_API_KEY."
+                )
+            tenant = other
+        if tenant is None:
+            # A STOP counts for the person, in every brand of the shop.
+            tenant = Tenant(
+                kind=TenantKind.PILOT, name=tenant_name, opt_out_scope=OptOutScope.PERSON
+            )
+            db.add(tenant)
+            await db.flush()
+        if await db.scalar(
+            select(Brand.id).where(Brand.tenant_id == tenant.id, Brand.name == brand_name)
+        ):
+            return "Nothing to change."
+        db.add(_new_brand(tenant.id, brand_name))
+        return "Brand created."
+
+
+def _new_brand(tenant_id: uuid.UUID, name: str) -> Brand:
+    policy = BrandPolicy()
+    return Brand(
+        tenant_id=tenant_id,
+        name=name,
+        tone=policy.tone,
+        allowed_ops=sorted(policy.allowed_ops),
+        languages=sorted(policy.languages),
+        max_reschedules=policy.max_reschedules,
+        max_pincode_failures=policy.max_pincode_failures,
+    )
 
 
 async def create_user(
@@ -148,6 +187,9 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m secondknock.admin")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("ensure-demo", help="make the demo tenant, its brand and its guest")
+    shop = commands.add_parser("create-shop", help="make a shop and its brand")
+    shop.add_argument("--tenant", required=True, help="the shop's name for create-user")
+    shop.add_argument("--brand", required=True, help="exactly as the courier writes it")
     user = commands.add_parser("create-user", help="the password is read from standard input")
     user.add_argument("--tenant", required=True)
     user.add_argument("--login", required=True)
@@ -162,6 +204,8 @@ async def _run(arguments: argparse.Namespace, settings: Settings) -> str:
         if arguments.command == "ensure-demo":
             await ensure_demo(sessions)
             return "The demo is ready."
+        if arguments.command == "create-shop":
+            return await create_shop(sessions, arguments.tenant, arguments.brand)
         return await create_user(
             sessions,
             arguments.tenant,

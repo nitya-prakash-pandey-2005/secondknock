@@ -1,0 +1,11 @@
+# Sentences that only a call needs. Everything else in a call comes from ../templates.
+# None of them has a placeholder, so nothing personal can get into an audio file.
+
+greeting = "Hello! This is an automated call about your parcel. We could not deliver it and have not had your answer, so we are calling you once. If you do not want to hear from us again, just say: stop."
+say_again = "Sorry, we could not hear that well. Please say it once more."
+still_there = "Are you still there? Please tell us your answer."
+moment = "One moment, please. We are checking with the courier."
+trouble = "Sorry, there is a technical problem on our side. Please say it once more."
+address_in_chat = "For this we need your address, and we do not take addresses by voice. Please write it in the chat. This call ends now."
+person = "We could not understand you well enough. Our delivery team will look at your parcel. You can also write to us in the chat. Goodbye!"
+goodbye = "Thank you. Goodbye!"

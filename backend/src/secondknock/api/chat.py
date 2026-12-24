@@ -2,6 +2,7 @@
 
 Whoever knows the random ID of a conversation can read it and write in it. Nothing here looks at
 the session cookie of the desk, so a request from another site could gain nothing by it.
+The voice call has its own routes in calls.py.
 """
 
 import logging
@@ -70,20 +71,20 @@ async def _open_chat(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def _from_our_page(request: Request) -> None:
+def from_our_page(request: Request) -> None:
     """Browsers set this header themselves and a page cannot change it."""
     if request.headers.get("Sec-Fetch-Site") == "cross-site":
         raise ApiError(403, "cross_site", "Please use our own page.")
 
 
-def _json_only(request: Request) -> None:
+def json_only(request: Request) -> None:
     """A form on another site can send text, but not JSON."""
     kind = request.headers.get("Content-Type", "").partition(";")[0]
     if kind.strip().lower() != "application/json":
         raise ApiError(415, "json_only", "Please send JSON.")
 
 
-router = APIRouter(prefix="/api/chat", lifespan=_open_chat, dependencies=[Depends(_from_our_page)])
+router = APIRouter(prefix="/api/chat", lifespan=_open_chat, dependencies=[Depends(from_our_page)])
 
 
 def _engine(request: Request) -> Engine:
@@ -105,7 +106,7 @@ Conversations = Annotated[Engine, Depends(_engine)]
 Limits = Annotated[_Limits, Depends(_limits)]
 
 
-@router.post("", status_code=201, dependencies=[Depends(_json_only)])
+@router.post("", status_code=201, dependencies=[Depends(json_only)])
 async def start(
     body: NewChat,
     request: Request,
@@ -113,7 +114,7 @@ async def start(
     limits: Limits,
     visitors: Annotated[Visitors, Depends(_visitors)],
 ) -> Chat:
-    _take(limits.reads, request, engine)
+    take(limits.reads, request, engine)
     request_id = body.client_request_id
     try:
         async with visitors.lock(request_id):
@@ -121,7 +122,7 @@ async def start(
             conversation_id = await visitors.find(tenant_id, request_id)
             if conversation_id is None:
                 # A repeated request is not a new try, so only now.
-                _take(limits.starts, request, engine)
+                take(limits.starts, request, engine)
                 conversation_id = await visitors.open(
                     engine, tenant_id, request_id, body.reason, body.language, START_SECONDS
                 )
@@ -136,18 +137,18 @@ async def start(
             "The courier does not answer. Please try again.",
             headers={"Retry-After": "10"},
         ) from None
-    return await _read(request, conversation_id)
+    return await show(request, conversation_id)
 
 
 @router.get("/{conversation_id}")
 async def read(
     conversation_id: str, request: Request, engine: Conversations, limits: Limits
 ) -> Chat:
-    _take(limits.reads, request, engine)
-    return await _read(request, conversation_id)
+    take(limits.reads, request, engine)
+    return await show(request, conversation_id)
 
 
-@router.post("/{conversation_id}/messages", dependencies=[Depends(_json_only)])
+@router.post("/{conversation_id}/messages", dependencies=[Depends(json_only)])
 async def receive(
     conversation_id: str,
     body: NewMessage,
@@ -156,7 +157,7 @@ async def receive(
     limits: Limits,
 ) -> Chat:
     """Answers after the courier has confirmed what the message asked for."""
-    _take(limits.messages, request, engine)
+    take(limits.messages, request, engine)
     try:
         await engine.receive(
             conversation_id,
@@ -166,30 +167,33 @@ async def receive(
             seconds=MESSAGE_SECONDS,
         )
     except UnknownConversation:
-        raise _unknown() from None
+        raise unknown() from None
     except ConversationEnded:
         raise ApiError(
             409, "conversation_ended", "A newer conversation has replaced this one."
         ) from None
-    return await _read(request, conversation_id)
+    return await show(request, conversation_id)
 
 
-async def _read(request: Request, conversation_id: str) -> Chat:
+async def show(request: Request, conversation_id: str) -> Chat:
     # Postgres cannot even compare text with a NUL in it.
     if "\0" in conversation_id:
-        raise _unknown()
+        raise unknown()
     try:
         async with request.app.state.sessions() as session:
-            return await read_chat(session, conversation_id)
+            chat = await read_chat(session, conversation_id)
     except UnknownConversation:
-        raise _unknown() from None
+        raise unknown() from None
+    # The page asks every 4 seconds, so the money is only counted for a chat that could use it.
+    chat.can_call = chat.can_call and await request.app.state.voice.may_ring()
+    return chat
 
 
-def _unknown() -> ApiError:
+def unknown() -> ApiError:
     return ApiError(404, "unknown_conversation", "There is no such conversation.")
 
 
-def _take(limit: Throttle, request: Request, engine: Engine) -> None:
+def take(limit: Throttle, request: Request, engine: Engine) -> None:
     visitor = visitor_key(request.client.host if request.client else None)
     wait = limit.take(visitor, engine.couriers.times.clock.now())
     if wait:

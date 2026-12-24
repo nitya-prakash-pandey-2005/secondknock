@@ -1,0 +1,10 @@
+# Sentences that only a call needs. Everything else in a call comes from ../templates.
+
+greeting = "Namaste! Yeh aapke parcel ke baare mein ek automated call hai. Hum parcel deliver nahi kar paye aur aapka jawab nahi mila, isliye ek baar call kar rahe hain. Agar aap aage humse koi message nahi chahte, to bas kahein: stop."
+say_again = "Sorry, aapki baat saaf sunai nahi di. Kripya ek baar phir kahein."
+still_there = "Kya aap line par hain? Kripya apna jawab batayein."
+moment = "Kripya ek pal rukein. Hum courier se check kar rahe hain."
+trouble = "Sorry, hamari taraf koi technical dikkat hai. Kripya ek baar phir kahein."
+address_in_chat = "Iske liye aapka address chahiye, aur hum address call par nahi lete. Kripya address chat mein likhein. Yeh call ab khatam ho rahi hai."
+person = "Hum aapki baat theek se samajh nahi paye. Hamari delivery team aapke parcel ko dekhegi. Aap chat mein bhi likh sakte hain. Namaste!"
+goodbye = "Dhanyavaad. Namaste!"

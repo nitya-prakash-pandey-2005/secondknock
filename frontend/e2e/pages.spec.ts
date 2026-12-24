@@ -62,8 +62,9 @@ test("the component gallery is not in the built site", async ({ page }) => {
 test("the server sends a policy without inline code", async ({ page }) => {
   const response = await page.goto("/");
   const policy = response?.headers()["content-security-policy"] ?? "";
-  expect(policy).toContain("script-src 'self'");
-  expect(policy).not.toContain("unsafe");
+  // WebAssembly for the noise remover of a call. It does not allow `eval` or inline scripts.
+  expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
+  expect(policy.replace("'wasm-unsafe-eval'", "")).not.toContain("unsafe");
 });
 
 test.describe("after an update", () => {
@@ -132,10 +133,13 @@ test("no page makes a claim we cannot prove", async ({ page, mock, isMobile }) =
     texts.push(await page.locator("body").innerText());
   }
   await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Continue as a guest" })).toBeVisible();
   texts.push(await page.locator("body").innerText());
   await signIn(page, "guest");
-  for (const { path } of SCREENS) {
+  for (const { path, title } of SCREENS) {
     await page.goto(path);
+    // An empty page has no "Loading" either, so wait for its title first.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.getByRole("main").getByText("Loading")).toHaveCount(0);
     texts.push(await page.locator("body").innerText());
   }

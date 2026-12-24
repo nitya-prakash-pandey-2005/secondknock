@@ -7,8 +7,10 @@ const chat = (seqs: number[], change: Partial<Chat> = {}): Chat => ({
   id: "c1",
   awb: "TEST1",
   ended: false,
-  messages: seqs.map((seq) => ({ seq, author: "customer", text: "", at: "", client_message_id: null })),
+  messages: seqs.map((seq) => ({ seq, author: "customer", text: "", at: "", client_message_id: null, spoken: false })),
   courier: COURIER,
+  call: null,
+  can_call: false,
   ...change,
 });
 
@@ -22,6 +24,16 @@ it("does not go back to an older chat", () => {
 it("does not reopen a chat that has ended with the same messages", () => {
   const ended = chat([1, 2], { ended: true });
   expect(newerChat(ended, chat([1, 2]))).toBe(ended);
+});
+
+it("does not let an older answer bring back a call that is over", () => {
+  const call = (state: "ringing" | "active" | "ended") =>
+    chat([1, 2], { call: { state, outcome: state === "ended" ? "completed" : null } });
+  const over = call("ended");
+  expect(newerChat(over, call("active"))).toBe(over);
+  expect(newerChat(over, chat([1, 2]))).toBe(over);
+  const ringing = call("ringing");
+  expect(newerChat(chat([1, 2]), ringing)).toBe(ringing);
 });
 
 it("names the lines of the courier's record that changed", () => {

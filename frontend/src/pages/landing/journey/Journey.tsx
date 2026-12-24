@@ -1,20 +1,22 @@
-import { Check, Package, Pause, Play, RotateCcw } from "lucide-react";
+import { Check, Package, PackageX, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { wantsCalm } from "../../../lib/motion";
+import { useOnScreen } from "../../../lib/useOnScreen";
 import { Button } from "../../../ui";
 import { useScene } from "../three/useScene";
 import type { JourneyScene } from "./scene";
 import still from "./still.webp";
 import { END, momentAt, STAGES, STORY, STORY_LANGUAGES, type StoryLanguage, YES_AT } from "./story";
 
-const TICK = 0.1;
+const TICK_MS = 100;
 
 /** The example case beside the headline: a map, the chat, and what the courier has at the end. */
 export function Journey() {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pin = useRef<HTMLParagraphElement>(null);
-  const { mode, canPlay, running, scene, toggle } = useScene<JourneyScene>(frame, async (onTooSlow) => {
+  const chat = useRef<HTMLDivElement>(null);
+  const { mode, canPlay, scene, toggle } = useScene<JourneyScene>(frame, async (onTooSlow) => {
     const { createScene } = await import("./scene");
     if (!canvas.current) return null;
     return createScene(canvas.current, {
@@ -31,11 +33,20 @@ export function Journey() {
   const told = mode === "still" ? END : time;
   const moment = momentAt(told);
 
+  // On a phone the chat is below the map, so the story waits until the chat is there to read.
+  const isRunning = useOnScreen(chat, 0.3) && mode === "playing";
   useEffect(() => {
-    if (!running) return;
-    const clock = setInterval(() => setTime((t) => Math.min(END, t + TICK)), TICK * 1000);
+    if (!isRunning) return;
+    let last = performance.now();
+    // Measured, not counted: a busy page skips ticks, and the story would crawl.
+    const clock = setInterval(() => {
+      const now = performance.now();
+      const passed = Math.min(1000, now - last) / 1000;
+      last = now;
+      setTime((t) => Math.min(END, t + passed));
+    }, TICK_MS);
     return () => clearInterval(clock);
-  }, [running]);
+  }, [isRunning]);
   useEffect(() => scene?.setBooked(moment.booked), [scene, moment.booked]);
 
   const isPlaying = mode === "playing";
@@ -67,7 +78,7 @@ export function Journey() {
         </p>
       </div>
 
-      <div className="story">
+      <div className="story" ref={chat}>
         <div className="story-phone">
           <div className="story-head">
             <span className="story-face">
@@ -95,6 +106,10 @@ export function Journey() {
             ))}
           </div>
           <ol className="story-chat">
+            <li className="story-report">
+              <PackageX aria-hidden="true" />
+              Delivery failed, cash not ready
+            </li>
             {lines.slice(0, moment.messages).map((text, i) => (
               <li key={i} lang={language} data-from={i % 2 ? "customer" : "assistant"}>
                 <span className="sr-only">{i % 2 ? "Customer: " : "Assistant: "}</span>
