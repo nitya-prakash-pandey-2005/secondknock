@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -202,7 +203,7 @@ class Team:
                 model="test",
                 masked_text="-",
                 outcome="ok",
-                cost_inr=cost_inr,
+                cost_inr=Decimal(cost_inr),
                 duration_ms=1,
             )
         )
