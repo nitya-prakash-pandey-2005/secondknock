@@ -39,16 +39,14 @@ from secondknock.tms.errors import (
 )
 from secondknock.tms.limiter import Limiter, LimiterTimeout, Priority
 from secondknock.tms.models import NdrEvent, NdrPage, ShipmentState
+from secondknock.tms.port import DEFAULT_TOTAL_SECONDS, EVENTS_PER_PAGE
 
 CALL_TIMEOUT_SECONDS = 5.0
 MAX_ATTEMPTS = 5
 FIRST_BACKOFF_SECONDS = 0.5
-# Used when the caller sets no deadline: long enough to wait out one full rate-limit minute.
-DEFAULT_TOTAL_SECONDS = 70.0
 # Used when a 429 does not say how long to wait: the whole window.
 DEFAULT_RETRY_AFTER_SECONDS = 60
 MAX_RESPONSE_BYTES = 512 * 1024
-EVENTS_PER_PAGE = 50
 
 _NEVER = dt.datetime.min.replace(tzinfo=dt.UTC)
 _API_KEY = re.compile(r"[!-~]{1,512}")

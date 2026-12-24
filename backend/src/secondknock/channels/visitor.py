@@ -20,6 +20,7 @@ from secondknock.db.engine import session_factory
 from secondknock.db.models import Channel, Conversation, NdrSource, Shipment, TenantKind
 from secondknock.ingest.background import own_tenants
 from secondknock.ingest.intake import VISITOR_NAME
+from secondknock.tms.port import PracticeCourier
 
 
 class NoDemo(Exception):
@@ -69,7 +70,7 @@ class Visitors:
         times = engine.couriers.times
         end = times.timer() + seconds
         client = await engine.couriers.client_for(tenant_id)
-        if client is None:
+        if not isinstance(client, PracticeCourier):
             raise NoDemo
         made = select(Shipment.awb).where(
             Shipment.tenant_id == tenant_id, Shipment.client_request_id == request_id

@@ -32,8 +32,8 @@ from secondknock.db.models import (
 from secondknock.ingest.background import own_tenants
 from secondknock.ingest.intake import SIMULATED_NAME, made_by_us, unknown
 from secondknock.ingest.poller import pages_in
-from secondknock.tms.client import TmsClient
 from secondknock.tms.models import NdrEvent
+from secondknock.tms.port import Courier, PracticeCourier
 from secondknock.workers.scripts import next_line, pick
 from secondknock.workers.timers import WAITING_FOR_THE_CUSTOMER
 
@@ -144,7 +144,11 @@ class SimulatedCustomers:
         seed = f"{now:%Y-%m-%d %H}:{now.minute // 10}"
         # True for exactly `fresh_per_day` of the day, evenly spread.
         fresh = today * self._fresh_per_day % self._per_day < self._fresh_per_day
-        event = await (self._make(client, seed) if fresh else self._find(tenant_id, client, seed))
+        event: NdrEvent | None
+        if fresh and isinstance(client, PracticeCourier):
+            event = await self._make(client, seed)
+        else:
+            fresh, event = False, await self._find(tenant_id, client, seed)
         if event is None:
             return
         await self._engine.start(
@@ -168,13 +172,13 @@ class SimulatedCustomers:
             today, latest = (await session.execute(query)).one()
             return today, latest
 
-    async def _make(self, client: TmsClient, seed: str) -> NdrEvent:
+    async def _make(self, client: PracticeCourier, seed: str) -> NdrEvent:
         """A fresh failure. Polling leaves it alone because of the name."""
         reason = _REASONS[pick(f"reason {seed}", len(_REASONS))]
         language = _LANGUAGES[pick(f"language {seed}", len(_LANGUAGES))]
         return await client.create_ndr(reason, language, SIMULATED_NAME, deadline=self._deadline())
 
-    async def _find(self, tenant_id: uuid.UUID, client: TmsClient, seed: str) -> NdrEvent | None:
+    async def _find(self, tenant_id: uuid.UUID, client: Courier, seed: str) -> NdrEvent | None:
         """One of the seeded failures that nobody has talked about yet."""
         first = await client.list_ndrs(1, deadline=self._deadline())
         number = 1 + pick(f"page {seed}", pages_in(first.total))
