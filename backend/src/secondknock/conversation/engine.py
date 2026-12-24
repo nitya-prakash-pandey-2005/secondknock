@@ -622,17 +622,41 @@ def clean(text: str | None) -> str | None:
     return text.replace("\0", "").encode("utf-8", "ignore").decode()
 
 
+# The check for STOP looks at a long message in pieces, because its time grows with the length of
+# a sentence. Neighbouring pieces share 24 words, so every sentence is seen with what is around it.
+_PIECE_WORDS, _EDGE_WORDS, _STEP_WORDS = 80, 8, 56
+# People do not write more than this. Of a longer one we check the beginning and the end.
+_CHECKED_START, _CHECKED_END = 16_000, 4_000
+_WORD = re.compile(r"\S{1,40}")
+
+
 def says_stop(text: str) -> bool:
     if len(text) <= LONGEST_MESSAGE:
         return is_opt_out(text)
-    # The check gets slow for very long sentences, so look at both ends. A sentence that we cut
-    # is left out: "please don't stop" must not become "stop".
-    first = _SENTENCE_END.split(text[:LONGEST_MESSAGE])[:-1]
-    last = _SENTENCE_END.split(text[-LONGEST_MESSAGE:])[1:]
-    return any(map(is_opt_out, (*first, *last)))
+    if len(text) <= _CHECKED_START + _CHECKED_END:
+        return _says_stop_somewhere(text)
+    return _says_stop_somewhere(text[:_CHECKED_START], cut_after=True) or _says_stop_somewhere(
+        text[-_CHECKED_END:], cut_before=True
+    )
 
 
-_SENTENCE_END = re.compile(r"[.!?।\n]")
+def _says_stop_somewhere(text: str, *, cut_before: bool = False, cut_after: bool = False) -> bool:
+    words = [match.span() for match in _WORD.finditer(text)]
+    for first in range(0, len(words), _STEP_WORDS):
+        last = min(first + _PIECE_WORDS, len(words))
+        # A piece can begin or end in the middle of a sentence, and "please don't stop" must not
+        # become "stop". So the words at a cut are only there as context: without them it must
+        # still be a STOP.
+        start = first + (_EDGE_WORDS if first or cut_before else 0)
+        end = last - (_EDGE_WORDS if last < len(words) or cut_after else 0)
+        if start < end:
+            with_context = text[words[first][0] : words[last - 1][1]]
+            alone = text[words[start][0] : words[end - 1][1]]
+            if is_opt_out(with_context) and is_opt_out(alone):
+                return True
+        if last == len(words):
+            break
+    return False
 
 
 def _only_stop(text: str, row: Conversation, state: ConversationState) -> Understanding:

@@ -435,7 +435,16 @@ async def test_nothing_readable_is_asked_again(shop: Shop, words: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "words", ["a" * 100_000, "stop " * 20_000, "नमस्ते " * 15_000, "?!" * 50_000]
+    "words",
+    [
+        "a" * 100_000,
+        "stopp1ng " * 10_000,
+        "नमस्ते " * 15_000,
+        "?!" * 50_000,
+        "delivxry tomorrxw " * 6_000,
+        "dont " * 20_000,
+        " \n" * 50_000 + "x",
+    ],
 )
 async def test_a_huge_message_is_answered_quickly_and_not_kept_whole(
     shop: Shop, words: str
@@ -447,9 +456,20 @@ async def test_a_huge_message_is_answered_quickly_and_not_kept_whole(
     assert await shop.count(Message, kept, Message.author == "customer") == 1
 
 
-async def test_a_stop_inside_a_very_long_message_counts(shop: Shop) -> None:
+@pytest.mark.parametrize(
+    "words",
+    [
+        "bla bla bla. " * 5_000 + "STOP",
+        "stop " * 20_000,
+        "bla bla bla. " * 40 + "STOP. " + "bla bla bla. " * 40,
+        "STOP messaging me " + "I have told you people so many times already " * 15,
+        "bla " * 200 + "\nstop\n" + "bla " * 200,
+    ],
+    ids=["end", "nothing else", "middle", "beginning", "own line"],
+)
+async def test_a_stop_inside_a_very_long_message_counts(shop: Shop, words: str) -> None:
     conversation = await shop.start()
-    assert await shop.say(conversation, "bla bla bla. " * 5_000 + "STOP") == [STOPPED]
+    assert await shop.say(conversation, words) == [STOPPED]
     assert shop.done == [("opt-out", {})]
 
 
