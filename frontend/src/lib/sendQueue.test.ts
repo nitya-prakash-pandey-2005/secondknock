@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
+import type { NewMessage } from "./contract";
 import { drop } from "./keep";
 import { forgetQueues, newId, notYetShown, type Outgoing, queueFor, SendQueue } from "./sendQueue";
 
 const LOST = new ApiError(0, "no_connection", "No answer.");
-const post = vi.fn<(text: string, id: string) => Promise<string>>();
-const ids = () => post.mock.calls.map(([, id]) => id);
-const texts = () => post.mock.calls.map(([text]) => text);
+const post = vi.fn<(message: NewMessage) => Promise<string>>();
+const ids = () => post.mock.calls.map(([m]) => m.client_message_id);
+const texts = () => post.mock.calls.map(([m]) => m.text);
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
 beforeEach(() => {
@@ -24,8 +25,8 @@ describe("SendQueue", () => {
     const queue = new SendQueue("q", post);
     const taker = vi.fn();
     queue.onAnswer(taker);
-    queue.add("kal shaam", 3);
-    expect(queue.getSnapshot()).toMatchObject([{ text: "kal shaam", state: "sending", afterSeq: 3 }]);
+    queue.add("kal shaam");
+    expect(queue.getSnapshot()).toMatchObject([{ text: "kal shaam", state: "sending" }]);
     expect(sessionStorage.getItem("secondknock:q")).toContain("kal shaam");
     answer("fresh");
     await flush();
@@ -37,7 +38,7 @@ describe("SendQueue", () => {
   it("repeats a message with the same ID after a lost connection", async () => {
     post.mockRejectedValueOnce(LOST).mockRejectedValueOnce(LOST).mockResolvedValue("ok");
     const queue = new SendQueue("q", post);
-    queue.add("yes", 0);
+    queue.add("yes");
     await vi.advanceTimersByTimeAsync(5_000);
     expect(post).toHaveBeenCalledTimes(3);
     expect(new Set(ids()).size).toBe(1);
@@ -47,7 +48,7 @@ describe("SendQueue", () => {
   it("gives up after a while, says so, and tries again with the same ID when asked", async () => {
     post.mockRejectedValue(LOST);
     const queue = new SendQueue("q", post);
-    queue.add("yes", 0);
+    queue.add("yes");
     await vi.advanceTimersByTimeAsync(60_000);
     expect(post).toHaveBeenCalledTimes(4);
     expect(queue.getSnapshot()).toMatchObject([{ state: "failed", problem: "No answer." }]);
@@ -60,7 +61,7 @@ describe("SendQueue", () => {
 
   it("tries at once when the network is back", async () => {
     post.mockRejectedValueOnce(LOST).mockResolvedValue("ok");
-    new SendQueue("q", post).add("yes", 0);
+    new SendQueue("q", post).add("yes");
     await flush();
     window.dispatchEvent(new Event("online"));
     await flush();
@@ -69,7 +70,7 @@ describe("SendQueue", () => {
 
   it("goes on after a reload with the same ID", async () => {
     post.mockReturnValueOnce(new Promise(() => {}));
-    new SendQueue("q", post).add("haan", 5);
+    new SendQueue("q", post).add("haan");
     post.mockResolvedValue("ok");
     const afterReload = new SendQueue("q", post);
     afterReload.resume();
@@ -81,7 +82,7 @@ describe("SendQueue", () => {
 
   it("does not send an old message without asking", async () => {
     post.mockReturnValueOnce(new Promise(() => {}));
-    new SendQueue("q", post).add("haan", 5);
+    new SendQueue("q", post).add("haan");
     vi.setSystemTime(new Date("2026-12-24T12:00:00Z"));
     const later = new SendQueue("q", post);
     later.resume();
@@ -93,8 +94,8 @@ describe("SendQueue", () => {
   it("keeps the order: a later message waits for an earlier one", async () => {
     post.mockRejectedValueOnce(LOST).mockResolvedValue("ok");
     const queue = new SendQueue("q", post);
-    queue.add("yes", 0);
-    queue.add("STOP", 0);
+    queue.add("yes");
+    queue.add("STOP");
     await vi.advanceTimersByTimeAsync(5_000);
     expect(texts()).toEqual(["yes", "yes", "STOP"]);
     expect(new Set(ids()).size).toBe(2);
@@ -103,11 +104,11 @@ describe("SendQueue", () => {
   it("shows a refusal, never repeats it, and lets the next message through", async () => {
     post.mockRejectedValueOnce(new ApiError(422, "promise", "This promises money."));
     const queue = new SendQueue("q", post);
-    queue.add("free delivery for you", 0);
+    queue.add("free delivery for you");
     await flush();
     expect(queue.getSnapshot()).toMatchObject([{ state: "refused", problem: "This promises money." }]);
     post.mockResolvedValue("ok");
-    queue.add("We will come tomorrow", 0);
+    queue.add("We will come tomorrow");
     await flush();
     queue.retry();
     await flush();
@@ -117,7 +118,7 @@ describe("SendQueue", () => {
   it("waits for a new sign-in without losing the message", async () => {
     post.mockRejectedValueOnce(new ApiError(401, "not_signed_in", "Sign in."));
     const queue = new SendQueue("q", post);
-    queue.add("Hello", 0);
+    queue.add("Hello");
     await vi.advanceTimersByTimeAsync(60_000);
     expect(post).toHaveBeenCalledTimes(1);
     expect(queue.getSnapshot()).toMatchObject([{ text: "Hello", state: "failed" }]);
@@ -127,8 +128,8 @@ describe("SendQueue", () => {
 describe("signing out", () => {
   it("forgets unsent messages of the desk and keeps the customer chat", async () => {
     post.mockRejectedValue(LOST);
-    queueFor("desk:asha:1", post).add("Hello from Asha", 0);
-    queueFor("try:1", post).add("kal shaam", 0);
+    queueFor("desk:asha:1", post).add("Hello from Asha");
+    queueFor("try:1", post).add("kal shaam");
     await flush();
     forgetQueues("desk:");
     await vi.advanceTimersByTimeAsync(60_000);
@@ -139,17 +140,20 @@ describe("signing out", () => {
 });
 
 describe("notYetShown", () => {
-  const mine = (text: string, afterSeq: number): Outgoing => ({ id: text, text, at: 0, afterSeq, state: "sending" });
-  const theirs = (seq: number, text: string) => ({ seq, text, author: "customer" as const, at: "" });
+  const mine = (id: string): Outgoing => ({ id, text: "yes", at: 0, state: "sending" });
+  const theirs = (client_message_id: string | null) => ({
+    seq: 5,
+    text: "yes",
+    author: "customer" as const,
+    at: "",
+    client_message_id,
+  });
 
   it("hides a message that the server already lists", () => {
-    expect(notYetShown([mine("yes", 4)], [theirs(5, "yes")], "customer")).toEqual([]);
+    expect(notYetShown([mine("a")], [theirs("a")])).toEqual([]);
   });
-  it("keeps one whose text was also written earlier", () => {
-    expect(notYetShown([mine("yes", 4)], [theirs(3, "yes")], "customer")).toHaveLength(1);
-  });
-  it("matches each stored message once", () => {
-    expect(notYetShown([mine("yes", 4), mine("yes", 4)], [theirs(5, "yes")], "customer")).toHaveLength(1);
+  it("keeps one with the same words as another", () => {
+    expect(notYetShown([mine("a"), mine("b")], [theirs(null), theirs("a")])).toEqual([mine("b")]);
   });
 });
 

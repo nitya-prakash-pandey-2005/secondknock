@@ -3,6 +3,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Chat, Language, Reason } from "../../lib/contract";
 import { LANGUAGES } from "../../lib/labels";
+import { forgetStart, startId } from "./startId";
 import { Button, Segmented } from "../../ui";
 
 const CASES: { reason: Reason; title: string; text: string }[] = [
@@ -22,6 +23,8 @@ const CASES: { reason: Reason; title: string; text: string }[] = [
 ];
 
 function explain(error: unknown): string {
+  if (error instanceof ApiError && error.status === 0)
+    return "No answer arrived, so we do not know if the conversation started. Check your connection and press the button again. It will not make a second one.";
   if (error instanceof ApiError && error.status === 429) {
     const minutes = Math.ceil((error.retryAfter ?? 3600) / 60);
     return `You have started many conversations. Each makes a new test shipment, so there is a limit. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
@@ -44,7 +47,9 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
     setBusy(true);
     setProblem(null);
     try {
-      onStart(await api.startChat(reason, language), language);
+      const chat = await api.startChat({ reason, language, client_request_id: startId(reason, language) });
+      forgetStart();
+      onStart(chat, language);
     } catch (error) {
       setProblem(explain(error));
       setBusy(false);

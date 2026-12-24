@@ -11,5 +11,6 @@ it("counts days in Indian time", () => {
 it("explains dates that cannot work", () => {
   expect(periodProblem({ from: "2026-12-02", to: "2026-12-01" })).toBe("The start is after the end.");
   expect(periodProblem({ from: "", to: "2026-12-01" })).toBe("Choose both dates.");
+  expect(periodProblem({ from: "0002-12-01", to: "2026-12-01" })).toBe("Choose dates from 2020 on.");
   expect(periodProblem({ from: "2026-12-01", to: "2026-12-01" })).toBeUndefined();
 });

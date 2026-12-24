@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { api, EVENTS_URL } from "./api";
+import { api, ApiError, EVENTS_URL } from "./api";
 
-export type LiveState = "connecting" | "live" | "reconnecting";
+/** `crowded`: too many pages of the desk are open, so this one asks for news now and then. */
+export type LiveState = "connecting" | "live" | "reconnecting" | "crowded";
 
 /** What changed. `null` means that events may have been missed, so everything is read again. */
 export type Change = { ref: string; kind: string } | null;
@@ -47,9 +48,20 @@ export function openStream(onChange: (change: Change) => void, onState: (state: 
       if (source?.readyState !== EventSource.CLOSED) return;
       failures += 1;
       timer = setTimeout(connect, Math.min(1_000 * 2 ** failures, LONGEST_PAUSE_MS));
-      // The stream cannot say why it was refused. This call can: a 401 leads to the sign-in page.
-      void api.me().catch(() => {});
+      void explain();
     };
+  };
+  /** The stream cannot say why it was refused. This can. A 401 leads to the sign-in page. */
+  const explain = async () => {
+    try {
+      await api.tryEvents();
+    } catch (error) {
+      if (stopped || !(error instanceof ApiError)) return;
+      if (error.code === "too_many_streams") onState("crowded");
+      if (!error.retryAfter) return;
+      clearTimeout(timer);
+      timer = setTimeout(connect, error.retryAfter * 1_000);
+    }
   };
   connect();
 

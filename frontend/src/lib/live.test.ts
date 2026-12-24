@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { type Change, openStream } from "./live";
 
 class FakeSource {
@@ -25,7 +25,7 @@ beforeEach(() => {
   FakeSource.all = [];
   changes.length = states.length = 0;
   vi.stubGlobal("EventSource", FakeSource);
-  vi.spyOn(api, "me").mockResolvedValue({ login: "a", role: "agent", guest: false, csrf_token: "t" });
+  vi.spyOn(api, "tryEvents").mockResolvedValue();
   stop = openStream(
     (c) => changes.push(c),
     (s) => states.push(s),
@@ -64,7 +64,20 @@ it("opens a new stream when the browser gave up, waiting longer each time", () =
     vi.advanceTimersByTime(1);
     expect(FakeSource.all).toHaveLength(before + 1);
   }
-  expect(api.me).toHaveBeenCalledTimes(2);
+  expect(api.tryEvents).toHaveBeenCalledTimes(2);
+});
+
+it("waits as long as the server asks, and says when too many pages are open", async () => {
+  vi.mocked(api.tryEvents).mockRejectedValueOnce(new ApiError(429, "too_many_streams", "Too many open pages.", 30));
+  newest().readyState = FakeSource.CLOSED;
+  newest().onerror();
+  await vi.advanceTimersByTimeAsync(29_000);
+  expect(states).toEqual(["reconnecting", "crowded"]);
+  expect(FakeSource.all).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(FakeSource.all).toHaveLength(2);
+  newest().onopen();
+  expect(states.at(-1)).toBe("live");
 });
 
 it("stops for good when the screen closes", () => {

@@ -1,4 +1,4 @@
-import type { Message } from "./contract";
+import type { Message, NewMessage } from "./contract";
 import { ApiError, messageOf } from "./api";
 import { dropAll, keep, kept } from "./keep";
 
@@ -8,8 +8,6 @@ export interface Outgoing {
   text: string;
   /** When the person pressed Send. */
   at: number;
-  /** The newest message on screen at that moment. */
-  afterSeq: number;
   /** `refused`: the server said no, so sending the same text again is pointless. */
   state: "sending" | "failed" | "refused";
   problem?: string;
@@ -19,7 +17,7 @@ const PAUSES_MS = [1_000, 3_000, 8_000];
 /** After this long, a person decides whether the message still makes sense. */
 const STALE_MS = 10 * 60_000;
 
-type Post<T> = (text: string, id: string) => Promise<T>;
+type Post<T> = (message: NewMessage) => Promise<T>;
 
 /** 128 random bits as a UUID. `crypto.randomUUID` is missing on plain http pages. */
 export function newId(): string {
@@ -73,8 +71,8 @@ export class SendQueue<T> {
     };
   }
 
-  add(text: string, afterSeq: number) {
-    this.change([...this.items, { id: newId(), text, at: Date.now(), afterSeq, state: "sending" }]);
+  add(text: string) {
+    this.change([...this.items, { id: newId(), text, at: Date.now(), state: "sending" }]);
     this.retry();
   }
 
@@ -126,7 +124,7 @@ export class SendQueue<T> {
   private async deliver({ id, text }: Outgoing): Promise<boolean> {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        const answer = await this.post(text, id);
+        const answer = await this.post({ text, client_message_id: id });
         for (const taker of this.takers) taker(answer);
         this.remove(id);
         return true;
@@ -166,20 +164,10 @@ export class SendQueue<T> {
   }
 }
 
-/**
- * Leaves out what the server already shows. The answers carry no message ID, so for the short
- * time between "stored" and "answered" this compares the author, the text and the order.
- */
-export function notYetShown(outgoing: readonly Outgoing[], messages: readonly Message[], author: Message["author"]) {
-  const taken = new Set<number>();
-  return outgoing.filter((mine) => {
-    if (mine.state === "refused") return true;
-    const same = messages.find(
-      (m) => m.author === author && m.seq > mine.afterSeq && m.text.trim() === mine.text.trim() && !taken.has(m.seq),
-    );
-    if (same) taken.add(same.seq);
-    return !same;
-  });
+/** Leaves out what the server already shows: a message is stored some seconds before it is answered. */
+export function notYetShown(outgoing: readonly Outgoing[], messages: readonly Message[]) {
+  const stored = new Set(messages.map((m) => m.client_message_id));
+  return outgoing.filter((mine) => !stored.has(mine.id));
 }
 
 const queues = new Map<string, SendQueue<unknown>>();

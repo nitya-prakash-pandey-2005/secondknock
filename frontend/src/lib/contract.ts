@@ -1,10 +1,10 @@
 /**
- * What the server sends, exactly as the wave 3 plan writes it down. Lists that can grow on the
- * server (timeline kinds, shipment statuses, handover reasons) are plain text here, so that a
+ * What the server sends and accepts. contract.test.ts compares every type here with
+ * api-schema.json, which comes from the server's own models. Lists that can grow on the server
+ * (timeline kinds, shipment statuses, handover reasons) are plain text on both sides, so that a
  * new value is shown in words instead of breaking a screen.
  */
 export type Language = "en" | "hi" | "hinglish" | "ta";
-export type Slot = "morning" | "afternoon" | "evening";
 export type Reason =
   | "CUSTOMER_NOT_REACHABLE"
   | "ADDRESS_ISSUE"
@@ -32,6 +32,8 @@ export interface Message {
   author: Author;
   text: string;
   at: string;
+  /** Chosen by the page that sent it. `null` on what the assistant wrote, and at the desk on the customer's. */
+  client_message_id: string | null;
 }
 
 export interface Courier {
@@ -60,6 +62,8 @@ export interface Summary {
   language: Language;
   lifecycle: Lifecycle;
   holder: Holder;
+  /** The person who has the conversation. A viewer sees only the first letter of the login. */
+  held_by: { login: string; me: boolean } | null;
   handover_reason: string | null;
   simulated: boolean;
   last_message: { author: Author; text: string; at: string } | null;
@@ -89,7 +93,7 @@ export interface TimelineItem {
 export interface Receipt {
   decision_id: string;
   op: WriteOp;
-  wanted: Record<string, unknown>;
+  wanted: Record<string, string | null>;
   state: WriteState;
   attempts: number;
   idempotency_key: string;
@@ -97,14 +101,21 @@ export interface Receipt {
   error_code: string | null;
   confirmation: Record<string, unknown> | null;
   understood_by: "rule" | "llm" | "local_address";
-  confirmed_at: string | null;
+  /** The message with the yes. Private words in it are hidden for everybody. */
+  customer_words: string;
+  customer_confirmed_at: string;
+  /** `null` until the courier's own record has proved the change. */
+  courier_confirmed_at: string | null;
 }
 
 export interface Detail extends Summary {
+  /** What a person saw when they pressed a button. The server refuses an old one with 409 `changed`. */
   version: number;
   facts: Facts;
-  shipment: Courier & { payment_mode: string | null; cod_amount: number | string | null };
+  shipment: Courier & { payment_mode: string | null; cod_amount: string | null };
   messages: Message[];
+  /** The conversation is so long that only its newest part is here. */
+  has_older_messages: boolean;
   timeline: TimelineItem[];
   receipts: Receipt[];
   suggested_reply: string | null;
@@ -144,8 +155,11 @@ export interface EvalRun {
   code_version: string;
   total: number;
   passed: number;
-  results: { by_language?: Tally[]; by_outcome?: Tally[] };
+  results: { by_language: Tally[]; by_outcome: Tally[] };
   finished_at: string | null;
+}
+export interface Quality {
+  items: EvalRun[];
 }
 
 export interface Brand {
@@ -156,4 +170,33 @@ export interface Brand {
   languages: Language[];
   max_reschedules: number;
   max_pincode_failures: number;
+}
+export interface BrandList {
+  items: Brand[];
+}
+
+// ---------- what we send. The server refuses a field that it does not know. ----------
+
+export interface Credentials {
+  login: string;
+  password: string;
+}
+export interface Seen {
+  version: number;
+}
+export interface PersonMessage {
+  text: string;
+  client_message_id: string;
+}
+/** `id` and `name` may go along, but only unchanged. */
+export type BrandSettings = Omit<Brand, "id" | "name"> & { id?: string | null; name?: string | null };
+export interface NewChat {
+  reason: Reason;
+  language: Language;
+  /** The same on every try of one start, so that trying again makes no second shipment. */
+  client_request_id: string;
+}
+export interface NewMessage {
+  text: string;
+  client_message_id: string;
 }

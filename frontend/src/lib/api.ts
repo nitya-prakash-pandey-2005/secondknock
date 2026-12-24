@@ -1,4 +1,19 @@
-import type { Brand, Chat, ConversationPage, Detail, EvalRun, Language, Me, Metrics, Reason } from "./contract";
+import type {
+  Brand,
+  BrandList,
+  BrandSettings,
+  Chat,
+  ConversationPage,
+  Credentials,
+  Detail,
+  Me,
+  Metrics,
+  NewChat,
+  NewMessage,
+  PersonMessage,
+  Quality,
+  Seen,
+} from "./contract";
 
 const READ_MS = 20_000;
 /** A message is answered after the courier write, and the server allows that 90 seconds. */
@@ -41,8 +56,8 @@ interface Call {
   method?: "GET" | "POST" | "PUT";
   body?: unknown;
   signal?: AbortSignal;
-  /** An answer that is not JSON, such as a file. */
-  file?: boolean;
+  /** What to read from a good answer. `nothing` hangs up at once. */
+  take?: "json" | "file" | "nothing";
 }
 
 function send(path: string, { method = "GET", body, signal }: Call): Promise<Response> {
@@ -83,8 +98,12 @@ async function call<T>(path: string, options: Call = {}, mayRenew = true): Promi
   }
   if (response.ok) {
     if (response.status === 204) return undefined as T;
+    if (options.take === "nothing") {
+      void response.body?.cancel();
+      return undefined as T;
+    }
     try {
-      return (await (options.file ? response.blob() : response.json())) as T;
+      return (await (options.take === "file" ? response.blob() : response.json())) as T;
     } catch {
       // The connection broke in the middle of the answer.
       throw new ApiError(0, "no_connection", "The answer from SecondKnock was cut off. Check your connection.");
@@ -136,34 +155,32 @@ export interface Period {
 
 export const EVENTS_URL = `${CONSOLE}/events`;
 
+const post = <T>(path: string, body?: unknown) => call<T>(path, { method: "POST", body });
+
 export const api = {
   me,
-  login: (login: string, password: string) =>
-    remember(call<Me>("/api/auth/login", { method: "POST", body: { login, password } })),
-  guest: () => remember(call<Me>("/api/auth/guest", { method: "POST" })),
-  logout: () => call<void>("/api/auth/logout", { method: "POST" }),
+  login: (who: Credentials) => remember(post<Me>("/api/auth/login", who)),
+  guest: () => remember(post<Me>("/api/auth/guest")),
+  logout: () => post<void>("/api/auth/logout"),
 
   conversations: (filter: ConversationFilter, signal?: AbortSignal) =>
     call<ConversationPage>(`${CONSOLE}/conversations${query({ ...filter })}`, { signal }),
   conversation: (ref: string, signal?: AbortSignal) => call<Detail>(conversation(ref), { signal }),
-  takeOver: (ref: string, version: number) =>
-    call<Detail>(`${conversation(ref)}/takeover`, { method: "POST", body: { version } }),
-  giveBack: (ref: string, version: number) =>
-    call<Detail>(`${conversation(ref)}/return`, { method: "POST", body: { version } }),
-  reply: (ref: string, text: string, client_message_id: string) =>
-    call<Detail>(`${conversation(ref)}/messages`, { method: "POST", body: { text, client_message_id } }),
+  takeOver: (ref: string, seen: Seen) => post<Detail>(`${conversation(ref)}/takeover`, seen),
+  giveBack: (ref: string, seen: Seen) => post<Detail>(`${conversation(ref)}/return`, seen),
+  reply: (ref: string, message: PersonMessage) => post<Detail>(`${conversation(ref)}/messages`, message),
+  /** The browser does not say why it could not open the stream of events. This call fails with the reason. */
+  tryEvents: () => call<void>(EVENTS_URL, { take: "nothing" }),
 
   metrics: (period: Period, brand_id: string | undefined, signal?: AbortSignal) =>
     call<Metrics>(`${CONSOLE}/metrics${query({ ...period, brand_id })}`, { signal }),
-  exportCsv: (period: Period) => call<Blob>(`${CONSOLE}/export.csv${query({ ...period })}`, { file: true }),
-  quality: (signal?: AbortSignal) => call<{ items: EvalRun[] }>(`${CONSOLE}/quality`, { signal }),
-  brands: (signal?: AbortSignal) => call<{ items: Brand[] }>(`${CONSOLE}/brands`, { signal }),
-  saveBrand: ({ id, ...brand }: Brand) =>
-    call<Brand>(`${CONSOLE}/brands/${encodeURIComponent(id)}`, { method: "PUT", body: brand }),
+  exportCsv: (period: Period) => call<Blob>(`${CONSOLE}/export.csv${query({ ...period })}`, { take: "file" }),
+  quality: (signal?: AbortSignal) => call<Quality>(`${CONSOLE}/quality`, { signal }),
+  brands: (signal?: AbortSignal) => call<BrandList>(`${CONSOLE}/brands`, { signal }),
+  saveBrand: (id: string, settings: BrandSettings) =>
+    call<Brand>(`${CONSOLE}/brands/${encodeURIComponent(id)}`, { method: "PUT", body: settings }),
 
-  startChat: (reason: Reason, language: Language) =>
-    call<Chat>("/api/chat", { method: "POST", body: { reason, language } }),
+  startChat: (start: NewChat) => post<Chat>("/api/chat", start),
   chat: (id: string, signal?: AbortSignal) => call<Chat>(chat(id), { signal }),
-  say: (id: string, text: string, client_message_id: string) =>
-    call<Chat>(`${chat(id)}/messages`, { method: "POST", body: { text, client_message_id } }),
+  say: (id: string, message: NewMessage) => post<Chat>(`${chat(id)}/messages`, message),
 };

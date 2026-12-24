@@ -10,11 +10,22 @@ interface ComposerProps {
   /** Gets the text once, however quickly Send is pressed twice. The box is emptied before. */
   onSend: (text: string) => void;
   hint?: string;
+  /** A longer text can be written but not sent, so nothing is cut off without a word. */
+  longest?: number;
   inputRef?: Ref<HTMLTextAreaElement>;
 }
 
 /** Enter sends and Shift+Enter starts a new line. */
-export function Composer({ label, placeholder, value, onChange, onSend, hint, inputRef }: ComposerProps) {
+export function Composer({
+  label,
+  placeholder,
+  value,
+  onChange,
+  onSend,
+  hint,
+  longest = Infinity,
+  inputRef,
+}: ComposerProps) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   // Two taps can arrive before React draws the empty box, so the text is taken from here.
@@ -25,12 +36,17 @@ export function Composer({ label, placeholder, value, onChange, onSend, hint, in
 
   const send = () => {
     const text = unsent.current.trim();
-    if (!text) return;
+    if (!text || text.length > longest) return;
     unsent.current = "";
     onChange("");
     onSend(text);
     form.current?.querySelector("textarea")?.focus();
   };
+
+  const isTooLong = value.trim().length > longest;
+  const note = isTooLong
+    ? `This is too long to send: ${value.trim().length} characters. The most is ${longest}.`
+    : hint;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -57,17 +73,18 @@ export function Composer({ label, placeholder, value, onChange, onSend, hint, in
           enterKeyHint="send"
           value={value}
           placeholder={placeholder}
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-invalid={isTooLong || undefined}
+          aria-describedby={note ? `${id}-hint` : undefined}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
         />
       </span>
-      <Button type="submit" variant="primary" icon={SendHorizontal} disabled={!value.trim()}>
+      <Button type="submit" variant="primary" icon={SendHorizontal} disabled={!value.trim() || isTooLong}>
         Send
       </Button>
-      {hint && (
-        <p id={`${id}-hint`} className="field-hint">
-          {hint}
+      {note && (
+        <p id={`${id}-hint`} className={isTooLong ? "field-error" : "field-hint"}>
+          {note}
         </p>
       )}
     </form>

@@ -57,7 +57,7 @@ export default function Login() {
       return;
     }
     // The server stores names in small letters. A password is never changed.
-    void enter("login", () => api.login(login.trim().toLowerCase(), password));
+    void enter("login", () => api.login({ login: login.trim().toLowerCase(), password }));
   };
 
   return (
@@ -114,7 +114,7 @@ export default function Login() {
             name="password"
             type="password"
             autoComplete="current-password"
-            maxLength={200}
+            maxLength={128}
             value={password}
             onChange={setPassword}
           />

@@ -43,7 +43,7 @@ const TILES: { label: string; hint: string; value: (m: Numbers) => string | null
   },
   {
     label: "Time to resolve",
-    hint: "From our message to the courier's confirmation. Half of the cases were faster.",
+    hint: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
     value: (m) => show(m.median_minutes_to_resolve, duration),
   },
 ];
@@ -61,8 +61,8 @@ function Rescue({ numbers }: { numbers: Numbers }) {
         {contacted === 1 ? "customer" : "customers"} contacted.
       </p>
       <p className="quiet">
-        Booked is not the same as delivered. The courier agreed to come again on a day the customer chose. Whether the
-        parcel was handed over is not reported to us, so we do not claim it.
+        The courier confirmed a new delivery date, and no return has replaced it. Booked is not the same as delivered:
+        whether the parcel was handed over is not reported to us.
       </p>
     </div>
   );

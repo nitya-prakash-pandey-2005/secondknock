@@ -76,7 +76,7 @@ interface OpenChatProps {
 
 function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
   const [draft, setDraft] = useDraft(`try:draft:${chat.id}`);
-  const queue = queueFor<Chat>(`try:${chat.id}`, (text, id) => api.say(chat.id, text, id));
+  const queue = queueFor<Chat>(`try:${chat.id}`, (message) => api.say(chat.id, message));
   const outgoing = useQueue(queue, put);
   const isSending = outgoing.some((m) => m.state === "sending");
   const [slowSince, setSlowSince] = useState(false);
@@ -99,7 +99,7 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
       status: m.seq === lastMine ? "sent" : undefined,
       name: chat.messages[i - 1]?.author === m.author ? undefined : NAMES[m.author],
     })),
-    ...notYetShown(outgoing, chat.messages, "customer").map((m): ChatMessage => ({
+    ...notYetShown(outgoing, chat.messages).map((m): ChatMessage => ({
       id: m.id,
       from: "customer",
       text: m.text,
@@ -173,7 +173,7 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
               placeholder="Write a message"
               value={draft}
               onChange={setDraft}
-              onSend={(text) => queue.add(text, chat.messages.at(-1)?.seq ?? 0)}
+              onSend={(text) => queue.add(text)}
               hint={draft.length > LONG_TEXT ? "This is long. The assistant may ask for a shorter message." : undefined}
             />
           </>

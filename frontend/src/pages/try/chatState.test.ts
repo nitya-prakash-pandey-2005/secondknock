@@ -7,7 +7,7 @@ const chat = (seqs: number[], change: Partial<Chat> = {}): Chat => ({
   id: "c1",
   awb: "TEST1",
   ended: false,
-  messages: seqs.map((seq) => ({ seq, author: "customer", text: "", at: "" })),
+  messages: seqs.map((seq) => ({ seq, author: "customer", text: "", at: "", client_message_id: null })),
   courier: COURIER,
   ...change,
 });

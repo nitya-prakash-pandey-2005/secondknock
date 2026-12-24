@@ -17,7 +17,7 @@ export function AccountBar() {
     return (
       <div className="account">
         <p>
-          <strong>Guest view</strong>
+          <strong>Guest</strong>
           <span>You can look at everything and change nothing.</span>
         </p>
         <ButtonLink to={loginAddress()} size="sm" icon={LogIn}>

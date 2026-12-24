@@ -1,5 +1,5 @@
 import type { Tone } from "../ui/Badge";
-import type { Author, Language, Lifecycle, Reason, Role, TimelineItem, WriteOp, WriteState } from "./contract";
+import type { Author, Language, Lifecycle, Reason, Role, Summary, TimelineItem, WriteOp, WriteState } from "./contract";
 
 /** "write_settled" becomes "Write settled". Used for names that the server may add later. */
 export const inWords = (code: string) => {
@@ -30,12 +30,20 @@ export const LIFECYCLES: Record<Lifecycle, { label: string; tone: Tone }> = {
   awaiting_confirmation: { label: "Waiting for a yes", tone: "info" },
   writing: { label: "Sending to the courier", tone: "info" },
   done: { label: "Settled", tone: "good" },
-  handed_over: { label: "Needs a person", tone: "alert" },
+  handed_over: { label: "Handed to your team", tone: "alert" },
   opted_out: { label: "Customer said STOP", tone: "neutral" },
   closed: { label: "Closed", tone: "neutral" },
 };
 export const lifecycleLabel = (lifecycle: string) =>
   LIFECYCLES[lifecycle as Lifecycle] ?? { label: inWords(lifecycle), tone: "neutral" as const };
+
+/** The same rule as the server's `counts.needs_human`: a reason stays while the assistant talks again. */
+export const needsPerson = ({
+  lifecycle,
+  holder,
+  handover_reason,
+}: Pick<Summary, "lifecycle" | "holder" | "handover_reason">) =>
+  lifecycle === "handed_over" || holder === "human" || Boolean(handover_reason);
 
 export const AUTHORS: Record<Author, string> = {
   customer: "Customer",
@@ -43,18 +51,26 @@ export const AUTHORS: Record<Author, string> = {
   human: "Your team",
 };
 
+/** Who has a conversation that a person took over. */
+export const holderName = ({ held_by }: Pick<Summary, "held_by">) =>
+  held_by?.me ? "You" : held_by?.login || "A colleague";
+
 export const ROLES: Record<Role, string> = { viewer: "Viewer", agent: "Agent", admin: "Admin" };
 
 /** Why a person has to look, and what to do about it. `urgent`: the customer may be told wrong things. */
-const HANDOVERS: Record<string, { title: string; advice: string; urgent?: boolean }> = {
+export const HANDOVERS: Record<string, { title: string; advice: string; urgent?: boolean }> = {
   asked_for_human: {
     title: "The customer asked for a person",
     advice: "They expect an answer from your team, not from the assistant.",
     urgent: true,
   },
+  not_understood: {
+    title: "The assistant did not understand the customer",
+    advice: "Read their last messages and answer them yourself.",
+  },
   no_reply: {
     title: "The customer did not reply",
-    advice: "They were reminded once. The assistant will not write again.",
+    advice: "They were reminded once. Look whether the parcel still needs a decision.",
   },
   fix_saved_no_slot: {
     title: "Fix saved, but no delivery day",
@@ -85,6 +101,11 @@ const HANDOVERS: Record<string, { title: string; advice: string; urgent?: boolea
   courier_unclear: {
     title: "Nobody could confirm the change",
     advice: "The courier may or may not have booked it. Check its record before you answer.",
+    urgent: true,
+  },
+  withdrawn_too_late: {
+    title: "The customer took it back too late",
+    advice: "They no longer want the change, but the courier may already have made it. Check its record first.",
     urgent: true,
   },
   courier_says_opted_out: {
@@ -137,17 +158,18 @@ const PAYMENTS: Record<string, string> = {
 };
 export const paymentLabel = (mode: string) => PAYMENTS[mode.toUpperCase()] ?? inWords(mode);
 
-const EVENTS: Record<string, { title: string; tone?: Tone }> = {
-  delivery_failed: { title: "Delivery failed", tone: "alert" },
-  contacted: { title: "Customer contacted" },
+/** Every kind that the server writes. contract.test.ts fails when one is missing here. */
+export const EVENTS: Record<string, { title: string; tone?: Tone }> = {
+  conversation_started: { title: "Conversation started" },
+  conversation_replaced: { title: "A newer conversation replaced this one" },
   message_received: { title: "Customer wrote" },
-  message_sent: { title: "Message sent" },
-  confirmed: { title: "Customer said yes", tone: "info" },
-  reminder: { title: "Reminder sent" },
-  handover: { title: "Handed to your team", tone: "alert" },
+  message_read: { title: "Message read" },
+  message_sent: { title: "Assistant wrote" },
+  person_promised: { title: "Customer was told that a person will answer" },
+  handed_over: { title: "Handed to your team", tone: "alert" },
+  handover_resolved: { title: "Solved, no person needed any more", tone: "good" },
   taken_over: { title: "A person took over", tone: "info" },
-  takeover: { title: "A person took over", tone: "info" },
-  returned: { title: "Returned to the assistant" },
+  given_back: { title: "Returned to the assistant" },
   opted_out: { title: "Customer said STOP", tone: "watch" },
   write_queued: { title: "Change ready for the courier" },
   write_sent: { title: "Change sent to the courier" },
@@ -155,16 +177,21 @@ const EVENTS: Record<string, { title: string; tone?: Tone }> = {
   write_unknown: { title: "No clear answer from the courier", tone: "watch" },
   write_settled: { title: "Courier confirmed", tone: "good" },
   write_refused: { title: "Courier refused", tone: "alert" },
-  write_dropped: { title: "Change not sent" },
-  write_handed_over: { title: "Unclear change given to your team", tone: "alert" },
+  write_dropped: { title: "Change not made" },
+  write_withdrawn: { title: "Customer took the change back", tone: "watch" },
+  write_handed_over: { title: "Change given to your team", tone: "alert" },
 };
-export const eventLabel = ({ kind }: Pick<TimelineItem, "kind">): { title: string; tone?: Tone } =>
-  EVENTS[kind] ?? { title: inWords(kind) };
+/** A kind that is newer than this page is shown by its own name, without a colour. */
+export const eventLabel = ({ kind, actor }: Pick<TimelineItem, "kind" | "actor">): { title: string; tone?: Tone } =>
+  kind === "message_sent" && actor === "human"
+    ? { title: "Your team wrote" }
+    : (EVENTS[kind] ?? { title: inWords(kind) });
 
-const ERROR_CODES: Record<string, string> = {
+export const ERROR_CODES: Record<string, string> = {
   SUNDAY: "No deliveries on Sunday",
   BAD_DATE: "Date not possible",
   BAD_SLOT: "Slot not possible",
+  BAD_MODE: "Payment change not possible",
   BAD_PINCODE: "Pincode not valid",
   NOT_SERVICEABLE: "Pincode not served",
   BAD_ADDRESS: "Address too short",
@@ -175,6 +202,9 @@ const ERROR_CODES: Record<string, string> = {
   NOT_FOUND: "The courier does not know this shipment",
   UNAUTHORIZED: "The courier did not accept our key",
   NO_API_KEY: "No courier key is set up",
+  WITHDRAWN: "The customer took it back",
+  EARLIER_FAILED: "Not sent, because the new address or online payment before it was not accepted",
+  OTHER: "The courier gave a reason that we do not know",
   WRONG_SHIPMENT: "The courier answered about another shipment",
 };
 export const errorLabel = (code: string) => ERROR_CODES[code] ?? inWords(code);

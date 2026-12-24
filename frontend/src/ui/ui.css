@@ -607,6 +607,14 @@ button.item:focus-visible {
   border-radius: var(--r-sm);
   outline-offset: -2px;
 }
+.chat-before {
+  margin-bottom: 10px;
+  padding: 4px 0 8px;
+  border-bottom: 1px dashed var(--line-2);
+  color: var(--text-2);
+  font-size: 13.5px;
+  text-align: center;
+}
 .live-chat > .btn {
   position: absolute;
   bottom: 8px;

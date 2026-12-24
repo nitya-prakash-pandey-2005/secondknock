@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import { api, messageOf } from "../../lib/api";
-import type { Brand, Language, Me, WriteOp } from "../../lib/contract";
+import type { Brand, BrandSettings, Language, Me, WriteOp } from "../../lib/contract";
 import { LANGUAGES, OPS } from "../../lib/labels";
 import { mayChangeSettings } from "../../lib/session";
 import { useLoad } from "../../lib/useLoad";
@@ -31,6 +31,15 @@ const same = (a: Brand, b: Brand) => {
   return plain(a) === plain(b);
 };
 
+/** Without the ID and the name: the server refuses to change those. */
+const settingsOf = (brand: Brand): BrandSettings => ({
+  tone: brand.tone,
+  allowed_ops: brand.allowed_ops,
+  languages: brand.languages,
+  max_reschedules: brand.max_reschedules,
+  max_pincode_failures: brand.max_pincode_failures,
+});
+
 function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; onSaved: (brand: Brand) => void }) {
   const toast = useToast();
   const [form, setForm] = useState(brand);
@@ -49,7 +58,7 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
     setSaving(true);
     setProblem(null);
     try {
-      const saved = await api.saveBrand(form);
+      const saved = await api.saveBrand(brand.id, settingsOf(form));
       setForm(saved);
       onSaved(saved);
       toast(`${saved.name}: saved. New messages follow it at once.`, "good");

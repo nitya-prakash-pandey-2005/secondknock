@@ -19,14 +19,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function signIn() {
   fetched.mockResolvedValueOnce(json(200, ME));
-  await api.login("asha", "secret");
+  await api.login({ login: "asha", password: "secret" });
 }
 
 describe("the CSRF token", () => {
   it("goes with every change and with no read", async () => {
     await signIn();
     fetched.mockImplementation(async () => json(200, {}));
-    await api.takeOver("r1", 4);
+    await api.takeOver("r1", { version: 4 });
     await api.conversation("r1");
     expect(headersOf(1)["X-CSRF-Token"]).toBe("token-1");
     expect(headersOf(2)["X-CSRF-Token"]).toBeUndefined();
@@ -38,7 +38,7 @@ describe("the CSRF token", () => {
       .mockResolvedValueOnce(problem(403, "csrf"))
       .mockResolvedValueOnce(json(200, { ...ME, csrf_token: "token-2" }))
       .mockResolvedValueOnce(json(200, { ref: "r1" }));
-    await api.reply("r1", "Hello", "id-1");
+    await api.reply("r1", { text: "Hello", client_message_id: "id-1" });
     expect(fetched.mock.calls.map(([path]) => path).slice(1)).toEqual([
       "/api/console/conversations/r1/messages",
       "/api/auth/me",
@@ -51,15 +51,15 @@ describe("the CSRF token", () => {
   it("does not loop when the server keeps refusing", async () => {
     await signIn();
     fetched.mockImplementation(async (path) => (path === "/api/auth/me" ? json(200, ME) : problem(403, "csrf")));
-    await expect(api.takeOver("r1", 1)).rejects.toMatchObject({ status: 403, code: "csrf" });
+    await expect(api.takeOver("r1", { version: 1 })).rejects.toMatchObject({ status: 403, code: "csrf" });
     expect(fetched).toHaveBeenCalledTimes(3);
   });
 });
 
 describe("errors", () => {
   it("carry the code, the message and the waiting time", async () => {
-    fetched.mockResolvedValueOnce(problem(429, "too_many", { "Retry-After": "40" }));
-    await expect(api.guest()).rejects.toMatchObject({ status: 429, message: "About too_many.", retryAfter: 40 });
+    fetched.mockResolvedValueOnce(problem(429, "slow_down", { "Retry-After": "40" }));
+    await expect(api.guest()).rejects.toMatchObject({ status: 429, message: "About slow_down.", retryAfter: 40 });
   });
 
   it("from something that is not our server still read well", async () => {
@@ -77,7 +77,7 @@ describe("errors", () => {
     const ended = vi.fn();
     onSignedOut(ended);
     fetched.mockResolvedValueOnce(problem(401, "wrong_login"));
-    await expect(api.login("asha", "x")).rejects.toMatchObject({ code: "wrong_login" });
+    await expect(api.login({ login: "asha", password: "x" })).rejects.toMatchObject({ code: "wrong_login" });
     expect(ended).not.toHaveBeenCalled();
     fetched.mockResolvedValueOnce(problem(401, "not_signed_in"));
     await expect(api.brands()).rejects.toMatchObject({ status: 401 });

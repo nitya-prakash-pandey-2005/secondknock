@@ -17,6 +17,8 @@ export function periodOf(choice: Exclude<Choice, "own">, now = new Date()): Peri
 
 export function periodProblem({ from, to }: Period): string | undefined {
   if (!from || !to) return "Choose both dates.";
+  // While a year is being typed, it is 0002 for a moment. The server knows the years from 2020 to 2099.
+  if (from < "2020-01-01" || to > "2099-12-31") return "Choose dates from 2020 on.";
   if (from > to) return "The start is after the end.";
   return undefined;
 }
