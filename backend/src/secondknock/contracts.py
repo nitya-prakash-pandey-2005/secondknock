@@ -172,6 +172,8 @@ class ConversationState:
     pincode_failures: int = 0
     reschedules: int = 0
     needs_slot: bool = False
+    # Messages in a row that we could not read.
+    not_understood: int = 0
 
 
 @dataclass(frozen=True, slots=True)

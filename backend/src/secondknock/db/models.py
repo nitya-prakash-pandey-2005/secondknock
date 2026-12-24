@@ -107,6 +107,14 @@ class TimerKind(StrEnum):
     HANDOVER = "handover"
 
 
+class Understood(StrEnum):
+    """Who read the message: the values of `Understanding.source`."""
+
+    RULE = "rule"
+    LLM = "llm"
+    LOCAL_ADDRESS = "local_address"
+
+
 class LlmOutcome(StrEnum):
     OK = "ok"
     TIMEOUT = "timeout"
@@ -341,6 +349,8 @@ class Conversation(_Tenant, _Created, Base):
     pincode_failures: Mapped[int] = mapped_column(server_default=text("0"))
     reschedules: Mapped[int] = mapped_column(server_default=text("0"))
     needs_slot: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Messages in a row that we could not read.
+    not_understood: Mapped[int] = mapped_column(server_default=text("0"))
     holder: Mapped[str] = mapped_column(server_default=text("'bot'"))
     held_by: Mapped[uuid.UUID | None]
     handover_reason: Mapped[str | None]
@@ -370,6 +380,32 @@ class Message(_Id, _Tenant, _Created, Base):
     client_message_id: Mapped[str | None]
     template_key: Mapped[str | None]
     text: Mapped[str]
+
+
+class ConfirmedDecision(_Tenant, _Created, Base):
+    """What the customer agreed to in one message, and what they hear when it is settled.
+
+    Saved together with its outbox rows, so that a worker can finish it after a crash.
+    """
+
+    __tablename__ = "decisions"
+    __table_args__ = (
+        _own("conversation_id", "conversations"),
+        _own("message_id", "messages"),
+        _one_of("understood_by", Understood),
+        Index("ix_decisions_conversation", "tenant_id", "conversation_id"),
+        Index("ix_decisions_message", "tenant_id", "message_id"),
+    )
+
+    # The `decision_id` of its outbox rows.
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    conversation_id: Mapped[str]
+    message_id: Mapped[uuid.UUID]
+    understood_by: Mapped[str]
+    # {"on_settled": [...], "on_unresolved": [...]}: names of approved replies.
+    replies: Mapped[dict[str, Any]]
+    # When we said that the courier has not confirmed it yet. A result after that is news.
+    waiting_told_at: Mapped[datetime | None]
 
 
 class OutboxWrite(_Id, _Tenant, _Created, Base):

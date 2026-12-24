@@ -54,6 +54,8 @@ class HandoverReason(StrEnum):
     ACTION_NOT_ALLOWED = "action_not_allowed"
     COURIER_REFUSED = "courier_refused"
     COURIER_SAYS_OPTED_OUT = "courier_says_opted_out"
+    COURIER_UNCLEAR = "courier_unclear"
+    NOT_UNDERSTOOD = "not_understood"
 
 
 # --- questions ------------------------------------------------------------------------
@@ -175,6 +177,28 @@ def _has_time(facts: Facts) -> bool:
     return facts.on_date is not None and facts.slot is not None
 
 
+def forget(state: ConversationState, ops: Iterable[WriteOp]) -> ConversationState:
+    """Take back what `record` noted too early.
+
+    While we write, a new wish builds on the old one as if it were done. If the courier then
+    does not do it, we no longer know, and must not tell the customer that we do.
+    """
+    facts = state.facts
+    for op in ops:
+        match op:
+            case WriteOp.ADDRESS:
+                facts = replace(facts, address=AddressDraft())
+            case WriteOp.PREPAID:
+                facts = replace(facts, prepaid=False)
+            case WriteOp.REATTEMPT:
+                facts = replace(facts, on_date=None, slot=None)
+            case WriteOp.RTO:
+                facts = replace(facts, cancel=False)
+            case WriteOp.OPT_OUT:
+                pass  # our own block holds without the courier
+    return replace(state, facts=facts)
+
+
 def settled(state: ConversationState) -> ConversationState:
     """Call this once the courier has confirmed every write of a decision."""
     if state.lifecycle not in IN_FLIGHT:
@@ -186,6 +210,17 @@ def settled(state: ConversationState) -> ConversationState:
         after = Lifecycle.AWAITING_CUSTOMER if state.needs_slot else Lifecycle.DONE
         state = replace(state, lifecycle=after)
     return state
+
+
+def returned_to_bot(state: ConversationState, *, with_courier: bool) -> ConversationState:
+    """A person gives the conversation back. Proposals from before are void, because the
+    customer and the person may have agreed on something else."""
+    state = replace(state, not_understood=0, pincode_failures=0)
+    if state.lifecycle in (Lifecycle.DONE, Lifecycle.CLOSED, Lifecycle.OPTED_OUT):
+        return state
+    if with_courier:
+        return replace(state, lifecycle=Lifecycle.WRITING)
+    return replace(state, lifecycle=Lifecycle.AWAITING_CUSTOMER, pending=None)
 
 
 def in_order(writes: Mapping[WriteOp, WriteIntent]) -> tuple[WriteIntent, ...]:

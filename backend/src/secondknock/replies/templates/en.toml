@@ -22,6 +22,8 @@ open_cod = "Hello! This is an automated delivery assistant. We could not deliver
 open_refused = "Hello! This is an automated delivery assistant. We were told that you did not accept your parcel. Would you still like to receive it, or should we return it? Reply STOP to stop these messages."
 open_other = "Hello! This is an automated delivery assistant. We could not deliver your parcel. Please tell us which day and time would suit you (morning, afternoon or evening), or what the problem is. We can come within the next 3 days, except Sunday. Reply STOP to stop these messages."
 open_general = "Hello! This is an automated delivery assistant. We could not deliver your parcel. Please tell us what the problem is. Reply STOP to stop these messages."
+# Before a line that says how the delivery stands
+open_greeting = "Hello! This is an automated delivery assistant. Reply STOP to stop these messages."
 
 # Questions
 ask_day_slot = "Which day and time would suit you: morning, afternoon or evening? We can come within the next 3 days, except Sunday."
@@ -63,6 +65,7 @@ done_return = "The return is confirmed. The parcel will go back to the seller."
 # When the courier has not confirmed yet
 received = "We have received your request. The courier has not confirmed it yet. We will confirm it here."
 received_before_stop = "We have received your request, but the courier has not confirmed it yet."
+courier_unclear = "The courier has not confirmed your request. Our delivery team will check it and reply to you here."
 
 # Opt-out
 opted_out = "We have stopped these messages. You will not receive any more from us."
@@ -70,6 +73,7 @@ opted_out = "We have stopped these messages. You will not receive any more from 
 # Everything else
 already_booked = "Your delivery is booked for {date}, {slot}. To change it, please send another day or time."
 return_already_sent = "The return is already confirmed. If you want the parcel after all, please write: I want it."
+no_open_problem = "The courier shows no open problem with this delivery. If you still need help, please write: talk to agent."
 slot_later = "All right. No delivery day is booked yet. Please write to us here when you know a day and time."
 noted_dispute = "Thank you for telling us. We have noted what you said about the last attempt."
 off_topic = "Sorry, we can only help with your delivery here."
