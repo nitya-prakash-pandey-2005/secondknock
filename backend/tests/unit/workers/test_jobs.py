@@ -55,7 +55,7 @@ async def test_a_running_job_may_end_and_a_stuck_one_is_cut_off() -> None:
             ended.append("long was cancelled")
 
     started = time.monotonic()
-    jobs = [Job(Name.ONE, short, 60, 60), Job(Name.TWO, long, 60, 60)]
+    jobs = [Job(Name.TWO, long, 60, 60), Job(Name.ONE, short, 60, 60)]
     await run_jobs(jobs, stop, grace=0.5)
     assert ended == ["short", "long was cancelled"]
     assert time.monotonic() - started < 5

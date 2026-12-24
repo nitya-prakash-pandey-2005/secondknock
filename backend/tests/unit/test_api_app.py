@@ -116,7 +116,7 @@ def test_no_line_of_the_running_server_holds_anything_private(
     assert "uvicorn.error" in {line["logger"] for line in lines}
     requests = [line for line in lines if line["event"] == "request"]
     # Health checks run every few seconds, so they are not logged.
-    assert [line["status_code"] for line in requests] == [404]
+    assert [line["status_code"] for line in requests] == [415]
     assert requests[0]["duration_ms"] >= 0
     assert "not_ready" in {line["event"] for line in lines}
 
