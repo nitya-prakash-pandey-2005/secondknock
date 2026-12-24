@@ -1087,6 +1087,7 @@
           "cod_amount": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -1615,6 +1616,7 @@
       "BAD_MODE",
       "BAD_PINCODE",
       "BAD_SLOT",
+      "EARLIER_FAILED",
       "MISMATCH",
       "NOT_FOUND",
       "NOT_SERVICEABLE",
