@@ -77,7 +77,7 @@ docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"
 
 ## Tests
 
-About 1,200 test functions in Python, 120 for the website's code and 80 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 7,000. Those are executions, not 7,000 written tests.
+About 1,360 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 7,000. Those are executions, not 7,000 written tests.
 
 They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls. Some kill the process between two steps and check that the work still ends right. [Every push runs all of them](.github/workflows/ci.yml), and starts the whole production stack once.
 
@@ -93,6 +93,7 @@ They run against a real Postgres and a courier simulator that loses answers, fai
 |---|---|
 | Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would say 98.6% |
 | The first STOP rules missed two customers of Set B, who then got one more message | The safety gate "messages after STOP" counted them. A missed STOP is a legal problem, so the rules were widened the same day, and the evaluation log says why |
+| With more than 8,000 green tests, "ok morning bhejo" still booked the evening: "ok morning" counted as a greeting, and "bhejo" as a yes | We sent about 32,000 invented answers to our own questions and looked for actions that nobody had asked for. 321 of them are tests now |
 | The evaluation accused the bot of two bookings without a yes | Reading both by hand: each was a misspelt yes. The check was wrong, not the bot, and the evaluation log says so |
 | A browser test counted the frames of an animation. It passed on my computer and failed on GitHub, which has no graphics chip | It had found something real: on such a computer the story did not start. It now plays on a still picture |
 
