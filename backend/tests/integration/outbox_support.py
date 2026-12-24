@@ -20,7 +20,16 @@ from integration.support import MONDAY, PAYLOADS, STAGE, Courier, courier
 from secondknock.contracts import WriteIntent, WriteOp
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Conversation, OutboxWrite, Shipment, Tenant, TimelineEvent
-from secondknock.outbox.store import Claim, Delay, Outcome, Refuse, Result, Settle
+from secondknock.outbox.store import (
+    Claim,
+    Delay,
+    Drop,
+    Outcome,
+    Refuse,
+    Result,
+    Settle,
+    TakenBack,
+)
 from secondknock.outbox.writer import Outbox
 from secondknock.tms.client import TmsClient
 from tms_simulator.app import SimulatorApp
@@ -150,7 +159,7 @@ class Judge:
                 self.wrong.append(f"{claim.write.op} settled with {len(mine)} effects")
             elif same_op[-1] != mine[0]:
                 self.wrong.append(f"{claim.write.op} settled, but the courier has something newer")
-        if isinstance(outcome, Refuse | Delay) and mine:
+        if isinstance(outcome, Refuse | Delay | Drop) and mine:
             self.wrong.append(f"{claim.write.op} was done, and we say it was not")
 
 
@@ -201,6 +210,11 @@ class Desk:
             return await self.outbox.enqueue(
                 session, conversation_id or self.conversation_id, self.shipment_id, writes
             )
+
+    async def withdraw(self, *ops: WriteOp) -> list[TakenBack]:
+        """The customer changes their mind, saved as the engine would."""
+        async with session_factory(self.engine).begin() as session:
+            return await self.outbox.withdraw(session, self.conversation_id, self.shipment_id, ops)
 
     async def drain(
         self, seconds: float = 70, outbox: Outbox | None = None, conversation_id: str | None = None

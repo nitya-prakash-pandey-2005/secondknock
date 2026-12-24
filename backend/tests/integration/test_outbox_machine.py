@@ -35,9 +35,9 @@ from integration.outbox_support import (
     Killed,
     desk,
 )
-from secondknock.contracts import WriteIntent
+from secondknock.contracts import WriteIntent, WriteOp
 from secondknock.db.engine import create_engine
-from secondknock.outbox.store import Refused, Result, Settled
+from secondknock.outbox.store import Refused, Result, Settled, Trouble, Withdrawn
 from tms_simulator.faults import Fault, FaultPlan, FaultRule
 
 DECISIONS: list[tuple[WriteIntent, ...]] = [
@@ -108,6 +108,11 @@ class OutboxMachine(RuleBasedStateMachine):
         self.stopped = True
         self.shop.stop_elsewhere()
 
+    @rule(ops=st.sets(st.sampled_from(sorted(WriteOp)), min_size=1))
+    def customer_changes_their_mind(self, ops: set[WriteOp]) -> None:
+        for taken in self.run(self.shop.withdraw(*ops)):
+            assert taken.write.op is not WriteOp.OPT_OUT
+
     @rule(seconds=st.sampled_from([1, 9, 70]))
     def api_drains(self, seconds: float) -> None:
         self.run(self.shop.drain(seconds))
@@ -157,7 +162,13 @@ class OutboxMachine(RuleBasedStateMachine):
             assert all(done)
         if isinstance(result, Refused):
             position = [row.op for row in rows].index(result.op)
-            assert done == [number < position for number in range(len(rows))]
+            for number, row in enumerate(rows):
+                if row.error_code != Trouble.WITHDRAWN:
+                    assert done[number] == (number < position)
+        if isinstance(result, Withdrawn):
+            assert [row.op for row, happened in zip(rows, done, strict=True) if happened] == list(
+                result.done
+            )
 
     @invariant()
     def the_courier_and_the_outbox_agree(self) -> None:

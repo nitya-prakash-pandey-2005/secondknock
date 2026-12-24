@@ -81,5 +81,5 @@ def test_an_unconfirmed_request_is_never_called_booked(language: Language) -> No
         Language.TA: "பதிவாகி",
     }
     assert booked[language] in show("done_reattempt", language)
-    for key in ("received", "received_before_stop", "courier_unclear"):
+    for key in ("received", "received_before_stop", "courier_unclear", "request_stopped"):
         assert booked[language] not in show(key, language)

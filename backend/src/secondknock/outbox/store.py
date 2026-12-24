@@ -6,19 +6,32 @@
                         -> queued        nothing was written; tried again later
                         -> handed_over   a person decides
 
+If the customer takes a write back (`withdraw`), what happens depends on whether it may have
+left us:
+
+    queued, never sent         -> dropped, in the transaction that stores the customer's message
+    may be with the courier    -> marked with Trouble.WITHDRAWN. It keeps its state and is never
+                                  sent again, only looked up, until we know: settled (too late)
+                                  or dropped. If nobody can find out, a person gets it.
+
+Both sides take the same lock: `claim` before anything is sent, and `withdraw`. So a write is
+either dropped before it can be claimed, or marked while the claim is running. The writer looks
+for the mark once more right before each request leaves (`is_wanted`), because it may have waited
+a minute for the courier's limit.
+
 One process at a time works on a shipment's queue: it takes an advisory lock for the length of
 a transaction, and a claim on the row for the length of a courier call.
 """
 
 import uuid
-from collections.abc import AsyncIterator, Iterable, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, case, exists, func, select
+from sqlalchemy import ColumnElement, and_, case, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from secondknock.contracts import WriteIntent, WriteOp
@@ -58,6 +71,7 @@ class OutboxEvent(StrEnum):
     REFUSED = "write_refused"
     DROPPED = "write_dropped"
     HANDED_OVER = "write_handed_over"
+    WITHDRAWN = "write_withdrawn"  # taken back by the customer, but it may be with the courier
 
 
 class Trouble(StrEnum):
@@ -70,6 +84,8 @@ class Trouble(StrEnum):
     UNAUTHORIZED = "UNAUTHORIZED"
     NO_API_KEY = "NO_API_KEY"
     WRONG_SHIPMENT = "WRONG_SHIPMENT"
+    # The customer took it back. Stays on the row in every state but "handed_over".
+    WITHDRAWN = "WITHDRAWN"
 
 
 # --- the outcome of a decision, for the engine ------------------------------------------
@@ -103,7 +119,32 @@ class Unresolved:
     handed_over: bool
 
 
-type Result = Settled | Refused | Unresolved
+@dataclass(frozen=True, slots=True)
+class Withdrawn:
+    """The customer took back at least one write, and nothing of the decision is open any more.
+
+    The courier confirmed `done`, and nothing else happened. `too_late` is the part of `done`
+    that the customer had taken back by then.
+    """
+
+    decision_id: uuid.UUID
+    done: tuple[WriteOp, ...]
+    too_late: tuple[WriteOp, ...]
+
+
+type Result = Settled | Refused | Unresolved | Withdrawn
+
+
+@dataclass(frozen=True, slots=True)
+class TakenBack:
+    """One write that the customer does not want any more, in a decision that is still open."""
+
+    decision_id: uuid.UUID
+    write: WriteIntent
+    # True if this call took it back, False if an earlier one did.
+    is_new: bool
+    # True if it may be with the courier, so that it can still turn out to be done.
+    in_doubt: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +181,8 @@ class Claim:
     # True if an earlier round may have written, whatever this round is told.
     in_doubt: bool
     since: datetime
+    # The customer took it back: find out what happened, and never send it again.
+    withdrawn: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,6 +209,11 @@ class Delay:
 
 
 @dataclass(frozen=True, slots=True)
+class Drop:
+    """The customer took it back, and the courier shows that it did not happen."""
+
+
+@dataclass(frozen=True, slots=True)
 class Doubt:
     trouble: str
     evidence: dict[str, Any] = field(default_factory=dict)
@@ -178,7 +226,7 @@ class HandOver:
     nothing_written: bool = False
 
 
-type Outcome = Settle | Refuse | Delay | Doubt | HandOver
+type Outcome = Settle | Refuse | Delay | Drop | Doubt | HandOver
 
 
 class Store:
@@ -227,6 +275,72 @@ class Store:
         await session.flush()
         return decision_id
 
+    async def hurry(self, session: AsyncSession, shipment_id: uuid.UUID) -> None:
+        await _lock_queue(session, shipment_id)
+        soon = await self._now(session) + timedelta(seconds=FIRST_PAUSE_SECONDS)
+        await session.execute(
+            update(OutboxWrite)
+            .where(
+                OutboxWrite.shipment_id == shipment_id,
+                OutboxWrite.state.in_(UNFINISHED),
+                OutboxWrite.attempts > 0,
+                OutboxWrite.next_try_at > soon,
+            )
+            .values(next_try_at=soon)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def withdraw(
+        self,
+        session: AsyncSession,
+        conversation_id: str,
+        shipment_id: uuid.UUID,
+        ops: Collection[WriteOp],
+    ) -> list[TakenBack]:
+        await self.hurry(session, shipment_id)
+        now = await self._now(session)
+        query = (
+            select(OutboxWrite)
+            .where(
+                OutboxWrite.conversation_id == conversation_id,
+                OutboxWrite.shipment_id == shipment_id,
+                OutboxWrite.reported_at.is_(None),
+            )
+            .order_by(OutboxWrite.seq)
+            # Another process may have changed them before we got the lock.
+            .execution_options(populate_existing=True)
+        )
+        rows = (await session.scalars(query)).all()
+        new = set()
+        for row in rows:
+            # A STOP is never taken back.
+            wanted = row.op in ops and row.op != WriteOp.OPT_OUT
+            if not wanted or row.state not in UNFINISHED or _is_withdrawn(row):
+                continue
+            new.add(row.id)
+            if row.state == OutboxState.QUEUED and row.in_doubt_since is None:
+                _drop_withdrawn(session, row, now)
+                continue
+            row.error_code = Trouble.WITHDRAWN
+            _note(session, row, OutboxEvent.WITHDRAWN, Actor.CUSTOMER)
+        await session.flush()
+        return [
+            TakenBack(
+                row.decision_id,
+                WriteIntent(WriteOp(row.op), row.payload),
+                is_new=row.id in new,
+                in_doubt=row.state != OutboxState.DROPPED,
+            )
+            for row in rows
+            if _is_withdrawn(row)
+        ]
+
+    async def is_wanted(self, claim: Claim) -> bool:
+        """False if the customer took the write back after this claim began."""
+        query = select(OutboxWrite.error_code).where(OutboxWrite.id == claim.row_id)
+        async with self._sessions() as session:
+            return await session.scalar(query) != Trouble.WITHDRAWN
+
     async def find_queue(self, conversation_id: str) -> Queue:
         same_shipment = and_(
             Conversation.tenant_id == Shipment.tenant_id, Conversation.shipment_id == Shipment.id
@@ -260,6 +374,8 @@ class Store:
                     break
                 # The process died in the last round, so that round could not give up itself.
                 trouble = row.error_code or Trouble.NO_ANSWER
+                if _is_withdrawn(row):
+                    trouble = Trouble.NO_ANSWER
                 await _hand_over(session, row, now, HandOver(trouble))
                 await session.flush()
 
@@ -273,7 +389,9 @@ class Store:
             row.claim_token = token
             _note(session, row, OutboxEvent.SENT, Actor.SYSTEM, {"attempt": row.attempts})
             write = WriteIntent(WriteOp(row.op), row.payload)
-            return Claim(row.id, token, write, row.idempotency_key, in_doubt, since)
+            return Claim(
+                row.id, token, write, row.idempotency_key, in_doubt, since, _is_withdrawn(row)
+            )
 
     async def save(self, queue: Queue, claim: Claim, outcome: Outcome) -> OutboxEvent | None:
         """Save how a round ended. None means that the claim ran out and another process has
@@ -381,8 +499,7 @@ class Store:
         the conversation, and we need the conversation for the timeline. That is a deadlock.
         """
         async with self._sessions.begin() as session:
-            name = func.hashtextextended(f"outbox:{queue.shipment_id}", 0)
-            await session.execute(select(func.pg_advisory_xact_lock(name)))
+            await _lock_queue(session, queue.shipment_id)
             # Read the time after getting the lock. Before it, the time could be old.
             yield session, await self._now(session)
 
@@ -395,6 +512,12 @@ class Store:
 # A row that may be with the courier blocks the others, even one with a lower number. That can
 # happen if two decisions for one shipment were committed at the same moment.
 _QUEUE_ORDER = (OutboxWrite.state == OutboxState.QUEUED, OutboxWrite.seq)
+
+
+async def _lock_queue(session: AsyncSession, shipment_id: uuid.UUID) -> None:
+    """Held until the transaction ends. Whoever also locks the conversation does that first."""
+    name = func.hashtextextended(f"outbox:{shipment_id}", 0)
+    await session.execute(select(func.pg_advisory_xact_lock(name)))
 
 
 async def _head(session: AsyncSession, queue: Queue) -> OutboxWrite | None:
@@ -431,10 +554,18 @@ async def _apply(
 ) -> OutboxEvent:
     row.claim_token = row.claimed_until = None
     is_last_round = row.attempts >= MAX_ROUNDS
+    withdrawn = _is_withdrawn(row)
     match outcome:
+        case Drop():
+            return _drop_withdrawn(session, row, now)
+        case Refuse() | Delay() | HandOver(nothing_written=True) if withdrawn:
+            # It did not happen, and nobody wants it any more. So there is nothing left to do.
+            return _drop_withdrawn(session, row, now)
         case Settle(confirmation, replayed):
             _finish(row, OutboxState.SETTLED, now)
-            row.error_code, row.in_doubt_since = None, None
+            # The mark stays, because the customer must hear that it was too late.
+            row.error_code = Trouble.WITHDRAWN if withdrawn else None
+            row.in_doubt_since = None
             row.confirmation, row.replayed = confirmation, replayed
             proof = {"confirmation": confirmation}
             return _note(session, row, OutboxEvent.SETTLED, Actor.COURIER, proof)
@@ -492,6 +623,7 @@ async def _drop_later(
             OutboxWrite.tenant_id == row.tenant_id,
             OutboxWrite.decision_id == row.decision_id,
             OutboxWrite.position > row.position,
+            OutboxWrite.state.in_(UNFINISHED),
         )
         .order_by(OutboxWrite.position)
     )
@@ -502,13 +634,27 @@ async def _drop_later(
         _note(session, later, OutboxEvent.DROPPED, Actor.SYSTEM)
 
 
+def _is_withdrawn(row: OutboxWrite) -> bool:
+    return row.error_code == Trouble.WITHDRAWN
+
+
+def _drop_withdrawn(session: AsyncSession, row: OutboxWrite, now: datetime) -> OutboxEvent:
+    """It has certainly not happened, and now it never will."""
+    _finish(row, OutboxState.DROPPED, now)
+    row.claim_token = row.claimed_until = row.in_doubt_since = None
+    row.error_code = Trouble.WITHDRAWN
+    return _note(session, row, OutboxEvent.DROPPED, Actor.CUSTOMER, {"code": row.error_code})
+
+
 def _finish(row: OutboxWrite, state: OutboxState, now: datetime) -> None:
     row.state, row.finished_at = state.value, now
 
 
 def _try_later(row: OutboxWrite, state: OutboxState, trouble: str, now: datetime) -> None:
     pause = min(FIRST_PAUSE_SECONDS * 2 ** (row.attempts - 1), LONGEST_PAUSE_SECONDS)
-    row.state, row.error_code = state.value, trouble
+    row.state = state.value
+    if not _is_withdrawn(row):
+        row.error_code = trouble
     row.next_try_at = now + timedelta(seconds=pause)
 
 
@@ -554,7 +700,7 @@ async def _reports(session: AsyncSession, *conditions: ColumnElement[bool]) -> l
     ]
 
 
-def _result(decision_id: uuid.UUID, rows: Iterable[OutboxWrite]) -> Result:
+def _result(decision_id: uuid.UUID, rows: Sequence[OutboxWrite]) -> Result:
     by_state = {OutboxState(row.state): row for row in rows}
     if not by_state.keys().isdisjoint(UNFINISHED):
         return Unresolved(decision_id, handed_over=False)
@@ -566,4 +712,11 @@ def _result(decision_id: uuid.UUID, rows: Iterable[OutboxWrite]) -> Result:
     if refused:
         code = RejectCode.parse(refused.error_code or "")
         return Refused(decision_id, WriteOp(refused.op), code)
+    if any(map(_is_withdrawn, rows)):
+        done = [row for row in rows if row.state == OutboxState.SETTLED]
+        return Withdrawn(
+            decision_id,
+            done=tuple(WriteOp(row.op) for row in done),
+            too_late=tuple(WriteOp(row.op) for row in done if _is_withdrawn(row)),
+        )
     return Settled(decision_id)
