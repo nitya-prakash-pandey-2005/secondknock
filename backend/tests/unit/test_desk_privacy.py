@@ -151,9 +151,9 @@ def test_only_a_person_or_an_address_question_asks_for_an_address() -> None:
 def test_our_own_sentences_show_a_guest_everything_but_the_address(language: Language) -> None:
     replies = catalogue(language).replies
     values = {"address": "Flat 7, Marigold", "pincode": "400021"}
-    dates = {"date": "2026-12-22", "slot": "evening"}
+    public = {"date": "2026-12-22", "slot": "evening", "amount": "499"}
     for key, template in replies.items():
-        params = {name: (values | dates)[name] for name in placeholders(template)}
+        params = {name: (values | public)[name] for name in placeholders(template)}
         first, second = TemplateRef(key, params), TemplateRef("confirm")
         text = render_message([first, second], language)
         shown = GUEST.message("bot", f"{key}+confirm", text, may_be_address=False)
