@@ -38,6 +38,11 @@ EVAL_ENABLED=false
 LLM_PROVIDER=none
 SARVAM_API_KEY=
 GROQ_API_KEY=
+
+# false for a server that belongs to a shop: see docs/adopt.md.
+DEMO=true
+# true lets scripted customers answer some deliveries of the demo. They are labelled as simulated.
+SIMULATE_CUSTOMERS=false
 SETTINGS
   )
   echo "setup: made $1"

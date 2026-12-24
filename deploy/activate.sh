@@ -16,7 +16,7 @@ start() {
   local services
   mapfile -t services < <("$1/deploy/stack.sh" config --services | grep -vx -e db -e migrate)
   [ "${#services[@]}" -gt 0 ] &&
-    "$1/deploy/stack.sh" up -d --no-deps "${services[@]}" &&
+    "$1/deploy/stack.sh" up -d --no-deps --wait --wait-timeout 150 "${services[@]}" &&
     "$1/deploy/stack.sh" ready
 }
 
@@ -43,6 +43,11 @@ for service in db api proxy; do "$stack" build --quiet "$service"; done
 # The old release still serves customers here. If this fails, nothing has changed for them.
 "$stack" migrate ||
   stop "the migration failed. If there was a release before, it is still running."
+# Adds the demo with its brand and its guest if they are missing, and changes nothing else.
+if ! grep -qx "DEMO=false" "${SETTINGS_FILE:-/etc/secondknock/settings}"; then
+  "$stack" run --rm --no-deps -T api python -m secondknock.admin ensure-demo ||
+    stop "the demo could not be set up. If there was a release before, it is still running."
+fi
 
 if start "$release"; then
   if [ "$current" != "$release" ]; then
@@ -50,7 +55,7 @@ if start "$release"; then
     if [ -n "$current" ]; then ln -sfn "$current" "$base/previous"; fi
   fi
 else
-  "$stack" logs --tail 30 api proxy >&2
+  "$stack" logs --tail 30 api worker proxy >&2
   if [ -z "$current" ] || [ "$current" = "$release" ]; then
     stop "it does not answer, and there is no other release to go back to"
   fi

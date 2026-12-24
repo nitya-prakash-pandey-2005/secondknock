@@ -56,10 +56,18 @@ What happens on the server, in order:
 1. The code arrives over SSH in its own folder, named after the commit. The server needs no GitHub login.
 2. The images are built. The old release is still running.
 3. The database is backed up, then migrated. If the migration fails, the script stops and the old release keeps running.
-4. The new containers replace the old ones. The site is away for some seconds.
-5. The script asks `/readyz` through the proxy. If there is no good answer within about two minutes, the previous release is started again.
+4. The demo gets its brand and its guest, if they are missing. `DEMO=false` in the settings file skips this.
+5. The new containers replace the old ones. The site is away for some seconds.
+6. The script waits until all of them are healthy, and asks `/readyz` through the proxy. If there is no good answer in time, the previous release is started again.
 
 If your connection breaks halfway, run the same command again.
+
+After the first release, make the people who may use the desk. The command asks for a password:
+
+```bash
+ssh -t -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stack.sh exec api \
+  python -m secondknock.admin create-user --tenant demo --login agent --role agent
+```
 
 After changing the settings file, run the release command again to apply it. The two database passwords are the exception: they are set when the database is first made.
 
