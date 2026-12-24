@@ -1,0 +1,144 @@
+import type { Page } from "@playwright/test";
+import { expect, expectAccessible, expectNoSidewaysScroll, test } from "./screens";
+
+const log = (page: Page) => page.getByRole("log", { name: "Your chat" });
+const box = (page: Page) => page.getByLabel("Your message");
+const send = (page: Page) => page.getByRole("button", { name: "Send", exact: true });
+const courier = (page: Page) => page.getByRole("region", { name: "What the courier sees" });
+
+async function start(page: Page) {
+  await page.goto("/try");
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  await expect(log(page)).toBeVisible();
+}
+const say = async (page: Page, text: string) => {
+  await box(page).fill(text);
+  await box(page).press("Enter");
+};
+
+test("a visitor picks a case, agrees a day, and sees the courier's record change", async ({ page, mock }) => {
+  await page.goto("/try");
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("radio", { name: /The cash was not ready/ }).check();
+  await page.getByRole("radio", { name: "தமிழ்" }).check();
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  await expect(log(page)).toBeVisible();
+  expect(mock.callsTo("POST", /chat$/)[0]?.body).toEqual({ reason: "COD_NOT_READY", language: "ta" });
+  await expect(courier(page)).toContainText("Delivery failed");
+  await expect(courier(page)).toContainText("Not booked");
+
+  await say(page, "Tomorrow evening");
+  await expect(log(page).getByText("Is this correct?")).toBeVisible();
+  await expect(courier(page)).toContainText("Not booked");
+  await say(page, "Yes");
+  await expect(courier(page)).toContainText("New attempt booked");
+  await expect(courier(page)).toContainText("evening");
+  await expect(courier(page).getByText("Updated")).toHaveCount(2);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  expect(page.url()).not.toContain(mock.chat?.id);
+  expect(await page.locator("body").innerText()).not.toMatch(/whatsapp|telegram/i);
+
+  await page.getByRole("link", { name: "Watch it on the desk" }).click();
+  await expect(page).toHaveURL(`/login?next=${encodeURIComponent("/desk?awb=TEST7001")}`);
+  await page.goBack();
+  await expect(log(page).getByText("Your delivery is booked")).toBeVisible();
+});
+
+test("two quick taps start one conversation and send one message", async ({ page, mock }) => {
+  const twice = (button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  };
+  await page.goto("/try");
+  await page.getByRole("button", { name: "Start the conversation" }).evaluate(twice);
+  await expect(log(page)).toBeVisible();
+  expect(mock.callsTo("POST", /chat$/)).toHaveLength(1);
+  await box(page).fill("Tomorrow evening");
+  await send(page).evaluate(twice);
+  await expect(log(page).getByText("Is this correct?")).toBeVisible();
+  expect(mock.callsTo("POST", /messages/)).toHaveLength(1);
+});
+
+test("a lost answer is asked for again with the same ID, and nothing appears twice", async ({ page, mock }) => {
+  await start(page);
+  mock.break("POST", /messages/, "answer lost");
+  await say(page, "Tomorrow evening");
+  await expect.poll(() => mock.callsTo("POST", /messages/).length, { timeout: 15_000 }).toBe(2);
+  const [a, b] = mock.callsTo("POST", /messages/);
+  expect(a?.body.client_message_id).toBe(b?.body.client_message_id);
+  await expect(log(page).getByText("Tomorrow evening", { exact: true })).toHaveCount(1);
+  await expect(log(page).getByText("Is this correct?")).toHaveCount(1);
+  expect(mock.chat?.messages.filter((m) => m.author === "customer")).toHaveLength(1);
+});
+
+test("a reload while a message is on its way sends it again with the same ID", async ({ page, mock }) => {
+  await start(page);
+  mock.hold();
+  await say(page, "Tomorrow evening");
+  await expect(log(page).getByText("Sending")).toBeVisible();
+  await expect.poll(() => mock.callsTo("POST", /messages/).length).toBe(1);
+  await page.reload();
+  mock.release();
+  await expect(log(page).getByText("Is this correct?")).toHaveCount(1);
+  await expect.poll(() => mock.callsTo("POST", /messages/).length).toBe(2);
+  const [a, b] = mock.callsTo("POST", /messages/);
+  expect(a?.body.client_message_id).toBe(b?.body.client_message_id);
+  await expect(log(page).getByText("Tomorrow evening", { exact: true })).toHaveCount(1);
+  await expect(log(page).getByText("Sending")).toHaveCount(0);
+});
+
+test("without a network the message waits, says so, and goes when asked", async ({ page, mock }) => {
+  await start(page);
+  mock.break("POST", /messages/, "unreachable", 99);
+  await say(page, "Tomorrow evening");
+  await expect(log(page).getByText("Not sent", { exact: true })).toBeVisible({ timeout: 25_000 });
+  await expectAccessible(page);
+  mock.repair();
+  await page.getByRole("button", { name: "Send again" }).click();
+  await expect(log(page).getByText("Is this correct?")).toBeVisible();
+  await expect(log(page).getByText("Sent", { exact: true })).toBeVisible();
+  const ids = mock.callsTo("POST", /messages/).map((c) => c.body.client_message_id);
+  expect(new Set(ids).size).toBe(1);
+});
+
+test("a person from the desk appears in the chat by themselves", async ({ page, mock }) => {
+  await start(page);
+  mock.chat?.messages.push({ seq: 9001, author: "human", text: "This is Asha.", at: new Date().toISOString() });
+  await expect(log(page).getByText("This is Asha.")).toBeVisible({ timeout: 10_000 });
+  await expect(log(page).getByText("Person from the delivery team")).toBeVisible();
+});
+
+test("STOP ends the conversation and closes the box", async ({ page }) => {
+  await start(page);
+  await say(page, "STOP");
+  await expect(page.getByText("This conversation has ended.")).toBeVisible();
+  await expect(courier(page)).toContainText("Stopped by the customer");
+  await expect(box(page)).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Start another one" }).click();
+  await expect(page.getByRole("button", { name: "Start the conversation" })).toBeVisible();
+});
+
+test("an idea goes into the box and is not sent by itself", async ({ page, mock }) => {
+  await start(page);
+  await page.getByRole("button", { name: "Nobody came to my door" }).click();
+  await expect(box(page)).toHaveValue("Nobody came to my door");
+  expect(mock.callsTo("POST", /messages/)).toHaveLength(0);
+});
+
+test("limits, errors and an old conversation are explained", async ({ page, mock }) => {
+  mock.break("POST", /chat$/, { status: 429, code: "too_many", retryAfter: 1200 });
+  await page.goto("/try");
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  await expect(page.getByRole("alert")).toContainText("Try again in 20 minutes.");
+  await page.getByRole("button", { name: "Start the conversation" }).click();
+  await expect(log(page)).toBeVisible();
+  mock.chat = null;
+  await page.reload();
+  await expect(page.getByText("This conversation could not be opened")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Start a new one" }).click();
+  await expect(page.getByRole("button", { name: "Start the conversation" })).toBeVisible();
+});
