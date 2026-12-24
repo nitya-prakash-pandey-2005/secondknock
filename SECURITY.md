@@ -48,5 +48,5 @@ We would rather say it here than have you find it.
 - Backups are on the same server as the database.
 - No row-level security in Postgres as a second wall between tenants.
 - No outside penetration test.
-- **Voice calls send sound to Sarvam AI.** Sound cannot be masked as text can. The account must be set to keep nothing (see [docs/deploy.md](docs/deploy.md)), and a real client needs an agreement with the service before calls are switched on.
+- **Voice calls send sound to Sarvam AI.** Sound cannot be masked as text can. We keep no sound, but Sarvam may: its documentation describes a "No retention (0 days)" setting for its APIs, and on 25 December 2026 our account did not offer it. So the page tells the visitor before the call, a call never asks for an address, and a real client needs a written agreement with the service before calls are switched on (see [docs/deploy.md](docs/deploy.md)).
 - A tenant's customer data has no automatic deletion date yet. A real rollout needs one, together with a data processing agreement.

@@ -90,7 +90,9 @@ After changing the settings file, run the release command again to apply it. The
 
 A customer who does not answer the reminder gets one automated call, which rings in their browser page. Speech is turned into text by [Sarvam AI](https://docs.sarvam.ai). **Without `SARVAM_API_KEY` there are no calls**, and the website does not mention them. With the key, calls are on.
 
-1. In Sarvam's dashboard, set *Settings → Workspace → Data policy → Retention period* to "No retention (0 days)". Do this **before** the key is used: by default Sarvam keeps what it is sent. We keep the words like any other message, and never the sound.
+1. In Sarvam's dashboard, do two things **before** the key is used. We keep the words like any other message, and never the sound, but Sarvam has its own rules.
+   - *Settings → Organisation → General*: switch off the training of models on your data.
+   - *Settings → Workspace → Data policy*: if there is a retention period for the model APIs, set it to "No retention (0 days)". [Sarvam's documentation](https://docs.sarvam.ai/api/platform/data-retention) describes it, but on 25 December 2026 our account showed only "Content Agents" and "Voice Agents", which this project does not use. Without that setting, assume that Sarvam keeps what it is sent. The call page says so to the visitor. If you do get the setting, or an agreement with Sarvam, change that sentence in `frontend/src/voice/CallPanel.tsx`.
 2. Make the audio files of our approved sentences, once, on your own computer. This costs money, so without `--yes` the command only tells how much. Until the files exist, the browser's own voice speaks.
 
    ```bash

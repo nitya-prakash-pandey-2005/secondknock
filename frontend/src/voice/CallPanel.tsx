@@ -123,7 +123,8 @@ export default function CallPanel({ chat, language, onChat, onTalking, onDone }:
         </div>
         <p className="call-note">
           It rings in this page, because this test version has no phone line. Speak after the tone. Sarvam AI, an Indian
-          speech service, turns what you say into text. We do not keep the sound.
+          speech service, turns what you say into text. We do not keep the sound, but Sarvam AI may keep it for a time,
+          so please say nothing private.
         </p>
       </section>
     );
