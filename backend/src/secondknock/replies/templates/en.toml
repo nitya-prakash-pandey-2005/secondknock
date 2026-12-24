@@ -66,6 +66,8 @@ done_return = "The return is confirmed. The parcel will go back to the seller."
 received = "We have received your request. The courier has not confirmed it yet. We will confirm it here."
 received_before_stop = "We have received your request, but the courier has not confirmed it yet."
 courier_unclear = "The courier has not confirmed your request. Our delivery team will check it and reply to you here."
+# The customer took a request back before the courier did it
+request_stopped = "We stopped that request, so the courier has not changed anything."
 
 # Opt-out
 opted_out = "We have stopped these messages. You will not receive any more from us."

@@ -66,6 +66,8 @@ done_return = "Return confirm ho gaya hai. Parcel seller ko wapas jayega."
 received = "Aapki request mil gayi hai. Courier ne abhi confirm nahi kiya hai. Hum yahin confirm karenge."
 received_before_stop = "Aapki request mil gayi hai, par courier ne abhi confirm nahi kiya hai."
 courier_unclear = "Courier ne aapki request confirm nahi ki hai. Hamari delivery team check karke aapko yahin jawab degi."
+# The customer took a request back before the courier did it
+request_stopped = "Humne woh request rok di hai. Courier ne kuch nahi badla hai."
 
 # Opt-out
 opted_out = "Humne yeh messages band kar diye hain. Ab aapko hamari taraf se koi message nahi aayega."

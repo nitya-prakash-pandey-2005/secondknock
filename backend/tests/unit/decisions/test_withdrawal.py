@@ -1,0 +1,233 @@
+"""Taking a yes back, without a database. The expected answers come from the design, sections 7
+and 8: one decision at most one action, and the truth about it."""
+
+from dataclasses import replace
+from datetime import date, datetime
+
+import pytest
+
+from secondknock.clock import IST
+from secondknock.contracts import (
+    ConversationState,
+    DayWord,
+    DecisionContext,
+    Facts,
+    Intent,
+    Language,
+    Lifecycle,
+    Pending,
+    Reason,
+    Slot,
+    Understanding,
+    WriteIntent,
+    WriteOp,
+)
+from secondknock.decisions.state import record
+from secondknock.decisions.withdrawal import (
+    Ending,
+    Refusal,
+    Withdrawal,
+    let_go,
+    on_withdrawn,
+    undo,
+    what_is_refused,
+    withdrawal,
+)
+
+TUESDAY = datetime(2026, 12, 22, 10, 0, tzinfo=IST)
+CTX = DecisionContext(now=TUESDAY, city="Pune")
+EVENING = WriteIntent(WriteOp.REATTEMPT, {"date": "2026-12-23", "slot": "evening"})
+ADDRESS = WriteIntent(WriteOp.ADDRESS, {"line1": "12 Example Road", "pincode": "560038"})
+RTO = WriteIntent(WriteOp.RTO, {"reason": "refused"})
+BOOKING = frozenset({WriteOp.REATTEMPT})
+
+
+def writing(*writes: WriteIntent, facts: Facts | None = None) -> ConversationState:
+    return ConversationState(
+        Lifecycle.WRITING,
+        Reason.NOT_REACHABLE,
+        Language.EN,
+        facts=facts or Facts(),
+        pending=Pending(writes),
+    )
+
+
+def meaning(*intents: Intent, slot: Slot | None = None, unclear: bool = False) -> Understanding:
+    return Understanding(
+        frozenset(intents),
+        "rule",
+        day=DayWord.TOMORROW if slot else None,
+        slot=slot,
+        needs_clarification=unclear,
+    )
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "don't book it",
+        "Dont come",
+        "do not deliver it",
+        "please don't send it tomorrow",
+        "no, don't come, I am travelling",
+        "don't do it",
+        "mat bhejo",
+        "nahi aana",
+        "book mat karo",
+        "मत भेजो",
+        "anuppadheenga",
+        "don't book it. I am away until 5 pm",
+    ],
+)
+def test_words_that_refuse_a_visit(words: str) -> None:
+    assert what_is_refused(words) is Refusal.VISIT
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "yes",
+        "no",
+        "book it",
+        "don't worry, come tomorrow",
+        "why don't you come?",
+        "don't send the link",
+        "don't come before 5 pm",
+        "5 baje se pehle mat aana",
+        "don't come until 5",
+        "I can't come down",
+        "nobody came",
+        "don't call me",
+        "please come, don't forget",
+    ],
+)
+def test_words_that_do_not(words: str) -> None:
+    assert what_is_refused(words) is None
+
+
+def test_a_refused_return_is_not_a_refused_visit() -> None:
+    assert what_is_refused("don't cancel it") is Refusal.RETURN
+    assert what_is_refused("cancel mat karo") is Refusal.RETURN
+
+
+@pytest.mark.parametrize(
+    ("u", "refused", "expected"),
+    [
+        (meaning(Intent.DENY), None, Withdrawal(BOOKING, for_good=True)),
+        (meaning(Intent.UNKNOWN, unclear=True), Refusal.VISIT, Withdrawal(BOOKING, for_good=True)),
+        (meaning(Intent.CANCEL), None, Withdrawal(BOOKING, for_good=False)),
+        (
+            meaning(Intent.RESCHEDULE, slot=Slot.MORNING),
+            None,
+            Withdrawal(BOOKING, for_good=False),
+        ),
+        # The same day again changes nothing, unless they say not to come then.
+        (
+            meaning(Intent.RESCHEDULE, slot=Slot.EVENING),
+            None,
+            Withdrawal(frozenset(), for_good=False),
+        ),
+        (
+            meaning(Intent.RESCHEDULE, slot=Slot.EVENING),
+            Refusal.VISIT,
+            Withdrawal(BOOKING, for_good=True),
+        ),
+        (
+            meaning(Intent.RESCHEDULE, unclear=True),
+            None,
+            Withdrawal(BOOKING, for_good=False),
+        ),
+        (meaning(Intent.PREPAID), None, Withdrawal(frozenset(), for_good=False)),
+        (meaning(Intent.CONFIRM), None, None),
+        (meaning(Intent.CONFIRM, Intent.DENY), None, None),
+        (meaning(Intent.HUMAN), None, None),
+        (meaning(Intent.UNKNOWN, unclear=True), None, None),
+        (meaning(Intent.DENY), Refusal.RETURN, Withdrawal(frozenset(), for_good=True)),
+    ],
+)
+def test_what_a_message_takes_back(
+    u: Understanding, refused: Refusal | None, expected: Withdrawal | None
+) -> None:
+    assert withdrawal(writing(EVENING), u, CTX, BOOKING, refused=refused) == expected
+
+
+def test_a_bare_no_counts_only_while_we_are_writing() -> None:
+    no = meaning(Intent.DENY)
+    for lifecycle in set(Lifecycle) - {Lifecycle.WRITING}:
+        state = replace(writing(EVENING), lifecycle=lifecycle)
+        assert withdrawal(state, no, CTX, BOOKING, refused=None) is None
+        clear = withdrawal(state, no, CTX, BOOKING, refused=Refusal.VISIT)
+        assert clear == Withdrawal(BOOKING, for_good=True)
+
+
+def test_do_not_come_agrees_with_a_return() -> None:
+    sending = frozenset({WriteOp.RTO})
+    unknown = meaning(Intent.UNKNOWN, unclear=True)
+    taken = withdrawal(writing(RTO), unknown, CTX, sending, refused=Refusal.VISIT)
+    assert taken == Withdrawal(frozenset(), for_good=True)
+
+
+def test_letting_go_keeps_the_old_day_as_a_wish_only() -> None:
+    state = let_go(writing(ADDRESS, EVENING), [EVENING])
+    assert state.lifecycle is Lifecycle.AWAITING_CUSTOMER
+    assert state.pending == Pending((EVENING,))
+    assert state.facts.address.pincode == "560038"
+    assert (state.facts.on_date, state.needs_slot) == (None, True)
+
+
+def test_undoing_gives_the_older_booking_back() -> None:
+    before = writing(facts=Facts(on_date=date(2026, 12, 24), slot=Slot.MORNING))
+    noted = record(before, [EVENING])
+    assert noted.reschedules == 1
+    assert undo(noted, [EVENING], (date(2026, 12, 24), Slot.MORNING)) == before
+    assert undo(record(writing(), [EVENING]), [EVENING], None) == writing()
+
+
+ENDING = Ending(
+    writes=(EVENING,),
+    done=(),
+    too_late=(),
+    for_good=True,
+    is_awaited=True,
+    has_newer_wish=False,
+    others_open=False,
+)
+MOVED_ON = replace(ENDING, for_good=False, is_awaited=False)
+
+
+def late(ending: Ending) -> Ending:
+    """The courier had already done it."""
+    return replace(ending, done=BOOKING, too_late=BOOKING)
+
+
+def keys(state: ConversationState, ending: Ending) -> list[str]:
+    return [ref.key for ref in on_withdrawn(state, ending, CTX).replies]
+
+
+def test_every_ending_tells_the_truth() -> None:
+    state = writing(EVENING)
+    moved_on = replace(state, lifecycle=Lifecycle.AWAITING_CONFIRMATION)
+    assert keys(state, ENDING) == ["request_stopped", "slot_later"]
+    assert keys(state, late(ENDING)) == ["done_reattempt", "handover"]
+    assert keys(state, replace(ENDING, others_open=True)) == []
+    assert keys(moved_on, MOVED_ON) == []
+    newer = replace(MOVED_ON, has_newer_wish=True)
+    assert keys(moved_on, late(newer)) == ["done_reattempt"]
+
+
+def test_after_stop_only_the_goodbye_and_the_desk_knows_the_rest() -> None:
+    state = replace(writing(EVENING), lifecycle=Lifecycle.OPTED_OUT)
+    decision = on_withdrawn(state, late(ENDING), CTX)
+    assert decision.replies == ()
+    assert decision.handover_reason == "withdrawn_too_late"
+    with_stop = replace(ENDING, writes=(EVENING, WriteIntent(WriteOp.OPT_OUT)))
+    assert keys(state, with_stop) == ["opted_out"]
+
+
+def test_a_return_that_came_too_late_blocks_everything_else() -> None:
+    ending = replace(
+        ENDING, writes=(RTO,), done=(WriteOp.RTO,), too_late=(WriteOp.RTO,), for_good=True
+    )
+    decision = on_withdrawn(writing(RTO), ending, CTX)
+    assert decision.state.facts.cancel
+    assert decision.state.lifecycle is Lifecycle.HANDED_OVER
