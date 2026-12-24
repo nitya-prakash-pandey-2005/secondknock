@@ -11,7 +11,7 @@ from functools import partial
 import httpx
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.engine_support import (
@@ -327,9 +327,10 @@ async def test_the_daily_budget_keeps_a_part_for_evaluators(
             await shop.chat(chat, "flurb the wibble")
         for _ in range(2):
             await shop.say(await shop.start(shop.new_shipment()), "flurb the wibble")
-        assert await shop.count(LlmCall, LlmCall.outcome == "ok") == 2
-        assert await shop.count(LlmCall, LlmCall.conversation_id == chats[1]) == 1
-        assert await shop.count(LlmCall, LlmCall.outcome == "blocked") == 2
+    async with session_factory(shop.db)() as session:
+        calls = await session.scalars(select(LlmCall.outcome).order_by(LlmCall.created_at))
+    # Our own customers may use one call, and the evaluators can still use the other one.
+    assert list(calls) == ["ok", "blocked", "ok", "blocked"]
 
 
 async def test_no_personal_text_in_logs_or_the_timeline(shop: Shop, logged: Everything) -> None:

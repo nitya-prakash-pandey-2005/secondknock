@@ -233,6 +233,19 @@ async def test_a_pincode_that_only_the_write_refuses_is_asked_again(shops: OpenS
         assert shop.done == []
 
 
+async def test_the_stop_goes_out_at_once_when_the_write_before_it_is_refused(
+    shops: OpenShop,
+) -> None:
+    async with shops(
+        always(Fault.ERROR_BEFORE, Operation.PINCODE), reason_code="ADDRESS_ISSUE"
+    ) as shop:
+        conversation = await shop.start()
+        await shop.say(conversation, ADDRESS_TEXT.replace("400021", "999999"))
+        assert await shop.say(conversation, "yes. STOP") == [STOPPED]
+        # No worker has run.
+        assert shop.done == [("opt-out", {})]
+
+
 async def test_stopped_at_the_courier_means_silence_here(shop: Shop) -> None:
     conversation = await shop.start()
     await shop.say(conversation, "tomorrow evening")

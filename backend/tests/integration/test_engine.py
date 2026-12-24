@@ -432,6 +432,21 @@ async def test_a_write_that_nobody_can_confirm_goes_to_a_person(shop: Shop, faul
     assert texts == [ASK_TOMORROW, RECEIVED, said("courier_unclear")]
 
 
+async def test_two_workers_with_one_result_tell_it_once(shop: Shop) -> None:
+    assert shop.time
+    conversation = await writing(shop)
+    shop.faults()
+    shop.time.clock.advance(301)
+    # Both workers have read the result before either of them saves it.
+    recover = shop.engine.outbox.recover
+    first = [report async for report in recover(shop.engine.background_client)]
+    shop.time.clock.advance(301)
+    second = [report async for report in recover(shop.engine.background_client)]
+    assert [report.is_final for report in (*first, *second)] == [True, True]
+    await asyncio.gather(*map(shop.engine.apply, (*first, *second)))
+    assert await shop.bot_texts(conversation) == [ASK_TOMORROW, RECEIVED, BOOKED]
+
+
 async def test_a_new_wish_while_the_old_one_is_unconfirmed(shop: Shop) -> None:
     conversation = await writing(shop)
     changed = await shop.say(conversation, "make it the morning")
