@@ -178,3 +178,22 @@ How to read this:
   accept as a yes. The bot asks again there, which costs a message and no wrong booking.
 - To find the cause of the wrong yes in `check`, whole groups of words were switched off one after
   the other, and only the number of wrong answers was looked at. It was not found.
+
+### 25 December, attacks on the yes (e8b8819)
+
+All tests were green, and we still found courier actions that nobody had asked for. A script sent about
+32,000 invented answers to our own questions, built from short Tamil, Hindi, Hinglish and English
+phrases, and we looked for answers that caused an action they do not ask for.
+
+| Our question | Answer | What it did | Now |
+|---|---|---|---|
+| Tomorrow evening, is that right? | "ok morning bhejo" | Booked the evening | We show the morning and ask for a yes to that |
+| Shall we return it to the seller? | "delivery karo", "cash ready" | Returned the parcel | Counts as a no, and we ask for a day |
+| Shall we switch to online payment? | "ok i will pay cash" | Switched to online | Counts as a no, and we ask for a day |
+
+`tests/understanding/test_books_nothing.py` holds 321 of these answers, with real yeses among them, so
+that the rules do not become deaf.
+
+The counts of the sets above did not change with these fixes: `check` 86 of 120 with the same 2 wrong
+addresses, `yes_or_not` check 128 of 148 with the same 1 wrong yes. So the sets did not contain these
+mistakes, and the attacks did not contain the one that is left in the set.
