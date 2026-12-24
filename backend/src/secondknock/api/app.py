@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from secondknock.api import chat, webhooks
+from secondknock.api import auth, chat, console, events, webhooks
 from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
 from secondknock.config import Settings
@@ -67,6 +67,9 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
     app.add_middleware(_RequestLog)
     install_errors(app)
+    app.include_router(auth.router)
+    app.include_router(console.router)
+    app.include_router(events.router)
 
     if settings.eval_enabled:
         app.include_router(evaluation.router)

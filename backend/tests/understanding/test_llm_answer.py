@@ -8,7 +8,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from secondknock.contracts import AddressDraft, DayWord, Intent, Slot, Understanding
+from secondknock.contracts import AddressDraft, DayWord, Intent, Question, Slot, Understanding
 from secondknock.understanding.llm_answer import (
     ANSWER_SCHEMA,
     LlmAnswer,
@@ -23,7 +23,12 @@ FORM = {
     "slot": "evening",
     "only_about_the_past": False,
     "needs_clarification": False,
+    "date": None,
+    "asks": None,
 }
+# Added later. An answer without them is still a whole answer.
+OPTIONAL = {"date", "asks"}
+TODAY = date(2026, 12, 21)
 
 
 def form(**changes: object) -> str:
@@ -31,7 +36,7 @@ def form(**changes: object) -> str:
 
 
 def read_answer(content: str) -> Understanding:
-    return to_understanding(LlmAnswer.model_validate_json(content))
+    return to_understanding(LlmAnswer.model_validate_json(content), TODAY)
 
 
 def test_a_complete_form_is_read() -> None:
@@ -62,6 +67,16 @@ def test_the_model_can_ask_for_clarification() -> None:
         form()[:-1],
         form(reply="Your parcel comes tomorrow"),
         form(date="2026-12-25"),
+        form(date="12-32"),
+        form(date="13-01"),
+        form(date="02-30"),
+        form(date="1-2"),
+        form(date="25 December"),
+        form(date=""),
+        form(date=1225),
+        form(year=2026),
+        form(asks="price"),
+        form(asks="Is it booked?"),
         form(address={"line1": "Flat 5"}),
         form(tool_calls=[{"name": "book"}]),
         form(intents=[]),
@@ -87,7 +102,7 @@ def test_anything_that_breaks_the_form_is_an_error_and_not_a_guess(content: str)
         read_answer(content)
 
 
-@pytest.mark.parametrize("name", list(FORM))
+@pytest.mark.parametrize("name", sorted(FORM.keys() - OPTIONAL))
 def test_a_missing_field_is_an_error(name: str) -> None:
     partial = {key: value for key, value in FORM.items() if key != name}
     with pytest.raises(ValueError, match=name):
@@ -104,6 +119,38 @@ def test_a_past_day_never_becomes_a_new_one() -> None:
     answer = read_answer(form(intents=["attempt_disputed"], only_about_the_past=True))
     assert (answer.day, answer.slot) == (None, None)
     assert answer.intents == {Intent.ATTEMPT_DISPUTED}
+
+
+@pytest.mark.parametrize(
+    ("said", "today", "expected"),
+    [
+        ("12-23", TODAY, date(2026, 12, 23)),
+        ("12-19", TODAY, date(2026, 12, 19)),
+        ("01-02", date(2026, 12, 30), date(2027, 1, 2)),
+        ("12-31", date(2027, 1, 1), date(2026, 12, 31)),
+        ("02-29", date(2028, 2, 27), date(2028, 2, 29)),
+    ],
+)
+def test_our_code_chooses_the_year(said: str, today: date, expected: date) -> None:
+    answer = to_understanding(LlmAnswer.model_validate_json(form(day=None, date=said)), today)
+    assert (answer.day, answer.on_date) == (None, expected)
+    assert Intent.RESCHEDULE in answer.intents
+
+
+def test_a_date_that_the_year_does_not_have_is_dropped() -> None:
+    answer = read_answer(form(intents=["reschedule"], day=None, slot=None, date="02-29"))
+    # 2026 has no 29 February, and 2025 and 2027 have none either.
+    assert answer.on_date is None
+
+
+def test_a_past_date_never_becomes_a_new_one() -> None:
+    assert read_answer(form(date="12-19", only_about_the_past=True)).on_date is None
+
+
+def test_a_question_was_understood_even_if_nothing_was_asked_for() -> None:
+    answer = read_answer(form(intents=["unknown"], day=None, slot=None, asks="amount"))
+    assert answer.question is Question.AMOUNT
+    assert not answer.needs_clarification
 
 
 # --- the safety rule ------------------------------------------------------------------
@@ -191,6 +238,8 @@ NEAR_FORM = st.fixed_dictionaries(
         "slot": st.sampled_from([None, *(s.value for s in Slot)]) | JSON,
         "only_about_the_past": st.booleans() | JSON,
         "needs_clarification": st.booleans() | JSON,
+        "date": st.sampled_from([None, "12-25", "02-29", "99-99"]) | JSON,
+        "asks": st.sampled_from([None, *(q.value for q in Question)]) | JSON,
     }
 )
 
@@ -204,7 +253,6 @@ def test_no_model_output_however_strange_confirms_or_opts_out(content: str) -> N
         return
     assert answer.source == "llm"
     assert answer.intents.isdisjoint({Intent.CONFIRM, Intent.OPT_OUT})
-    assert answer.on_date is None
     assert answer.address is None
 
 
@@ -220,7 +268,7 @@ def test_the_schema_is_closed_and_lists_exactly_our_labels() -> None:
         "type": "array",
         "items": {"type": "string", "enum": [intent.value for intent in Intent]},
     }
-    for name, labels in {"day": DayWord, "slot": Slot}.items():
+    for name, labels in {"day": DayWord, "slot": Slot, "asks": Question}.items():
         values = [label.value for label in labels]
         assert properties[name] == {"anyOf": [{"type": "string", "enum": values}, {"type": "null"}]}
 
@@ -230,6 +278,8 @@ def test_the_prompt_explains_every_label_and_field() -> None:
         assert f"\n  {intent.value}: " in SYSTEM_PROMPT
     for name in FORM:
         assert f'"{name}"' in SYSTEM_PROMPT
+    for question in Question:
+        assert f"{question.value}: " in SYSTEM_PROMPT
 
 
 def test_the_prompt_is_short_and_names_all_four_languages() -> None:

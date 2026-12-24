@@ -338,6 +338,7 @@ class Conversation(_Tenant, _Created, Base):
     __tablename__ = "conversations"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("ref"),
         _own("shipment_id", "shipments"),
         _own("ndr_event_id", "ndr_events"),
         _own("held_by", "users"),
@@ -349,9 +350,20 @@ class Conversation(_Tenant, _Created, Base):
         _one_of("holder", Holder),
         Index("ix_conversations_shipment", "tenant_id", "shipment_id"),
         Index("ix_conversations_desk", "tenant_id", "lifecycle", "updated_at"),
+        # The list of the desk: newest first, and the few that wait for a person.
+        Index("ix_conversations_newest", "tenant_id", "updated_at", "ref"),
+        Index(
+            "ix_conversations_needs_human",
+            "tenant_id",
+            "updated_at",
+            "ref",
+            postgresql_where=text("lifecycle = 'handed_over' OR holder = 'human'"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_conversation_id)
+    # The name of this conversation on the desk. Its ID would let the desk write as the customer.
+    ref: Mapped[uuid.UUID] = mapped_column(server_default=func.gen_random_uuid())
     shipment_id: Mapped[uuid.UUID]
     ndr_event_id: Mapped[uuid.UUID | None]
     channel: Mapped[str]
@@ -501,6 +513,9 @@ class TimelineEvent(_Id, _Tenant, Base):
         _matches("kind", "^[a-z][a-z_]{1,39}$"),
         Index("ix_timeline_events_shipment", "tenant_id", "shipment_id", "seq"),
         Index("ix_timeline_events_conversation", "tenant_id", "conversation_id", "seq"),
+        # Live updates: what is new, and what came after the last event a browser saw.
+        Index("ix_timeline_events_at", "tenant_id", "at"),
+        Index("ix_timeline_events_seq", "tenant_id", "seq"),
     )
 
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))

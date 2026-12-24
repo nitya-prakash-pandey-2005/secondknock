@@ -1,0 +1,230 @@
+"""The command line: safe to repeat, and careful with passwords."""
+
+import asyncio
+import os
+import subprocess
+import sys
+import uuid
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractContextManager
+
+import pytest
+from sqlalchemy import func, select, update
+
+from integration.signing_in import PASSWORD, Site, open_site, sign_in
+from secondknock.admin import AdminError, create_user, ensure_demo
+from secondknock.contracts import Language, WriteOp
+from secondknock.db.engine import create_engine, session_factory
+from secondknock.db.models import Brand, OptOutScope, Role, Session, Tenant, TenantKind, User
+
+NEW_PASSWORD = "another long password"
+
+
+@pytest.fixture
+async def site(database_url: str) -> AsyncIterator[Site]:
+    async with open_site(database_url) as site:
+        await ensure_demo(site.sessions)
+        yield site
+
+
+def new_login() -> str:
+    return f"agent-{uuid.uuid4().hex}"
+
+
+async def create(
+    site: Site,
+    login: str,
+    *,
+    role: Role = Role.AGENT,
+    password: str = PASSWORD,
+    tenant: str = "demo",
+) -> str:
+    return await create_user(site.sessions, tenant, login, role, password, site.clock.now())
+
+
+def test_repeating_ensure_demo_even_at_once_makes_one_demo(
+    empty_database: Callable[[], AbstractContextManager[str]],
+    migrate: Callable[[str, str], None],
+) -> None:
+    async def run(url: str) -> tuple[Tenant, Brand, User]:
+        engine = create_engine(url)
+        sessions = session_factory(engine)
+        await asyncio.gather(*(ensure_demo(sessions) for _ in range(4)))
+        await ensure_demo(sessions)
+        async with sessions() as db:
+            tenant = (await db.scalars(select(Tenant))).one()
+            brand = (await db.scalars(select(Brand))).one()
+            guest = (await db.scalars(select(User))).one()
+        await engine.dispose()
+        return tenant, brand, guest
+
+    with empty_database() as url:
+        migrate(url, "head")
+        tenant, brand, guest = asyncio.run(run(url))
+    assert (tenant.kind, tenant.name) == (TenantKind.DEMO, "demo")
+    assert tenant.opt_out_scope == OptOutScope.SHIPMENT
+    assert brand.tenant_id == guest.tenant_id == tenant.id
+    assert set(brand.allowed_ops) == set(WriteOp)
+    assert set(brand.languages) == set(Language)
+    assert (brand.max_reschedules, brand.max_pincode_failures) == (2, 3)
+    assert (guest.login, guest.role) == ("guest", "viewer")
+
+
+async def test_ensure_demo_keeps_what_an_admin_changed(site: Site) -> None:
+    async with site.sessions.begin() as db:
+        demo = select(Tenant.id).where(Tenant.kind == TenantKind.DEMO).scalar_subquery()
+        brand = (await db.scalars(select(Brand).where(Brand.tenant_id == demo))).one()
+        brand.max_reschedules = 7
+    await ensure_demo(site.sessions)
+    async with site.sessions() as db:
+        after = (await db.scalars(select(Brand).where(Brand.id == brand.id))).one()
+    assert after.max_reschedules == 7
+
+
+async def test_a_new_user_can_sign_in(site: Site) -> None:
+    login = new_login()
+    assert await create(site, f" {login.upper()} ") == "User created."
+    me = await sign_in(site.browser(), login)
+    assert (me["login"], me["role"]) == (login, "agent")
+    async with site.sessions() as db:
+        stored = await db.scalar(select(User.password_hash).where(User.login == login))
+    assert stored
+    assert stored.startswith("$argon2id$")
+    assert PASSWORD not in stored
+
+
+async def test_the_same_command_again_changes_nothing(site: Site) -> None:
+    login = new_login()
+    await create(site, login)
+    browser = site.browser()
+    await sign_in(browser, login)
+    assert await create(site, login) == "Nothing to change."
+    assert (await browser.get("/api/auth/me")).status_code == 200
+    async with site.sessions() as db:
+        assert await db.scalar(select(func.count()).where(User.login == login)) == 1
+
+
+@pytest.mark.parametrize(
+    ("role", "password"), [(Role.AGENT, NEW_PASSWORD), (Role.VIEWER, PASSWORD)]
+)
+async def test_a_new_password_or_role_signs_the_user_out(
+    site: Site, role: Role, password: str
+) -> None:
+    login, bystander = new_login(), await site.add_user()
+    other = await site.signed_in(bystander)
+    await create(site, login)
+    browser = site.browser()
+    await sign_in(browser, login)
+    await create(site, login, role=role, password=password)
+    assert (await browser.get("/api/auth/me")).status_code == 401
+    assert (await sign_in(site.browser(), login, password))["role"] == role
+    assert (await other.get("/api/auth/me")).status_code == 200
+
+
+async def test_a_login_of_another_tenant_is_never_taken_over(site: Site) -> None:
+    theirs = await site.add_user(Role.ADMIN)
+    with pytest.raises(AdminError, match="Another tenant"):
+        await create(site, theirs.login, password=NEW_PASSWORD)
+    assert (await sign_in(site.browser(), theirs.login))["role"] == "admin"
+
+
+async def test_a_disabled_user_stays_disabled(site: Site) -> None:
+    login = new_login()
+    await create(site, login)
+    async with site.sessions.begin() as db:
+        await db.execute(
+            update(User).where(User.login == login).values(disabled_at=site.clock.now())
+        )
+    with pytest.raises(AdminError, match="disabled"):
+        await create(site, login, password=NEW_PASSWORD)
+    answer = await site.browser().post(
+        "/api/auth/login", json={"login": login, "password": NEW_PASSWORD}
+    )
+    assert answer.status_code == 401
+
+
+@pytest.mark.parametrize("login", ["guest", " GUEST ", "", "two words", "प्रिया", "a" * 65])
+async def test_impossible_login_names(site: Site, login: str) -> None:
+    with pytest.raises(AdminError, match="login name"):
+        await create(site, login)
+
+
+@pytest.mark.parametrize("password", ["", "short", "x" * 129])
+async def test_passwords_too_short_or_too_long(site: Site, password: str) -> None:
+    with pytest.raises(AdminError, match="12 to 128") as problem:
+        await create(site, new_login(), password=password)
+    assert not password or password not in str(problem.value)
+
+
+async def test_the_tenant_must_exist_once_and_not_be_an_evaluation(site: Site) -> None:
+    name = uuid.uuid4().hex
+
+    async def add(kind: TenantKind) -> None:
+        async with site.sessions.begin() as db:
+            db.add(Tenant(kind=kind, name=name, opt_out_scope=OptOutScope.SHIPMENT))
+
+    await add(TenantKind.EVALUATION)
+    with pytest.raises(AdminError, match="0 tenants"):
+        await create(site, new_login(), tenant=name)
+    await add(TenantKind.PILOT)
+    assert await create(site, new_login(), tenant=name) == "User created."
+    await add(TenantKind.PILOT)
+    with pytest.raises(AdminError, match="2 tenants"):
+        await create(site, new_login(), tenant=name)
+
+
+def run(database_url: str, *arguments: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "secondknock.admin", *arguments],
+        env={
+            "PATH": os.environ["PATH"],
+            "DATABASE_URL": database_url,
+            "SECRET_KEY": "k" * 32,
+            "TMS_BASE_URL": "http://tms.test",
+        },
+        input=stdin,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+async def test_the_real_commands(site: Site, database_url: str) -> None:
+    login = new_login()
+    for _ in range(2):
+        done = await asyncio.to_thread(run, database_url, "ensure-demo")
+        assert (done.returncode, done.stdout, done.stderr) == (0, "The demo is ready.\n", "")
+    command = ("create-user", "--tenant", "demo", "--login", login, "--role", "agent")
+    # Windows ends a line with \r\n, and neither character belongs to the password.
+    done = await asyncio.to_thread(run, database_url, *command, stdin=PASSWORD + "\r\n")
+    assert (done.returncode, done.stdout, done.stderr) == (0, "User created.\n", "")
+    await sign_in(site.browser(), login)
+
+    done = await asyncio.to_thread(run, database_url, *command, stdin="canary\n")
+    assert done.returncode == 1
+    assert done.stderr == "The password needs 12 to 128 characters.\n"
+    done = await asyncio.to_thread(run, database_url, *command, "--password", PASSWORD)
+    assert done.returncode == 2
+
+
+async def test_a_failing_command_prints_no_password(site: Site) -> None:
+    nowhere = "postgresql+asyncpg://app:canary-db@127.0.0.1:1/none"
+    command = ("create-user", "--tenant", "demo", "--login", "x", "--role", "agent")
+    done = await asyncio.to_thread(run, nowhere, *command, stdin="canary-password\n")
+    assert done.returncode != 0
+    assert "canary" not in done.stdout + done.stderr
+    assert "ConnectionRefusedError" in done.stdout
+
+
+async def test_revoked_sessions_keep_the_time_they_ended(site: Site) -> None:
+    login = new_login()
+    await create(site, login)
+    browser = site.browser()
+    await sign_in(browser, login)
+    await browser.post("/api/auth/logout")
+    ended = site.clock.now()
+    site.clock.advance(60)
+    await create(site, login, password=NEW_PASSWORD)
+    async with site.sessions() as db:
+        user = select(User.id).where(User.login == login).scalar_subquery()
+        assert await db.scalar(select(Session.revoked_at).where(Session.user_id == user)) == ended

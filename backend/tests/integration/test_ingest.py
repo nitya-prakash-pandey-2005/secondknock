@@ -2,7 +2,7 @@
 
 import asyncio
 import itertools
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
 from datetime import datetime, time, timedelta
 from functools import partial
@@ -25,6 +25,7 @@ from secondknock.ingest.background import SharedKey, refuse_a_shared_key
 from secondknock.ingest.csv_import import Row, import_awbs
 from secondknock.ingest.intake import MOST_STARTS, SIMULATED_NAME, VISITOR_NAME
 from secondknock.ingest.poller import SWEEP_SECONDS, Poller
+from secondknock.ingest.webhook import LONGEST_BODY
 from secondknock.tms.errors import TmsUnavailable
 from tms_simulator.faults import Fault, Operation
 
@@ -452,6 +453,21 @@ async def test_a_broken_webhook_costs_no_courier_call(offices: OpenOffice, name:
         answer = await office.shop.browser.post(WEBHOOK, content=body)
         assert (answer.status_code, answer.content) == (202, b"")
         assert office.calls == []
+
+
+async def test_a_body_without_an_end_is_not_read_to_the_end(offices: OpenOffice) -> None:
+    async with offices() as office:
+        sent = 0
+
+        async def endless() -> AsyncIterator[bytes]:
+            nonlocal sent
+            for _ in range(1_000):
+                sent += 1
+                yield b"x" * 1024
+
+        answer = await office.shop.browser.post(WEBHOOK, content=endless())
+        assert answer.status_code == 202
+        assert sent <= LONGEST_BODY // 1024 + 1
 
 
 async def test_a_flood_of_forged_webhooks_leaves_the_courier_to_others(

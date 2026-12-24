@@ -25,6 +25,7 @@ from secondknock.contracts import (
     Language,
     Lifecycle,
     Pending,
+    Question,
     Reason,
     Slot,
     TemplateRef,
@@ -119,6 +120,8 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         # The outbox keeps trying the old writes, so a new wish builds on top of them.
         in_flight = state.pending.writes if state.pending else ()
         state = replace(record(state, in_flight), pending=None)
+    if u.question is Question.THANKS and not asked and state.lifecycle in _ENDED:
+        return Decision(state, replies=(TemplateRef("answer_thanks"),))
     if state.facts.cancel:
         return _after_return(state, u, asked)
     if asked - {WriteOp.PREPAID} - ctx.policy.allowed_ops:
@@ -130,7 +133,7 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _write(plan.state, state.pending.writes, ctx)
 
     # 3. Cancelling.
-    lead = _lead(u, ctx.policy)
+    lead = (*_answer(state, u, ctx), *_lead(u, ctx.policy))
     if WriteOp.RTO in asked:
         if u.needs_clarification or len(asked) > 1:
             return _ask(state, (*lead, _offer("ask_deliver_or_return", ctx.policy)))
@@ -156,7 +159,9 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _close(state)
     elif Intent.OFF_TOPIC in u.intents:
         lead = (*lead, TemplateRef("off_topic"))
-    elif u.needs_clarification or u.intents & {Intent.UNKNOWN, Intent.DENY}:
+    elif u.question is None and (
+        u.needs_clarification or u.intents & {Intent.UNKNOWN, Intent.DENY}
+    ):
         lead = (*lead, TemplateRef("not_understood"))
     if WriteOp.RTO in pending_ops(state):
         return _propose(state, (_RETURN,), lead)
@@ -308,6 +313,48 @@ def _lead(u: Understanding, policy: BrandPolicy) -> Replies:
     return tuple(lines)
 
 
+# --- answers to ordinary questions ----------------------------------------------------
+
+_ENDED = (Lifecycle.DONE, Lifecycle.CLOSED)
+_FIXED_ANSWERS = {
+    Question.WHO: "answer_who",
+    Question.CONTENTS: "answer_contents",
+    Question.EXACT_TIME: "answer_exact_time",
+    Question.CALL: "answer_call",
+    Question.THANKS: "answer_thanks",
+}
+
+
+def _answer(state: ConversationState, u: Understanding, ctx: DecisionContext) -> Replies:
+    """A short, true answer. The open question follows it."""
+    if u.question is None:
+        return ()
+    if u.question is Question.STATUS:
+        return _status(state, ctx)
+    if u.question is Question.AMOUNT:
+        return (_amount(state, ctx),)
+    return (TemplateRef(_FIXED_ANSWERS[u.question]),)
+
+
+def _status(state: ConversationState, ctx: DecisionContext) -> Replies:
+    if state.lifecycle is Lifecycle.AWAITING_CONFIRMATION and state.pending:
+        return (TemplateRef("answer_needs_yes"),)
+    day = state.facts.on_date
+    if is_booked(state) and day and day >= ctx.now.astimezone(IST).date():
+        # The reply after this one says for when it is booked.
+        return ()
+    return (TemplateRef("answer_not_booked"),)
+
+
+def _amount(state: ConversationState, ctx: DecisionContext) -> TemplateRef:
+    if state.facts.prepaid or (ctx.payment_mode or "").upper().startswith("PREPAID"):
+        return TemplateRef("answer_amount_online")
+    if ctx.cod_amount:
+        amount = f"{ctx.cod_amount:.2f}".removesuffix(".00")
+        return TemplateRef("answer_amount", {"amount": amount})
+    return TemplateRef("answer_amount_unknown")
+
+
 # --- what to do next ------------------------------------------------------------------
 
 
@@ -412,7 +459,10 @@ def _after_return(
     if Intent.ABUSE in u.intents:
         return _close(state)
     state = replace(state, lifecycle=Lifecycle.DONE)
-    return Decision(state, replies=(TemplateRef("return_already_sent"),))
+    # An hour, a call or an amount no longer matters after a return.
+    fits = u.question in (Question.WHO, Question.CONTENTS)
+    answer = (TemplateRef(_FIXED_ANSWERS[u.question]),) if u.question and fits else ()
+    return Decision(state, replies=(*answer, TemplateRef("return_already_sent")))
 
 
 def _close(state: ConversationState) -> Decision:

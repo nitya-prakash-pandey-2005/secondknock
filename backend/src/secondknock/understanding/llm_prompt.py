@@ -2,7 +2,7 @@
 
 import json
 
-from secondknock.contracts import Intent, Language
+from secondknock.contracts import Intent, Language, Question
 
 _MEANINGS = {
     Intent.CONFIRM: "says yes to the question",
@@ -20,6 +20,18 @@ _MEANINGS = {
     Intent.UNKNOWN: "none of these is clear",
 }
 
+_QUESTIONS = {
+    Question.WHO: "who we are",
+    Question.AMOUNT: "how much to pay",
+    Question.CONTENTS: "what the parcel is",
+    Question.STATUS: "if it is booked, or when it comes",
+    Question.EXACT_TIME: "the exact hour",
+    Question.CALL: "if someone will call",
+    Question.THANKS: "only thanks us",
+}
+
+_ASKS = "; ".join(f"{question.value}: {meaning}" for question, meaning in _QUESTIONS.items())
+
 SYSTEM_PROMPT = f"""You label one chat message from a customer in India whose parcel could not \
 be delivered. You never answer the customer.
 
@@ -36,6 +48,8 @@ that are over: use null.
 - "slot": morning (before 12:00), afternoon (12:00 to 16:00) or evening (later), else null.
 - "only_about_the_past": true if the message only tells what already happened.
 - "needs_clarification": true if it is unclear, or names two days or two opposite wishes.
+- "date": "MM-DD" if they name a day with its month, else null.
+- "asks": what they ask us, else null. {_ASKS}.
 
 Do not guess. If you are not sure, use unknown, null and true."""
 

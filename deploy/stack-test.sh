@@ -93,6 +93,27 @@ same "cache of an API answer" no-store "$(headers "$site/api/unknown" | header c
 same "the build manifest is private" "$(curl -s "$site/")" "$(curl -s "$site/.vite/manifest.json")"
 passed "pages and caching"
 
+# The API counts wrong passwords by address, and only the proxy knows the real one. If that
+# broke, either a forged header would beat the limit, or one visitor would lock out everybody.
+try_password() {
+  curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+    -H "X-Forwarded-For: 198.51.100.$1" -H "Forwarded: for=198.51.100.$1" \
+    -d "{\"login\":\"nobody-$1\",\"password\":\"wrong\"}" "$site/api/auth/login"
+}
+for number in {1..20}; do same "wrong password $number" 401 "$(try_password "$number")"; done
+same "one more, with another forged address" 429 "$(try_password 21)"
+# The container of the API as a second visitor, with an address of its own.
+second=$(stack exec -T api python - << 'PYTHON'
+import http.client
+visitor = http.client.HTTPConnection("proxy", 8080, timeout=10)
+visitor.request("POST", "/api/auth/login", '{"login":"somebody","password":"wrong"}',
+                {"Host": "localhost", "Content-Type": "application/json"})
+print(visitor.getresponse().status)
+PYTHON
+)
+same "a second visitor" 401 "$second"
+passed "the login limit counts real addresses"
+
 public=$(docker ps --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
   --format '{{.Label "com.docker.compose.service"}} {{.Ports}}' | grep -e '->' | cut -d ' ' -f 1)
 same "services with public ports" proxy "$public"

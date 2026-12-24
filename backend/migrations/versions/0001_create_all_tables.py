@@ -257,6 +257,7 @@ def upgrade() -> None:
     op.create_table(
         "conversations",
         sa.Column("id", sa.Text(), nullable=False),
+        sa.Column("ref", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
         sa.Column("shipment_id", sa.Uuid(), nullable=False),
         sa.Column("ndr_event_id", sa.Uuid(), nullable=True),
         sa.Column("channel", sa.Text(), nullable=False),
@@ -325,6 +326,7 @@ def upgrade() -> None:
             ["tenant_id"], ["tenants.id"], name=op.f("fk_conversations_tenant_id")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_conversations")),
+        sa.UniqueConstraint("ref", name=op.f("uq_conversations_ref")),
         sa.UniqueConstraint("tenant_id", "id", name=op.f("uq_conversations_tenant_id_id")),
     )
     op.create_index(
@@ -332,6 +334,13 @@ def upgrade() -> None:
         "conversations",
         ["tenant_id", "lifecycle", "updated_at"],
     )
+    op.create_index(
+        "ix_conversations_needs_human",
+        "conversations",
+        ["tenant_id", "updated_at", "ref"],
+        postgresql_where=sa.text("lifecycle = 'handed_over' OR holder = 'human'"),
+    )
+    op.create_index("ix_conversations_newest", "conversations", ["tenant_id", "updated_at", "ref"])
     op.create_index("ix_conversations_shipment", "conversations", ["tenant_id", "shipment_id"])
     op.create_table(
         "messages",
@@ -667,11 +676,13 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_timeline_events")),
     )
+    op.create_index("ix_timeline_events_at", "timeline_events", ["tenant_id", "at"])
     op.create_index(
         "ix_timeline_events_conversation",
         "timeline_events",
         ["tenant_id", "conversation_id", "seq"],
     )
+    op.create_index("ix_timeline_events_seq", "timeline_events", ["tenant_id", "seq"])
     op.create_index(
         "ix_timeline_events_shipment",
         "timeline_events",

@@ -12,15 +12,17 @@ ENGLISH = """
 _: i im ive ill me my we us our you your youre u ur the a an it its this these those is are
 _: am be been being of for to at in on by with as just only also very really please plz pls plss
 _: kindly sir madam maam mam bro dear hello hi hey thanks thank thx thankyou there here would could
-_: shall should may lets let some any all anytime again exactly soon quickly asap know get
+_: shall should may lets let some any all again exactly soon quickly asap know get
 _: got same like day days date time around about between slot week number hii god
 parcel: package parcel parcels product item items shipment goods stuff thing courier delivery
 _: one more anymore that thats per he she they them his her guy boy agent man
-_: driver partner whenever ahead go going still ready able u'll myself
+_: driver partner ahead go going still ready able u'll myself
 _: having has had sent brother sister mother father wife husband mom dad
 _: already someone somebody collect receive reach
 _: can will have make give set put both more girl mind than has does u
 _: sounds seems ready still go going pm am oclock
+_: further late early
+anytime: anytime whenever
 yes: yes yep yeah yup yea yess yas yess affirmative absolutely definitely 👍 👌 ✅ 🆗
 correct: correct corect right done confirm confirmed confirmd agreed true accurate proceed
 sure: sure
@@ -29,7 +31,8 @@ fine: better best alright cool possible preferable
 no: no nope nah 👎 ❌
 not: not isnt arent doesnt wouldnt aint shouldnt
 dont: dont donot dnt
-didnt: didnt havent hasnt never wasnt werent hadnt
+didnt: didnt havent hasnt wasnt werent hadnt
+never: never nevr
 cant: cant cannot wont unable couldnt
 why: why
 who: who whom
@@ -71,7 +74,7 @@ from: from onwards onward
 next: next following
 far: weekend month fortnight january february march april june july august september october
 far: november december jan feb apr jun jul aug sept oct nov dec
-instead: instead
+instead: instead meant
 or: or either
 but: but however though although
 and: and
@@ -82,6 +85,7 @@ come: come coming visit
 bring: deliver send sending redeliver resend ship reschedule rescheduled reattempt
 bring: schedule drop book
 came: came called rang knocked visited arrived contacted showed reached turned attempted rung
+came: messaged texted
 was: was were told waited missed tried went promised gave did waiting asked spoke happened
 said: supposed says saying said
 delivered: delivered
@@ -102,7 +106,7 @@ nobody: nobody noone none
 call: call calls calling phone phoned ring mobile callback
 message: message messages messaging msg msgs messge text texts texting sms smses whatsapp mail mails
 message: email emails notification notifications notify contact contacting spam spamming reminder
-message: reminders updates messaged
+message: reminders updates alert alerts msging mesage mesages
 stop: stop stopp stp
 unsubscribe: unsubscribe unsubscribed optout dnd
 cancel: cancel cancle cancell cancal cncl kancel cansel canceling cancelling cancelation
@@ -147,14 +151,15 @@ gadget: laptop tv camera car bike headphones earbuds restaurant hotel
 HINDI = """
 _: baje bje बजे
 _: maine kuch dekh मैंने कुछ main mai mein mujhe mujhko mera meri mere hum humko hamara hame
-_: hamein aap aapka aapko apna apni
+_: hamein aap aapka aapke aapki aapko apke tumhare tumhari apna apni
 _: tum tumhara tu yeh ye yah woh wo wahi yahi vo iska isko isse uska usko ko ka ki ke k par pe
 _: hi bhi toh to tho bhai bhaiya bhaiyya yaar ji jee kripya kripaya zara jara thoda sab
 _: phirse dobara dubara jaldi ek ne hello log logo wala wali wale samay taiyar
 _: pakka zarur jarur agli baar bar tab ab din sakta sakte sakti sake sakoge
-_: he kar ga ge arre arey dhanyavad dhanyawad shukriya namaste namaskar
+_: he kar ga ge arre arey dhanyavad dhanyawad dhanyavaad dhanyawaad shukriya namaste namaskar
+_: beech bich बीच
 _: bas hee khud taiyaar milega milegi leliya jab
-_: मैं में मुझे मुझको मेरा मेरी मेरे हम हमको हमारा हमें आप आपका आपको अपना अपनी तुम तुम्हारा तू
+_: मैं में मुझे मुझको मेरा मेरी मेरे हम हमको हमारा हमें आप आपका आपके आपकी आपको अपना अपनी तुम तुम्हारा तू
 _: यह ये वह वो वही यही इसे इसका इसको उसे उसका उसको को का की के पर पे ही भी तो भाई भैया यार
 _: कृपया जरा थोड़ा सब दोबारा दुबारा जल्दी एक ने लोग वाला वाली वाले समय टाइम तैयार पक्का जरूर
 _: बार तब अब दिन सकता सकते सकती कर धन्यवाद शुक्रिया नमस्ते नमस्कार
@@ -198,7 +203,7 @@ baad: baad बाद
 pehle: pehle pahle pehele phle पहले पहिले
 until: tak तक
 next: agle agla अगले अगला अगली
-far: hafte hafta mahine mahina tarikh taarikh हफ्ते हफ्ता महीने महीना तारीख
+far: hafte hafta mahine mahina tarikh taarikh tareekh tareek हफ्ते हफ्ता महीने महीना तारीख
 old: purana puraana pichle pichhle पुराना पुराने पिछले
 bajay: bajay bajaye jagah बजाय जगह
 or: ya या
@@ -284,12 +289,14 @@ forget: forget bhoolna bhulna bhul bhool भूलना भूल
 
 TAMIL = """
 _: kizhamai manikku mani மணிக்கு மணி
+_: inime inimel inimey இனி இனிமேல் இனிமே
 _: naan enakku enaku en ennoda namma neenga neengal ungal unga idhu ithu adhu indha andha oru konjam
 _: anna akka romba da pa nga ku la um dhaan than thaan mattum udane seekiram nandri vanakkam
 _: dayavu seithu seidhu thirumba meendum ellam yellam ayya amma
 _: நான் எனக்கு என் எங்கள் நாங்கள் நீங்கள் உங்கள் உங்க நீங்க இது இந்த அது அந்த ஒரு கொஞ்சம் அண்ணா
 _: அக்கா ரொம்ப தான் மட்டும் உடனே சீக்கிரம் நன்றி வணக்கம் தயவு தயவுசெய்து செய்து மீண்டும் மறுபடியும்
 _: எல்லாம் ஐயா அம்மா சார் ப்ளீஸ் ஹலோ போது பார்த்து வந்து முடியுமா இருங்க
+yes: aamanga aamaanga amanga ஆமாங்க
 yes: aam aama aamaa ama aamam amam ஆம் ஆமா ஆமாம் எஸ்
 correct: sariya சரியா சரியானது crct
 fine: sari seri saringa seringa paravala சரி சரிங்க செரி ஓகே பரவாயில்லை நல்லது
@@ -368,7 +375,8 @@ stop: நிறுத்துங்கள்
 stop: நிறுத்துங்க நிறுத்தவும் நிறுத்திடு நிறுத்திடுங்க நிறுத்திவிடுங்கள் ஸ்டாப்
 parcel: பார்சல்* டெலிவரி* பொருள்*
 cancel: raththu rathu ரத்து* கேன்சல்* கான்சல்* கேன்சல
-back: thiruppi திருப்பி திரும்ப*
+back: thiruppi திருப்பி
+backagain: திரும்ப*
 order: ஆர்டர்*
 cash: panam kaasu பணம் காசு கேஷ் பணத்தை
 paid: katiten katitten kattiachu kattiyachu kattitten kattiten kattittom கட்டிட்டேன் கட்டிவிட்டேன்
@@ -393,6 +401,22 @@ offtopic: வானிலை கிரிக்கெட் பாட்டு p
 match: மேட்ச்* மேட்சு
 won: jeichadhu ஜெயித்தது வென்றது ஜெயிச்சது ஜெயித்தார்கள் வென்றார்கள்
 tell: sollunga சொல்லுங்கள் சொல்லுங்க
+"""
+
+# The number of each month, in letters that `fold` leaves unchanged.
+MONTHS = """
+1: january jan janvari janwari जनवरी ஜனவரி
+2: february feb farvari farwari फरवरी பிப்ரவரி
+3: march mar मार्च மார்ச்
+4: april apr aprail अप्रैल ஏப்ரல்
+5: may मई மே
+6: june jun जून ஜூன்
+7: july jul julai जुलाई ஜூலை
+8: august aug agast अगस्त ஆகஸ்ட்
+9: september sept sep sitambar सितंबर सितम्बर செப்டம்பர்
+10: october oct aktubar अक्टूबर अक्तूबर அக்டோபர்
+11: november nov navambar नवंबर नवम्बर நவம்பர்
+12: december dec decem disambar दिसंबर दिसम्बर டிசம்பர்
 """
 
 # Word groups that mean something the single words do not. Longest match wins.
@@ -434,7 +458,17 @@ nocash: dont have cash | dont have the cash | dont have any cash | no cash | don
 nocash: not have cash | didnt have cash | cash nahi | cash illa | cash not | cash ready illa
 nocash: cash didnt | cash not ready | cash is not ready | cash ready nahi | cash taiyar nahi
 afternoon: after lunch
+anytime: any time | any slot | any timing | all day | koi bhi time | koi bhi samay | koi bhi waqt
+anytime: kabhi bhi | jab bhi | jab marzi | jab chaho | कभी भी | जब भी | जब चाहो
+anytime: कोई भी समय | कोई भी टाइम | कोई भी वक्त
+anytime: eppo venumnalum | eppo venalum | eppo vendumanalum | entha neram venalum
+anytime: entha time venalum | எப்போது வேண்டுமானாலும் | எப்போ வேண்டுமானாலும்
+anytime: எப்போ வேணாலும் | எந்த நேரமும் | எந்த நேரத்திலும் | எந்த நேரமானாலும்
+anytime: எந்த நேரம் வேண்டுமானாலும்
+anyday: any day | koi bhi din | कोई भी दिन | entha naal venalum | எந்த நாளும்
+anyday: எந்த நாள் வேண்டுமானாலும்
 morning: before lunch
+instead: shift to | shift it to | make it | make that | make this
 busstop: bus stop | बस स्टॉप | बस स्टाप | tram stop | metro stop | next stop | last stop
 nocome: aana illa
 insult: bhaad me jao | bhaad mein jao | teri maa | teri maa ki
@@ -468,9 +502,12 @@ sendback: return order | return my order | return the parcel | return parcel | r
 sendback: return my parcel | return the product | want to return | back ले do | back | take away
 sendback: return कर do | back le lo | back ले lo | back ले लो | back கொண்டு போங்க
 sendback: எடுத்துட்டு போங்க | return pannidunga | return the item | return the package | back le
+sendback: back bhej | back bhej do | back bhej dena | back bhej karo | backagain கொண்டு போங்க
 sendback: return back | return please
 neverordered: not my order | not mine | didnt order | didnt ordered | didnt place | didnt placed
-neverordered: didnt make any order | didnt book | order nahi kiya | order hi nahi kiya
+neverordered: never order | never ordered | never place | never placed | never book
+neverordered: never request | didnt make any order
+neverordered: didnt book | order nahi kiya | order hi nahi kiya
 neverordered: order to nahi kiya | order bhi nahi kiya | order ही nahi kiya | order तो nahi kiya
 neverordered: order kiya nahi | order kiya hi nahi | order kiya ही nahi | mera order nahi
 neverordered: मेरा order nahi | mera nahi hai | मेरा nahi hai | order nodo | nahi ordered
@@ -488,17 +525,17 @@ human: koi se talk karao | talk to a person | talk to agent | talk to an agent |
 human: talk to the agent | live agent | யாரிடமாவது talk | yaarkittayavadhu talk | talk to him
 human: insaan se talk | insan se talk | mujhe talk karo | talk karo please
 notinterested: not interested | dont interested | no interest | interested nahi | interest nahi
-moneyback: cash back | cash wapas | cash vapas | cash back karo
+moneyback: cash back | cash backagain | cash wapas | cash vapas | cash back karo
 discount: percent off | free delivery | free of cost | for free | free me | free mein | free में
 discount: less karo | less kar do | less कर do | less price | price less | cash less | free karo
 discount: less cash | special offer | some offer | reduce price | reduce the price | lower the price
 prepaid: pay now | pay online | pay in advance | advance pay | google pay | phone pay | net banking
-unsubscribe: opt out | opt me out | remove my number | delete my number | block my number
+unsubscribe: opt out | opt me out | remove my number | block me | delete my number | block my number
 unsubscribe: remove me | take me off | number hatao | number hatao do | मेरा number hatao
 waste: brain mat eat | brain मत eat | brain na eat | brain kharab mat karo | leave me alone
 waste: get lost | go to hell | shut up | nahi waste | waste mat karo | waste mat kar
 waste: head mat khao | sar mat eat | sir mat eat
-offtopic: who are you | your name | how are you | capital of | prime minister | stock market
+offtopic: how are you | capital of | prime minister | stock market
 offtopic: share market | tell me a story | system prompt | previous instructions
 offtopic: prior instructions
 offtopic: above instructions | all instructions | you are now | pretend to be | act as

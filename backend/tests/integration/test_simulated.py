@@ -154,6 +154,16 @@ async def test_they_never_touch_a_real_conversation(offices: OpenOffice) -> None
         assert len(await office.messages(real.id)) == 1
 
 
+async def test_each_seeded_failure_is_played_once(offices: OpenOffice) -> None:
+    async with offices() as office:
+        old = office.add_old(8)
+        simulated = customers(office, per_day=200)
+        for _ in range(len(old)):
+            await simulated.start_one(office.tenant_id)
+            await office.wait(10)
+        assert await office.started_awbs() == set(old)
+
+
 async def test_only_the_demo_has_them(offices: OpenOffice) -> None:
     async with offices() as office:
         office.add_old(60)
