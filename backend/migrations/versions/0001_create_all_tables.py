@@ -417,6 +417,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("claimed_until", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("claim_token", sa.Uuid(), nullable=True),
+        sa.Column("in_doubt_since", sa.DateTime(timezone=True), nullable=True),
         sa.Column("error_code", sa.Text(), nullable=True),
         sa.Column("replayed", sa.Boolean(), nullable=True),
         sa.Column(
@@ -424,7 +426,8 @@ def upgrade() -> None:
             postgresql.JSONB(),
             nullable=True,
         ),
-        sa.Column("settled_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("reported_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=False),
         sa.Column(
@@ -438,7 +441,8 @@ def upgrade() -> None:
             name=op.f("ck_outbox_op"),
         ),
         sa.CheckConstraint(
-            "state IN ('queued', 'in_flight', 'unknown', 'settled', 'rejected', 'handed_over')",
+            "state IN ('queued', 'in_flight', 'unknown', 'settled', 'rejected', "
+            "'dropped', 'handed_over')",
             name=op.f("ck_outbox_state"),
         ),
         sa.ForeignKeyConstraint(
@@ -463,6 +467,12 @@ def upgrade() -> None:
         "outbox",
         ["next_try_at"],
         postgresql_where=sa.text("state IN ('queued', 'in_flight', 'unknown')"),
+    )
+    op.create_index(
+        "ix_outbox_unreported",
+        "outbox",
+        ["tenant_id", "decision_id"],
+        postgresql_where=sa.text("reported_at IS NULL"),
     )
     op.create_index(
         "uq_outbox_one_in_flight",

@@ -90,6 +90,7 @@ class OutboxState(StrEnum):
     UNKNOWN = "unknown"  # sent, and the courier's answer is missing
     SETTLED = "settled"  # verified against the courier's state
     REJECTED = "rejected"  # the courier refused it
+    DROPPED = "dropped"  # never sent, because an earlier write of the same decision failed
     HANDED_OVER = "handed_over"  # a person decides
 
 
@@ -398,6 +399,12 @@ class OutboxWrite(_Id, _Tenant, _Created, Base):
             "next_try_at",
             postgresql_where=text("state IN ('queued', 'in_flight', 'unknown')"),
         ),
+        Index(
+            "ix_outbox_unreported",
+            "tenant_id",
+            "decision_id",
+            postgresql_where=text("reported_at IS NULL"),
+        ),
     )
 
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
@@ -413,11 +420,20 @@ class OutboxWrite(_Id, _Tenant, _Created, Base):
     next_try_at: Mapped[datetime] = mapped_column(server_default=func.now())
     # Until this moment one process owns the row, so the API and the worker do not both send.
     claimed_until: Mapped[datetime | None]
+    # New for each claim. A process that was too slow no longer knows the right one, so it
+    # cannot overwrite the result of the next owner.
+    claim_token: Mapped[uuid.UUID | None]
+    # Set before the first call that may write, and removed only when the courier client says
+    # for certain that nothing was written. So a crash leaves the doubt in place.
+    in_doubt_since: Mapped[datetime | None]
     error_code: Mapped[str | None]
     replayed: Mapped[bool | None]
     # What the courier's state was when we verified the write: the proof on the receipt.
     confirmation: Mapped[dict[str, Any] | None]
-    settled_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+    # Set by the engine in the transaction that tells the customer. Until then the outcome
+    # of the decision is reported again and again.
+    reported_at: Mapped[datetime | None]
 
 
 class TimelineEvent(_Id, _Tenant, Base):
