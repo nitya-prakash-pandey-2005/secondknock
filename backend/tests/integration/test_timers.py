@@ -81,6 +81,17 @@ async def test_the_reminder_repeats_the_open_question(offices: OpenOffice) -> No
         assert office.shop.done == [BOOK_TOMORROW]
 
 
+async def test_silence_after_a_repeated_question_goes_to_a_person(offices: OpenOffice) -> None:
+    async with offices() as office:
+        chat = await started(office)
+        await office.shop.chat(chat, "tomorrow evening")
+        for _ in range(2):
+            await office.wait(30)
+            await office.worker.timers.run()
+        row = await office.shop.row(chat)
+        assert (row.lifecycle, row.handover_reason) == ("handed_over", "no_reply")
+
+
 async def test_silence_after_an_answered_reminder_goes_to_a_person(offices: OpenOffice) -> None:
     async with offices() as office:
         chat = await started(office)
@@ -205,6 +216,7 @@ async def test_never_for_an_evaluator(offices: OpenOffice) -> None:
     async with offices() as office:
         chat = await office.shop.start()
         await office.wait(31)
+        assert await office.worker.timers.due() == []
         await office.worker.timers.run()
         await office.wait(31)
         await office.worker.timers.run()
@@ -367,6 +379,22 @@ async def test_whoever_writes_at_night_gets_an_answer(offices: OpenOffice) -> No
 
 
 # --- messages that nobody answered ---------------------
+
+
+async def test_a_message_that_was_answered_is_left_alone(offices: OpenOffice) -> None:
+    async with offices() as office:
+        chat = await started(office)
+        await office.shop.chat(chat, "tomorrow evening")
+        await office.wait(5)
+        assert await office.worker.timers._forgotten() == []
+
+
+async def test_a_message_that_waits_for_us_is_not_silence(offices: OpenOffice) -> None:
+    async with offices() as office:
+        chat = await started(office)
+        await write_and_get_no_answer(office, chat)
+        await office.wait(31)
+        assert await office.worker.timers.due() == []
 
 
 @pytest.mark.parametrize("workers", [1, 2])

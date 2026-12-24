@@ -137,7 +137,9 @@ async def test_the_switch_is_off_unless_it_is_turned_on(offices: OpenOffice) -> 
 
 
 async def test_they_never_touch_a_real_conversation(offices: OpenOffice) -> None:
-    async with offices() as office:
+    # For this reason every script says something, so silence proves that nobody plays it.
+    assert () not in _SCRIPTS[Reason.REFUSED]
+    async with offices(reason_code=Reason.REFUSED.value) as office:
         # A visitor is just opening this one: the courier has it, and we do not know it yet.
         simulated = customers(office)
         await simulated.run()
