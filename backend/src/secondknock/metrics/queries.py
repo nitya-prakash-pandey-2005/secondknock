@@ -5,7 +5,8 @@ period. What happened to them later counts too, also after the period. So a rate
 part of the same group and can never pass 1.
 
     contacted            conversations in the group
-    rescue booked        the courier confirmed a re-attempt. It does not mean delivered
+    rescue booked        the last thing the courier confirmed for this shipment is a re-attempt,
+                         made in this conversation. It does not mean delivered
     resolved             the courier confirmed a re-attempt, a return or an opt-out
     fixed without slot   the courier confirmed an address or online payment, but no re-attempt
                          and no return
@@ -22,6 +23,7 @@ from typing import Any
 
 from pydantic import BaseModel
 from sqlalchemy import CTE, Boolean, ColumnElement, and_, case, extract, func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from secondknock.clock import IST
@@ -91,7 +93,7 @@ async def read_metrics(
         func.count(results.c.resolved_at).label("resolved"),
         booked.label("booked"),
         func.count()
-        .filter(results.c.fixed, results.c.booked.is_(False), results.c.returned.is_(False))
+        .filter(results.c.fixed, results.c.has_slot.is_(False), results.c.returned.is_(False))
         .label("fixed"),
         _median_minutes(group.c.attempted_at, group.c.contacted_at).label("to_first_message"),
         _median_minutes(group.c.attempted_at, results.c.resolved_at).label("to_resolve"),
@@ -196,15 +198,28 @@ def _contacted(
 def _results(tenant_id: uuid.UUID) -> CTE:
     """What the courier confirmed in each conversation. Any other state proves nothing."""
     op = OutboxWrite.op
+    confirmed = (OutboxWrite.tenant_id == tenant_id, OutboxWrite.state == OutboxState.SETTLED)
+    # The writes of a shipment go one at a time in this order. It can be in two conversations,
+    # and then only the later one counts.
+    last = (
+        select(OutboxWrite.seq)
+        .where(*confirmed)
+        .ext(distinct_on(OutboxWrite.shipment_id))
+        .order_by(OutboxWrite.shipment_id, OutboxWrite.seq.desc())
+        .subquery()
+    )
+    is_last = last.c.seq.is_not(None)
     return (
         select(
             OutboxWrite.conversation_id,
             func.min(OutboxWrite.finished_at).filter(op.in_(_RESOLVING)).label("resolved_at"),
-            func.bool_or(op == WriteOp.REATTEMPT, type_=Boolean).label("booked"),
+            func.bool_or(and_(is_last, op == WriteOp.REATTEMPT), type_=Boolean).label("booked"),
+            func.bool_or(op == WriteOp.REATTEMPT, type_=Boolean).label("has_slot"),
             func.bool_or(op == WriteOp.RTO, type_=Boolean).label("returned"),
             func.bool_or(op.in_(_FIXING), type_=Boolean).label("fixed"),
         )
-        .where(OutboxWrite.tenant_id == tenant_id, OutboxWrite.state == OutboxState.SETTLED)
+        .outerjoin(last, last.c.seq == OutboxWrite.seq)
+        .where(*confirmed)
         .group_by(OutboxWrite.conversation_id)
         .cte("results")
     )

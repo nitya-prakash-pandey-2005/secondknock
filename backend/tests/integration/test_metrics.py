@@ -16,7 +16,7 @@ D belongs to a second brand. Its last message was written by a person.
 
     contacted            6: all of them
     resolved             4: A, B, D and I
-    rescue booked        2: A and I, so the rate is 2/6
+    rescue booked        2: A and I, so the rate is 2/6. Both end with a reattempt
     fixed without slot   1: C. I was also fixed, but it has a slot
     first message        0, 10, 20, 30, 40 minutes, so the median is 20. D is unknown
     time to resolve      50 (A), 60 (I), 120 (B), so the median is 60. D is unknown
@@ -43,7 +43,7 @@ from secondknock.contracts import WriteOp
 from secondknock.db.models import Brand, Conversation, Role
 
 PERIOD = {"from": "2026-12-19", "to": "2026-12-21"}
-NOTHING = {
+NOTHING: dict[str, Any] = {
     "contacted": 0,
     "resolved": 0,
     "rescue_booked": 0,
@@ -189,6 +189,43 @@ async def test_the_numbers_of_the_table(team: Team) -> None:
 
 async def test_nothing_to_count_gives_null_and_not_zero(team: Team) -> None:
     assert await ask(team) == NOTHING
+
+
+@pytest.mark.parametrize(
+    ("later", "booked", "resolved"),
+    [
+        ([], 1, 1),
+        ([(WriteOp.REATTEMPT, "settled")], 1, 1),  # another day is still one rescue
+        ([(WriteOp.RTO, "settled")], 0, 1),
+        ([(WriteOp.RTO, "settled"), (WriteOp.REATTEMPT, "settled")], 1, 1),
+        # The courier did not confirm the return, so the booking still stands.
+        ([(WriteOp.RTO, "rejected")], 1, 1),
+        ([(WriteOp.RTO, "unknown")], 1, 1),
+    ],
+)
+async def test_the_last_confirmed_action_decides_about_a_rescue(
+    team: Team, later: list[tuple[WriteOp, str]], booked: int, resolved: int
+) -> None:
+    row = await contact(team, at(20, "10:00"))
+    await settled(team, row, WriteOp.REATTEMPT, at(20, "10:10"))
+    for op, state in later:
+        await team.write(row, op, state=state, finished_at=at(20, "11:00"))
+    numbers = await ask(team)
+    assert (numbers["rescue_booked"], numbers["resolved"]) == (booked, resolved)
+    # It had a slot once, so it is not a fix without one either.
+    assert numbers["fixed_without_slot"] == 0
+
+
+@pytest.mark.parametrize(("op", "booked"), [(WriteOp.RTO, 0), (WriteOp.REATTEMPT, 1)])
+async def test_two_conversations_about_one_shipment_are_at_most_one_rescue(
+    team: Team, op: WriteOp, booked: int
+) -> None:
+    first = await contact(team, at(20, "10:00"))
+    await settled(team, first, WriteOp.REATTEMPT, at(20, "10:10"))
+    second = await contact(team, at(21, "09:00"), after=first)
+    await settled(team, second, op, at(21, "09:10"))
+    numbers = await ask(team)
+    assert (numbers["contacted"], numbers["rescue_booked"]) == (2, booked)
 
 
 async def test_without_the_scripted_customers(team: Team) -> None:

@@ -93,8 +93,10 @@ class Team:
         shipment: dict[str, Any] | None = None,
         attempted_at: datetime | None = None,
         event_reason: str | None = None,
+        after: Conversation | None = None,
         **values: Any,
     ) -> Conversation:
+        """`after`: an earlier conversation about the same shipment."""
         parcel = Shipment(
             id=uuid.uuid4(),
             tenant_id=self.tenant_id,
@@ -109,10 +111,11 @@ class Team:
             | ADDRESS
             | (shipment or {}),
         )
+        shipment_id = after.shipment_id if after else parcel.id
         event = NdrEvent(
             id=uuid.uuid4(),
             tenant_id=self.tenant_id,
-            shipment_id=parcel.id,
+            shipment_id=shipment_id,
             ndr_id=uuid.uuid4().hex,
             reason=event_reason or values.get("reason", "OTHER"),
             attempted_at=attempted_at,
@@ -121,7 +124,7 @@ class Team:
         )
         row = Conversation(
             tenant_id=self.tenant_id,
-            shipment_id=parcel.id,
+            shipment_id=shipment_id,
             ndr_event_id=event.id,
             **{
                 "channel": "web_chat",
@@ -132,7 +135,7 @@ class Team:
             }
             | values,
         )
-        await self.add(parcel, event, row)
+        await self.add(*([] if after else [parcel]), event, row)
         return row
 
     async def message(self, row: Conversation, author: str, text: str, **values: Any) -> Message:
