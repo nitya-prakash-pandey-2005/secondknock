@@ -46,7 +46,10 @@ _ONLY_SOMETIMES = word_set(
 )
 # "After this" names no hour. It means from now on.
 _FROM_NOW_ON = re.compile(
-    r" (?:uske baad|iske baad|uske bad|iske bad|उसके बाद|इसके बाद|from now on|from now)(?= )"
+    r" (?:uske baad|iske baad|uske bad|iske bad|उसके बाद|इसके बाद|from now on|from now"
+    r"|once (?:it is|its|it s|that is|thats) (?:done|booked)|adhukku mela|idhukku mela|adhuku mela"
+    r"|idhuku mela|அதுக்கு மேல|இதுக்கு மேல|அதுக்கப்புறம்|இதுக்கப்புறம்|adhukapram|adhukapuram"
+    r"|(?:adhukku|adhuku|idhukku|idhuku|அதுக்கு|இதுக்கு) (?:appuram|apram|apuram|அப்புறம்|பிறகு))(?= )"
     r"| (?:after|post) (?:this|that)(?=(?: (?:please|pls|plz|ok|okay|thanks|thank you|bro|sir))* $)"
     r"|^ after (?:this|that)(?= )"
 )
@@ -126,10 +129,19 @@ def _joined(part: Typed) -> tuple[str, ...]:
     said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
     for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN):
         said = harmless.sub("", said)
-    words = said.replace(" any more ", " anymore ").split()
+    words = _without_echoes(said.replace(" any more ", " anymore ").split())
     # In "stop the delivery updates" the delivery only names the updates.
     names_it = [a in _KINDS_OF_MESSAGE and b in _MANY_MESSAGES for a, b in pairwise([*words, ""])]
     return tuple(word for word, skip in zip(words, names_it, strict=True) if not skip)
+
+
+def _without_echoes(words: list[str]) -> list[str]:
+    """ "Msg wsg" is "messages and the like": a word again, with a "w" in front."""
+    return [
+        word
+        for before, word in pairwise(["", *words])
+        if not (word[:1] in ("w", "v", "व") and before[1:] and word[1:] == before[1:])
+    ]
 
 
 def _asks_to_stop(typed: tuple[str, ...]) -> bool:
@@ -297,7 +309,7 @@ _ARRIVED = word_set(
     "got get getting receive received receiving came come there have has had see seen find"
 )
 _BEFORE_MESSAGE = word_set("bring send want or never sure")
-_ALSO_BEFORE_MESSAGE = word_set("keep dare ever even start continue")
+_ALSO_BEFORE_MESSAGE = word_set("keep dare ever even start continue koi kisi any aur कोई और")
 _AFTER_MESSAGE = word_set("dont mat nosend notdo venam")
 _WISH = word_set("want karo send")
 _FORGET = word_set(
