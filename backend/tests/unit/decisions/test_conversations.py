@@ -57,7 +57,7 @@ class Phone:
 
     def send(self, text: str) -> str:
         """Send a message and return the answer, after any courier writes."""
-        u = understand_by_rules(text, expects_address(self.state))
+        u = understand_by_rules(text, expects_address(self.state), self.now.date())
         ctx = DecisionContext(
             self.now, "Pune", pincode=_check(u.address.pincode if u.address else None)
         )
@@ -173,6 +173,82 @@ def test_midnight_between_the_offer_and_the_yes() -> None:
     phone.send("yes")
     assert phone.effects == []
     phone.send("yes")
+    assert phone.effects == BOOKED_TUESDAY_EVENING
+
+
+@pytest.mark.parametrize(
+    "doubt",
+    [
+        "Yes, wait",
+        "haan baad mein",
+        "yes but only if he calls first",
+        "yes but the address is old",
+        "right, and who are you?",
+        "ok I got the parcel already",
+    ],
+)
+def test_a_yes_with_a_doubt_books_nothing_and_a_plain_one_then_does(doubt: str) -> None:
+    phone = Phone(Reason.NOT_REACHABLE, Language.EN)
+    phone.send("tomorrow evening")
+    phone.send(doubt)
+    assert phone.effects == []
+    phone.send("tomorrow evening")
+    phone.send("yes please")
+    assert phone.effects == BOOKED_TUESDAY_EVENING
+
+
+@pytest.mark.parametrize(
+    "correction", ["actually no make it evening", "nahi, shaam ko", "no, evening"]
+)
+def test_a_correction_is_proposed_again(correction: str) -> None:
+    phone = Phone(Reason.NOT_REACHABLE, Language.EN)
+    phone.send("tomorrow morning")
+    phone.send(correction)
+    assert phone.effects == []
+    phone.send("yes")
+    assert phone.effects == BOOKED_TUESDAY_EVENING
+
+
+@pytest.mark.parametrize("short_yes", ["ji", "जी", "y", "go ahead", "kar do", "பண்ணுங்க"])
+def test_a_short_yes_books(short_yes: str) -> None:
+    phone = Phone(Reason.NOT_REACHABLE, Language.EN)
+    phone.send("22 December evening")
+    phone.send(short_yes)
+    assert phone.effects == BOOKED_TUESDAY_EVENING
+
+
+@pytest.mark.parametrize("short_yes", ["ji", "go ahead", "kar do"])
+def test_a_short_yes_without_an_open_question_books_nothing(short_yes: str) -> None:
+    phone = Phone(Reason.NOT_REACHABLE, Language.EN)
+    phone.send(short_yes)
+    assert phone.effects == []
+    assert phone.state.lifecycle is Lifecycle.AWAITING_CUSTOMER
+
+
+def test_any_time_is_proposed_and_confirmed() -> None:
+    phone = Phone(Reason.NOT_REACHABLE, Language.EN)
+    phone.send("tomorrow")
+    assert "evening" in phone.send("anytime")
+    phone.send("yes")
+    assert phone.effects == BOOKED_TUESDAY_EVENING
+
+
+def test_a_right_address_and_a_lazy_driver() -> None:
+    phone = Phone(Reason.ADDRESS, Language.EN)
+    assert "Which day" in phone.send("The address is correct, your driver is lazy")
+    phone.send("tomorrow evening")
+    phone.send("yes")
+    assert phone.effects == BOOKED_TUESDAY_EVENING
+
+
+def test_ordinary_questions_do_not_end_the_conversation() -> None:
+    phone = Phone(Reason.NOT_REACHABLE, Language.EN)
+    for question in ("who is this?", "what is in the parcel?", "how much do I have to pay?"):
+        phone.send(question)
+    phone.send("tomorrow evening")
+    assert "not confirmed yet" in phone.send("is it confirmed?")
+    phone.send("yes")
+    assert "booked for" in phone.send("is it confirmed?")
     assert phone.effects == BOOKED_TUESDAY_EVENING
 
 
