@@ -87,22 +87,22 @@
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--surface));
   border-radius: var(--r);
-  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  background: color-mix(in srgb, var(--tone) 6%, var(--surface));
   font-size: 14px;
 }
 .band-waiting {
-  --tone: var(--rose);
+  --tone: var(--alert);
 }
 .band-stopped {
-  --tone: var(--amber);
+  --tone: var(--watch);
 }
 /* The one state that must be seen from across the room: the assistant is off. */
 .band-person {
-  --tone: var(--cyan);
+  --tone: var(--info);
   border-width: 2px;
-  background: color-mix(in srgb, var(--tone) 16%, var(--solid));
+  background: var(--info-soft);
 }
 .band-main {
   display: flex;
@@ -146,10 +146,28 @@
   /* The height comes from the window, not from the number of messages. */
   height: 0;
 }
-/* Here the desk reads the chat, so its own side is on the right. */
+/* Here the desk reads the chat, so the right side and the strong colour are the team's. */
 .case-chat .bubble-customer {
   justify-self: start;
+  border-color: var(--line-2);
   border-radius: 16px 16px 16px 4px;
+  background: var(--surface);
+  color: var(--text);
+}
+.case-chat .bubble-bot {
+  border-color: var(--info-line);
+  background: var(--info-soft);
+}
+.case-chat .bubble-agent:not(.bubble-failed) {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.case-chat .bubble-agent:not(.bubble-failed) :is(.bubble-meta, .bubble-name) {
+  color: var(--on-accent-2);
+}
+.case-chat .bubble-customer :is(.bubble-meta, .bubble-name) {
+  color: var(--text-2);
 }
 .case-chat .bubble-bot,
 .case-chat .bubble-agent {
@@ -177,7 +195,7 @@
   width: 18px;
   height: 18px;
   flex: none;
-  color: var(--violet-text);
+  color: var(--special);
 }
 .suggestion > div {
   flex: 1;

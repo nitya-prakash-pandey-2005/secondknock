@@ -80,7 +80,7 @@
   background: var(--surface-2);
 }
 .desk-rows a.item[aria-current] {
-  background: var(--grad-soft);
+  background: var(--accent-soft);
 }
 .desk-rows .item:focus-visible {
   outline-offset: -2px;
