@@ -35,7 +35,8 @@ _NOTHING_KNOWN = KnownValues(None, None, ())
 # "varadh" (Tamil for "will not come") would show the name Varadharajan.
 _VOCABULARY = frozenset(word.removesuffix("*") for word in (*ENGLISH, *HINDI, *TAMIL))
 # Values of an approved reply, and of a courier action, that say nothing about the person.
-_PUBLIC_PARAMS = frozenset({"date", "slot"})
+# The amount is shown to everybody beside the conversation too.
+_PUBLIC_PARAMS = frozenset({"date", "slot", "amount"})
 _PUBLIC_WISHES = frozenset({"date", "slot", "mode", "reason"})
 # After one of these, the customer's next words may be a part of the address.
 _ABOUT_ADDRESS = frozenset(
