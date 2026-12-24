@@ -101,13 +101,23 @@ _PAYING = folded_set("online upi link pay prepaid")
 _PAYING_SMALL = folded_set("se से by with via will i kar dunga dungi karunga karungi karna de")
 
 
+_I_SEE = folded_set("accha acha achha achchha अच्छा")
+_BESIDE_I_SEE = folded_set("ji sir bhai जी सर भाई")
+
+
+def only_sees(text: str) -> bool:
+    """True for "accha", which is "I see". "Accha, theek hai" agrees."""
+    words = set(split_words(fold(text)))
+    return not words.isdisjoint(_I_SEE) and words <= _I_SEE | _BESIDE_I_SEE
+
+
 def is_plain_yes(text: str, *, has_time: bool, returns: bool, pays_online: bool) -> bool:
     """`text` holds a yes. True if everything else in it is harmless.
 
     The three flags say what else was understood in the message. The decision compares those
     details with what we asked, so here they are no doubt.
     """
-    if _has_doubtful_sign(text) or not _but_is_answered(text, has_time):
+    if has_doubtful_sign(text) or only_sees(text) or not _but_is_answered(text, has_time):
         return False
     for part in typed_sentences(text):
         if asks_to_stop(part):
@@ -119,7 +129,7 @@ def is_plain_yes(text: str, *, has_time: bool, returns: bool, pays_online: bool)
     return True
 
 
-def _has_doubtful_sign(text: str) -> bool:
+def has_doubtful_sign(text: str) -> bool:
     return any(
         unicodedata.category(char) == "So" and char not in _HARMLESS_SIGNS for char in fold(text)
     )
@@ -218,7 +228,7 @@ _BESIDE_SHORT_YES = folded_set(
 def is_short_yes(text: str) -> bool:
     """True for "ji", "y" or "go ahead". Inside a longer message they mean something else."""
     parts = typed_sentences(text)
-    if not parts or any(part.question for part in parts) or _has_doubtful_sign(text):
+    if not parts or any(part.question for part in parts) or has_doubtful_sign(text):
         return False
     words = tuple(word for part in parts for word in part.words)
     if words[0] in _JI and set(words) <= _JI | _BESIDE_SHORT_YES:
