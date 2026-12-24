@@ -311,3 +311,18 @@ def test_a_yes_that_is_not_an_answer(text: str) -> None:
 def test_a_named_stop_is_a_landmark_and_a_final_stop_is_an_opt_out() -> None:
     assert OPT_OUT not in read("Flat 5, Rose Street, near Lake View stop, 560001").intents
     assert OPT_OUT in read("Flat 5, Rose Street, 560001 STOP").intents
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "House 12, MG Road, Indiranagar, stop messaging me",
+        "flat 4 rose apartments stop",
+        "12 MG Road stop messages",
+        "stop messaging me 12 MG Road Indiranagar 560038",
+        "H no 12, near temple, STOP",
+        "message mat karo, 12 gandhi nagar near temple",
+    ],
+)
+def test_an_address_never_hides_a_stop(text: str) -> None:
+    assert Intent.OPT_OUT in understand_by_rules(text, expecting_address=True).intents

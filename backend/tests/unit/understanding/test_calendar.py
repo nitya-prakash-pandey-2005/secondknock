@@ -320,6 +320,7 @@ def test_a_right_address_is_an_empty_correction(text: str) -> None:
         "address?",
         "address is wrong, not correct",
         "address galat hai, sahi nahi",
+        "address is wrong not correct",
         "is the address not wrong?",
     ],
 )
@@ -329,6 +330,7 @@ def test_a_doubt_about_the_address_is_not_a_right_one(text: str) -> None:
 
 def test_a_wrong_address_stays_wrong_beside_a_not() -> None:
     assert Intent.ADDRESS in read("address is wrong, not correct").intents
+    assert Intent.ADDRESS in read("address is wrong not correct").intents
     assert Intent.ADDRESS in read("address galat hai, sahi nahi").intents
 
 

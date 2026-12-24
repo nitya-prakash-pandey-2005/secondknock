@@ -146,6 +146,12 @@ NOT_STOP = [
     # nothing about messages
     "no more delays please",
     "please stop delivery today",
+    "my stop",
+    "the stop",
+    "near the stop",
+    "stop here",
+    "stop by",
+    "stop at my gate",
     "I don't want it",
     "nahi chahiye",
     "இனி வேண்டாம், திருப்பி அனுப்புங்கள்",

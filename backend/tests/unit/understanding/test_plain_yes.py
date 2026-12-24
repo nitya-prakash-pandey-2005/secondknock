@@ -4,6 +4,7 @@ import pytest
 
 from secondknock.contracts import Intent, Slot
 from secondknock.understanding.rules import understand_by_rules
+from secondknock.understanding.yes import is_plain_yes
 
 
 def confirms(text: str) -> bool:
@@ -86,6 +87,11 @@ NOT_A_YES = [
     "ok whatever",
     "yes yes very funny",
     "yes, not good",
+    "yes tomorrow evening but",
+    "yes. tomorrow?",
+    "yes. is it correct",
+    "yes, 6 pm",
+    "haan 6 baje",
     "yes but tomorrow is not good",
     "ok bye forever, forget it",
 ]
@@ -226,3 +232,8 @@ def test_a_yes_may_repeat_the_time(text: str) -> None:
     found = understand_by_rules(text, False)
     assert Intent.CONFIRM in found.intents
     assert found.slot is Slot.EVENING
+
+
+def test_cancel_is_harmless_only_beside_a_return() -> None:
+    assert is_plain_yes("yes, cancel", has_time=False, returns=True, pays_online=False)
+    assert not is_plain_yes("yes, cancel", has_time=False, returns=False, pays_online=False)
