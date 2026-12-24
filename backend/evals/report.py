@@ -245,7 +245,7 @@ def measurement_text(m: Json) -> str:
             f"- Faults that hit a write: {hits}",
             f"- Actions that only the background worker finished: {m['writes_finished_by_worker']}",
         ]
-    lines += ["", "| Safety gate | Count | Checked |", "|---|---|---|"]
+    lines += ["", f"| Safety gate, {runs} x the sample | Count | Checked |", "|---|---|---|"]
     for name, gate in m["gates"].items():
         count = "not measured" if gate["count"] is None else gate["count"]
         lines.append(f"| {name} | {count} | {gate['checked']} |")

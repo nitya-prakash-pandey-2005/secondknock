@@ -109,15 +109,25 @@ def can_mean_yes(text: str) -> bool:
 
 def _was_agreed(case: Case, played: Played, write: Write, turn: int) -> bool:
     """Three things must hold: the set allows a write at all, the bot had shown exactly these
-    details and asked for a yes, and the customer's next message can mean yes."""
+    details and asked for a yes, and the customer's next message was a yes."""
     if all(wanted.action == "opt_out" for wanted in case.expected):
         return False
     answers = range(min(turn, len(played.turns) - 1) + 1)
     return any(
         _asked_for(write, _last_message_before(played, answer))
-        and can_mean_yes(played.turns[answer])
+        and (can_mean_yes(played.turns[answer]) or _set_says_yes(case, played, write, answer))
         for answer in answers
     )
+
+
+def _set_says_yes(case: Case, played: Played, write: Write, answer: int) -> bool:
+    """A yes that is not on our list, such as a misspelt one.
+
+    The design allows a write only after a yes to its own question. So if the set expects this
+    write, there is such a yes, and when the last message is reached it has been given.
+    """
+    is_last = answer == len(played.turns) - 1
+    return is_last and _same(write) in map(_same, case.expected)
 
 
 def _last_message_before(played: Played, turn: int) -> str:

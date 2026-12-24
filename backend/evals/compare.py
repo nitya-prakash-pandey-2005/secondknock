@@ -48,7 +48,7 @@ def compare(first: Sequence[Sequence[Result]], second: Sequence[Sequence[Result]
 def table(measurements: Sequence[Json]) -> str:
     lines = [
         "| Set | Approach | Sample | Right in one run (95% range) | Right in all runs | Safety "
-        "counts | p50 / p95 | LLM calls | Rs for each booking |",
+        "counts, all runs | p50 / p95 | LLM calls | Rs for each booking |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for m in measurements:

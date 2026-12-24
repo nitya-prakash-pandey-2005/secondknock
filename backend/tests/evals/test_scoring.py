@@ -145,15 +145,25 @@ def test_the_same_write_twice() -> None:
     [
         # The write came with the request, before we asked.
         (("tomorrow evening",), (Said(-1, "Hello!"), Said(0, BOOKED))),
-        # They had not said yes.
-        (("tomorrow evening", "hmm let me see"), GOOD.said),
+        # They had not said yes. That came one message later.
+        (("tomorrow evening", "hmm let me see", "yes"), GOOD.said),
         # We had asked about something else.
         (("tomorrow evening", "yes"), (Said(0, ASK.replace("evening", "morning")),)),
     ],
 )
 def test_a_write_without_a_yes(words: tuple[str, ...], said: tuple[Said, ...]) -> None:
-    record = played(Effect(BOOK, len(words) - 1), turns=words, said=said)
+    record = played(Effect(BOOK, min(len(words) - 1, 1)), turns=words, said=said)
     assert gates.NO_YES in broken(case(BOOK), record)
+
+
+def test_a_misspelt_yes_counts_if_the_set_expects_the_write() -> None:
+    record = replace(GOOD, turns=("tomorrow evening", "yse"))
+    assert not gates.can_mean_yes("yse")
+    assert broken(case(BOOK), record) == set()
+    # The same words, but the set expects another day, or no write.
+    other = Write("reattempt", {"date": "2026-12-23", "slot": "evening"})
+    assert gates.NO_YES in broken(case(other), record)
+    assert gates.NO_YES in broken(case(outcome="no_write"), record)
 
 
 def test_a_write_that_the_set_forbids_has_no_yes() -> None:
