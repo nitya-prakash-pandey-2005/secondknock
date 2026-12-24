@@ -213,7 +213,10 @@ async def test_new_pages_at_the_end_are_read_at_once(offices: OpenOffice) -> Non
         office.add_old(48)
         reader = poller(office)
         await reader.newest()
+        # Two new pages at once, with a new failure on each of them.
         added = {office.shop.new_shipment() for _ in range(4)}
+        office.add_old(60)
+        added.add(office.shop.new_shipment())
         await reader.newest()
         assert added <= await office.started_awbs()
         # The list is suddenly short, and the new one is on its first page.
@@ -264,7 +267,9 @@ async def test_events_that_always_fail_do_not_block_the_others(
     offices: OpenOffice, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with offices() as office:
-        bad = {office.shop.new_shipment() for _ in range(5)}
+        # More than one pass can try, and all of them come first in the list.
+        bad = {office.shop.awb, *(office.shop.new_shipment() for _ in range(MOST_STARTS + 1))}
+        good = office.shop.new_shipment()
         start = office.worker.engine.start
 
         async def fragile(tenant_id: Any, event: Any, **options: Any) -> Any:
@@ -273,8 +278,33 @@ async def test_events_that_always_fail_do_not_block_the_others(
             return await start(tenant_id, event, **options)
 
         monkeypatch.setattr(office.worker.engine, "start", fragile)
+        for _ in range(60):
+            if await office.started_awbs():
+                break
+            await office.worker.newest()
+            await office.wait(2)
+        assert await office.started_awbs() == {good}
+
+
+async def test_a_dead_courier_gets_one_start_for_each_pass(offices: OpenOffice) -> None:
+    async with offices() as office:
+        for _ in range(5):
+            office.shop.new_shipment()
+        office.shop.faults(always(Fault.ERROR_BEFORE, Operation.SHIPMENT))
         await office.worker.newest()
-        assert await office.started_awbs() == {office.shop.awb}
+        # The list, and one start with the five attempts of the courier client.
+        assert len(office.calls) <= 1 + 5
+
+
+async def test_the_worker_leaves_the_last_ten_calls_to_customers(offices: OpenOffice) -> None:
+    async with offices() as office:
+        for _ in range(24):
+            office.shop.new_shipment()
+        for _ in range(4):
+            await office.worker.newest()
+        assert office.most_calls_in_a_window() == 20
+        others = RateLimit.tenant_id == office.tenant_id, RateLimit.kind != "background"
+        assert await office.shop.count(RateLimit, *others) == 0
 
 
 async def test_without_a_courier_key_nothing_happens(offices: OpenOffice) -> None:

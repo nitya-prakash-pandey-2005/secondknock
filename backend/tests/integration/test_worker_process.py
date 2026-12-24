@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from functools import partial
+from pathlib import Path
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -26,8 +27,10 @@ def offices(engine: AsyncEngine, database_url: str) -> OpenOffice:
     return partial(open_office, engine, database_url)
 
 
-def start(url: str, api_key: str) -> subprocess.Popen[str]:
+def start(url: str, api_key: str, home: Path) -> subprocess.Popen[str]:
+    """`home` stands for the container: each worker has its own /tmp there."""
     environment = {
+        "TMPDIR": str(home),
         "PATH": os.environ["PATH"],
         "DATABASE_URL": url,
         "SECRET_KEY": SECRET,
@@ -43,22 +46,26 @@ def start(url: str, api_key: str) -> subprocess.Popen[str]:
     )
 
 
-def healthy() -> bool:
+def healthy(home: Path) -> bool:
     check = [sys.executable, "-m", "secondknock.workers.health"]
-    return subprocess.run(check, check=False).returncode == 0
+    environment = os.environ | {"TMPDIR": str(home)}
+    return subprocess.run(check, env=environment, check=False).returncode == 0
 
 
-async def test_two_workers_by_mistake_then_sigterm(offices: OpenOffice, database_url: str) -> None:
+async def test_two_workers_by_mistake_then_sigterm(
+    offices: OpenOffice, database_url: str, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    homes = [tmp_path_factory.mktemp("worker") for _ in range(2)]
     options = {"customer_name": NAME, "courier_remark": REMARK}
     async with offices(real_time=True, **options) as office:
-        assert not healthy()
-        workers = [start(database_url, office.shop.api_key) for _ in range(2)]
+        assert not any(healthy(home) for home in homes)
+        workers = [start(database_url, office.shop.api_key, home) for home in homes]
         try:
             for _ in range(100):
-                if await office.conversations() and healthy():
+                if await office.conversations() and all(healthy(home) for home in homes):
                     break
                 time.sleep(0.2)
-            assert healthy()
+            assert all(healthy(home) for home in homes)
             (conversation,) = await office.conversations()
             assert await office.said_by_bot(conversation.id) == ["open_not_reachable"]
             asked = time.monotonic()
@@ -71,7 +78,7 @@ async def test_two_workers_by_mistake_then_sigterm(offices: OpenOffice, database
                 worker.kill()
                 worker.wait()
         assert [worker.returncode for worker in workers] == [0, 0]
-        assert not healthy()
+        assert not any(healthy(home) for home in homes)
 
     for output in outputs:
         lines = [json.loads(line) for line in output.splitlines()]
@@ -84,26 +91,27 @@ async def test_two_workers_by_mistake_then_sigterm(offices: OpenOffice, database
 
 
 async def test_it_refuses_two_tenants_on_one_courier_key(
-    offices: OpenOffice, database_url: str
+    offices: OpenOffice, database_url: str, tmp_path: Path
 ) -> None:
     async with offices(real_time=True) as office:
         await office.shop.our_tenant()
-        worker = start(database_url, office.shop.api_key)
+        worker = start(database_url, office.shop.api_key, tmp_path)
         output, _ = worker.communicate(timeout=20)
         assert worker.returncode == 1
         assert "2 tenants that are not evaluators share TMS_API_KEY" in output
         assert office.shop.api_key not in output
         assert office.calls == []
         assert await office.conversations() == []
-        assert not healthy()
+        assert not healthy(tmp_path)
 
 
-async def test_it_stays_alive_without_a_database(offices: OpenOffice) -> None:
-    worker = start("postgresql+asyncpg://app:canary-password@127.0.0.1:1/none", "canary-key")
+async def test_it_stays_alive_without_a_database(tmp_path: Path) -> None:
+    url = "postgresql+asyncpg://app:canary-password@127.0.0.1:1/none"
+    worker = start(url, "canary-key", tmp_path)
     try:
         time.sleep(4)
         assert worker.poll() is None
-        assert healthy()
+        assert healthy(tmp_path)
         worker.send_signal(signal.SIGTERM)
         output, _ = worker.communicate(timeout=20)
     finally:
