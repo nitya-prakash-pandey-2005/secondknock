@@ -7,7 +7,7 @@ the yes into "please ask me again", even if we have never seen that word before.
 
 import unicodedata
 
-from secondknock.understanding.optout import asks_to_stop
+from secondknock.understanding.optout import asks_to_stop, is_opt_out
 from secondknock.understanding.words import (
     fold,
     folded_set,
@@ -124,10 +124,16 @@ def _has_doubtful_sign(text: str) -> bool:
 
 
 def _but_is_answered(text: str, has_time: bool) -> bool:
-    """True for "yes but in the evening", which names the change. False for "yes but"."""
+    """True for "yes but in the evening", which names the change. False for "yes but".
+
+    "Yes but stop messaging me" limits nothing either: it is a yes and a STOP.
+    """
     words = split_words(fold(text))
     buts = [i for i, word in enumerate(words) if meaning_of(word) in ("but", "else")]
-    return not buts or (has_time and buts[-1] < len(words) - 1)
+    if not buts:
+        return True
+    after = " ".join(words[buts[-1] + 1 :])
+    return bool(after) and (has_time or is_opt_out(after))
 
 
 def _asks(words: tuple[str, ...]) -> bool:
