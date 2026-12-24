@@ -207,11 +207,11 @@ DATED = Understanding(frozenset({Intent.RESCHEDULE}), "llm", on_date=date(2026, 
 
 
 def test_a_date_from_the_llm_counts_if_the_customer_typed_its_month() -> None:
-    answer = ask("the twenty third of december suits us", FakeLlm(DATED))
+    answer = ask("two days before christmas in december suits us", FakeLlm(DATED))
     assert (answer.source, answer.day, answer.on_date) == ("llm", None, date(2026, 12, 23))
 
 
-@pytest.mark.parametrize("text", ["the twenty third suits us", "the twenty third of january"])
+@pytest.mark.parametrize("text", ["the twenty third suits us", "a week after pongal in january"])
 def test_a_date_from_the_llm_does_not_count_without_its_month(text: str) -> None:
     assert ask(text, FakeLlm(DATED)).on_date is None
 

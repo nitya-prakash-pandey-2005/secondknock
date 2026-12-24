@@ -150,3 +150,31 @@ The rule above has one exception so far. The first report counted 2 conversation
 after STOP. A missed STOP is a legal problem, so the STOP rules were widened on 24 December
 (95c45da). The new phrases were invented for that, and nobody opened the conversations for it. Still,
 the next result on these 2 conversations is not a first look any more.
+
+## Practice rounds
+
+These files may be used to improve the product, see `sets/README.md`. Of `check` and of the
+held-back part, only counts were ever printed. All runs use the rules alone, without an LLM.
+
+### 25 December, better reading (`feat/better-reading`)
+
+| Set | Before (d576afe) | After | Wrong courier actions after |
+|---|---|---|---|
+| `practice.jsonl` | 114 of 240 | 239 of 240 | 0 |
+| `check.jsonl` | 36 of 120 | 86 of 120 | 2 (an address with a wrong first line) |
+| `fresh.jsonl`, practice part | not measured | 121 of 121 | 0 |
+| `fresh.jsonl`, held-back part, one run at the end | not measured | 58 of 60 | 0 |
+| `yes_or_not.jsonl`, practice | 255 of 296 | 295 of 296 | 0 |
+| `yes_or_not.jsonl`, check | 97 of 148 | 128 of 148 | 1 (Tamil: a wish for a change was read as a yes) |
+
+How to read this:
+
+- Before, practice had 6 conversations with a wrong courier action, and check had 2. `check` did not
+  lose its 2.
+- `practice` rose much more than `check`. So a part of the gain is known wording, and `check` is the
+  better guess for new customers.
+- The held-back part looks far better than `check`, because the author of the fixes wrote it.
+- 24 of the 34 wrong check conversations end after the right question and an answer that we did not
+  accept as a yes. The bot asks again there, which costs a message and no wrong booking.
+- To find the cause of the wrong yes in `check`, whole groups of words were switched off one after
+  the other, and only the number of wrong answers was looked at. It was not found.

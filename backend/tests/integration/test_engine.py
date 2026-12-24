@@ -310,6 +310,32 @@ async def test_yes_and_stop_in_one_message_books_first_and_closes_once(shop: Sho
     assert shop.done == [BOOK_TOMORROW, ("opt-out", {})]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "yes book that and then no more texts please",
+        "haan theek hai book karo aur uske baad mujhe aur message mat bhejna",
+        "சரி அனுப்புங்க, இனிமே மெசேஜ் பண்ணாதீங்க",
+    ],
+)
+async def test_a_yes_in_everyday_words_counts_beside_a_stop(shop: Shop, text: str) -> None:
+    conversation = await shop.start()
+    await shop.say(conversation, "tomorrow evening")
+    [closing] = await shop.say(conversation, text)
+    assert closing
+    assert shop.done == [BOOK_TOMORROW, ("opt-out", {})]
+
+
+async def test_a_yes_may_repeat_a_part_of_the_new_address(shop: Shop) -> None:
+    """The stored question leaves the address out, so the engine must put it back."""
+    conversation = await shop.start()
+    await shop.say(conversation, "my address is wrong")
+    await shop.say(conversation, "46-A, Rose Street, near Hanuman temple, 400021")
+    assert shop.done == []
+    await shop.say(conversation, "yes, 46-A is right")
+    assert [name for name, _ in shop.done] == ["address"]
+
+
 async def test_yes_and_stop_with_a_slow_courier_still_closes_once(shop: Shop) -> None:
     conversation = await shop.start()
     await shop.say(conversation, "tomorrow evening")

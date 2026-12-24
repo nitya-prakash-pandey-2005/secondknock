@@ -20,7 +20,7 @@ def _any(text: str) -> str:
 # These change nothing: "please", "from now on", "your", "to me", "sir".
 _SMALL = folded_set(
     """please pls plz kindly just ok okay sir madam bro any all these those this your me again ever
-    anymore now more of the
+    anymore now more of the further future in type kind aise ऐसे maadhiri madhiri mathiri மாதிரி
     ab aage se dobara dubara phir kripya bhai bhaiya yaar ji mujhe mujhko mereko muje hume
     humko ye yeh
     yaha idhar aap aapke aapka apke aapki tum log itne itna koi bhi sab saare hai h hain apni apne
@@ -30,7 +30,7 @@ _SMALL = folded_set(
     இனிமே இனிமேல் இனி தயவுசெய்து தயவு செய்து ப்ளீஸ் இந்த எந்த உங்க உங்கள் எனக்கு சார் அண்ணா ஒரு
     கூட எல்லாம் எல்லா
     inime inimel ini indha intha endha entha unga ungal enaku enakku oru kooda anna
-    ellam ella dhayavu senju"""
+    ellam ella dhayavu senju or idhoda ithoda இதோட இத்தோட இதோடு"""
 )
 
 _MESSAGE = (
@@ -133,17 +133,13 @@ _NUMBER = (
         numbarai|nambara
         नंबर|नम्बर|நம்பர்|நம்பரை|நம்பர|எண்ணை|எண்"""
     )
-    + "(?: (?:ko|को))?"
+    + "(?: (?:ko|को|ah|ai))?"
 )
-_FROM_LIST = (
-    # Without the "se", which is one of the small words.
-    r"(?: "
-    + _any(
-        """list|list me|system|database|लिस्ट|लिस्ट में|सूची|सिस्टम|list la irundhu
+# Without the "se", which is one of the small words.
+_LIST = _any(
+    """list|list me|system|database|लिस्ट|लिस्ट में|सूची|सिस्टम|list la irundhu
         list la irundu|listla irundhu|listla irundu|listla|லிஸ்ட்ல இருந்து
         லிஸ்ட்லேர்ந்து|லிஸ்ட்ல|பட்டியலில் இருந்து|பட்டியலிலிருந்து"""
-    )
-    + ")?"
 )
 _DELETE = _any(
     """hata do|hatao|hata de|hata dena|hata dijiye|hataiye|hata dein|nikal do|nikaal do|nikal dena
@@ -172,7 +168,9 @@ _STOPS = re.compile(
             rf"{_MESSAGES} (?:{_REFUSAL})",
             rf"(?:{_REFUSAL}) {_MESSAGES}",
             rf"{_ENGLISH} {_MESSAGES}",
-            rf"{_NUMBER}{_FROM_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
+            rf"(?:{_LIST} )?{_NUMBER}(?: {_LIST})? (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
+            # "Take me off the list". The "me" is one of the small words.
+            rf"{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
             rf"(?:remove|delete|unsubscribe|block) {_MINE}{_OFF_THE_LIST}",
             rf"take {_MINE} off(?: list)?",
             rf"(?:i want to )?opt (?:{_MINE} )?out",

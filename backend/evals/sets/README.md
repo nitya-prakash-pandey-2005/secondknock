@@ -83,6 +83,7 @@ Set B is locked, so it cannot be used to find out what to improve. These files c
 |---|---|---|
 | `practice.jsonl` | 240 conversations, 60 in each language | Read them, find mistakes, improve the bot |
 | `check.jsonl` | 120 conversations, 30 in each language, with other wording | Look at the score only, never at the text. If practice improves and check does not, we only learned the practice phrases |
+| `fresh.jsonl` | 181 more conversations, at least 40 in each language. `part` says which are `practice` (121) and which are `held_back` (60) | Read and use the practice part. Score the held-back part only at the end of a round of work |
 | `yes_or_not.jsonl` | 444 single answers to "Shall I book this?", 111 in each language | `split` says which rows are `practice` and which are `check`, with the same rules |
 
 The two conversation files have the fields of Set B, with three differences:
@@ -93,6 +94,13 @@ The two conversation files have the fields of Set B, with three differences:
   are included, because section 6.9 of the design settles them now.
 - `gold.expected_behaviour` can stand next to a courier action. "Hand to a human" there means that
   a person must have the conversation at the end, although the action was written before.
+
+`fresh.jsonl` has the fields of `practice.jsonl` and the extra field `part`. It was written on
+24 December for one round of work on the rules, by the same AI that then changed the rules. The
+expected results came from the design document and were written before the first run. So its practice
+part shows what the author thought of, and its held-back part is only a weak test: the author of the
+fixes knew the kind of text in it. Two messages were reworded afterwards, because they were nearly
+the same as messages in the other files. Their expected results did not change.
 
 ## Yes or not
 

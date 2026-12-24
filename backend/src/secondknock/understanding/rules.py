@@ -325,6 +325,9 @@ def _says_address_is_wrong(sentence: Sentence) -> bool:
     words = sentence.words
     if "address" not in words or _is_not_wrong(words):
         return False
+    if sentence.question and "price" in words:
+        # "Is there a charge for a new address?"
+        return False
     # "Deliver to my old address" may be a wish, so only "the address is old" counts.
     old = "old" in words and not _has(words, "correct", "fine", *_DELIVER)
     return old or _has(words, "wrong", "new", "nahi", "not")

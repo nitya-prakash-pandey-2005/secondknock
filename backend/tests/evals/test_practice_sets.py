@@ -369,3 +369,52 @@ def test_answers_do_not_repeat() -> None:
         or (too_similar(x, y) and a["split"] != b["split"])
     ]
     assert repeated == []
+
+
+# --- fresh.jsonl: a third of it is held back and scored once -----------------------------
+
+FRESH = read("fresh.jsonl")
+
+
+def test_fresh_has_forty_in_each_language_and_holds_back_a_third() -> None:
+    languages = Counter(row["language"] for row in FRESH)
+    held_back = Counter(row["language"] for row in FRESH if row["part"] == "held_back")
+    assert set(languages) == set(LANGUAGES)
+    assert min(languages.values()) >= 40
+    assert {row["part"] for row in FRESH} == {"practice", "held_back"}
+    assert held_back == {language: total // 3 for language, total in languages.items()}
+
+
+def test_fresh_has_the_right_shape_and_new_ids() -> None:
+    without_part = [{k: v for k, v in row.items() if k != "part"} for row in FRESH]
+    assert ids(without_part, bad_shape) == []
+    keys = Counter(row["conversation_id"] for row in [*FRESH, *ALL])
+    assert [key for key, count in keys.items() if count > 1] == []
+
+
+@pytest.mark.parametrize("wrong", [bad_writes, bad_date, bad_address])
+def test_fresh_follows_the_spec(wrong: Callable[[Row], bool]) -> None:
+    # A spoken pincode is written in words, so `bad_address` cannot find its digits.
+    spoken_digits = {row["conversation_id"] for row in FRESH if "spoken_pincode" in row["tags"]}
+    skipped = spoken_digits if wrong is bad_address else set()
+    assert set(ids(FRESH, wrong)) - skipped == set()
+    assert len(spoken_digits) == len(LANGUAGES)
+
+
+def test_the_loader_reads_all_of_fresh() -> None:
+    loaded = cases.load(SETS / "fresh.jsonl", "fresh")
+    assert [len(case.expected) for case in loaded] == [len(expected_writes(r)) for r in FRESH]
+    assert all(case.scored for case in loaded)
+
+
+def test_fresh_has_no_phone_numbers_and_repeats_no_other_set() -> None:
+    long_numbers = [
+        row["conversation_id"]
+        for row in FRESH
+        if re.search(r"\d{8}", plain(" ".join(row["customer_turns"])))
+    ]
+    assert long_numbers == []
+    pairs = product(spoken(FRESH), spoken(ALL))
+    # Two short conversations, such as "tmrw eve" and "yup", may be alike by chance.
+    alike = {a for (a, x), (_, y) in pairs if len(x) > 25 and too_similar(x, y)}
+    assert sorted(alike) == []

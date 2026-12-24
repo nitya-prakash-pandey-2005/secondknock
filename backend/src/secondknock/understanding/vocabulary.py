@@ -48,11 +48,11 @@ today: today tdy tody 2day
 tomorrow: tomorrow tmrw tmr tmrow tomrw tomrow tomoro tomorow tommorow tommorrow tommorw tmw 2moro
 tomorrow: 2morrow 2mrw tomm tomorrows tommorows
 day_after: overmorrow
-monday: monday mondays
-tuesday: tuesday tues tuesdays
-wednesday: wednesday wednesdays wensday
-thursday: thursday thurs thur thursdays
-friday: friday fridays
+monday: monday mondays mon
+tuesday: tuesday tues tuesdays tue
+wednesday: wednesday wednesdays wensday wed weds
+thursday: thursday thurs thur thursdays thu
+friday: friday fridays fri
 saturday: saturday saturdays
 sunday: sunday sundays
 yesterday: yesterday yday ystrday yesterdays
@@ -66,7 +66,7 @@ night: night nights midnight
 tonight: tonight tonite 2nite
 now: now immediately
 later: later
-after: after
+after: after aftr aftre afer aftar
 before: before
 until: until till untill til
 since: since
@@ -132,13 +132,14 @@ discount: concession discount discounts discnt discout cashback coupon refund re
 percent: percent
 off: off
 less: less lesser
-price: price rate cost amount
+price: price rate cost amount charge charges चार्ज चार्जेस சார்ஜ்
 address: pincode pin zipcode address adress addres adres addrs location
 wrong: wrong incorrect incomplete missing mistaken invalid
 new: new change changed update updated full
 old: old previous earlier last
 insult: idiot idiots useless stupid stupids nonsense bullshit shit fuck fucking fck fucker bastard
 insult: bastards asshole moron morons rubbish pathetic dumb fools fool scoundrel damn crap cheaters
+insult: clown clowns joker jokers crook crooks scammer scammers fraudster fraudsters
 insult: thieves losers loser bloody hell shutup shameless
 waste: wasting waste bothering bother disturb disturbing harassing harass irritating annoying
 waste: annoy irritate disturbance
@@ -160,6 +161,7 @@ _: phirse dobara dubara jaldi ek ne hello log logo wala wali wale samay taiyar
 _: pakka zarur jarur agli baar bar tab ab din sakta sakte sakti sake sakoge
 _: he kar ga ge arre arey dhanyavad dhanyawad dhanyavaad dhanyawaad shukriya namaste namaskar
 _: beech bich बीच
+_: likho likhiye likhna likhlo likhlena लिखो लिखिए लिखना लिख
 _: bas hee khud taiyaar milega milegi leliya jab
 _: मैं में मुझे मुझको मेरा मेरी मेरे हम हमको हमारा हमें आप आपका आपके आपकी आपको अपना अपनी तुम तुम्हारा तू
 _: यह ये वह वो वही यही इसे इसका इसको उसे उसका उसको को का की के पर पे ही भी तो भाई भैया यार
@@ -186,8 +188,8 @@ kal: kal kl कल
 parso: parso parson parsoo parsu paraso prso परसों परसो
 three_days: tarso tarson narso narson तरसों नरसों
 nowadays: aajkal आजकल
-monday: somvar somwar somvaar somwaar सोमवार मंडे
-tuesday: mangalvar mangalwar mangalvaar mangalwaar मंगलवार ट्यूजडे
+monday: somvar somwar somvaar somwaar सोमवार मंडे मन्डे
+tuesday: mangalvar mangalwar mangalvaar mangalwaar मंगलवार ट्यूजडे ट्यूसडे
 wednesday: budhvar budhwar budhvaar budhwaar बुधवार वेडनसडे
 thursday: guruvar guruwar guruvaar guruwaar veervar veerwar brihaspativar गुरुवार गुरूवार वीरवार
 thursday: बृहस्पतिवार थर्सडे
@@ -195,9 +197,10 @@ friday: shukravar shukrawar shukrvar shukrwar sukravar sukrawar shukravaar shukr
 friday: फ्राइडे
 saturday: shanivar shaniwar shanivaar shaniwaar sanivar saniwar शनिवार सैटरडे
 sunday: ravivar raviwar ravivaar raviwaar itvar itwar itvaar itwaar etwar रविवार इतवार संडे
-morning: subah subha subeh subhah sube savere sawere subaha सुबह सवेरे सुबेरे
+morning: subah subha subeh subhah sube savere sawere subaha सुबह सवेरे सुबेरे मॉर्निंग मोर्निंग
 afternoon: dopahar dopehar dopeher dophar dopahr dupahar duphar dopaher dopahear दोपहर दुपहर
-evening: shaam sham shaamko shamko शाम
+afternoon: आफ्टरनून अफ्टरनून
+evening: shaam sham shaamko shamko शाम ईवनिंग इवनिंग
 night: raat rat रात
 now: abhi filhal अभी फिलहाल
 later: baadme बादमें
@@ -294,6 +297,7 @@ _: kizhamai manikku mani மணிக்கு மணி
 _: inime inimel inimey இனி இனிமேல் இனிமே
 _: naan enakku enaku en ennoda namma neenga neengal ungal unga idhu ithu adhu indha andha oru konjam
 _: anna akka romba da pa nga ku la um dhaan than thaan mattum udane seekiram nandri vanakkam
+_: ezhudhunga ezhudhikonga kurichukonga எழுதுங்க எழுதிக்கோங்க குறிச்சுக்கோங்க
 _: dayavu seithu seidhu thirumba meendum ellam yellam ayya amma
 _: நான் எனக்கு என் எங்கள் நாங்கள் நீங்கள் உங்கள் உங்க நீங்க இது இந்த அது அந்த ஒரு கொஞ்சம் அண்ணா
 _: அக்கா ரொம்ப தான் மட்டும் உடனே சீக்கிரம் நன்றி வணக்கம் தயவு தயவுசெய்து செய்து மீண்டும் மறுபடியும்
@@ -312,7 +316,7 @@ who: யார்
 what: enna eppo eppadi enga என்ன எப்போது எப்போ எப்படி எங்கே
 today: inniku innaiku innaikku innikku innikki inniki innaiki indru inru inraikku இன்று இன்னைக்கு*
 today: innaike innaikke innaikey innaiki innaikki innaikum inike இன்னைக்கே இன்னைக்கி* இன்னிக்கே
-today: இன்னிக்கு* இன்றைக்கு* இன்றே
+today: இன்னிக்கு* இன்றைக்கு* இன்றே இன்னைக்கே* இன்னிக்கே*
 tomorrow: naalai nalai naalaiku naalaikku nalaiku nalaikku nalaki nalaiki naalaiki naalaikki
 tomorrow: nalaikki naalaiyku நாளை நாளைக்கு* நாளைக்கே நாளையே நாளைய
 marunaal: marunaal marunal மறுநாள்* மறுநாளைக்கு
@@ -324,10 +328,20 @@ wednesday: budhan pudhan puthan புதன்*
 thursday: viyazhan vyazhan viyalan வியாழ*
 friday: velli vellikizhamai வெள்ளி*
 saturday: sani sanikizhamai சனி*
+monday: மண்டே*
+tuesday: டியூஸ்டே* ட்யூஸ்டே*
+wednesday: வெட்னஸ்டே* வெட்னெஸ்டே* வென்னஸ்டே*
+thursday: தர்ஸ்டே* தேர்ஸ்டே*
+friday: ஃப்ரைடே* ப்ரைடே* பிரைடே*
+saturday: சாட்டர்டே* சாட்டர்டெ* சேட்டர்டே*
+sunday: சண்டே*
 sunday: nyayiru gnayiru nyaayiru nyayitrukizhamai ஞாயிறு* ஞாயிற்று* ஞாயித்து*
 yesterday: nettru netru nethu neththu nethiku nethikku நேற்று* நேத்து* நேத்திக்கு
-morning: kaalai* kalaila kalaiyil kalaile காலை*
+morning: kaalai* kalaila kalaiyil kalaile காலை* மார்னிங்* மோர்னிங்*
 afternoon: mathiyam* madhiyam* matiyam* madiyam* மதிய* பிற்பகல்* நண்பகல்* மத்தியான* மத்யான*
+afternoon: ஆஃப்டர்நூன்* ஆப்டர்நூன்* அஃப்டர்நூன்*
+evening: ஈவ்னிங்* ஈவினிங்* saayandram saayandhram
+evening: sayn* saayn* saind* saaind* sayin* saayin*
 evening: maalai* malaila malaiyil saayang* sayang* saayand* sayand* saayanth* sayanth* மாலை*
 evening: சாயங்கால* சாயந்திர* சாயந்தர*
 night: iravu raathiri rathiri இரவு* ராத்திரி*
@@ -363,6 +377,7 @@ send: anupp* anupu* அனுப்ப*
 aana: vaanga vanga varunga vaarungal varungal varalam varalaam va vaa வாருங்கள் வாங்க வரலாம் வரவும்
 aana: வரவே varave வா வாங்கள் வரட்டும் vara வர
 dena: kudunga kodunga kudu tharunga thaanga கொடுங்கள் கொடுங்க குடுங்க தாருங்கள் தாங்க தரவும்
+did: pannitten panniten pannittom pannitom pannitaen பண்ணிட்டேன் பண்ணிட்டோம் பண்ணியாச்சு
 karo: pann* pannunga pannu panna pannalama pannalaama seiyunga seiyungal seiyanum pannanum பண்ணுங்க
 karo: பண்ணுங்கள் பண்ணு பண்ண பண்ணலாமா செய்யுங்கள் செய்யவும் செய்யுங்க செய்ய செய்யலாமா
 home: veetla veedu veettil veetula வீட்டில்* வீட்டுல* வீடு

@@ -13,6 +13,10 @@ def confirms(text: str) -> bool:
 
 # Each of these holds a yes, and something that limits, delays, questions or contradicts it.
 NOT_A_YES = [
+    # "I see", and nothing more
+    "accha",
+    "achha ji",
+    "अच्छा",
     # later, or not yet
     "Yes, wait",
     "yes wait a minute",

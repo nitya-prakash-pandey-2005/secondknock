@@ -61,3 +61,48 @@ def test_asks_to_stop_messages(text: str) -> None:
 )
 def test_does_not_ask_to_stop_messages(text: str) -> None:
     assert not is_opt_out(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The second word is an echo of the first, as in "chai wai".
+        "ye message wessage band karo",
+        "msg wsg mat bhejo",
+        "kal subah de dena aur ye call wall band karo",
+        "mujhe nahi chahiye koi message",
+        "मुझे नहीं चाहिए कोई मैसेज",
+    ],
+)
+def test_an_echo_and_a_koi_do_not_hide_the_request(text: str) -> None:
+    assert is_opt_out(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "mujhe nahi chahiye koi parcel",
+        "koi message nahi aaya mujhe",
+        "nahi chahiye koi call karke bolo",
+    ],
+)
+def test_a_koi_beside_something_else_is_no_request(text: str) -> None:
+    assert not is_opt_out(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "mujhe list se hatao",
+        "bhej do bhai, or mujhe apni list se hata do",
+        "मुझे अपनी सूची से हटा दीजिए",
+        "இதோட மெசேஜ் நிறுத்திடுங்க",
+    ],
+)
+def test_off_the_list_without_a_number(text: str) -> None:
+    assert is_opt_out(text)
+
+
+@pytest.mark.parametrize("text", ["ye item list se hatao", "list bhej do", "address hatao"])
+def test_something_else_off_a_list_is_no_request(text: str) -> None:
+    assert not is_opt_out(text)

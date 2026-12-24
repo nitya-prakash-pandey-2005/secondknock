@@ -36,7 +36,7 @@ from secondknock.understanding.words import (
     split_words,
     typed_sentences,
 )
-from secondknock.understanding.yes import KNOWN_PHRASES, POLITE, SMALL, only_if
+from secondknock.understanding.yes import KNOWN_PHRASES, POLITE, SMALL, only_if, only_sees
 
 
 def _phrases(text: str) -> tuple[tuple[str, ...], ...]:
@@ -300,7 +300,7 @@ def time_words(text: str) -> str:
 
 
 def _agrees(text: str, understood: Understanding) -> bool:
-    if understood.intents & _OTHER_WISHES or understood.question is not None:
+    if understood.intents & _OTHER_WISHES or understood.question is not None or only_sees(text):
         return False
     if _has_doubtful_sign(text) or _has_an_open_but(text) or _names_an_hour(text):
         return False
