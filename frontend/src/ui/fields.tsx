@@ -44,13 +44,16 @@ interface TextFieldProps extends FieldProps {
   /** Short text inside the box, such as ₹ or %. */
   prefix?: string;
   suffix?: string;
-  type?: "text" | "password" | "search";
+  type?: "text" | "password" | "search" | "date";
+  name?: string;
   inputMode?: "text" | "numeric" | "decimal";
   placeholder?: string;
   autoComplete?: string;
   maxLength?: number;
   disabled?: boolean;
   required?: boolean;
+  min?: string;
+  max?: string;
 }
 
 export function TextField({
@@ -188,10 +191,11 @@ interface SegmentedProps<V extends string> {
   value: V;
   options: readonly { value: V; label: string; lang?: string }[];
   onChange: (value: V) => void;
+  disabled?: boolean;
 }
 
 /** One choice out of a few, always visible. Real radio buttons, so the arrow keys work. */
-export function Segmented<V extends string>({ label, value, options, onChange }: SegmentedProps<V>) {
+export function Segmented<V extends string>({ label, value, options, onChange, disabled }: SegmentedProps<V>) {
   const name = useId();
   return (
     <fieldset className="segmented">
@@ -203,6 +207,7 @@ export function Segmented<V extends string>({ label, value, options, onChange }:
             name={name}
             value={o.value}
             checked={o.value === value}
+            disabled={disabled}
             onChange={() => onChange(o.value)}
           />
           <span lang={o.lang}>{o.label}</span>
