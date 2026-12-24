@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from secondknock.api import auth
 from secondknock.api.errors import install_errors
 from secondknock.config import Settings
 from secondknock.db.engine import create_engine, session_factory
@@ -61,6 +62,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
     app.add_middleware(_RequestLog)
     install_errors(app)
+    app.include_router(auth.router)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
