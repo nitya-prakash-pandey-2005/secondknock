@@ -57,6 +57,7 @@ thanks: thnx thanx thnks thanku thankq
 turnback: reject refuse cancelling returning
 detail: landmark pincode pin
 away: outside away out office work shop village
+other: sat
 """
 
 HINDI = """
@@ -131,7 +132,7 @@ person: sadasya
 you: bhaisaab bhaisab bhaiyaji bhaijaan dost ustad janab
 cash: rashi nagad rakam khulle chutta chhutta
 ready: karunga karungi karenge
-away: bahar gaon office ofis dukaan dukan kaam shehar safar market
+away: bahar gaon office ofis dukaan dukan kaam shehar safar market taala
 detail: landmark laindmark pinkod pinkode pincode
 thanks: pranam salaam kripa meharbani mehrbani
 small: badi bada bade yahan yahin idhar saath likha hamko humko kripya kripaya krupya please pate
@@ -236,6 +237,10 @@ away: veliya veliye velila veliyoor veliyoorla oor oorla office officela officel
 away: velai
 away: velaila gramathula
 keepit: vachukonga vachikonga vachukkonga vachikkonga
+but: aana aanaa anaa aanaal aanal ஆனா ஆனால்
+other: podhu pothu bodhu podhula pothula போது maadham matham maasam ஏன்
+small: என்
+go: போடு
 """
 
 # `<tag>` stands for any word with that tag, `~` for any number of small words, `?` for one word
@@ -248,7 +253,10 @@ small: <late> ~ <unwanted> | <not> ~ <late> | mat ~ <late> | <late> ~ <nahi> | <
 small: <late> ~ <go> ~ <nahi> | <late> ~ <nahi> ~ <go> | marakkaadhinga | marandhudaadhinga
 small: this time | is baar | iss baar | indha thadava | indha dhadava | indha vaati | indha murai
 small: indha thadavai | indha dhadavai
-small: on time | time ku | aana <want> | aana hi <want>
+small: on time | time ku
+kept: aana <want> | aana hi <want>
+other: are you sure | are u sure | will you really | will u really
+other: irukkum appo | irukkum neram | aur kisi | kisi aur | koi aur | aur koi
 other: this time also | is baar bhi | this time too | bas <go> | right now | right away
 other: to ~ <person> | <person> ke ghar | <person> ke yahan | <person> ke pate | <person> ke paas
 other: <person> ko ~ <bring> | <you> ko ~ <bring> | <you> ke ghar | <you> ke yahan
@@ -308,7 +316,7 @@ be: will be there | be there | would be there | is there | are there
 small: have a <fine> day | god bless | god bless you | take care | see you
 noted: i see | i understand | i understood
 small: thanks a lot | from my side | by then | as you said | as i said | my bad | my mistake
-small: <fine> morning | <fine> afternoon | <fine> evening | <fine> night
+small: good morning | good afternoon | good evening | good night
 small: no need to worry | cant wait | will wait | be waiting | waiting for you | waiting for it
 small: is what i meant | thats what i meant | what i said | what i wanted | what i want
 small: thats what i want | until then | till then

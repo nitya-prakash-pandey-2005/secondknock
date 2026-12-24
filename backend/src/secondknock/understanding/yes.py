@@ -5,6 +5,7 @@ contradicts it. The list below holds what is known to be harmless. Every other w
 the yes into "please ask me again", even if we have never seen that word before.
 """
 
+import re
 import unicodedata
 from itertools import pairwise
 
@@ -105,6 +106,15 @@ _I_SEE = folded_set("accha acha achha achchha अच्छा")
 _BESIDE_I_SEE = folded_set("ji sir bhai जी सर भाई")
 
 
+# People leave out the question mark. "Sure" is a yes, and this is a doubt.
+_DOUBTS_US = re.compile(r"(?<!\w)(?:are|r) (?:you|u) (?:really )?sure(?!\w)")
+
+
+def doubts_us(text: str) -> bool:
+    """True for "ok, are you sure"."""
+    return bool(_DOUBTS_US.search(fold(text)))
+
+
 def only_sees(text: str) -> bool:
     """True for "accha", which is "I see". "Accha, theek hai" agrees."""
     words = set(split_words(fold(text)))
@@ -117,7 +127,9 @@ def is_plain_yes(text: str, *, has_time: bool, returns: bool, pays_online: bool)
     The three flags say what else was understood in the message. The decision compares those
     details with what we asked, so here they are no doubt.
     """
-    if has_doubtful_sign(text) or only_sees(text) or not _but_is_answered(text, has_time):
+    if doubts_us(text) or has_doubtful_sign(text) or only_sees(text):
+        return False
+    if not _but_is_answered(text, has_time):
         return False
     for part in typed_sentences(text):
         if asks_to_stop(part):

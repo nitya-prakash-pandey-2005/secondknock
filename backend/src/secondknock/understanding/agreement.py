@@ -36,7 +36,14 @@ from secondknock.understanding.words import (
     split_words,
     typed_sentences,
 )
-from secondknock.understanding.yes import KNOWN_PHRASES, POLITE, SMALL, only_if, only_sees
+from secondknock.understanding.yes import (
+    KNOWN_PHRASES,
+    POLITE,
+    SMALL,
+    doubts_us,
+    only_if,
+    only_sees,
+)
 
 
 def _phrases(text: str) -> tuple[tuple[str, ...], ...]:
@@ -303,6 +310,8 @@ def _agrees(text: str, understood: Understanding) -> bool:
     if understood.intents & _OTHER_WISHES or understood.question is not None or only_sees(text):
         return False
     if _has_doubtful_sign(text) or _has_an_open_but(text) or _names_an_hour(text):
+        return False
+    if doubts_us(text):
         return False
     parts = without_stop(typed_sentences(text))
     if any(part.question for part in parts) or sum(len(part.words) for part in parts) > _LONGEST:

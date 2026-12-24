@@ -11,7 +11,15 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 
 from secondknock.clock import IST, SystemClock
-from secondknock.contracts import Intent, Language, Question, Slot, TemplateRef, Understanding
+from secondknock.contracts import (
+    Intent,
+    Language,
+    Question,
+    Slot,
+    TemplateRef,
+    Understanding,
+    WriteOp,
+)
 from secondknock.replies.render import render_message
 from secondknock.safety.guard import BlockRule, UnsafeOutbound, assert_safe
 from secondknock.safety.masking import KnownValues, mask
@@ -22,7 +30,13 @@ from secondknock.understanding.agreement import (
     is_our_booking_question,
     time_words,
 )
-from secondknock.understanding.answers import says_yes, what_we_showed
+from secondknock.understanding.answers import (
+    Shown,
+    may_mean_cash,
+    says_yes,
+    wants_the_opposite,
+    what_we_showed,
+)
 from secondknock.understanding.dates import DateOffer, resolve
 from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
@@ -159,6 +173,10 @@ def _look_for_a_yes(
     rules = understand_by_rules(text, expecting_address, today)
     if _is_a_known_yes(text, rules, today, question):
         return _only_yes(rules), Agreement.PLAIN
+    if shown := what_we_showed(question):
+        rules, is_settled = _without_a_loose_yes(text, rules, shown)
+        if is_settled:
+            return rules, Agreement.NONE
     if Intent.CONFIRM in rules.intents or not is_our_booking_question(question):
         return rules, Agreement.NONE
     if time := time_words(text):
@@ -191,6 +209,29 @@ def _is_a_known_yes(
     if rules.question not in (None, Question.THANKS):
         return False
     return says_yes(text, shown, today or SystemClock().now().date())
+
+
+def _without_a_loose_yes(
+    text: str, read: Understanding, shown: Shown
+) -> tuple[Understanding, bool]:
+    """A return cannot be undone, and an online payment changes how they pay.
+
+    So a yes to these must fit the question. The second value is True if we know enough.
+    """
+    if read.intents & _NEVER_BESIDE_A_YES or read.question not in (None, Question.THANKS):
+        return read, False
+    if wants_the_opposite(text, shown):
+        no = read.intents - {Intent.CONFIRM, Intent.UNKNOWN} | {Intent.DENY}
+        return replace(read, intents=no, needs_clarification=False), True
+    returns = WriteOp.RTO in shown.ops and Intent.CANCEL not in read.intents
+    pays = WriteOp.PREPAID in shown.ops and Intent.PREPAID not in read.intents
+    if not (returns or (pays and may_mean_cash(text))):
+        return read, False
+    if Intent.CONFIRM not in read.intents:
+        # `agreement` may not find one either.
+        return read, pays
+    rest = read.intents - {Intent.CONFIRM}
+    return replace(read, intents=rest or NOT_UNDERSTOOD.intents, needs_clarification=not rest), True
 
 
 def _only_yes(read: Understanding) -> Understanding:

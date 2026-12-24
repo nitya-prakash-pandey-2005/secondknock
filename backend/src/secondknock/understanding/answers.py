@@ -354,6 +354,9 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
     word, tags = part.words[i], part.tags
     texts = {w.text for w in part.words}
     returns = WriteOp.RTO in shown.ops
+    if returns and not _keys(word.text).isdisjoint(_ABOUT_THE_PARCEL):
+        # "Delivery karo" and "order confirm" beside "Shall I send it back?"
+        return bool(message & {"turnback", "unwanted"})
     match word.tag:
         case "bring" | "want" | "kept" | "take" | "payer" if returns:
             return False
@@ -396,7 +399,7 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             return bool(tags & {"go", "bring", "take"})
         case "detail":
             # "Pincode is right too". "Write the landmark too" wants more than we showed.
-            return "fine" in tags and not tags & {"go", "bring"}
+            return "fine" in tags and not tags & {"go", "bring", "change"}
         case "as_it_is":
             # "No changes" keeps the booking. For a new address or payment it means no.
             return shown.ops == {WriteOp.REATTEMPT}
@@ -485,6 +488,23 @@ _THIS = frozenset(
 _TIME_THINGS = frozenset(
     key
     for word in _set("time timing day date slot samay din tarikh neram naal thethi thedhi")
+    for key in _keys(word)
+)
+_DELIVERY = frozenset(key for word in ("delivery", "deliver") for key in _keys(word))
+_TO_TAKE = frozenset(key for word in ("lena", "leni") for key in _keys(word))
+_DOOR = frozenset(key for word in ("door", "doorstep", "darwaze") for key in _keys(word))
+_ABOUT_THE_PARCEL = _DELIVERY | frozenset(
+    key
+    for word in _set("parcel package order item product booking book buk appointment schedule slot")
+    for key in _keys(word)
+)
+_WILL_BE_FINE = frozenset(
+    key for word in _set("rahega rahegi hoga hogi irukkum irukku") for key in _keys(word)
+)
+_BANKNOTES = frozenset(key for word in _set("cash nakad nagad kaash") for key in _keys(word))
+_ONLINE = frozenset(
+    key
+    for word in _set("online prepaid upi gpay jipe phonepe fonpe ponpe paytm card kard link qr")
     for key in _keys(word)
 )
 _ADDRESS_WORDS = frozenset(
@@ -588,6 +608,10 @@ def says_yes(text: str, shown: Shown, today: date) -> bool:
     text = _WHAT_ELSE.sub("", fold(text))
     if has_doubtful_sign(text) or _has_an_open_but(text):
         return False
+    if wants_the_opposite(text, shown):
+        return False
+    if WriteOp.PREPAID in shown.ops and may_mean_cash(text):
+        return False
     typed = typed_sentences(text)
     stop = next((i for i, part in enumerate(typed) if asks_to_stop(part)), None)
     before = typed if stop is None else tuple(_before_the_stop(typed[: stop + 1]))
@@ -605,6 +629,66 @@ def says_yes(text: str, shown: Shown, today: date) -> bool:
     return any(_agrees(part, shown) for part in parts) and all(
         _is_harmless(part, i, shown, message) for part in parts for i in range(len(part.words))
     )
+
+
+# --- the opposite of what we asked -----------------------------------------------------
+
+_REFUSALS = frozenset({"nahi", "not", "dont", "unwanted"})
+
+
+def wants_the_opposite(text: str, shown: Shown) -> bool:
+    """ "OK, bring it" is a no to a return, and "OK, cash" is one to an online payment.
+
+    It counts more than any yes beside it: people say "ok" to us and not to our question.
+    """
+    words = split_words(fold(text))
+    tamil = speaks_tamil(words)
+    tags = {everyday_tag(word, tamil) for word in words}
+    if WriteOp.PREPAID in shown.ops:
+        if _names_online(words) or tags & _REFUSALS:
+            return False
+        return _has_sound(words, _BANKNOTES) or {"cash", "ready"} <= tags
+    if WriteOp.RTO not in shown.ops:
+        return False
+    parts = [_read(part, tamil, shown) for part in typed_sentences(text)]
+    joined = {tag for part in parts for tag in part.tags}
+    if "kept" in joined:
+        # "Don't send it back"
+        return True
+    if joined & {"turnback", "unwanted"} or tags & (_REFUSALS | {"back"}):
+        return False
+    # "Theek rahega" agrees. Who says that they are at home waits for the parcel, and so does who
+    # has the cash ready.
+    at_home = any(
+        everyday_tag(word, tamil) == "be" and _keys(word).isdisjoint(_WILL_BE_FINE)
+        for word in words
+    )
+    waits = joined & {"bring", "want"} or tags & {"bring", "want", "cash"}
+    return at_home or bool(waits) or _has_sound(words, _DELIVERY | _TO_TAKE)
+
+
+def may_mean_cash(text: str) -> bool:
+    """ "OK, on delivery" and "yes, the amount is ready" may refuse to pay online.
+
+    "Yes, no cash with me" does not.
+    """
+    words = split_words(fold(text))
+    tamil = speaks_tamil(words)
+    tags = {everyday_tag(word, tamil) for word in words}
+    if _names_online(words):
+        return False
+    at_the_door = _has_sound(words, _DELIVERY | _DOOR) and "bring" not in tags
+    # "Yes, delivery tomorrow evening" repeats the booking that we showed with the payment.
+    has_cash = "cash" in tags and not tags & _REFUSALS
+    return has_cash or (at_the_door and not any(map(_time_of, words)))
+
+
+def _names_online(words: Sequence[str]) -> bool:
+    return _has_sound(words, _ONLINE)
+
+
+def _has_sound(words: Sequence[str], sounds: frozenset[str]) -> bool:
+    return any(not _keys(word).isdisjoint(sounds) for word in words)
 
 
 def _with_drops_joined(parts: list[_Part]) -> list[_Part]:
