@@ -58,7 +58,7 @@ test("reduced motion keeps the still picture and downloads no 3D code", async ({
   const example = page.locator(".story");
   await expect(example.getByText("Booked and checked")).toBeVisible();
   await example.getByRole("button", { name: "English" }).click();
-  await expect(example.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(example.getByText("Customer: Yes", { exact: true })).toBeVisible();
 });
 
 test("a browser without WebGL shows the picture and offers no Play button", async ({ page }) => {
@@ -76,42 +76,36 @@ test("a browser without WebGL shows the picture and offers no Play button", asyn
 
 test("the visitor may say yes in the example, and then it is booked", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".journey").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Play" }).click();
+  await page.locator(".story").scrollIntoViewIfNeeded();
   await expect(page.locator(".story-result")).toBeHidden();
   await page.locator(".story-answer button").click({ timeout: 15_000 });
   await expect(page.locator(".story-result")).toBeVisible();
 });
 
-test("Play starts it, Pause stops it, and it rests while off screen", async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = window.requestAnimationFrame.bind(window);
-    const counter = window as unknown as { frames: number };
-    counter.frames = 0;
-    window.requestAnimationFrame = (callback) => {
-      counter.frames += 1;
-      return original(callback);
-    };
-  });
-  const frames = () => page.evaluate(() => (window as unknown as { frames: number }).frames);
-  const isMoving = async () => {
-    const before = await frames();
-    await page.waitForTimeout(700);
-    return (await frames()) > before + 1;
-  };
+test("Play tells the story, and it waits while it is off screen or paused", async ({ page }) => {
+  const messages = page.locator(".story-chat li[data-from]");
+  const requests = sceneRequests(page);
   await page.goto("/");
-  await page.locator(".journey").scrollIntoViewIfNeeded();
+  await page.locator(".story").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.locator(".journey-steps [data-on]")).toHaveCount(1);
-  // It has to go on, but not at a certain speed: this machine draws without a graphics chip.
-  const soFar = await frames();
-  await expect.poll(frames).toBeGreaterThan(soFar + 1);
+  await page.locator(".story").scrollIntoViewIfNeeded();
+  await expect(messages).toHaveCount(1);
 
   await page.locator(".site-foot").scrollIntoViewIfNeeded();
-  await expect.poll(isMoving).toBe(false);
-  await page.locator(".journey").scrollIntoViewIfNeeded();
-  await expect.poll(isMoving).toBe(true);
+  await page.waitForTimeout(500);
+  const before = await messages.count();
+  // The longest wait between two messages is 4.4 seconds.
+  await page.waitForTimeout(4600);
+  expect(await messages.count()).toBe(before);
 
+  await page.locator(".story").scrollIntoViewIfNeeded();
+  await expect.poll(() => messages.count(), { timeout: 10_000 }).toBeGreaterThan(before);
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect.poll(isMoving).toBe(false);
+  const paused = await messages.count();
+  await page.waitForTimeout(4600);
+  expect(await messages.count()).toBe(paused);
+  // This browser has no graphics chip, so the still picture stays and no 3D code comes.
+  await expect(still(page)).toBeVisible();
+  expect(requests).toEqual([]);
 });

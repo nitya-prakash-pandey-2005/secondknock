@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { useOnScreen } from "../../../lib/useOnScreen";
 import { chooseView } from "../journey/chooseView";
 import { readDevice } from "../journey/readDevice";
 
@@ -14,13 +15,17 @@ export type Mode =
   | "paused";
 
 /** One look at the device serves every 3D part of the page. */
-let looked: Promise<{ canPlay: boolean; fits: boolean }> | undefined;
+let looked: Promise<{ canPlay: boolean; canDraw: boolean; fits: boolean }> | undefined;
 /** Waits until the page has loaded and gone quiet, so this never slows it down. */
 function lookAtDevice() {
   looked ??= new Promise((resolve) => {
     const decide = () => {
       const device = readDevice();
-      resolve({ canPlay: device.webgl !== "none", fits: chooseView(device) === "3d" });
+      resolve({
+        canPlay: device.webgl !== "none",
+        canDraw: device.webgl === "fast",
+        fits: chooseView(device) === "3d",
+      });
     };
     const whenQuiet = () =>
       "requestIdleCallback" in window ? requestIdleCallback(decide, { timeout: 3000 }) : setTimeout(decide, 600);
@@ -37,7 +42,9 @@ export function useScene<S extends Playable>(
 ) {
   const [mode, setMode] = useState<Mode>("waiting");
   const [canPlay, setCanPlay] = useState(false);
-  const [onScreen, setOnScreen] = useState(false);
+  // Without a graphics chip one picture can take seconds. Then the page plays without the 3D part.
+  const [canDraw, setCanDraw] = useState(false);
+  const onScreen = useOnScreen(frame, 0.15);
   const [scene, setScene] = useState<S | null>(null);
   // Someone who pressed Play gets the animation even on a slow device.
   const asked = useRef(false);
@@ -48,6 +55,7 @@ export function useScene<S extends Playable>(
     void lookAtDevice().then((device) => {
       if (gone) return;
       setCanPlay(device.canPlay);
+      setCanDraw(device.canDraw);
       setMode((now) => (now === "waiting" ? (device.fits ? "playing" : "still") : now));
     });
     return () => {
@@ -55,18 +63,9 @@ export function useScene<S extends Playable>(
     };
   }, []);
 
-  useEffect(() => {
-    if (!frame.current) return;
-    const watcher = new IntersectionObserver(([entry]) => setOnScreen(entry?.isIntersecting ?? false), {
-      threshold: 0.15,
-    });
-    watcher.observe(frame.current);
-    return () => watcher.disconnect();
-  }, [frame]);
-
   const running = mode === "playing" && onScreen;
   useEffect(() => {
-    if (!running) {
+    if (!running || !canDraw) {
       scene?.pause();
       return;
     }
@@ -89,7 +88,7 @@ export function useScene<S extends Playable>(
     return () => {
       cancelled = true;
     };
-  }, [running, scene]);
+  }, [running, canDraw, scene]);
 
   useEffect(() => () => scene?.dispose(), [scene]);
 
@@ -97,5 +96,5 @@ export function useScene<S extends Playable>(
     asked.current = mode !== "playing";
     setMode(mode === "playing" ? "paused" : "playing");
   };
-  return { mode, canPlay, running, scene, toggle };
+  return { mode, canPlay, scene, toggle };
 }
