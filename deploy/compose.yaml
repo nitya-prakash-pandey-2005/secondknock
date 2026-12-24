@@ -70,10 +70,8 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # Switched off until its code exists. To switch it on, delete the "profiles" line.
   worker:
     <<: *backend
-    profiles: [not-built-yet]
     command: [python, -m, secondknock.workers.main]
     environment: *app-settings
     networks: [web, data]
