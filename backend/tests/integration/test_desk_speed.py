@@ -1,9 +1,9 @@
 """The desk stays quick with 50,000 conversations: its queries go through an index."""
 
-import asyncio
+import re
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import AbstractContextManager
 from typing import Any
 
@@ -17,12 +17,16 @@ from secondknock.api.access import COOKIE
 from secondknock.db.models import Role, Tenant
 
 MANY = 50_000
+# Users, sessions and brands are so few that reading them all is right.
+_READS_A_WHOLE_TABLE = re.compile(
+    r"Seq Scan on (?:conversations|messages|shipments|timeline_events|decisions|outbox)"
+)
 # Each table in one statement. One conversation in a hundred waits for a person, and there are
 # four messages, four timeline entries and one courier action for each.
 FILL = """
 INSERT INTO shipments (id, tenant_id, awb, status, customer_name, read_at)
-SELECT gen_random_uuid(), :tenant, 'TEST' || n, 'NDR', 'Test Customer', now()
-FROM generate_series(1, :many) n;
+SELECT gen_random_uuid(), CAST(:tenant AS uuid), 'TEST' || n, 'NDR', 'Test Customer', now()
+FROM generate_series(1, CAST(:many AS int)) n;
 INSERT INTO conversations (id, tenant_id, shipment_id, channel, lifecycle, reason, language,
                            facts, created_at, updated_at)
 SELECT lpad(substr(awb, 5), 43, '0'), tenant_id, id, 'web_chat',
@@ -40,8 +44,9 @@ SELECT gen_random_uuid(), tenant_id, shipment_id, id, 'bot', 'message_sent',
        created_at + n * interval '1 second'
 FROM conversations, generate_series(1, 4) n;
 INSERT INTO decisions (id, tenant_id, conversation_id, message_id, understood_by, replies)
-SELECT gen_random_uuid(), tenant_id, conversation_id, id, 'rule', '{}'
-FROM messages WHERE author = 'customer' AND seq % 4 = 0;
+SELECT gen_random_uuid(), m.tenant_id, m.conversation_id, m.id, 'rule', '{}'
+FROM messages m JOIN conversations c ON c.id = m.conversation_id
+WHERE m.created_at = c.created_at + interval '4 seconds';
 INSERT INTO outbox (id, tenant_id, conversation_id, shipment_id, decision_id, position, op,
                     payload, idempotency_key, state, finished_at)
 SELECT gen_random_uuid(), d.tenant_id, c.id, c.shipment_id, d.id, 0, 'reattempt', '{}',
@@ -51,26 +56,30 @@ FROM decisions d JOIN conversations c ON c.id = d.conversation_id;
 
 
 @pytest.fixture
-async def team(
+def big_database(
     empty_database: Callable[[], AbstractContextManager[str]],
     migrate: Callable[[str, str], None],
-) -> AsyncIterator[Team]:
+) -> Iterator[str]:
     with empty_database() as url:
-        # Alembic starts its own event loop, so it needs a thread without one.
-        await asyncio.to_thread(migrate, url, "head")
-        async with open_site(url) as site:
-            tenant = Tenant(id=uuid.uuid4(), kind="pilot", opt_out_scope="shipment")
-            team = Team(site, tenant.id, uuid.uuid4())
-            await team.add(tenant)
-            async with site.sessions.begin() as db:
-                for statement in FILL.split(";\n")[:-1]:
-                    values = {"tenant": tenant.id, "many": MANY}
-                    used = {name: v for name, v in values.items() if f":{name}" in statement}
-                    await db.execute(text(statement), used)
-            engine = site.app.state.engine.execution_options(isolation_level="AUTOCOMMIT")
-            async with engine.connect() as connection:
-                await connection.execute(text("VACUUM ANALYZE"))
-            yield team
+        migrate(url, "head")
+        yield url
+
+
+@pytest.fixture
+async def team(big_database: str) -> AsyncIterator[Team]:
+    async with open_site(big_database) as site:
+        tenant = Tenant(id=uuid.uuid4(), kind="pilot", opt_out_scope="shipment")
+        team = Team(site, tenant.id, uuid.uuid4())
+        await team.add(tenant)
+        async with site.sessions.begin() as db:
+            for statement in FILL.split(";\n")[:-1]:
+                values = {"tenant": tenant.id, "many": MANY}
+                used = {name: v for name, v in values.items() if f":{name}" in statement}
+                await db.execute(text(statement), used)
+        engine = site.app.state.engine.execution_options(isolation_level="AUTOCOMMIT")
+        async with engine.connect() as connection:
+            await connection.execute(text("VACUUM ANALYZE"))
+        yield team
 
 
 async def test_every_page_of_the_desk_is_quick(team: Team) -> None:
@@ -90,14 +99,17 @@ async def test_every_page_of_the_desk_is_quick(team: Team) -> None:
         return answer.json()
 
     async def plans(*, without: str = "\0") -> str:
+        """How Postgres runs what was just sent. Fails if it reads a big table from end to end."""
         found = []
         async with site.app.state.engine.connect() as connection:
             for statement, values in [*sent]:
                 if statement.startswith("SELECT") and without not in statement:
                     explained = await connection.exec_driver_sql(f"EXPLAIN {statement}", values)
                     found += [statement, *explained.scalars()]
-        assert found
-        return "\n".join(found)
+        plan = "\n".join(found)
+        assert plan
+        assert not _READS_A_WHOLE_TABLE.search(plan), plan
+        return plan
 
     user = await team.user(Role.VIEWER)
     browser = await browser_of(site, user)
@@ -108,23 +120,20 @@ async def test_every_page_of_the_desk_is_quick(team: Team) -> None:
     # The counts have to look at every conversation of the tenant. Everything else has not.
     plan = await plans(without="count(")
     assert "ix_conversations_newest" in plan
-    assert "Seq Scan" not in plan, plan
 
     await ask(f"conversations?cursor={first['next_cursor']}")
     plan = await plans(without="count(")
     assert "ix_conversations_newest" in plan
-    assert "Seq Scan" not in plan, plan
 
     waiting = await ask("conversations?needs_human=true")
     assert len(waiting["items"]) == 50
     plan = await plans(without="count(")
     assert "ix_conversations_needs_human" in plan
-    assert "Seq Scan" not in plan, plan
 
     detail = await ask(f"conversations/{first['items'][0]['ref']}")
     assert len(detail["messages"]) == 4
     assert len(detail["receipts"]) == 1
-    assert "Seq Scan" not in (plan := await plans()), plan
+    await plans()
 
     # These read whole tables of one tenant, and still have to answer in time.
     await ask("conversations?awb=4999")
@@ -134,4 +143,4 @@ async def test_every_page_of_the_desk_is_quick(team: Team) -> None:
     headers = {"Cookie": f"{COOKIE}={browser.cookies[COOKIE]}", "Last-Event-ID": "199000"}
     async with open_stream(site.app, f"{DESK}/events", headers) as page:
         assert page.numbers[-1] == 4 * MANY
-    assert "Seq Scan" not in (plan := await plans()), plan
+    await plans()
