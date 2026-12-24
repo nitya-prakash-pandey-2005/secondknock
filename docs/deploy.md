@@ -69,6 +69,21 @@ ssh -t -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stac
   python -m secondknock.admin create-user --tenant demo --login agent --role agent
 ```
 
+The Quality page shows the newest saved evaluation. To save the report of this release, on the server:
+
+```bash
+cd /opt/secondknock/current
+sudo deploy/stack.sh run --rm --no-deps -v "$PWD/backend/evals:/app/evals:ro" api \
+  python -m evals.save evals/reports/rules.json
+```
+
+To check a release from end to end, play five customers against the real courier sandbox. It needs `EVAL_ENABLED=true` and `TMS_API_KEY`:
+
+```bash
+ssh -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stack.sh \
+  exec -T api python - < deploy/live-check.py
+```
+
 After changing the settings file, run the release command again to apply it. The two database passwords are the exception: they are set when the database is first made.
 
 ## Go back
