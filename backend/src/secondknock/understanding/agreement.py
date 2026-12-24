@@ -227,6 +227,7 @@ _WARNING_PHRASES = _phrases(
     as if|yeah right|like you people|get back|call you|let you know|will confirm|not yet|one day
     last time|this time also|pichli baar|pehle bhi|kal bata|baad me|baad mein|ek din|do din
     पिछली बार|पहले भी|एक दिन|दो दिन|बाद में
+    akka veetla kudunga|anna veetla kudunga|அக்கா வீட்ல குடுங்க|அண்ணா வீட்ல குடுங்க
     oru naal|rendu naal|pona thadava|pona dhadava|pona vaati|ஒரு நாள்|ரெண்டு நாள்|போன தடவை|போன தடவையும்
     """
 )

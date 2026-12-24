@@ -5,7 +5,7 @@ import json
 from secondknock.contracts import Intent, Language, Question
 
 _MEANINGS = {
-    Intent.CONFIRM: "says yes to the question",
+    Intent.CONFIRM: "says yes to the question, or tells us to go ahead, book it, send it or come",
     Intent.DENY: "says no to the question or to the offered day",
     Intent.RESCHEDULE: "wants the parcel delivered, with or without a day",
     Intent.ADDRESS: "says the address is wrong or has changed",
@@ -42,10 +42,12 @@ or Tamil, in any script, often with typos. Marks such as [NAME] or [PHONE] hide 
 Return one JSON object:
 - "intents": every label that clearly fits.
 {"\n".join(f"  {intent.value}: {meaning}" for intent, meaning in _MEANINGS.items())}
-- "day": the day they want the delivery, else null. aaj/आज/இன்று is today, kal/कल/நாளை is \
+- "day": the day they name for the delivery, else null. Never copy it from \
+"question". aaj/आज/இன்று is today, kal/कल/நாளை is \
 tomorrow, parso/परसों/நாளை மறுநாள் is day_after. With a past verb, kal and parso are days \
 that are over: use null.
-- "slot": morning (before 12:00), afternoon (12:00 to 16:00) or evening (later), else null.
+- "slot": only if they name it: morning (before 12:00), afternoon (12:00 to 16:00) or evening \
+(later), else null.
 - "only_about_the_past": true if the message only tells what already happened.
 - "needs_clarification": true if it is unclear, or names two days or two opposite wishes.
 - "date": "MM-DD" if they name a day with its month, else null.

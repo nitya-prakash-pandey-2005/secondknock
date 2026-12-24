@@ -8,9 +8,10 @@ stands, and that already asks the customer to be clearer.
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime, time
 
-from secondknock.contracts import Intent, Language, TemplateRef, Understanding
+from secondknock.clock import IST
+from secondknock.contracts import Intent, Language, Slot, TemplateRef, Understanding
 from secondknock.replies.render import render_message
 from secondknock.safety.guard import BlockRule, UnsafeOutbound, assert_safe
 from secondknock.safety.masking import KnownValues, mask
@@ -21,6 +22,7 @@ from secondknock.understanding.agreement import (
     is_our_booking_question,
     time_words,
 )
+from secondknock.understanding.dates import DateOffer, resolve
 from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
@@ -79,7 +81,7 @@ async def understand(
         # Without the error: its text could hold the customer's words.
         log.error(LlmEvent.FAILED)
         return rules
-    if agreed is Agreement.LIKELY and _confirms(answer, rules):
+    if agreed is Agreement.LIKELY and _confirms(answer, rules, context):
         return _as_yes(rules)
     if answer.intents == NOT_UNDERSTOOD.intents and answer.question is None:
         return rules
@@ -98,14 +100,31 @@ async def understand(
     )
 
 
-def _confirms(answer: Understanding, rules: Understanding) -> bool:
-    """The LLM sees a yes too, and no other day or slot than we do."""
+def _confirms(answer: Understanding, rules: Understanding, context: MessageContext) -> bool:
+    """The LLM sees a yes too, and no day or slot that is neither the customer's nor ours.
+
+    It often repeats the day from our question, and that is no other wish.
+    """
+    shown_day, shown_slot = _shown_time(context.question)
+    midnight = datetime.combine(context.today, time(), IST) if context.today else None
+    day_fits = answer.day in (None, rules.day) or (
+        answer.day is not None
+        and midnight is not None
+        and resolve(answer.day, None, midnight) == DateOffer(shown_day, None)
+    )
     return (
         answer.llm_calls_it_a_yes
-        and answer.day in (None, rules.day)
-        and answer.on_date in (None, rules.on_date)
-        and answer.slot in (None, rules.slot)
+        and day_fits
+        and answer.on_date in (None, rules.on_date, shown_day)
+        and answer.slot in (None, rules.slot, shown_slot)
     )
+
+
+def _shown_time(question: Sequence[TemplateRef]) -> tuple[date | None, Slot | None]:
+    for ref in question:
+        if ref.key == "detail_reattempt":
+            return date.fromisoformat(ref.params["date"]), Slot(ref.params["slot"])
+    return None, None
 
 
 def read_with_rules(
