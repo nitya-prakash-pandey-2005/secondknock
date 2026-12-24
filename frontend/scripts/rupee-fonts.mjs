@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import subsetFont from "subset-font";
 
 await mkdir("src/fonts", { recursive: true });
-for (const font of ["inter", "space-grotesk"]) {
+for (const font of ["hanken-grotesk"]) {
   const source = await readFile(`node_modules/@fontsource-variable/${font}/files/${font}-latin-ext-wght-normal.woff2`);
   const rupee = await subsetFont(source, "₹", { targetFormat: "woff2" });
   await writeFile(`src/fonts/${font}-rupee.woff2`, rupee);

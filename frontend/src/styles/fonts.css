@@ -4,31 +4,17 @@
  * scripts/rupee-fonts.mjs, because the Latin files leave it out.
  */
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Hanken Grotesk Variable";
   font-weight: 100 900;
   font-display: swap;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  src: url("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212;
 }
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Hanken Grotesk Variable";
   font-weight: 100 900;
   font-display: swap;
-  src: url("../fonts/inter-rupee.woff2") format("woff2");
-  unicode-range: U+20B9;
-}
-@font-face {
-  font-family: "Space Grotesk Variable";
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212;
-}
-@font-face {
-  font-family: "Space Grotesk Variable";
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("../fonts/space-grotesk-rupee.woff2") format("woff2");
+  src: url("../fonts/hanken-grotesk-rupee.woff2") format("woff2");
   unicode-range: U+20B9;
 }
 @font-face {

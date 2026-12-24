@@ -29,9 +29,9 @@ export const test = base.extend<{ allowedProblems: RegExp | null; cleanPage: voi
 export { expect };
 
 export const LANGUAGES = [
-  { name: "English", reply: "Tomorrow evening", font: "Inter" },
+  { name: "English", reply: "Tomorrow evening", font: "Hanken Grotesk" },
   { name: "हिन्दी", reply: "कल शाम", font: "Noto Sans Devanagari" },
-  { name: "Hinglish", reply: "kal shaam", font: "Inter" },
+  { name: "Hinglish", reply: "kal shaam", font: "Hanken Grotesk" },
   { name: "தமிழ்", reply: "நாளை மாலை", font: "Noto Sans Tamil" },
 ];
 
