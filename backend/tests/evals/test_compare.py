@@ -9,8 +9,8 @@ from evals.cases import Case
 from evals.compare import compare, compare_json, compare_text
 from evals.gates import GATES, Gate
 from evals.llm import LLM_ALL, RULES, RULES_LLM, RULES_SECOND, why_not_measured
-from evals.report import Json, Measurement, Result, measurement_json, measurement_text
 from evals.play import Job
+from evals.report import Json, Measurement, Result, measurement_json, measurement_text
 from evals.run import Options, measure, skipped_text
 from evals.score import Score
 

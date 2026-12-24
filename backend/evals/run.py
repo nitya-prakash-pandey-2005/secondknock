@@ -17,7 +17,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from evals import gates
 from evals.cases import SET_B_FILE, Case, load, sample
@@ -266,11 +265,11 @@ def main(arguments: Sequence[str] | None = None) -> None:
 def report_each(
     measurements: Sequence[Json], skipped: Sequence[Json], options: Options, folder: Path
 ) -> None:
-    """One report for each approach that was measured or left out."""
+    """One report for each approach that was measured. If none was, the report says why."""
     for approach in APPROACHES:
         mine = [m for m in measurements if m["approach"] == approach.name]
         missing = [s for s in skipped if s["approach"] == approach.name]
-        if not mine and not missing:
+        if not mine and (measurements or not missing):
             continue
         parts = [f"# Evaluation: {approach.name}\n", *map(measurement_text, mine)]
         text = "\n".join(parts + ([skipped_text(missing), ""] if missing else []))
