@@ -33,6 +33,7 @@ export default function TryAsCustomer() {
 
   return (
     <AppShell
+      open
       title="Try as customer"
       subtitle={
         saved

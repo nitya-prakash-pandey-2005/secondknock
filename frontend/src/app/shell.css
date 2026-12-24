@@ -29,7 +29,7 @@
   padding: 20px 14px;
   overflow-y: auto;
   border-right: 1px solid var(--line);
-  background: rgb(5 6 15 / 0.6);
+  background: var(--surface);
 }
 .sidebar .brand {
   padding: 0 8px;
@@ -55,8 +55,9 @@
   color: var(--text);
 }
 .sidebar nav a[aria-current] {
-  background: var(--grad-soft);
-  color: #fff;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
 }
 .sidebar svg {
   width: 19px;
@@ -143,6 +144,22 @@
 .tabbar {
   display: none;
 }
+/* What a visitor sees: a plain page with one bar at the top. */
+.shell-open {
+  display: block;
+}
+.shell-open > .phone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding: 0 max(var(--gutter), calc((100vw - 1040px) / 2));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.shell-open > main {
+  max-width: calc(1040px + 2 * var(--gutter));
+}
 
 @media (max-width: 900px) {
   /* A field that gets the focus is never left behind the bars. */
@@ -166,7 +183,7 @@
     height: var(--topbar);
     padding: 0 var(--gutter);
     border-bottom: 1px solid var(--line);
-    background: rgb(5 6 15 / 0.94);
+    background: var(--surface);
   }
   .phone-top .account {
     display: flex;
@@ -213,7 +230,7 @@
     height: calc(var(--bottomnav) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--line);
-    background: rgb(7 8 20 / 0.96);
+    background: var(--surface);
   }
   .tabbar a {
     display: grid;
@@ -233,9 +250,9 @@
     height: 21px;
   }
   .tabbar a[aria-current] {
-    color: #fff;
+    color: var(--accent);
   }
   .tabbar a[aria-current] svg {
-    color: var(--pink);
+    color: var(--accent);
   }
 }

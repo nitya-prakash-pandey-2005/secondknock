@@ -23,12 +23,12 @@ const Gallery = import.meta.env.DEV ? lazy(() => import("../pages/dev/Gallery"))
  * The menu stays in place while the code of a screen arrives. The key makes React drop the screen
  * before: without it, that one waits hidden in the page and receives the focus meant for the new one.
  */
-function Late({ title, children }: { title: string; children: ReactNode }) {
+function Late({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <Suspense
       key={title}
       fallback={
-        <AppShell title={title}>
+        <AppShell title={title} open={open}>
           <Skeleton lines={4} />
         </AppShell>
       }
@@ -57,7 +57,7 @@ export function App() {
             </Suspense>
           </Route>
           <Route path="/try">
-            <Late title="Try as customer">
+            <Late title="Try as customer" open>
               <TryAsCustomer />
             </Late>
           </Route>
@@ -85,7 +85,7 @@ export function App() {
             </Route>
           )}
           <Route>
-            <AppShell title="Page not found">
+            <AppShell title="Page not found" open>
               <EmptyState
                 title="There is no page at this address"
                 text="The link may be old or mistyped."

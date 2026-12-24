@@ -38,6 +38,8 @@ test("the landing page leads to the real screens", async ({ page }) => {
   await expect(page).toHaveURL("/try");
   await expect(page.getByRole("button", { name: "Start the conversation" })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
+  // A customer is not shown the menu of the staff.
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await page.goBack();
   await page.getByRole("link", { name: "View the console" }).first().click();
   await page.getByRole("button", { name: "Continue as a guest" }).click();

@@ -35,11 +35,11 @@
   background: var(--surface-2);
 }
 .try-cases label:has(:checked) {
-  border-color: var(--pink);
-  background: rgb(255 77 157 / 0.1);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .try-cases label:has(:focus-visible) {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--info);
   outline-offset: 2px;
 }
 .try-cases input {
@@ -48,7 +48,7 @@
   height: 18px;
   margin: 2px 0 0;
   outline: 0;
-  accent-color: var(--pink);
+  accent-color: var(--accent);
 }
 .try-cases label > span {
   display: grid;
@@ -84,7 +84,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  height: max(440px, calc(100dvh - 150px));
+  height: max(440px, calc(100dvh - 186px));
   padding: 14px;
   border: 1px solid var(--line-2);
   border-radius: 28px;
@@ -116,8 +116,8 @@
   height: 40px;
   place-items: center;
   border-radius: 14px;
-  background: var(--grad-soft);
-  color: var(--violet-text);
+  background: var(--accent-soft);
+  color: var(--special);
 }
 .phone-face svg {
   width: 21px;
@@ -139,7 +139,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--violet-text);
+  background: var(--special);
   animation: dot 1.2s ease-in-out infinite;
 }
 .dots i:nth-child(2) {
@@ -210,7 +210,7 @@
   border-bottom: 1px solid var(--line);
 }
 .courier dl > div[data-changed="true"] {
-  background: linear-gradient(90deg, rgb(34 211 238 / 0.1), transparent);
+  background: linear-gradient(90deg, var(--info-soft), transparent);
 }
 .courier dt {
   color: var(--muted);
@@ -283,5 +283,8 @@
     height: max(420px, calc(100dvh - 312px));
     padding: 12px;
     border-radius: 22px;
+  }
+  .shell-open .phone {
+    height: max(420px, calc(100dvh - 264px));
   }
 }
