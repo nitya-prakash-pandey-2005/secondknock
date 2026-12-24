@@ -62,7 +62,7 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from itertools import count
 from typing import overload
 from weakref import WeakValueDictionary
@@ -189,7 +189,9 @@ async def open_engine(
     """`http` is the courier client from `open_http`."""
     # Without the proxy settings of the environment: they could send the text elsewhere.
     async with httpx.AsyncClient(trust_env=False) as llm_http:
-        yield Engine(db, Couriers(settings, db, http), make_provider(settings, llm_http))
+        couriers = Couriers(settings, db, http)
+        provider = make_provider(settings, llm_http, clock=couriers.times.clock)
+        yield Engine(db, couriers, provider)
 
 
 class Engine:
@@ -207,6 +209,10 @@ class Engine:
 
     async def background_client(self, tenant_id: uuid.UUID) -> TmsClient | None:
         return await self.couriers.client_for(tenant_id, "background")
+
+    def _today(self) -> date:
+        """The date in India, to complete "23 December"."""
+        return self._clock.now().astimezone(IST).date()
 
     # --- starting ------------------------------------------------------------------------
 
@@ -286,7 +292,7 @@ class Engine:
 
         saved = await session.get_one(Shipment, shipment_id, populate_existing=True)
         policy = await store.policy_of(session, saved.brand_id)
-        opening = open_for(event, shipment, policy, self._clock.now().astimezone(IST).date())
+        opening = open_for(event, shipment, policy, self._today())
         row = Conversation(
             tenant_id=tenant_id,
             shipment_id=shipment_id,
@@ -414,7 +420,7 @@ class Engine:
             arrival = await store.add_customer_message(session, row, stored, client_message_id)
             state = await store.read_state(session, row)
             if stop:
-                u = _only_stop(text, row, state)
+                u = _only_stop(text, row, state, self._today())
                 state, _ = await self._take_back(session, row, state, u, text, arrival.message_id)
                 await self._decide(session, row, state, u, arrival.message_id)
             elif _is_silent(row, state):
@@ -424,7 +430,7 @@ class Engine:
                 store.mark_read(session, row, arrival.message_id)
                 # So nobody can give the chat back without having seen this.
                 row.version += 1
-            elif reading := _sure_reading(text, state):
+            elif reading := _sure_reading(text, state, self._today()):
                 _, is_answered = await self._take_back(
                     session, row, state, reading, text, arrival.message_id
                 )
@@ -482,7 +488,7 @@ class Engine:
             if expects_address(state) != context.expecting_address and not too_long:
                 if not by_rules:
                     return
-                u = understand_by_rules(message.text, expects_address(state))
+                u = understand_by_rules(message.text, expects_address(state), self._today())
                 pincode = PincodeStatus.UNCHECKED
             if state.lifecycle is Lifecycle.HANDED_OVER:
                 policy = (await store.context_of(session, row, self._clock.now(), pincode)).policy
@@ -523,7 +529,7 @@ class Engine:
                     return await understand(message.text, context, self._provider, ledger)
             except TimeoutError:
                 pass  # The rules read it in no time.
-        return understand_by_rules(message.text, context.expecting_address)
+        return understand_by_rules(message.text, context.expecting_address, context.today)
 
     async def _promise_person(
         self, session: AsyncSession, row: Conversation, message_id: uuid.UUID
@@ -607,6 +613,7 @@ class Engine:
             expecting_address=expects_address(state),
             earlier=await store.earlier_texts(session, message, _EARLIER_MESSAGES),
             question=await store.last_question(session, row.id),
+            today=self._today(),
         )
 
     async def _check_pincode(
@@ -931,13 +938,13 @@ def _is_silent(row: Conversation, state: ConversationState) -> bool:
     return row.holder == Holder.HUMAN or state.lifecycle is Lifecycle.OPTED_OUT
 
 
-def _sure_reading(text: str, state: ConversationState) -> Understanding | None:
+def _sure_reading(text: str, state: ConversationState, today: date) -> Understanding | None:
     """What the message means, if the LLM will not be asked about it, or if it must not wait for
     the LLM because it says "don't come"."""
     if len(text) > LONGEST_MESSAGE:
         return None
     expecting = expects_address(state)
-    u = understand_by_rules(text, expecting)
+    u = understand_by_rules(text, expecting, today)
     if not u.needs_clarification or must_stay_local(text, expecting):
         return u
     return u if what_is_refused(text) is Refusal.VISIT else None
@@ -999,12 +1006,14 @@ def _says_stop_somewhere(text: str, *, cut_before: bool = False, cut_after: bool
     return False
 
 
-def _only_stop(text: str, row: Conversation, state: ConversationState) -> Understanding:
+def _only_stop(
+    text: str, row: Conversation, state: ConversationState, today: date
+) -> Understanding:
     """What a message with STOP means. A yes counts only if it answers the bot's question."""
     stop = Understanding(frozenset({Intent.OPT_OUT}), "rule")
     if len(text) > LONGEST_MESSAGE or row.holder == Holder.HUMAN or row.closed_at:
         return stop
-    u = understand_by_rules(text, expects_address(state))
+    u = understand_by_rules(text, expects_address(state), today)
     return u if Intent.OPT_OUT in u.intents else stop
 
 

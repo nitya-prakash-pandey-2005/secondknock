@@ -193,7 +193,14 @@ async def context_of(
 ) -> DecisionContext:
     shipment = await session.get_one(Shipment, row.shipment_id)
     policy = await policy_of(session, shipment.brand_id)
-    return DecisionContext(now=now, city=shipment.city or "", policy=policy, pincode=pincode)
+    return DecisionContext(
+        now=now,
+        city=shipment.city or "",
+        policy=policy,
+        pincode=pincode,
+        cod_amount=shipment.cod_amount,
+        payment_mode=shipment.payment_mode,
+    )
 
 
 # --- what the customer wrote -------------------------------------------------------------
