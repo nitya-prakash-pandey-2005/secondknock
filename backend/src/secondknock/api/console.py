@@ -55,7 +55,6 @@ from secondknock.db.models import (
     Author,
     Brand,
     ConfirmedDecision,
-    Conversation,
     EvalRun,
     Message,
     OutboxState,
