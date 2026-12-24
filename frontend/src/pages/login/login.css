@@ -1,66 +1,90 @@
 .login {
   display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: clamp(20px, 7vh, 72px);
+  grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.1fr);
   min-height: 100dvh;
-  padding: 20px var(--gutter) 48px;
+  background: var(--surface);
+}
+.login > header,
+.login > main {
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
 }
 .login > header {
-  width: min(100%, 980px);
+  padding-top: 26px;
 }
 .login > main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 26px 56px;
-  width: min(100%, 980px);
-}
-.login h1,
-.login-note {
-  grid-column: 1 / -1;
+  align-content: center;
+  gap: 24px;
+  padding-top: 24px;
+  padding-bottom: 48px;
 }
 .login h1 {
-  font-size: 40px;
+  font-size: 42px;
+  letter-spacing: -0.034em;
 }
 .login-note {
-  color: var(--amber);
+  color: var(--watch);
 }
 .login h2 {
-  font-size: 19px;
+  font-size: 18px;
 }
 .login-guest,
 .login form {
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: 16px;
+  gap: 14px;
 }
 .login-guest {
-  padding: 26px;
-  border: 1px solid rgb(255 77 157 / 0.3);
-  border-radius: var(--r-lg);
-  background: var(--grad-soft);
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
 }
 .login-guest p:not(.field-error) {
   color: var(--text-2);
 }
-.login form {
-  padding-top: 26px;
-}
-.login .field {
+.login .field,
+.login .btn {
   width: 100%;
 }
+.login-picture {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-column: 2;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  overflow: hidden;
+  margin: 14px;
+  padding: 32px;
+  border-radius: 22px;
+  background: var(--grad-deep);
+  color: var(--on-accent);
+}
+.login-picture img {
+  width: min(100%, 640px);
+  height: auto;
+}
+.login-picture p {
+  max-width: 26ch;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: center;
+}
 @media (max-width: 900px) {
+  .login {
+    grid-template: auto 1fr / minmax(0, 1fr);
+  }
   .login > main {
-    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
   .login h1 {
     font-size: 31px;
   }
-  .login-guest {
-    padding: 20px;
-  }
-  .login form {
-    padding-top: 6px;
+  .login-picture {
+    display: none;
   }
 }

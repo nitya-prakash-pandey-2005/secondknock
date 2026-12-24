@@ -7,6 +7,7 @@ import { api, ApiError, messageOf } from "../../lib/api";
 import type { Me } from "../../lib/contract";
 import { loadSession, safeNext, signIn, useSession } from "../../lib/session";
 import { Button, ButtonLink, TextField } from "../../ui";
+import map from "../landing/journey/still.webp";
 import "./login.css";
 
 function explain(error: unknown): string {
@@ -128,6 +129,10 @@ export default function Login() {
           </Button>
         </form>
       </main>
+      <aside className="login-picture">
+        <img src={map} width="1120" height="1120" alt="" />
+        <p>Every failed delivery, every message and every courier update in one place.</p>
+      </aside>
     </div>
   );
 }
