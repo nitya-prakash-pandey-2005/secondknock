@@ -283,6 +283,8 @@ class Ending:
     has_newer_wish: bool
     # Another decision is still open, so we do not know yet how things stand.
     others_open: bool
+    # We dropped a booking ourselves, because the address or payment before it was not done.
+    earlier_failed: bool = False
 
 
 def on_withdrawn(state: ConversationState, ending: Ending, ctx: DecisionContext) -> Decision:
@@ -290,7 +292,10 @@ def on_withdrawn(state: ConversationState, ending: Ending, ctx: DecisionContext)
     done = [write for write in writes if write.op in ending.done]
     undone = [write for write in writes if write.op not in ending.done]
     too_late = [write for write in writes if write.op in ending.too_late]
-    lines = tuple(map(_done, done))
+    # What they want again by now is told when that is confirmed, and not twice.
+    again = state.pending.writes if state.pending and ending.has_newer_wish else ()
+    is_sent_again = state.lifecycle is Lifecycle.WRITING
+    lines = tuple(_done(write) for write in done if not (is_sent_again and write in again))
 
     if ending.is_awaited:
         state = record(replace(state, pending=None), done)
@@ -309,6 +314,9 @@ def on_withdrawn(state: ConversationState, ending: Ending, ctx: DecisionContext)
     if state.lifecycle is Lifecycle.HANDED_OVER:
         if too_late:
             return Decision(state, replies=lines, handover_reason=HandoverReason.WITHDRAWN_TOO_LATE)
+        if ending.earlier_failed and not is_booked(state):
+            # They have heard that a person takes over, but not that nobody comes on that day.
+            return Decision(state, replies=(*lines, TemplateRef("answer_not_booked")))
         still_true = ending.is_awaited or not is_booked(state)
         stopped = (_STOPPED,) if ending.for_good and still_true else ()
         return Decision(state, replies=lines or stopped)

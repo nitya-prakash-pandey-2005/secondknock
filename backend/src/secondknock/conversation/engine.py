@@ -116,14 +116,17 @@ from secondknock.decisions.handover import (
     matters_after_stop,
     needs_a_person,
     reopened,
+    stronger,
 )
 from secondknock.decisions.state import (
     IN_FLIGHT,
+    HandoverReason,
     as_pending,
     expects_address,
     forget,
     known_address,
     pending_ops,
+    record,
     returned_to_bot,
 )
 from secondknock.decisions.withdrawal import (
@@ -163,6 +166,12 @@ MOST_READINGS = 2
 _EARLIER_MESSAGES = 2
 # Only true once the courier has confirmed everything that the customer agreed to.
 _CLAIMS = frozenset({"already_booked", "return_already_sent"})
+# Answers that nobody can give while one of these writes has no result yet.
+_DEPENDS_ON = {
+    "answer_amount": {WriteOp.PREPAID},
+    "answer_amount_online": {WriteOp.PREPAID},
+    "answer_not_booked": {WriteOp.REATTEMPT},
+}
 
 
 class ConversationEnded(Exception):
@@ -244,13 +253,15 @@ class Engine:
                 raise TmsUnauthorized
             if earlier:
                 await self._finish_writes(tenant_id, earlier.id, end)
+                async with self._sessions() as session:
+                    earlier = await session.get_one(Conversation, earlier.id)
             if not earlier or not await self._is_writing(earlier.id):
                 # Always, although it costs a call: only the shipment says that the customer has
                 # opted out, and the failed attempt does not.
                 shipment = await client.get_shipment(event.awb, deadline=end)
                 async with self._sessions.begin() as session:
                     started = await self._open(
-                        session, tenant_id, event, shipment, channel, source, simulated
+                        session, tenant_id, event, shipment, channel, source, simulated, earlier
                     )
                 if started:
                     return started
@@ -272,8 +283,10 @@ class Engine:
         channel: Channel,
         source: NdrSource,
         simulated: bool,
+        seen: Conversation | None,
     ) -> Started | None:
-        """None if a yes of the conversation before is still being written."""
+        """None if a yes of the conversation before is still being written, or if that
+        conversation has changed since we saw it: then `shipment` may be out of date."""
         # Two starts at the same moment go one after the other. Not with a lock on the
         # shipment: everyone else locks the conversation first, and that would be a deadlock.
         name = func.hashtextextended(f"start:{tenant_id}:{event.awb}", 0)
@@ -283,6 +296,8 @@ class Engine:
             earlier = await store.lock(session, earlier.id)
             if await _is_same(session, earlier, event, channel):
                 return Started(earlier.id, await store.bot_texts(session, earlier.id))
+            if seen is None or (earlier.id, earlier.version) != (seen.id, seen.version):
+                return None
             if await store.has_open_decision(session, earlier.id):
                 return None
 
@@ -647,6 +662,8 @@ class Engine:
         claims = any(ref.key in _CLAIMS for ref in decision.replies)
         if claims and await store.has_open_decision(session, row.id):
             decision = _without_claims(decision)
+        if any(ref.key in _DEPENDS_ON for ref in decision.replies):
+            decision = _without_guesses(decision, await store.unreported_ops(session, row.id))
         store.mark_read(session, row, message_id, u)
         await self._save(session, row, decision, message_id, Understood(u.source))
 
@@ -693,9 +710,7 @@ class Engine:
             if row.handover_reason and not matters_after_stop(row.handover_reason):
                 self._resolve_handover(session, row)
         if decision.handover_reason:
-            row.handover_reason = decision.handover_reason
-            data = {"reason": str(decision.handover_reason)}
-            store.note(session, row, Actor.BOT, "handed_over", data)
+            self._note_handover(session, row, Actor.BOT, HandoverReason(decision.handover_reason))
         await store.say(session, row, replies, reply_to=message_id, late=late)
         return bool(decision.writes)
 
@@ -745,6 +760,12 @@ class Engine:
 
             if isinstance(result, Withdrawn):
                 newer = None  # `on_withdrawn` looks after it.
+                dropped = [w for w in writes if w.error_code == Trouble.EARLIER_FAILED]
+                if dropped and owner != decision_id:
+                    # `decide` noted the booking as done when the customer moved on.
+                    unwritten = [WriteIntent(WriteOp(w.op), w.payload) for w in dropped]
+                    booked = await store.confirmed_booking(session, row)
+                    state = undo(state, unwritten, booked)
                 ending = Ending(
                     writes=[WriteIntent(WriteOp(w.op), w.payload) for w in writes],
                     done=result.done,
@@ -753,6 +774,7 @@ class Engine:
                     is_awaited=owner == decision_id,
                     has_newer_wish=await self._has_newer_wish(session, row, state, decision_id),
                     others_open=await store.has_open_decision(session, row.id),
+                    earlier_failed=bool(dropped),
                 )
                 unchecked = PincodeStatus.UNCHECKED
                 context = await store.context_of(session, row, self._clock.now(), unchecked)
@@ -765,6 +787,11 @@ class Engine:
                 context = await store.context_of(session, row, self._clock.now(), unchecked)
                 decision = on_rejected(state, result.op, result.code, context)
             else:
+                if owner == decision_id:
+                    # What the courier did confirm before that is known, and must not be asked
+                    # for or written again.
+                    done = [w for w in writes if w.state == OutboxState.SETTLED]
+                    state = record(state, [WriteIntent(WriteOp(w.op), w.payload) for w in done])
                 decision = on_unclear(state, store.saved_refs(saved, "on_unresolved"))
             if newer and decision.state.lifecycle in IN_FLIGHT:
                 # A later yes is still in the queue, and its result must find it here.
@@ -801,6 +828,12 @@ class Engine:
             return
         if is_solved_by_success(row.handover_reason):
             self._resolve_handover(session, row)
+
+    def _note_handover(
+        self, session: AsyncSession, row: Conversation, actor: Actor, reason: HandoverReason
+    ) -> None:
+        row.handover_reason = stronger(row.handover_reason, reason)
+        store.note(session, row, actor, "handed_over", {"reason": str(reason)})
 
     def _resolve_handover(self, session: AsyncSession, row: Conversation) -> None:
         data = {"reason": row.handover_reason}
@@ -850,9 +883,8 @@ class Engine:
                 return False
             store.write_state(row, decision.state)
             if decision.handover_reason:
-                row.handover_reason = decision.handover_reason
-                data = {"reason": str(decision.handover_reason)}
-                store.note(session, row, Actor.SYSTEM, "handed_over", data)
+                reason = HandoverReason(decision.handover_reason)
+                self._note_handover(session, row, Actor.SYSTEM, reason)
             await store.say(session, row, decision.replies, reply_to=None)
             return True
 
@@ -884,19 +916,27 @@ class Engine:
             with_courier = store.pending_decision(row) is not None
             state = await store.read_state(session, row)
             store.write_state(row, returned_to_bot(state, with_courier=with_courier))
+            # If the courier's answer was unclear, only the person knows how things stand.
+            was_unclear = row.handover_reason == HandoverReason.COURIER_UNCLEAR
             row.holder, row.held_by, row.handover_reason = Holder.BOT.value, None, None
             store.note(session, row, Actor.HUMAN, "given_back", user_id=user_id)
-            await self._answer_what_was_left(session, row)
+            await self._answer_what_was_left(session, row, was_unclear=was_unclear)
             return True
 
-    async def _answer_what_was_left(self, session: AsyncSession, row: Conversation) -> None:
-        """If the customer wrote last, nobody has answered them, and nothing else ever would.
+    async def _answer_what_was_left(
+        self, session: AsyncSession, row: Conversation, *, was_unclear: bool
+    ) -> None:
+        """If the customer wrote last, nobody has answered them, and nothing else ever would. The
+        same if our last word was "we will confirm it here" and the result came meanwhile.
 
         We ask our own question again. We do not read their message for it: a "yes" may have been
         meant for the person.
         """
         message = await store.last_message(session, row.id)
-        if message is None or message.author != Author.CUSTOMER or row.closed_at:
+        if message is None or message.author == Author.HUMAN or row.closed_at:
+            return
+        owes_result = "received" in (message.template_key or "").split("+")
+        if message.author == Author.BOT and not owes_result:
             return
         state = await store.read_state(session, row)
         if state.lifecycle is Lifecycle.OPTED_OUT or await store.has_open_decision(session, row.id):
@@ -905,9 +945,10 @@ class Engine:
             store.mark_read(session, row, unread.id)
         unchecked = PincodeStatus.UNCHECKED
         context = await store.context_of(session, row, self._clock.now(), unchecked)
-        decision = ask_again(state, context)
+        decision = ask_again(state, context, owes_result=owes_result and not was_unclear)
         store.write_state(row, decision.state)
-        await store.say(session, row, decision.replies, reply_to=message.id)
+        reply_to = message.id if message.author == Author.CUSTOMER else None
+        await store.say(session, row, decision.replies, reply_to=reply_to, late=owes_result)
 
     async def say_as_person(
         self, conversation_id: str, user_id: uuid.UUID, text: str, client_message_id: str
@@ -1034,6 +1075,17 @@ def _without_claims(decision: Decision) -> Decision:
     return replace(
         decision, state=replace(decision.state, lifecycle=Lifecycle.WRITING), replies=replies
     )
+
+
+def _without_guesses(decision: Decision, unreported: frozenset[WriteOp]) -> Decision:
+    """The answer to a question may depend on a write that has no result yet."""
+    replies: list[TemplateRef] = []
+    for ref in decision.replies:
+        is_known = unreported.isdisjoint(_DEPENDS_ON.get(ref.key, ()))
+        answer = ref if is_known else TemplateRef("received")
+        if answer not in replies:
+            replies.append(answer)
+    return replace(decision, replies=tuple(replies))
 
 
 async def _latest(session: AsyncSession, tenant_id: uuid.UUID, awb: str) -> Conversation | None:

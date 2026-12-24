@@ -20,6 +20,9 @@ MAX_ROUNDS a person gets the write, with what the courier shows.
 A write that the customer has taken back is never sent again. Each round only reads the
 shipment: proof settles it, no trace drops it, anything between means look again. That read comes
 at least FIRST_PAUSE_SECONDS after the last request ended, so a slow one has had time to arrive.
+
+If they then ask for the same again, and the first one was done after all, we read before we
+write. If the courier still shows it, that settles the new write too, and nothing is sent.
 """
 
 import asyncio
@@ -229,6 +232,15 @@ class Outbox:
         if claim.withdrawn:
             return await _find_out(awb, claim, client, end)
         write = claim.write
+        if claim.may_be_done:
+            try:
+                state = await client.get_shipment(awb, deadline=end)
+            except TmsUnauthorized:
+                return HandOver(Trouble.UNAUTHORIZED, nothing_written=not claim.in_doubt)
+            except TmsError:
+                return Doubt(Trouble.NO_ANSWER) if claim.in_doubt else Delay()
+            if shows(write, state):
+                return Settle(confirmation(write, state, Proof.READ))
         trouble: str = Trouble.NO_ANSWER
         refused = False
         try:

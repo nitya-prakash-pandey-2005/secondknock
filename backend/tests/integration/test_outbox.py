@@ -172,9 +172,106 @@ async def test_a_refused_address_drops_the_booking(engine: AsyncEngine) -> None:
         assert await shop.states() == ["rejected", "dropped"]
         assert shop.done == []
         assert len(shop.road.seen) == 1
-        # A later decision is not a part of the refused one.
+        # Once the customer has heard of it, a later decision has nothing to do with it.
+        await shop.tell(decision)
         await shop.confirm(EVENING)
         await shop.drain()
+        assert shop.done == wanted(EVENING)
+
+
+@pytest.mark.parametrize("failed", [BAD_ADDRESS, PREPAID], ids=["address", "payment"])
+@pytest.mark.parametrize("is_known", [False, True], ids=["in_the_queue", "just_refused"])
+async def test_a_booking_that_builds_on_a_failed_write_is_dropped(
+    engine: AsyncEngine, failed: WriteIntent, is_known: bool
+) -> None:
+    async with desk(engine) as shop:
+        if failed is PREPAID:
+            shop.stop_elsewhere()  # The courier refuses everything.
+        first = await shop.confirm(failed)
+        if is_known:
+            await shop.drain()
+        second = await shop.confirm(EVENING)
+        refused, dropped = await shop.drain()
+        assert isinstance(refused, Refused)
+        assert refused.decision_id == first
+        assert dropped == Withdrawn(second, done=(), too_late=())
+        assert await shop.states() == ["rejected", "dropped"]
+        assert (await shop.rows())[1].error_code == "EARLIER_FAILED"
+        assert shop.done == []
+        assert [seen.path.rsplit("/", 1)[-1] for seen in shop.road.writes] == [failed.op.value]
+
+
+async def test_a_failed_write_drops_only_what_builds_on_it(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        other = await shop.add_conversation()
+        await shop.confirm(BAD_ADDRESS)
+        await shop.confirm(MORNING)
+        await shop.confirm(PREPAID)
+        await shop.confirm(ADDRESS, EVENING)
+        await shop.confirm(STOP, conversation_id=other)
+        await shop.drain()
+        await shop.drain(conversation_id=other)
+        assert shop.done == wanted(PREPAID, ADDRESS, EVENING, STOP)
+        states = ["rejected", "dropped", "settled", "settled", "settled", "settled"]
+        assert await shop.states() == states
+
+
+async def test_a_booking_in_another_conversation_is_left_alone(engine: AsyncEngine) -> None:
+    async with desk(engine) as shop:
+        other = await shop.add_conversation()
+        await shop.confirm(BAD_ADDRESS)
+        await shop.confirm(EVENING, conversation_id=other)
+        await shop.drain()
+        await shop.drain(conversation_id=other)
+        assert shop.done == wanted(EVENING)
+
+
+async def taken_back_too_late(shop: Desk, write: WriteIntent) -> None:
+    """The courier has done it, we have not heard so, and the customer has changed their mind."""
+    await shop.confirm(write)
+    assert isinstance((await shop.drain(seconds=9))[0], Unresolved)
+    await shop.withdraw(write.op)
+    shop.tms.app._picker = FaultPicker(FaultPlan())
+
+
+@pytest.mark.parametrize("op", [op for op in WriteOp if op is not WriteOp.OPT_OUT])
+async def test_the_same_again_after_a_late_change_of_mind_is_sent_once(
+    engine: AsyncEngine, op: WriteOp
+) -> None:
+    write = WRITES[op]
+    async with desk(engine, always(Fault.LOST_RESPONSE)) as shop:
+        await taken_back_too_late(shop, write)
+        second = await shop.confirm(write)
+        late, settled = await shop.drain()
+        assert isinstance(late, Withdrawn)
+        assert late.too_late == (op,)
+        assert settled == Settled(second)
+        assert shop.done == wanted(write)
+        assert (await shop.rows())[1].confirmation["proof"] == "read"  # type: ignore[index]
+
+
+async def test_the_same_again_is_sent_if_something_came_between(engine: AsyncEngine) -> None:
+    async with desk(engine, always(Fault.LOST_RESPONSE)) as shop:
+        await taken_back_too_late(shop, EVENING)
+        await shop.confirm(MORNING)
+        await shop.confirm(EVENING)
+        await shop.drain()
+        assert shop.done == wanted(EVENING, MORNING, EVENING)
+
+
+async def test_before_a_repeat_a_courier_that_cannot_be_read_is_asked_again(
+    engine: AsyncEngine,
+) -> None:
+    async with desk(engine, always(Fault.LOST_RESPONSE)) as shop:
+        await taken_back_too_late(shop, EVENING)
+        await shop.drain()
+        shop.tms.app._picker = FaultPicker(always(Fault.ERROR_BEFORE))
+        second = await shop.confirm(EVENING)
+        assert (await shop.drain(seconds=9))[-1] == Unresolved(second, handed_over=False)
+        assert (await shop.rows())[1].state == "queued"
+        shop.tms.app._picker = FaultPicker(FaultPlan())
+        shop.wait(301)
+        assert (await shop.drain())[-1] == Settled(second)
         assert shop.done == wanted(EVENING)
 
 

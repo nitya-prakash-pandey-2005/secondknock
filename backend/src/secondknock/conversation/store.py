@@ -583,6 +583,14 @@ async def open_ops(session: AsyncSession, conversation_id: str) -> frozenset[Wri
     return frozenset(map(WriteOp, await session.scalars(query)))
 
 
+async def unreported_ops(session: AsyncSession, conversation_id: str) -> frozenset[WriteOp]:
+    """What the customer has agreed to, and has not heard the result of."""
+    query = select(OutboxWrite.op).where(
+        OutboxWrite.conversation_id == conversation_id, OutboxWrite.reported_at.is_(None)
+    )
+    return frozenset(map(WriteOp, await session.scalars(query)))
+
+
 async def note_withdrawal(
     session: AsyncSession,
     decision_ids: Collection[uuid.UUID],

@@ -31,7 +31,7 @@ from secondknock.contracts import (
     WriteOp,
 )
 from secondknock.decisions.decide import _ask_next, _asked_actions
-from secondknock.decisions.state import HandoverReason
+from secondknock.decisions.state import HandoverReason, is_booked
 
 _ONLY_A_PERSON = frozenset(
     {
@@ -58,6 +58,16 @@ def is_solved_by_success(reason: str | None) -> bool:
     return reason is not None and reason not in _NEEDS_A_PERSON_ANYWAY
 
 
+def stronger(old: str | None, new: HandoverReason) -> str:
+    """The reason that stays on the case. A person who was asked for, or who has to check with
+    the courier, is still needed when something smaller happens later."""
+
+    def weight(reason: str | None) -> int:
+        return (reason in _NEEDS_A_PERSON_ANYWAY) + (reason in _ONLY_A_PERSON)
+
+    return old if old and weight(old) > weight(new) else new
+
+
 def matters_after_stop(reason: str | None) -> bool:
     """False if the customer's STOP has settled it, because only a message could have helped."""
     return reason in _ABOUT_THE_COURIER
@@ -81,11 +91,17 @@ def reopened(
     return replace(state, lifecycle=lifecycle, not_understood=0)
 
 
-def ask_again(state: ConversationState, ctx: DecisionContext) -> Decision:
+def ask_again(
+    state: ConversationState, ctx: DecisionContext, *, owes_result: bool = False
+) -> Decision:
     """A person has given the conversation back without answering the customer. Say how things
-    stand, or ask what we still need to know."""
+    stand, or ask what we still need to know.
+
+    `owes_result`: we said "we will confirm it here", and it was not done.
+    """
     if state.facts.cancel:
         return Decision(
             replace(state, lifecycle=Lifecycle.DONE), replies=(TemplateRef("return_already_sent"),)
         )
-    return _ask_next(state, ctx, (), wants_parcel=False)
+    lead = (TemplateRef("answer_not_booked"),) if owes_result and not is_booked(state) else ()
+    return _ask_next(state, ctx, lead, wants_parcel=False)

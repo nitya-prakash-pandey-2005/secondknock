@@ -14,6 +14,12 @@ left us:
                                   sent again, only looked up, until we know: settled (too late)
                                   or dropped. If nobody can find out, a person gets it.
 
+Two decisions of one conversation can wait here together, and the second one builds on the first:
+- if a new address or the online payment fails, a booking confirmed after it is dropped. Else a
+  van would go to an address that the customer called wrong;
+- if the customer goes back to something that they took back too late, it is done already. The
+  writer looks before it sends (`Claim.may_be_done`), so that the courier is not asked twice.
+
 Both sides take the same lock: `claim` before anything is sent, and `withdraw`. So a write is
 either dropped before it can be claimed, or marked while the claim is running. The writer looks
 for the mark once more right before each request leaves (`is_wanted`), because it may have waited
@@ -86,6 +92,8 @@ class Trouble(StrEnum):
     WRONG_SHIPMENT = "WRONG_SHIPMENT"
     # The customer took it back. Stays on the row in every state but "handed_over".
     WITHDRAWN = "WITHDRAWN"
+    # What it builds on, a new address or the online payment, was not done. So it was never sent.
+    EARLIER_FAILED = "EARLIER_FAILED"
 
 
 # --- the outcome of a decision, for the engine ------------------------------------------
@@ -121,7 +129,8 @@ class Unresolved:
 
 @dataclass(frozen=True, slots=True)
 class Withdrawn:
-    """The customer took back at least one write, and nothing of the decision is open any more.
+    """At least one write was taken back by the customer, or dropped because an earlier decision
+    failed. Nothing of the decision is open any more.
 
     The courier confirmed `done`, and nothing else happened. `too_late` is the part of `done`
     that the customer had taken back by then.
@@ -183,6 +192,8 @@ class Claim:
     since: datetime
     # The customer took it back: find out what happened, and never send it again.
     withdrawn: bool = False
+    # The courier did the same for an earlier decision, and nothing has replaced it since.
+    may_be_done: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,6 +283,22 @@ class Store:
             # One by one, because the queue is sorted by the number each insert gets.
             await session.flush()
             _note(session, row, OutboxEvent.QUEUED, Actor.BOT)
+        await session.flush()
+        # A failure that the customer has not heard of yet counts for this decision too. The engine
+        # calls `hurry` first, which locks the queue, so no failure can be saved unseen meanwhile.
+        failed = (
+            select(OutboxWrite)
+            .where(
+                OutboxWrite.conversation_id == conversation_id,
+                OutboxWrite.reported_at.is_(None),
+                OutboxWrite.op.in_(_BOOKINGS_BUILD_ON),
+                OutboxWrite.state.in_((OutboxState.REJECTED, OutboxState.HANDED_OVER)),
+            )
+            .order_by(OutboxWrite.seq)
+            .execution_options(populate_existing=True)
+        )
+        for row in (await session.scalars(failed)).all():
+            await _drop_bookings_after(session, row, now)
         await session.flush()
         return decision_id
 
@@ -388,9 +415,15 @@ class Store:
             row.claimed_until = now + timedelta(seconds=seconds)
             row.claim_token = token
             _note(session, row, OutboxEvent.SENT, Actor.SYSTEM, {"attempt": row.attempts})
-            write = WriteIntent(WriteOp(row.op), row.payload)
             return Claim(
-                row.id, token, write, row.idempotency_key, in_doubt, since, _is_withdrawn(row)
+                row.id,
+                token,
+                WriteIntent(WriteOp(row.op), row.payload),
+                row.idempotency_key,
+                in_doubt,
+                since,
+                withdrawn=_is_withdrawn(row),
+                may_be_done=await _may_be_done(session, row),
             )
 
     async def save(self, queue: Queue, claim: Claim, outcome: Outcome) -> OutboxEvent | None:
@@ -575,6 +608,7 @@ async def _apply(
             _note(session, row, OutboxEvent.REFUSED, Actor.COURIER, {"code": code})
             # All of them, a STOP too: `on_rejected` puts that into the queue again.
             await _drop_later(session, row, now, spare_opt_out=False)
+            await _drop_bookings_after(session, row, now)
             return OutboxEvent.REFUSED
         case HandOver():
             return await _hand_over(session, row, now, outcome)
@@ -611,6 +645,7 @@ async def _hand_over(
     _note(session, row, OutboxEvent.HANDED_OVER, Actor.SYSTEM, data | _courier(outcome.evidence))
     # Nobody puts a STOP into the queue again after this, so it still goes to the courier.
     await _drop_later(session, row, now, spare_opt_out=True)
+    await _drop_bookings_after(session, row, now)
     return OutboxEvent.HANDED_OVER
 
 
@@ -632,6 +667,64 @@ async def _drop_later(
             continue
         _finish(later, OutboxState.DROPPED, now)
         _note(session, later, OutboxEvent.DROPPED, Actor.SYSTEM)
+
+
+# Without these the van would come to the wrong place, or for cash that is not there.
+_BOOKINGS_BUILD_ON = (WriteOp.ADDRESS, WriteOp.PREPAID)
+
+
+async def _drop_bookings_after(session: AsyncSession, failed: OutboxWrite, now: datetime) -> None:
+    """Drop the bookings that later decisions of this conversation have added to a write that
+    was not done, unless one of them has replaced that write too."""
+    if failed.op not in _BOOKINGS_BUILD_ON:
+        return
+    later = and_(
+        OutboxWrite.tenant_id == failed.tenant_id,
+        OutboxWrite.conversation_id == failed.conversation_id,
+        OutboxWrite.seq > failed.seq,
+    )
+    replaced = await session.scalar(
+        select(func.min(OutboxWrite.seq)).where(
+            later,
+            OutboxWrite.op == failed.op,
+            OutboxWrite.state.in_((*UNFINISHED, OutboxState.SETTLED)),
+            OutboxWrite.error_code.is_distinct_from(Trouble.WITHDRAWN),
+        )
+    )
+    query = select(OutboxWrite).where(
+        later,
+        OutboxWrite.op == WriteOp.REATTEMPT,
+        OutboxWrite.state == OutboxState.QUEUED,
+        OutboxWrite.in_doubt_since.is_(None),
+    )
+    if replaced is not None:
+        query = query.where(OutboxWrite.seq < replaced)
+    for row in (await session.scalars(query.order_by(OutboxWrite.seq))).all():
+        _finish(row, OutboxState.DROPPED, now)
+        row.error_code = Trouble.EARLIER_FAILED
+        _note(session, row, OutboxEvent.DROPPED, Actor.SYSTEM, {"code": row.error_code})
+
+
+async def _may_be_done(session: AsyncSession, row: OutboxWrite) -> bool:
+    """True if the last thing the courier did of this kind was the same, and the customer had
+    taken it back too late. Normally `decide` knows what is done and writes nothing."""
+    visits = (WriteOp.REATTEMPT, WriteOp.RTO)
+    query = (
+        select(OutboxWrite)
+        .where(
+            OutboxWrite.tenant_id == row.tenant_id,
+            OutboxWrite.conversation_id == row.conversation_id,
+            OutboxWrite.op.in_(visits if row.op in visits else (row.op,)),
+            OutboxWrite.state == OutboxState.SETTLED,
+            OutboxWrite.seq < row.seq,
+        )
+        .order_by(OutboxWrite.seq.desc())
+        .limit(1)
+    )
+    last = await session.scalar(query)
+    if last is None or not _is_withdrawn(last):
+        return False
+    return (last.op, last.payload) == (row.op, row.payload)
 
 
 def _is_withdrawn(row: OutboxWrite) -> bool:
@@ -712,7 +805,7 @@ def _result(decision_id: uuid.UUID, rows: Sequence[OutboxWrite]) -> Result:
     if refused:
         code = RejectCode.parse(refused.error_code or "")
         return Refused(decision_id, WriteOp(refused.op), code)
-    if any(map(_is_withdrawn, rows)):
+    if any(row.error_code in (Trouble.WITHDRAWN, Trouble.EARLIER_FAILED) for row in rows):
         done = [row for row in rows if row.state == OutboxState.SETTLED]
         return Withdrawn(
             decision_id,

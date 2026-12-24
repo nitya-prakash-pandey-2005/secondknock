@@ -5,6 +5,7 @@ hold between the rounds, for every decision so far.
 """
 
 import asyncio
+import uuid
 from collections import Counter
 from contextlib import suppress
 from typing import Any
@@ -37,6 +38,7 @@ from integration.outbox_support import (
 )
 from secondknock.contracts import WriteIntent, WriteOp
 from secondknock.db.engine import create_engine
+from secondknock.db.models import OutboxWrite
 from secondknock.outbox.store import Refused, Result, Settled, Trouble, Withdrawn
 from tms_simulator.faults import Fault, FaultPlan, FaultRule
 
@@ -64,6 +66,7 @@ PLANS = st.builds(
     retry_after_seconds=st.sampled_from([1, 30]),
 )
 NEVER_WRITTEN = {"rejected", "dropped"}
+VISITS = {"reattempt", "rto"}
 
 
 class OutboxMachine(RuleBasedStateMachine):
@@ -153,11 +156,27 @@ class OutboxMachine(RuleBasedStateMachine):
 
         self.run(work())
 
+    def repeats(self, rows: list[OutboxWrite]) -> set[uuid.UUID]:
+        """Settled without a request, because the customer took the same thing back too late."""
+        keys = {effect.idempotency_key for effect in self.shop.effects}
+        found = set()
+        for row in rows:
+            if row.state != "settled" or str(row.idempotency_key) in keys:
+                continue
+            group = VISITS if row.op in VISITS else {row.op}
+            before = [r for r in rows if r.seq < row.seq and r.op in group and r.state == "settled"]
+            last = max(before, key=lambda r: r.seq)
+            assert (last.op, last.payload) == (row.op, row.payload)
+            assert last.error_code == Trouble.WITHDRAWN
+            found.add(row.id)
+        return found
+
     async def check_result(self, result: Result) -> None:
         """What the customer hears must be true at the courier."""
         rows = [row for row in await self.shop.rows() if row.decision_id == result.decision_id]
         keys = {effect.idempotency_key for effect in self.shop.effects}
-        done = [str(row.idempotency_key) in keys for row in rows]
+        repeats = self.repeats(await self.shop.rows())
+        done = [str(row.idempotency_key) in keys or row.id in repeats for row in rows]
         if isinstance(result, Settled):
             assert all(done)
         if isinstance(result, Refused):
@@ -183,9 +202,10 @@ class OutboxMachine(RuleBasedStateMachine):
             row = rows[str(effect.idempotency_key)]
             assert (row.op, row.payload) == (effect.operation.value, effect.payload)
             assert row.state not in NEVER_WRITTEN
+        repeats = self.repeats(list(rows.values()))
         for key, row in rows.items():
             if row.state == "settled":
-                assert per_key[key] == 1
+                assert per_key[key] == 1 or row.id in repeats
         order = [rows[str(effect.idempotency_key)].seq for effect in effects]
         assert order == sorted(order)
         # Every attempt of a write sent the same bytes.

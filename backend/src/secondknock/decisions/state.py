@@ -162,9 +162,9 @@ def record(state: ConversationState, writes: Iterable[WriteIntent]) -> Conversat
                 facts = replace(facts, prepaid=True)
                 needs_slot = not _has_time(facts)
             case WriteOp.REATTEMPT:
-                # The first booking is not a change.
-                reschedules += _has_time(facts)
                 day, slot = date.fromisoformat(write.payload["date"]), Slot(write.payload["slot"])
+                # The first booking is not a change, and neither is the same one again.
+                reschedules += _has_time(facts) and (facts.on_date, facts.slot) != (day, slot)
                 facts = replace(facts, on_date=day, slot=slot)
                 needs_slot = False
             case WriteOp.RTO:

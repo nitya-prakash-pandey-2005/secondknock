@@ -154,7 +154,11 @@ class Judge:
             effects = []
         same_op = [effect for effect in effects if effect.operation.value == claim.write.op.value]
         mine = [effect for effect in effects if effect.idempotency_key == str(claim.key)]
-        if isinstance(outcome, Settle):
+        if isinstance(outcome, Settle) and claim.may_be_done and not mine:
+            # Nothing was sent, because an earlier decision had done the same.
+            if not same_op or same_op[-1].payload != claim.write.payload:
+                self.wrong.append(f"{claim.write.op} settled, but nobody has done it")
+        elif isinstance(outcome, Settle):
             if len(mine) != 1 or mine[0].payload != claim.write.payload:
                 self.wrong.append(f"{claim.write.op} settled with {len(mine)} effects")
             elif same_op[-1] != mine[0]:

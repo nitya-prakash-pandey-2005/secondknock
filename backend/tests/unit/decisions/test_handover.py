@@ -24,6 +24,7 @@ from secondknock.decisions.handover import (
     is_solved_by_success,
     matters_after_stop,
     reopened,
+    stronger,
 )
 from secondknock.decisions.state import HandoverReason as Why
 
@@ -110,6 +111,22 @@ def test_a_stop_ends_everything_but_a_problem_at_the_courier() -> None:
         Why.WITHDRAWN_TOO_LATE,
     }
     assert not matters_after_stop(None)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "kept"),
+    [
+        (None, Why.NO_REPLY, Why.NO_REPLY),
+        (Why.NO_REPLY, Why.NOT_UNDERSTOOD, Why.NOT_UNDERSTOOD),
+        (Why.ASKED_FOR_HUMAN, Why.NO_REPLY, Why.ASKED_FOR_HUMAN),
+        (Why.ASKED_FOR_HUMAN, Why.COURIER_UNCLEAR, Why.COURIER_UNCLEAR),
+        (Why.COURIER_UNCLEAR, Why.ASKED_FOR_HUMAN, Why.COURIER_UNCLEAR),
+        (Why.COURIER_UNCLEAR, Why.WITHDRAWN_TOO_LATE, Why.COURIER_UNCLEAR),
+        (Why.COURIER_REFUSED, Why.COURIER_SAYS_OPTED_OUT, Why.COURIER_SAYS_OPTED_OUT),
+    ],
+)
+def test_a_smaller_reason_never_hides_a_bigger_one(old: Why | None, new: Why, kept: Why) -> None:
+    assert stronger(old, new) == kept
 
 
 def test_a_booking_ends_only_what_it_solves() -> None:
