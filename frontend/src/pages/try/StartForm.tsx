@@ -145,8 +145,8 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
           </p>
         )}
       </div>
-      <aside className="try-steps">
-        <h2>What you will see</h2>
+      <section className="try-steps" aria-labelledby="try-steps">
+        <h2 id="try-steps">What you will see</h2>
         <ol>
           {STEPS.map((step) => (
             <li key={step.title}>
@@ -157,7 +157,7 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
           ))}
         </ol>
         <p>Make it hard: change your mind halfway, ask for a person, or write STOP.</p>
-      </aside>
+      </section>
     </form>
   );
 }
