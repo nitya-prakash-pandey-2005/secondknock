@@ -62,8 +62,9 @@ test("the component gallery is not in the built site", async ({ page }) => {
 test("the server sends a policy without inline code", async ({ page }) => {
   const response = await page.goto("/");
   const policy = response?.headers()["content-security-policy"] ?? "";
-  expect(policy).toContain("script-src 'self'");
-  expect(policy).not.toContain("unsafe");
+  // WebAssembly for the noise remover of a call. It does not allow `eval` or inline scripts.
+  expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
+  expect(policy.replace("'wasm-unsafe-eval'", "")).not.toContain("unsafe");
 });
 
 test.describe("after an update", () => {
