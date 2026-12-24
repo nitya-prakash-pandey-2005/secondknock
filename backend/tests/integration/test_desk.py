@@ -465,8 +465,11 @@ async def test_take_over_write_and_give_back(team: Team) -> None:
     returned = await browser.post(f"{address}/return", json={"version": version})
     assert returned.status_code == 200
     assert (returned.json()["holder"], returned.json()["held_by"]) == ("bot", None)
-    again = await browser.post(f"{address}/messages", json=message | {"text": "One more"})
-    assert code(again) == (409, "not_yours")
+    more = {"text": "One more", "client_message_id": str(uuid.uuid4())}
+    assert code(await browser.post(f"{address}/messages", json=more)) == (409, "not_yours")
+    # The first one was sent, so sending it again is no error, whoever holds the chat now.
+    again = await browser.post(f"{address}/messages", json=message)
+    assert (again.status_code, len(again.json()["messages"])) == (200, 1)
     kinds = [entry["kind"] for entry in returned.json()["timeline"]]
     assert kinds == ["taken_over", "message_sent", "given_back"]
 
