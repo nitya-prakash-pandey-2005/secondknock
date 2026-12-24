@@ -18,7 +18,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from evals.cases import Case
-from evals.llm import Approach, StandIn, understands_nothing
+from evals.llm import Approach, StandIn
 from evals.played import Played
 from evals.report import Result, judge
 from evals.world import World, open_world
@@ -35,8 +35,10 @@ class Job:
     run: int = 1
     faults: bool = False
     most_calls: int = 0
-    # The privacy drill: see `with_personal_details`.
-    drill: bool = False
+    # A model on this computer in place of the real one.
+    stand_in: StandIn | None = None
+    # See `with_personal_details`.
+    add_details: bool = False
 
 
 def play_all(jobs: Sequence[Job], server: str) -> list[list[Result]]:
@@ -57,9 +59,8 @@ def play_job(job: Job, server: str) -> list[Result]:
 
 async def _play(job: Job, url: str) -> list[Result]:
     results = []
-    stand_in: StandIn | None = understands_nothing if job.drill else None
     async with open_world(
-        url, job.approach, faults=job.faults, most_calls=job.most_calls, stand_in=stand_in
+        url, job.approach, faults=job.faults, most_calls=job.most_calls, stand_in=job.stand_in
     ) as world:
         async for case, played in _conversations(world, job):
             results.append(judge(case, played))
@@ -72,7 +73,7 @@ async def _conversations(world: World, job: Job) -> AsyncIterator[tuple[Case, Pl
         needed = 2 * len(case.turns) if job.approach.service != "none" else 0
         if world.wire.calls + needed > job.most_calls:
             return
-        turns = with_personal_details(case, number) if job.drill else None
+        turns = with_personal_details(case, number) if job.add_details else None
         yield case, await world.play(case, f"run {job.run}", turns)
 
 

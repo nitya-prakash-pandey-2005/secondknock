@@ -109,6 +109,12 @@ def understands_nothing(user: Mapping[str, str]) -> Mapping[str, Any]:
     return label("unknown", needs_clarification=True)
 
 
+def calls_all_off_topic(user: Mapping[str, str]) -> Mapping[str, Any]:
+    """Keeps a conversation going. After three messages that nobody understands, a person takes
+    over, and the rest would never be sent."""
+    return label("off_topic")
+
+
 def label(*intents: str, **more: Any) -> dict[str, Any]:
     """A complete label form, as a model must return it."""
     return {

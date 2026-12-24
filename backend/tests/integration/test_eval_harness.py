@@ -287,7 +287,7 @@ def logs_again() -> Iterator[None]:
 @pytest.mark.usefixtures("logs_again")
 def test_a_job_stops_before_its_calls_are_used_up(database_url: str) -> None:
     # Two messages may need four calls. After the first conversation fewer are left.
-    job = Job(RULES_LLM, [ODD_BOOKING] * 3, most_calls=4, drill=True)
+    job = Job(RULES_LLM, [ODD_BOOKING] * 3, most_calls=4, stand_in=reads_oddly)
     assert len(play_job(job, database_url)) == 1
 
 

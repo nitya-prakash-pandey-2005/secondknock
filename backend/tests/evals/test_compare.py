@@ -10,7 +10,8 @@ from evals.compare import compare, compare_json, compare_text
 from evals.gates import GATES, Gate
 from evals.llm import LLM_ALL, RULES, RULES_LLM, RULES_SECOND, why_not_measured
 from evals.report import Json, Measurement, Result, measurement_json, measurement_text
-from evals.run import skipped_text
+from evals.play import Job
+from evals.run import Options, measure, skipped_text
 from evals.score import Score
 
 NOW = datetime(2026, 12, 24, 12, tzinfo=UTC)
@@ -115,3 +116,34 @@ def test_when_an_approach_is_not_measured() -> None:
     # Whatever is allowed, the client's conversations never go there.
     assert "not sent" in str(why(RULES_SECOND, "Set A", True, SARVAM_API_KEY="x"))
     assert "not measured" in skipped_text([{"set_name": "x", "approach": "y", "reason": "z"}])
+
+
+def test_one_size_for_all_and_a_fair_share_of_the_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    jobs: list[Job] = []
+
+    def play(given: list[Job], server: str) -> list[list[Result]]:
+        jobs.extend(given)
+        # The LLM runs end early.
+        return [run(*[True] * (25 if job.approach is RULES_LLM else 40)) for job in given]
+
+    monkeypatch.setattr("evals.run.play_all", play)
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    monkeypatch.setenv("CODE_VERSION", "abc")
+    monkeypatch.setenv("TEST_DATABASE_URL", "x")
+    monkeypatch.delenv("SET_A_FILE", raising=False)
+    options = Options(["a", "b"], 2, None, 1, False, llm_calls=90, calls_allowed=True)
+    measured, skipped = measure([RULES, RULES_LLM], options)
+    assert [(job.approach, len(job.cases), job.most_calls) for job in jobs] == [
+        *[(RULES, 40, 0)] * 2,
+        *[(RULES_LLM, 40, 45)] * 2,
+    ]
+    assert jobs[0].cases == jobs[-1].cases
+    assert [content["conversations"] for content, _ in measured] == [40, 25]
+    assert {content["set_name"] for content, _ in measured} == {"Set B (sample)"}
+    assert [s["reason"] for s in skipped] == ["SET_A_FILE is not set"] * 2
+
+    # Without a key the sample can be the whole set, because rules cost nothing.
+    jobs.clear()
+    monkeypatch.delenv("GROQ_API_KEY")
+    measure([RULES, RULES_LLM], options)
+    assert [len(job.cases) for job in jobs] == [296, 296]

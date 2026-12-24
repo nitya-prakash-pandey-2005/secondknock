@@ -3,7 +3,8 @@
     python -m evals.compare                                    what can be measured now
     python -m evals.compare --sample 30 --runs 1 --allow-llm-calls
 
-An approach that cannot be measured now is named, with the reason. It gets no number.
+An approach that cannot be measured now is named, with the reason. It gets no number. Each approach
+also gets its own full report, as from `run.py`, so both need to play a set only once.
 """
 
 import argparse
@@ -11,7 +12,16 @@ from collections.abc import Sequence
 
 from evals.llm import APPROACHES
 from evals.report import Json, Result, percent
-from evals.run import add_options, measure, options_from, skipped_text, write_report
+from evals.run import (
+    add_options,
+    measure,
+    options_from,
+    report_each,
+    save_all,
+    skipped_text,
+    write_report,
+)
+from evals.save import product_database
 from evals.stats import paired
 
 
@@ -71,9 +81,16 @@ def main(arguments: Sequence[str] | None = None) -> None:
     )
     add_options(parser)
     given = parser.parse_args(arguments)
-    measured, skipped = measure(APPROACHES, options_from(given))
+    options = options_from(given)
+    database = product_database() if given.save else None
+    measured, skipped = measure(APPROACHES, options)
+    measurements = [content for content, _ in measured]
+    report_each(measurements, skipped, options, given.out)
     content = compare_json(measured, skipped)
-    write_report(given.out, given.name or "compare", content, compare_text(content))
+    name = "compare-faults" if options.faults else "compare"
+    write_report(given.out, name, content, compare_text(content))
+    if database and measurements:
+        save_all(measurements, database)
 
 
 def compare_json(

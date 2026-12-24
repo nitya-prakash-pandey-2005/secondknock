@@ -1,9 +1,11 @@
-"""Measure one approach on Set A and Set B. See README.md for what each number means.
+"""Measure one approach on Set A and Set B.
 
-python -m evals.run                      rules only, both sets, 4 runs
-python -m evals.run --faults             the same, while the courier often fails
-python -m evals.run --drill              does personal data reach an LLM? No real LLM is used
-python -m evals.run --approach rules-llm --sample 40 --allow-llm-calls
+    python -m evals.run             rules only, both sets, 4 runs
+    python -m evals.run --faults    the same, while the courier often fails
+    python -m evals.run --drill     does personal data reach an LLM? No real LLM is used
+    python -m evals.run --approach rules-llm --sample 40 --allow-llm-calls
+
+See README.md for what each number means.
 """
 
 import argparse
@@ -19,7 +21,15 @@ from typing import Any
 
 from evals import gates
 from evals.cases import SET_B_FILE, Case, load, sample
-from evals.llm import APPROACHES, RULES_LLM, Approach, why_not_measured
+from evals.llm import (
+    APPROACHES,
+    LLM_ALL,
+    RULES_LLM,
+    Approach,
+    calls_all_off_topic,
+    understands_nothing,
+    why_not_measured,
+)
 from evals.play import Job, play_all, server_from_environment
 from evals.report import Json, Measurement, Result, measurement_json, measurement_text
 from evals.save import product_database, save
@@ -50,8 +60,8 @@ def add_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--faults", action="store_true", help="the courier often fails")
     parser.add_argument("--llm-calls", type=int, default=LLM_CALLS, help="the most calls in all")
     parser.add_argument("--allow-llm-calls", action="store_true", help="use the real LLM service")
+    parser.add_argument("--save", action="store_true", help="add the runs to DATABASE_URL")
     parser.add_argument("--out", type=Path, default=REPORTS, help="folder for the report")
-    parser.add_argument("--name", help="file name of the report")
 
 
 def options_from(given: argparse.Namespace) -> Options:
@@ -78,7 +88,7 @@ def measure(
     approaches: Sequence[Approach], options: Options
 ) -> tuple[list[tuple[Json, list[list[Result]]]], list[Json]]:
     """Play everything that can be played now. Also returns what cannot, with the reason."""
-    planned: list[tuple[Approach, str, list[Case], list[Case]]] = []
+    planned: list[tuple[Approach, str, list[Case]]] = []
     skipped: list[Json] = []
     for letter in options.sets:
         name, cases = SET_NAMES[letter], load_set(letter)
@@ -91,27 +101,25 @@ def measure(
             if reason or cases is None:
                 skipped.append({"set_name": name, "approach": approach.name, "reason": reason})
                 continue
-            scored = [case for case in cases if case.scored]
-            size = options.size
-            if size is None and any(a.service != "none" for a in approaches):
-                size = LLM_SAMPLE
-            planned.append((approach, name, cases, sample(scored, size, options.seed)))
+            planned.append((approach, name, cases))
 
     paid = sum(approach.service != "none" for approach, *_ in planned) * options.runs
+    # One size for all of them, because only the same conversations can be compared.
+    size = LLM_SAMPLE if options.size is None and paid else options.size
     jobs = [
         Job(
             approach,
-            cases,
+            sample([case for case in cases if case.scored], size, options.seed),
             run=run,
             faults=options.faults,
             most_calls=options.llm_calls // paid if approach.service != "none" else 0,
         )
-        for approach, _, _, cases in planned
+        for approach, _, cases in planned
         for run in range(1, options.runs + 1)
     ]
     played = play_all(jobs, server_from_environment()) if jobs else []
     measured = []
-    for number, (approach, name, every, _) in enumerate(planned):
+    for number, (approach, name, every) in enumerate(planned):
         runs = played[number * options.runs : (number + 1) * options.runs]
         # A run may end early for lack of LLM calls. Only what all runs played is compared.
         shortest = min(map(len, runs))
@@ -163,42 +171,72 @@ def write_report(folder: Path, name: str, content: Json, text: str) -> None:
 def drill(options: Options) -> Json:
     """How often would personal data reach an LLM?
 
-    The requests are the real ones of the product, but a stand-in on this computer gets them.
-    It understands nothing, so this says nothing about accuracy. Every second message of the
-    customer also contains a name or a phone number, in many spellings.
+    The requests are the real ones of the product, but a stand-in on this computer gets them, so
+    this says nothing about accuracy. First the approach "rules + LLM" with the messages as they
+    are. That also shows how many calls it needs. Then the LLM reads everything, and every second
+    message also contains a name or a phone number, in many spellings.
     """
-    jobs = []
+    plain, details = [], []
+    many = 1_000_000
     for letter in options.sets:
         if cases := load_set(letter):
             scored = sample([case for case in cases if case.scored], options.size, options.seed)
-            jobs.append(Job(RULES_LLM, scored, most_calls=1_000_000, drill=True))
-    results = [result for job in play_all(jobs, server_from_environment()) for result in job]
-    found = [result.gates[gates.PERSONAL] for result in results]
-    outcomes: dict[str, int] = {}
-    for result in results:
-        for outcome, count in result.llm_outcomes.items():
-            outcomes[outcome] = outcomes.get(outcome, 0) + count
+            plain.append(Job(RULES_LLM, scored, most_calls=many, stand_in=understands_nothing))
+            details.append(
+                Job(
+                    LLM_ALL,
+                    scored,
+                    most_calls=many,
+                    stand_in=calls_all_off_topic,
+                    add_details=True,
+                )
+            )
+    played = play_all([*plain, *details], server_from_environment())
     return {
         "kind": "drill",
         "code_version": code_version(),
+        "sets": [job.cases[0].set_name for job in plain],
+        "messages_as_they_are": _drill_part(played[: len(plain)]),
+        "messages_with_details": _drill_part(played[len(plain) :]),
+    }
+
+
+def _drill_part(jobs: Sequence[Sequence[Result]]) -> Json:
+    results = [result for job in jobs for result in job]
+    found = [result.gates[gates.PERSONAL] for result in results]
+    return {
         "conversations": len(results),
+        "messages": sum(len(result.delays_ms) for result in results),
         "requests": sum(gate.checked for gate in found),
         "requests_with_personal_data": sum(gate.broken for gate in found),
-        "blocked_by_guard": outcomes.get("blocked", 0),
+        "blocked_by_guard": sum(result.llm_outcomes.get("blocked", 0) for result in results),
     }
 
 
 def drill_text(result: Json) -> str:
-    return (
-        "# Privacy drill\n\n"
-        "A stand-in on this computer received the requests. No real LLM was asked, and nothing "
-        "here says how well one understands.\n\n"
-        f"- Commit: {result['code_version']}\n"
-        f"- Conversations: {result['conversations']}, with a name or phone number added to "
-        "every second message\n"
-        f"- Requests that would have left our server: {result['requests']}\n"
-        f"- Of these with personal data: {result['requests_with_personal_data']}\n"
-        f"- Messages that the guard stopped: {result['blocked_by_guard']}\n"
+    rows = [
+        ("Conversations", "conversations"),
+        ("Messages of customers", "messages"),
+        ("Requests that would have left our server", "requests"),
+        ("**Of these with personal data**", "requests_with_personal_data"),
+        ("Messages that the guard stopped", "blocked_by_guard"),
+    ]
+    plain, details = result["messages_as_they_are"], result["messages_with_details"]
+    lines = [f"| {title} | {plain[name]} | {details[name]} |" for title, name in rows]
+    return "\n".join(
+        [
+            "# Privacy drill",
+            "",
+            f"Commit {result['code_version']}, {' and '.join(result['sets'])}.",
+            "A stand-in on this computer received the requests. No real LLM was asked, and nothing",
+            "here says how well one understands.",
+            "",
+            "| | Rules + LLM, messages as they are | LLM reads everything, with a name or "
+            "phone number in every second message |",
+            "|---|---|---|",
+            *lines,
+            "",
+        ]
     )
 
 
@@ -210,26 +248,39 @@ def main(arguments: Sequence[str] | None = None) -> None:
     parser.add_argument("--approach", choices=slugs, default="rules")
     add_options(parser)
     parser.add_argument("--drill", action="store_true", help="only check what an LLM would see")
-    parser.add_argument("--save", action="store_true", help="add the runs to DATABASE_URL")
     given = parser.parse_args(arguments)
     options, approach = options_from(given), slugs[given.approach]
     if given.drill:
         found = drill(options)
-        write_report(given.out, given.name or "drill", found, drill_text(found))
+        write_report(given.out, "drill", found, drill_text(found))
         return
 
+    # Before the long part, so that a missing setting is noticed at once.
     database = product_database() if given.save else None
     measured, skipped = measure([approach], options)
-    measurements: list[dict[str, Any]] = [content for content, _ in measured]
-    text = "\n".join(
-        [f"# Evaluation: {approach.name}\n", *map(measurement_text, measurements)]
-        + ([skipped_text(skipped), ""] if skipped else [])
-    )
-    name = given.name or approach.slug + ("-faults" if options.faults else "")
-    content = {"kind": "measurement", "measurements": measurements, "not_measured": skipped}
-    write_report(given.out, name, content, text)
-    if database and measurements:
-        print(f"{asyncio.run(save(measurements, database))} rows saved in eval_runs")
+    report_each([content for content, _ in measured], skipped, options, given.out)
+    if database and measured:
+        save_all([content for content, _ in measured], database)
+
+
+def report_each(
+    measurements: Sequence[Json], skipped: Sequence[Json], options: Options, folder: Path
+) -> None:
+    """One report for each approach that was measured or left out."""
+    for approach in APPROACHES:
+        mine = [m for m in measurements if m["approach"] == approach.name]
+        missing = [s for s in skipped if s["approach"] == approach.name]
+        if not mine and not missing:
+            continue
+        parts = [f"# Evaluation: {approach.name}\n", *map(measurement_text, mine)]
+        text = "\n".join(parts + ([skipped_text(missing), ""] if missing else []))
+        content = {"kind": "measurement", "measurements": mine, "not_measured": missing}
+        name = approach.slug + ("-faults" if options.faults else "")
+        write_report(folder, name, content, text)
+
+
+def save_all(measurements: Sequence[Json], database: str) -> None:
+    print(f"{asyncio.run(save(measurements, database))} rows saved in eval_runs")
 
 
 if __name__ == "__main__":
