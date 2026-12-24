@@ -380,6 +380,7 @@ async def test_a_failure_that_the_demo_made_is_left_to_its_maker(
 async def test_a_failure_at_night_is_messaged_in_the_morning(offices: OpenOffice) -> None:
     async with offices(brand="Quiet Brand") as office:
         await office.add_brand("Quiet Brand", (time(9), time(21)))
+        await office.add_brand("Another Brand")
         day_and_night = office.shop.new_shipment(brand="Another Brand")
         for at in (
             datetime(2026, 12, 21, 21, 0, tzinfo=IST),
@@ -395,6 +396,17 @@ async def test_a_failure_at_night_is_messaged_in_the_morning(offices: OpenOffice
         office.set_clock(datetime(2026, 12, 22, 9, 0, tzinfo=IST))
         await office.worker.newest()
         assert await office.started_awbs() == {day_and_night, office.shop.awb}
+
+
+async def test_the_hours_of_the_only_brand_count_for_every_shipment(offices: OpenOffice) -> None:
+    async with offices(brand="Name At The Courier") as office:
+        await office.add_brand("Our Shop", (time(9), time(21)))
+        office.set_clock(datetime(2026, 12, 21, 23, 0, tzinfo=IST))
+        await office.worker.newest()
+        assert await office.started_awbs() == set()
+        office.set_clock(datetime(2026, 12, 22, 9, 0, tzinfo=IST))
+        await office.worker.newest()
+        assert await office.started_awbs() == {office.shop.awb}
 
 
 # --- the webhook ---------------------

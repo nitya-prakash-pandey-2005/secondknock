@@ -236,7 +236,8 @@ class Engine:
         simulated: bool = False,
         seconds: float = DEFAULT_TOTAL_SECONDS,
     ) -> Started:
-        """Open the conversation about a failed attempt, or return the one that exists.
+        """Open the conversation about a failed attempt, or return the one that exists. For an
+        older attempt than the latest one that we know, this is the latest conversation.
 
         An evaluator may play the same shipment again: once the customer has said something,
         the next start opens a new conversation. Raises TmsError if the courier does not answer,
@@ -246,8 +247,8 @@ class Engine:
         while True:
             async with self._sessions() as session:
                 earlier = await _latest(session, tenant_id, event.awb)
-                if earlier and await _is_same(session, earlier, event, channel):
-                    return Started(earlier.id, await store.bot_texts(session, earlier.id))
+                if known := await _known(session, tenant_id, earlier, event, channel):
+                    return Started(known.id, await store.bot_texts(session, known.id))
             client = await self.couriers.client_for(tenant_id)
             if client is None:
                 raise TmsUnauthorized
@@ -294,8 +295,10 @@ class Engine:
         earlier = await _latest(session, tenant_id, event.awb)
         if earlier:
             earlier = await store.lock(session, earlier.id)
-            if await _is_same(session, earlier, event, channel):
-                return Started(earlier.id, await store.bot_texts(session, earlier.id))
+        # Once more, because another start may have come in between.
+        if known := await _known(session, tenant_id, earlier, event, channel):
+            return Started(known.id, await store.bot_texts(session, known.id))
+        if earlier:
             if seen is None or (earlier.id, earlier.version) != (seen.id, seen.version):
                 return None
             if await store.has_open_decision(session, earlier.id):
@@ -336,9 +339,12 @@ class Engine:
         shipment: ShipmentState,
     ) -> uuid.UUID:
         address, booking = shipment.address, shipment.next_attempt
-        brand = select(Brand.id).where(Brand.tenant_id == tenant_id, Brand.name == event.brand)
+        query = select(Brand.name, Brand.id).where(Brand.tenant_id == tenant_id)
+        brands = {name: brand_id for name, brand_id in await session.execute(query)}
+        # A shop with one brand means that one, whatever the courier calls it.
+        only = next(iter(brands.values())) if len(brands) == 1 else None
         values = {
-            "brand_id": await session.scalar(brand),
+            "brand_id": brands.get(event.brand or "", only),
             "status": clean(shipment.status),
             "payment_mode": clean(shipment.payment_mode),
             "cod_amount": event.cod_amount,
@@ -1101,13 +1107,39 @@ async def _latest(session: AsyncSession, tenant_id: uuid.UUID, awb: str) -> Conv
     return await session.scalar(query)
 
 
-async def _is_same(
-    session: AsyncSession, row: Conversation, event: NdrEvent, channel: Channel
-) -> bool:
-    ndr = await session.get(NdrEventRow, row.ndr_event_id) if row.ndr_event_id else None
-    if ndr is None or ndr.ndr_id != event.ndr_id or row.channel != channel:
-        return False
-    return channel is not Channel.EVALUATION or not await store.has_customer_spoken(session, row)
+async def _known(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    latest: Conversation | None,
+    event: NdrEvent,
+    channel: Channel,
+) -> Conversation | None:
+    """The conversation that makes a new one about this attempt needless. News can arrive late
+    and in any order: it must never close a conversation about a later attempt."""
+    if latest is None:
+        return None
+    ndr = await session.get(NdrEventRow, latest.ndr_event_id) if latest.ndr_event_id else None
+    is_same = ndr is not None and ndr.ndr_id == event.ndr_id and latest.channel == channel
+    if channel is Channel.EVALUATION:
+        # An evaluator may play the same attempt again.
+        return latest if is_same and not await store.has_customer_spoken(session, latest) else None
+    if is_same:
+        return latest
+    if ndr and ndr.attempted_at and event.attempted_at and event.attempted_at < ndr.attempted_at:
+        return latest
+    query = (
+        select(Conversation)
+        .join(NdrEventRow, NdrEventRow.id == Conversation.ndr_event_id)
+        .where(
+            Conversation.tenant_id == tenant_id,
+            Conversation.shipment_id == latest.shipment_id,
+            Conversation.channel == channel,
+            NdrEventRow.ndr_id == event.ndr_id,
+        )
+        .order_by(Conversation.created_at.desc())
+        .limit(1)
+    )
+    return await session.scalar(query)
 
 
 async def _save_event(

@@ -8,6 +8,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager
+from datetime import timedelta
 from functools import partial
 
 import pytest
@@ -25,7 +26,9 @@ from integration.engine_support import (
     said,
 )
 from integration.outbox_support import always
-from secondknock.db.models import OutboxWrite
+from secondknock.db.engine import session_factory
+from secondknock.db.models import Brand, Channel, Conversation, NdrSource, OutboxWrite, Shipment
+from secondknock.tms.models import NdrEvent
 from tms_simulator.faults import Fault, FaultPlan, FaultRule, Operation
 
 type OpenShop = Callable[..., AbstractAsyncContextManager[Shop]]
@@ -317,3 +320,58 @@ async def test_a_start_never_builds_on_a_shipment_that_was_booked_meanwhile(
     assert shop.done == [BOOK_TOMORROW]
     copy = await shop.shipment(second)
     assert (copy.status, copy.next_attempt_slot) == ("REATTEMPT_SCHEDULED", "evening")
+
+
+@pytest.mark.parametrize("late", ["the first again", "one we never saw", "without a time"])
+async def test_late_news_never_closes_the_conversation_about_a_newer_attempt(
+    shop: Shop, late: str
+) -> None:
+    tenant = await shop.our_tenant()
+    client = await shop.engine.couriers.client_for(tenant)
+    assert client
+    first = await client.get_ndr(shop.awb)
+    assert first.attempted_at
+
+    async def start(event: NdrEvent) -> str:
+        started = await shop.engine.start(
+            tenant, event, channel=Channel.WEB_CHAT, source=NdrSource.POLL
+        )
+        return started.conversation_id
+
+    old = await start(first)
+    after = first.attempted_at + timedelta(hours=5)
+    new = await start(first.model_copy(update={"ndr_id": "NDR-NEW", "attempted_at": after}))
+    assert new != old
+
+    news = {
+        "the first again": first,
+        "one we never saw": first.model_copy(update={"ndr_id": "NDR-BETWEEN"}),
+        "without a time": first.model_copy(update={"attempted_at": None}),
+    }
+    assert await start(news[late]) == (old if late == "without a time" else new)
+    assert (await shop.row(new)).closed_at is None
+    assert await shop.count(Conversation, Conversation.tenant_id == tenant) == 2
+
+
+@pytest.mark.parametrize(
+    ("brands", "expected"),
+    [
+        (["Our Shop"], "Our Shop"),
+        (["Our Shop", "Test Brand"], "Test Brand"),
+        (["Our Shop", "Second Shop"], None),
+        ([], None),
+    ],
+)
+async def test_the_rules_of_the_only_brand_count_whatever_the_courier_calls_it(
+    shop: Shop, brands: list[str], expected: str | None
+) -> None:
+    tenant = await shop.our_tenant()
+    async with session_factory(shop.db).begin() as session:
+        for name in brands:
+            brand = Brand(tenant_id=tenant, name=name, tone="warm", allowed_ops=["reattempt"])
+            brand.languages, brand.max_reschedules, brand.max_pincode_failures = ["en"], 2, 3
+            session.add(brand)
+    shipment: Shipment = await shop.shipment(await shop.open_chat(tenant))
+    async with session_factory(shop.db)() as session:
+        found = await session.get(Brand, shipment.brand_id) if shipment.brand_id else None
+    assert (found.name if found else None) == expected

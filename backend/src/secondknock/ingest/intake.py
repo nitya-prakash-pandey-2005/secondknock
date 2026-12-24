@@ -76,7 +76,9 @@ class Intake:
             since = None if any_age else await self._new_since(session, tenant_id, now)
             new = await unknown(session, tenant_id, _open_since(events, since))
             hours = await _contact_hours(session, tenant_id) if new else {}
-        ready = [e for e in new if may_write_first(*hours.get(e.brand, (None, None)), now)]
+        # A shop with one brand means that one, whatever the courier calls it.
+        other = next(iter(hours.values())) if len(hours) == 1 else (None, None)
+        ready = [e for e in new if may_write_first(*hours.get(e.brand, other), now)]
         # In a new order each time. Else ten that always fail could block all the others.
         _shuffle(ready)
         started = 0
