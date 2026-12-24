@@ -321,7 +321,11 @@ async def take_over(ref: uuid.UUID, body: Seen, request: Request, who: Agent) ->
 @router.post("/conversations/{ref}/return")
 async def give_back(ref: uuid.UUID, body: Seen, request: Request, who: Agent) -> Detail:
     conversation_id = await _find_id(request, who, ref)
-    if not await _engine(request).give_back(conversation_id, who.user_id, body.version):
+    # Else a chat whose holder has left would never come back to the bot.
+    is_admin = who.role is Role.ADMIN
+    if not await _engine(request).give_back(
+        conversation_id, who.user_id, body.version, as_admin=is_admin
+    ):
         raise _changed()
     return await _detail(request, who, ref)
 
