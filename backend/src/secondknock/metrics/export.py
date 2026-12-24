@@ -39,9 +39,8 @@ COLUMNS = (
 )
 # Without this mark, Excel reads Hindi and Tamil letters as something else.
 _BYTE_ORDER_MARK = "\ufeff"
-# At the start of a cell, or after a character that some country's Excel takes for the end of
-# one. The wide signs are the ones of East Asian keyboards.
-_FORMULA = re.compile(r"(^|[;|\"])([\s'\"]*[=+\-@＝＋－＠])")
+# The wide signs are the ones of East Asian keyboards.
+_FORMULA = re.compile(r"[\s'\"]*[=+\-@＝＋－＠]")
 
 
 async def export_lines(
@@ -135,4 +134,5 @@ def safe_cell(value: str | None) -> str:
     """Text that no spreadsheet runs. A leading quote mark makes a cell plain text."""
     visible = "".join(c for c in value or "" if unicodedata.category(c) != "Cf")
     # One line, and no tabs: both can start a new cell when a sheet is pasted.
-    return _FORMULA.sub(r"\1'\2", " ".join(visible.split()))
+    text = " ".join(visible.split())
+    return f"'{text}" if _FORMULA.match(text) else text

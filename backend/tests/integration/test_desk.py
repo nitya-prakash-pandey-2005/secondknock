@@ -13,6 +13,7 @@ from integration.desk_support import (
     DESK,
     NAME,
     NO_FACTS,
+    PHONE,
     Team,
     add_team,
     browser_of,
@@ -244,7 +245,9 @@ async def test_filters_and_counts(team: Team) -> None:
     other_brand = await add_team(team.site)
     agent = await team.user()
     rows = {
-        "waiting": await team.conversation(reason="ADDRESS_ISSUE", language="ta"),
+        "waiting": await team.conversation(
+            reason="ADDRESS_ISSUE", language="ta", shipment={"awb": "DLVTEST17"}
+        ),
         "handed over": await team.conversation(lifecycle="handed_over", reason="ADDRESS_ISSUE"),
         "held": await team.conversation(holder="human", held_by=agent.id),
         "done": await team.conversation(lifecycle="done", shipment={"awb": "DLVTEST%77"}),
@@ -362,6 +365,18 @@ async def test_a_refused_write_has_no_courier_confirmation(team: Team) -> None:
     answer = await (await team.browser()).get(f"{DESK}/conversations/{row.ref}")
     [receipt] = answer.json()["receipts"]
     assert (receipt["error_code"], receipt["courier_confirmed_at"]) == ("OPTED_OUT", None)
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_the_words_on_a_receipt_are_masked_for_everybody(team: Team, role: Role) -> None:
+    """A receipt is made to be shown to others."""
+    row = await team.conversation()
+    text = f"Yes, I am {NAME}, {PHONE}, {ADDRESS['line1']}"
+    yes = await team.message(row, "customer", text)
+    await team.write(row, WriteOp.RTO, yes=yes)
+    answer = await (await team.browser(role)).get(f"{DESK}/conversations/{row.ref}")
+    [receipt] = answer.json()["receipts"]
+    assert receipt["customer_words"] == "•••"
 
 
 async def test_the_conversation_id_opens_nothing(team: Team) -> None:

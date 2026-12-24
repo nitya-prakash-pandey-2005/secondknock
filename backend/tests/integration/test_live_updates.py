@@ -87,10 +87,16 @@ async def test_a_change_arrives_with_its_name_only(team: Team) -> None:
 async def test_another_tenant_hears_nothing_of_it(team: Team) -> None:
     others = await add_team(team.site)
     theirs, ours = await others.conversation(), await team.conversation()
-    async with listen(team, await cookie(team)) as page:
+    # Both tenants listen, so the one reader of the timeline finds the entries of both.
+    async with (
+        listen(team, await cookie(team)) as page,
+        listen(others, await cookie(others)) as their_page,
+    ):
         hidden = await others.note(theirs, "taken_over")
         entry = await team.note(ours, "taken_over")
         await page.until(entry.seq)
+        await their_page.until(hidden.seq)
+        assert their_page.numbers == [hidden.seq]
         assert page.numbers == [entry.seq]
     # Also not with their number as the last one.
     async with listen(team, await cookie(team), hidden.seq) as page:
@@ -353,8 +359,8 @@ async def test_the_real_server_does_not_wait_for_open_pages(team: Team, database
         token = new_session(db, await team.user(), now)
     server = subprocess.Popen(
         [sys.executable, "-m", "secondknock.api.app"],
-        env={
-            "PATH": os.environ["PATH"],
+        env=os.environ
+        | {
             "DATABASE_URL": database_url,
             "SECRET_KEY": "k" * 32,
             "TMS_BASE_URL": "http://tms.test",
