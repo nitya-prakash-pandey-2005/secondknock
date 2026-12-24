@@ -20,8 +20,10 @@ from secondknock.clock import IST
 from secondknock.db.engine import session_factory
 from secondknock.db.models import NdrEvent as NdrEventRow
 from secondknock.db.models import NdrSource, RateLimit, Tenant
+from secondknock.ingest import csv_import
+from secondknock.ingest.background import SharedKey, refuse_a_shared_key
 from secondknock.ingest.csv_import import Row, import_awbs
-from secondknock.ingest.intake import MOST_STARTS, SIMULATED_NAME
+from secondknock.ingest.intake import MOST_STARTS, SIMULATED_NAME, VISITOR_NAME
 from secondknock.ingest.poller import SWEEP_SECONDS, Poller
 from secondknock.tms.errors import TmsUnavailable
 from tms_simulator.faults import Fault, Operation
@@ -40,11 +42,12 @@ def poller(office: Office) -> Poller:
 
 
 async def full_round(reader: Poller, office: Office) -> float:
-    """One whole sweep. Returns the time it is meant to take."""
-    pauses = [await reader.sweep()]
-    while reader._sweep_page != 1:
-        pauses.append(await reader.sweep())
-    return sum(pauses)
+    """One whole sweep, with the pauses that it asks for. Returns the seconds it took."""
+    began = office.now
+    while True:
+        await office.wait(await reader.sweep() / 60)
+        if reader._sweep_page == 1:
+            return (office.now - began).total_seconds()
 
 
 # --- the same event again and again ---------------------
@@ -158,7 +161,7 @@ async def test_two_thousand_seeded_events_start_nothing_and_new_ones_are_found(
         assert await office.started_awbs() == set(new)
         # 2,003 events are 41 pages, and one of the new ones had to be started.
         assert len(office.calls) == 42
-        assert seconds == pytest.approx(SWEEP_SECONDS)
+        assert seconds == pytest.approx(SWEEP_SECONDS, abs=5)
         assert office.most_calls_in_a_window() <= 20
 
 
@@ -168,6 +171,7 @@ async def test_a_flood_of_new_failures_is_worked_off_in_steps(offices: OpenOffic
         for started in (10, 20, 25, 25):
             await office.worker.newest()
             assert len(await office.started_awbs()) == started
+            await office.wait(2)
         assert MOST_STARTS == 10
         assert await office.started_awbs() == awbs
         assert office.most_calls_in_a_window() <= 20
@@ -212,10 +216,13 @@ async def test_new_pages_at_the_end_are_read_at_once(offices: OpenOffice) -> Non
         added = {office.shop.new_shipment() for _ in range(4)}
         await reader.newest()
         assert added <= await office.started_awbs()
-        # The list is gone, for example because somebody made a new sandbox.
+        # The list is suddenly short, and the new one is on its first page.
+        after = office.shop.new_shipment()
+        shipment = office.courier_shipments[after]
         office.courier_shipments.clear()
         await reader.newest()
-        after = office.shop.new_shipment()
+        assert after not in await office.started_awbs()
+        office.courier_shipments[after] = shipment
         await reader.newest()
         assert after in await office.started_awbs()
 
@@ -321,13 +328,19 @@ async def test_a_failure_that_is_solved_already_starts_nothing(offices: OpenOffi
         assert await office.conversations() == []
 
 
-async def test_a_simulated_shipment_is_marked_whoever_finds_it(offices: OpenOffice) -> None:
+@pytest.mark.parametrize("name", [VISITOR_NAME, SIMULATED_NAME])
+async def test_a_failure_that_the_demo_made_is_left_to_its_maker(
+    offices: OpenOffice, name: str
+) -> None:
+    """Its maker may never have got the answer. Then no customer is there to read a message."""
     async with offices() as office:
-        played = office.shop.new_shipment(customer_name=SIMULATED_NAME)
+        lost = office.shop.new_shipment(customer_name=name)
         await office.worker.newest()
-        (simulated,) = await office.conversations(played)
-        (real,) = await office.conversations(office.shop.awb)
-        assert (simulated.simulated, real.simulated) == (True, False)
+        await office.worker.sweep()
+        await office.shop.browser.post(WEBHOOK, json={"awb": lost})
+        await office.wait(31)
+        await office.worker.timers.run()
+        assert await office.started_awbs() == {office.shop.awb}
 
 
 # --- contact hours ---------------------
@@ -454,7 +467,33 @@ async def test_a_webhook_while_the_courier_is_down(offices: OpenOffice) -> None:
         assert await office.conversations() == []
 
 
-# --- CSV ----------------------------------------------------------------------------------------
+# --- one key, one tenant ---------------------
+
+
+async def test_two_of_our_tenants_on_one_key_are_refused(offices: OpenOffice) -> None:
+    async with offices() as office:
+        settings = office.shop.settings
+        # The evaluators have their own keys.
+        await refuse_a_shared_key(settings, office.db)
+        await office.shop.our_tenant()
+        with pytest.raises(SharedKey, match=r"2 tenants .* share TMS_API_KEY"):
+            await refuse_a_shared_key(settings, office.db)
+        no_key = settings.model_copy(update={"tms_api_key": SecretStr("")})
+        await refuse_a_shared_key(no_key, office.db)
+
+
+async def test_a_csv_import_refuses_a_shared_key(offices: OpenOffice, database_url: str) -> None:
+    async with offices() as office:
+        await office.shop.our_tenant()
+        changes = {"database_url": SecretStr(database_url)}
+        settings = office.shop.settings.model_copy(update=changes)
+        with pytest.raises(SharedKey):
+            await csv_import._run("demo", settings, ["awb", office.shop.awb])
+        assert office.calls == []
+        assert await office.conversations() == []
+
+
+# --- CSV ---------------------
 
 
 async def test_a_csv_file_starts_old_failures_too_and_can_be_repeated(offices: OpenOffice) -> None:

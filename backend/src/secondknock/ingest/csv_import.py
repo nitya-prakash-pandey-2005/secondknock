@@ -26,7 +26,7 @@ from secondknock.config import Settings
 from secondknock.conversation.engine import Engine
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.db.models import NdrSource, Tenant, TenantKind
-from secondknock.ingest.background import background_engine
+from secondknock.ingest.background import SharedKey, background_engine, refuse_a_shared_key
 from secondknock.ingest.intake import Intake
 from secondknock.safety.logging import configure_logging
 from secondknock.tms.client import open_http
@@ -118,6 +118,7 @@ async def _run(tenant_name: str, settings: Settings, lines: Iterable[str]) -> Co
     awbs, invalid = read_awbs(lines)
     db = create_engine(settings.database_url.get_secret_value())
     try:
+        await refuse_a_shared_key(settings, db)
         async with open_http(settings) as http:
             engine = background_engine(settings, db, http, NoProvider())
             found = await import_awbs(db, engine, tenant_name, awbs)
@@ -139,7 +140,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         raise SystemExit(f"Missing or invalid settings: {', '.join(names)}") from None
     try:
         found = asyncio.run(_run(arguments.tenant, settings, sys.stdin))
-    except ImportFailed as error:
+    except (ImportFailed, SharedKey) as error:
         raise SystemExit(str(error)) from None
     for row in Row:
         if found[row]:

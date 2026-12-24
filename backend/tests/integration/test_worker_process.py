@@ -83,6 +83,21 @@ async def test_two_workers_by_mistake_then_sigterm(offices: OpenOffice, database
         assert not [text for text in private if text in output]
 
 
+async def test_it_refuses_two_tenants_on_one_courier_key(
+    offices: OpenOffice, database_url: str
+) -> None:
+    async with offices(real_time=True) as office:
+        await office.shop.our_tenant()
+        worker = start(database_url, office.shop.api_key)
+        output, _ = worker.communicate(timeout=20)
+        assert worker.returncode == 1
+        assert "2 tenants that are not evaluators share TMS_API_KEY" in output
+        assert office.shop.api_key not in output
+        assert office.calls == []
+        assert await office.conversations() == []
+        assert not healthy()
+
+
 async def test_it_stays_alive_without_a_database(offices: OpenOffice) -> None:
     worker = start("postgresql+asyncpg://app:canary-password@127.0.0.1:1/none", "canary-key")
     try:
@@ -96,4 +111,4 @@ async def test_it_stays_alive_without_a_database(offices: OpenOffice) -> None:
         worker.wait()
     assert worker.returncode == 0
     assert "canary" not in output
-    assert "job_failed" in [json.loads(line)["event"] for line in output.splitlines()]
+    assert "worker_no_database" in [json.loads(line)["event"] for line in output.splitlines()]

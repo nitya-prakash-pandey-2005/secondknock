@@ -22,6 +22,7 @@ import logging
 import signal
 import uuid
 from collections.abc import Callable, Coroutine
+from contextlib import suppress
 from datetime import timedelta
 from enum import StrEnum
 from typing import Any
@@ -33,7 +34,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from secondknock.config import Settings
 from secondknock.conversation.couriers import Times
 from secondknock.db.engine import create_engine
-from secondknock.ingest.background import background_engine, own_tenants
+from secondknock.ingest.background import (
+    SharedKey,
+    background_engine,
+    own_tenants,
+    refuse_a_shared_key,
+)
 from secondknock.ingest.intake import Intake
 from secondknock.ingest.poller import NEWEST_EVERY_SECONDS, Poller
 from secondknock.safety.logging import configure_logging
@@ -46,6 +52,7 @@ from secondknock.workers.timers import Timers
 
 # Docker waits 35 seconds before it kills us.
 GRACE_SECONDS = 25.0
+DATABASE_RETRY_SECONDS = 5.0
 
 _log = logging.getLogger(__name__)
 
@@ -53,6 +60,7 @@ _log = logging.getLogger(__name__)
 class WorkerEvent(StrEnum):
     STARTED = "worker_started"
     STOPPED = "worker_stopped"
+    NO_DATABASE = "worker_no_database"
     TENANT_FAILED = "worker_tenant_failed"
     APPLY_FAILED = "worker_apply_failed"
 
@@ -116,9 +124,7 @@ class Worker:
         pauses = await self._each_poller(Poller.sweep)
         return max(pauses, default=None)
 
-    async def _each_poller[T](
-        self, step: Callable[[Poller], Coroutine[Any, Any, T]]
-    ) -> list[T]:
+    async def _each_poller[T](self, step: Callable[[Poller], Coroutine[Any, Any, T]]) -> list[T]:
         """One step for each of our tenants. A tenant in trouble does not stop the others."""
         results = []
         for tenant_id in await own_tenants(self._db):
@@ -149,9 +155,25 @@ class Worker:
         health.beat()
 
 
+async def _check_tenants(settings: Settings, db: AsyncEngine, stop: asyncio.Event) -> None:
+    """Raises SharedKey. After a restart of the server the database may need a moment."""
+    while not stop.is_set():
+        health.beat()
+        try:
+            async with asyncio.timeout(10):
+                return await refuse_a_shared_key(settings, db)
+        except SharedKey:
+            raise
+        except Exception:
+            _log.exception(WorkerEvent.NO_DATABASE)
+        with suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), DATABASE_RETRY_SECONDS)
+
+
 async def work(settings: Settings, stop: asyncio.Event) -> None:
     db = create_engine(settings.database_url.get_secret_value())
     try:
+        await _check_tenants(settings, db, stop)
         # Without the proxy settings of the environment: they could send the text elsewhere.
         async with open_http(settings) as http, httpx.AsyncClient(trust_env=False) as llm_http:
             worker = Worker(settings, db, http, make_provider(settings, llm_http))
@@ -178,7 +200,10 @@ def main() -> None:
     except ValidationError as error:
         names = sorted({str(problem["loc"][0]).upper() for problem in error.errors()})
         raise SystemExit(f"Missing or invalid settings: {', '.join(names)}") from None
-    asyncio.run(_run(settings))
+    try:
+        asyncio.run(_run(settings))
+    except SharedKey as error:
+        raise SystemExit(str(error)) from None
 
 
 if __name__ == "__main__":
