@@ -326,7 +326,7 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
                       ? "1 conversation needs a person"
                       : `${counts.needs_human} conversations need a person`}
                   </h2>
-                  <p>Open it to see why, and take over.</p>
+                  <p>Open {counts.needs_human === 1 ? "it" : "them"} to see why, and take over.</p>
                   {!filters.needs_human && (
                     <Button variant="primary" onClick={() => filterBy({ needs_human: "true" })}>
                       {counts.needs_human === 1 ? "Show it" : "Show them"}
