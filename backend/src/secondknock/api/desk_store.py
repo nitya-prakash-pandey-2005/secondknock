@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from itertools import accumulate
 from typing import Any
 
 from sqlalchemy import (
@@ -37,6 +38,9 @@ from secondknock.db.models import (
 
 # Far more than a real conversation has. It keeps one hostile chat from slowing the desk down.
 MOST_MESSAGES = 500
+# Hiding private words takes the more time the longer the text is, and nobody else gets an
+# answer meanwhile. A normal conversation has about a tenth of this.
+MOST_CHARACTERS = 12_000
 MOST_EVENTS = 1_000
 
 # The values are part of the SQL text. Only then can Postgres see that its partial index fits.
@@ -151,14 +155,19 @@ async def last_messages(
     return {message.conversation_id: message for message in await db.scalars(query)}
 
 
-async def messages_of(db: AsyncSession, row: Conversation) -> list[Message]:
+async def messages_of(db: AsyncSession, row: Conversation) -> tuple[list[Message], bool]:
+    """The newest messages, oldest first, and whether older ones are left out."""
     query = (
         select(Message)
         .where(Message.tenant_id == row.tenant_id, Message.conversation_id == row.id)
         .order_by(Message.seq.desc())
-        .limit(MOST_MESSAGES)
+        .limit(MOST_MESSAGES + 1)
     )
-    return list(await db.scalars(query))[::-1]
+    newest = list(await db.scalars(query))
+    lengths = accumulate(len(message.text) for message in newest[:MOST_MESSAGES])
+    # The last message always comes along, however long it is.
+    fitting = max(1, sum(length <= MOST_CHARACTERS for length in lengths))
+    return newest[:fitting][::-1], len(newest) > fitting
 
 
 async def timeline_of(db: AsyncSession, row: Conversation) -> list[TimelineEvent]:

@@ -331,6 +331,7 @@ async def test_a_conversation_with_facts_timeline_and_receipt(team: Team) -> Non
         ("customer", "Yes"),
     ]
     assert [m["client_message_id"] for m in detail["messages"]] == [None, None]
+    assert detail["has_older_messages"] is False
     [entry] = detail["timeline"]
     assert (entry["seq"], entry["kind"], entry["actor"]) == (event.seq, "write_settled", "bot")
     # Only what we know to be harmless is passed on.
@@ -354,6 +355,31 @@ async def test_a_conversation_with_facts_timeline_and_receipt(team: Team) -> Non
     second = detail["receipts"][1]
     assert second["idempotency_key"] == str(waiting.idempotency_key)
     assert (second["wanted"], second["courier_confirmed_at"]) == (ADDRESS, None)
+
+
+@pytest.mark.parametrize(
+    ("lengths", "shown"),
+    [
+        ([1_000] * 12, 12),
+        ([1_000] * 13, 12),
+        ([1] + [2_000] * 6, 6),
+        # The last message is always there, or the reader would not see what happened.
+        ([5, 12_001], 1),
+        ([2] * 500, 500),
+        ([2] * 501, 500),
+    ],
+)
+async def test_an_extremely_long_conversation_shows_its_newest_part(
+    team: Team, lengths: list[int], shown: int
+) -> None:
+    row = await team.conversation()
+    sent = [(f"{number} " + "ok " * length)[:length] for number, length in enumerate(lengths)]
+    for text in sent:
+        await team.message(row, "customer", text)
+    answer = await (await team.browser()).get(f"{DESK}/conversations/{row.ref}")
+    detail = answer.json()
+    assert [m["text"] for m in detail["messages"]] == sent[-shown:]
+    assert detail["has_older_messages"] is (shown < len(lengths))
 
 
 async def test_a_refused_write_has_no_courier_confirmation(team: Team) -> None:

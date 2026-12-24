@@ -107,6 +107,8 @@ class Detail(Summary):
     facts: Facts
     shipment: ShipmentView
     messages: list[MessageView]
+    # True for an extremely long conversation. Then only its newest part is here.
+    has_older_messages: bool
     timeline: list[TimelineItem]
     receipts: list[Receipt]
     suggested_reply: str | None

@@ -195,7 +195,7 @@ async def _detail(request: Request, who: SignedIn, ref: uuid.UUID) -> Detail:
         case = await store.find_case(db, who.tenant_id, ref)
         if case is None:
             raise _not_found()
-        messages = await store.messages_of(db, case.row)
+        messages, has_older = await store.messages_of(db, case.row)
         events = await store.timeline_of(db, case.row)
         writes = await store.writes_of(db, case.row)
     known = _known(case, (write.payload for write, _, _ in writes))
@@ -228,6 +228,7 @@ async def _detail(request: Request, who: SignedIn, ref: uuid.UUID) -> Detail:
             opted_out=shipment.opted_out,
         ),
         messages=shown,
+        has_older_messages=has_older,
         timeline=[_timeline_item(event) for event in events],
         receipts=[_receipt(*found, view, known) for found in writes],
         suggested_reply=suggested_reply(case.row, shipment),
