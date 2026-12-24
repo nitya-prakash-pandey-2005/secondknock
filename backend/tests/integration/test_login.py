@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from integration.signing_in import PASSWORD, Site, open_site, sign_in
-from secondknock.admin import ensure_demo
+from secondknock.admin import create_user, ensure_demo
 from secondknock.api.auth import MAX_PASSWORD, _Door, hash_password
 from secondknock.db.models import Role, Session, Tenant, TenantKind, User
 from secondknock.safety.logging import configure_logging
@@ -304,6 +304,29 @@ async def demo(site: Site) -> AsyncIterator[Site]:
             .where(User.login == "guest")
             .values(role=Role.VIEWER, password_hash="!", disabled_at=None)
         )
+
+
+async def test_a_password_changed_during_the_check_opens_no_session(
+    demo: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with demo.sessions() as db:
+        tenant = (await db.scalars(select(Tenant).where(Tenant.name == "demo"))).one()
+    user = await demo.add_user(tenant_id=tenant.id)
+    real = _Door.fits
+
+    async def change_it_meanwhile(self: _Door, found: User | None, password: str) -> bool:
+        fits = await real(self, found, password)
+        new, now = "another long password", demo.clock.now()
+        await create_user(demo.sessions, "demo", user.login, Role.AGENT, new, now)
+        return fits
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_Door, "fits", change_it_meanwhile)
+        answer = await try_login(demo.browser(), user.login, PASSWORD)
+    assert code(answer) == (401, "wrong_login")
+    assert "Set-Cookie" not in answer.headers
+    assert await session_count(demo, user) == 0
+    await sign_in(demo.browser(), user.login, "another long password")
 
 
 async def test_a_guest_is_a_viewer_of_the_demo(demo: Site) -> None:

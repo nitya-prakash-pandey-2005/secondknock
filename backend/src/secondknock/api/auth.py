@@ -144,7 +144,7 @@ async def login(body: Credentials, request: Request, response: Response, clock: 
         raise
     if user is None or not fits:
         _log.info(AuthEvent.WRONG_LOGIN)
-        raise ApiError(401, "wrong_login", "The login or the password is wrong.")
+        raise _wrong_login()
     door.give_back_try(address, name, now)
     return await _sign_in(request, response, user, now, AuthEvent.SIGNED_IN)
 
@@ -240,10 +240,24 @@ async def _find_user(request: Request, name: str) -> User | None:
     return user
 
 
+def _wrong_login() -> ApiError:
+    return ApiError(401, "wrong_login", "The login or the password is wrong.")
+
+
 async def _sign_in(
     request: Request, response: Response, user: User, now: datetime, event: AuthEvent
 ) -> Me:
     async with request.app.state.sessions.begin() as db:
+        # A check may wait in line. If the password was changed meanwhile, everybody was signed
+        # out, and the old one must not open a new session. The lock makes the two take turns.
+        same = select(User.id).where(
+            User.tenant_id == user.tenant_id,
+            User.id == user.id,
+            User.password_hash == user.password_hash,
+            User.disabled_at.is_(None),
+        )
+        if await db.scalar(same.with_for_update(read=True)) is None:
+            raise _wrong_login()
         token = new_session(db, user, now)
     response.set_cookie(
         COOKIE,
