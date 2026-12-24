@@ -16,7 +16,6 @@ from typing import Any
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from secondknock.api.desk_privacy import without_secrets
 from secondknock.clock import IST
 from secondknock.db.models import (
     Brand,
@@ -28,6 +27,7 @@ from secondknock.db.models import (
     OutboxWrite,
     Shipment,
 )
+from secondknock.desk_privacy import without_secrets
 from secondknock.metrics.period import Period
 
 ROWS_AT_ONCE = 500

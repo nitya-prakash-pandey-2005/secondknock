@@ -16,8 +16,8 @@ from secondknock.conversation.couriers import Couriers, Times
 from secondknock.conversation.engine import Engine
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Tenant, TenantKind
-from secondknock.tms.client import TmsClient
 from secondknock.tms.limiter import Priority
+from secondknock.tms.port import Courier
 from secondknock.understanding.llm import LlmProvider
 
 
@@ -28,7 +28,7 @@ class SharedKey(Exception):
 class BackgroundCouriers(Couriers):
     async def client_for(
         self, tenant_id: uuid.UUID, priority: Priority = "background"
-    ) -> TmsClient | None:
+    ) -> Courier | None:
         """Whatever priority the caller asks for."""
         return await super().client_for(tenant_id, "background")
 

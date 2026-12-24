@@ -24,7 +24,8 @@ from secondknock.db.models import OptOutScope, Tenant, TenantKind
 from secondknock.outbox.wanted import WantedLimiter
 from secondknock.tms.client import TmsClient, TmsKey
 from secondknock.tms.errors import TmsUnauthorized
-from secondknock.tms.limiter import Priority, ReadTime, database_time
+from secondknock.tms.limiter import Limiter, Priority, ReadTime, database_time
+from secondknock.tms.port import Courier
 
 SUBMITTED_KEY_LIFETIME = timedelta(hours=24)
 
@@ -45,27 +46,57 @@ class Visitor:
 
     tenant_id: uuid.UUID
     key: TmsKey
-    client: TmsClient
+    client: Courier
+
+
+@dataclass(frozen=True, slots=True)
+class Connection:
+    """What a courier client gets from us."""
+
+    key: TmsKey
+    limiter: Limiter
+    http: httpx.AsyncClient
+    priority: Priority
+    times: Times
+
+
+type Connect = Callable[[Connection], Courier]
+
+
+def connect_tms(connection: Connection) -> Courier:
+    times = connection.times
+    return TmsClient(
+        connection.key,
+        connection.limiter,
+        connection.http,
+        priority=connection.priority,
+        timer=times.timer,
+        sleep=times.sleep,
+    )
 
 
 class Couriers:
+    """The only place that knows which courier we work with. See `tms/port.py` for another."""
+
     def __init__(
         self,
         settings: Settings,
         db: AsyncEngine,
         http: httpx.AsyncClient,
         times: Times | None = None,
+        connect: Connect = connect_tms,
     ) -> None:
         self.times = times or Times()
         self.secrets = Secrets(settings.secret_key)
         self._settings = settings
         self._db = db
         self._http = http
+        self._connect = connect
         self._sessions = session_factory(db)
 
     async def client_for(
         self, tenant_id: uuid.UUID, priority: Priority = "customer"
-    ) -> TmsClient | None:
+    ) -> Courier | None:
         """The courier client of a tenant. None if there is no key for it any more."""
         async with self._sessions() as session:
             tenant = await session.get_one(Tenant, tenant_id)
@@ -132,11 +163,9 @@ class Couriers:
             deleted = select(func.count()).select_from(statement.cte("deleted"))
             return await session.scalar(deleted) or 0
 
-    def _client(self, tenant_id: uuid.UUID, key: TmsKey, priority: Priority) -> TmsClient:
+    def _client(self, tenant_id: uuid.UUID, key: TmsKey, priority: Priority) -> Courier:
         times = self.times
         limiter = WantedLimiter(
             self._db, tenant_id, read_time=times.read_time, timer=times.timer, sleep=times.sleep
         )
-        return TmsClient(
-            key, limiter, self._http, priority=priority, timer=times.timer, sleep=times.sleep
-        )
+        return self._connect(Connection(key, limiter, self._http, priority, times))

@@ -142,9 +142,9 @@ from secondknock.decisions.withdrawal import (
 from secondknock.outbox.store import Refused, Report, Settled, Trouble, Withdrawn
 from secondknock.outbox.writer import Outbox
 from secondknock.safety.masking import KnownValues
-from secondknock.tms.client import DEFAULT_TOTAL_SECONDS, TmsClient
 from secondknock.tms.errors import TmsError, TmsUnauthorized, TmsUnavailable
 from secondknock.tms.models import NdrEvent, ShipmentState
+from secondknock.tms.port import DEFAULT_TOTAL_SECONDS, Courier
 from secondknock.understanding.address import must_stay_local
 from secondknock.understanding.llm import LlmProvider, make_provider
 from secondknock.understanding.optout import is_opt_out
@@ -217,7 +217,7 @@ class Engine:
         # An entry disappears with the last request that uses it.
         self._readers: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
 
-    async def background_client(self, tenant_id: uuid.UUID) -> TmsClient | None:
+    async def background_client(self, tenant_id: uuid.UUID) -> Courier | None:
         return await self.couriers.client_for(tenant_id, "background")
 
     def _today(self) -> date:

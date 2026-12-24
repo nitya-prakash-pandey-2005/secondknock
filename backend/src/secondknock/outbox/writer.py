@@ -1,6 +1,6 @@
 """Sends the outbox to the courier, one write at a time, and finds out what really happened.
 
-Nobody but this module calls `TmsClient.write`. How each answer is treated:
+Nobody but this module calls `Courier.write`. How each answer is treated:
 
     answer with the requested values   settled
     answer with other values           read the shipment; proof settles it, else try again
@@ -62,7 +62,6 @@ from secondknock.outbox.verify import (
     shows,
 )
 from secondknock.outbox.wanted import asking
-from secondknock.tms.client import DEFAULT_TOTAL_SECONDS, TmsClient
 from secondknock.tms.errors import (
     TmsError,
     TmsNotFound,
@@ -73,6 +72,7 @@ from secondknock.tms.errors import (
     TmsWrongShipment,
 )
 from secondknock.tms.limiter import ReadTime, database_time
+from secondknock.tms.port import DEFAULT_TOTAL_SECONDS, Courier
 
 # One round, the write and the read after it, ends by then.
 ROUND_SECONDS = DEFAULT_TOTAL_SECONDS
@@ -84,7 +84,7 @@ POLL_SECONDS = 0.5
 
 # Returns the courier client of a tenant, with priority "background", or None if there is no
 # key for it any more. For a temporary problem, raise: the write stays in the queue.
-type ClientFor = Callable[[uuid.UUID], Awaitable[TmsClient | None]]
+type ClientFor = Callable[[uuid.UUID], Awaitable[Courier | None]]
 
 _log = logging.getLogger(__name__)
 
@@ -151,7 +151,7 @@ class Outbox:
         return await self._store.withdraw(session, conversation_id, shipment_id, ops)
 
     async def drain(
-        self, conversation_id: str, client: TmsClient, deadline: float
+        self, conversation_id: str, client: Courier, deadline: float
     ) -> tuple[Result, ...]:
         """Send what is queued, and return the outcome of each decision of this conversation
         that `mark_reported` has not seen yet, oldest first.
@@ -200,7 +200,7 @@ class Outbox:
     async def _work(
         self,
         queue: Queue,
-        client: TmsClient | None,
+        client: Courier | None,
         deadline: float,
         conversation_id: str | None = None,
     ) -> None:
@@ -225,7 +225,7 @@ class Outbox:
             extra = {"outbox_id": claim.row_id, "op": claim.write.op}
             _log.info(event or WriterEvent.CLAIM_LOST, extra=extra)
 
-    async def _send(self, awb: str, claim: Claim, client: TmsClient | None, end: float) -> Outcome:
+    async def _send(self, awb: str, claim: Claim, client: Courier | None, end: float) -> Outcome:
         """One round. No transaction is open here: this can take more than a minute."""
         if client is None:
             return HandOver(Trouble.NO_API_KEY, nothing_written=not claim.in_doubt)
@@ -277,7 +277,7 @@ class Outbox:
         return Doubt(trouble, disagreement(write, state))
 
 
-async def _find_out(awb: str, claim: Claim, client: TmsClient, end: float) -> Outcome:
+async def _find_out(awb: str, claim: Claim, client: Courier, end: float) -> Outcome:
     """One round for a write that the customer has taken back, but that may have happened."""
     try:
         state = await client.get_shipment(awb, deadline=end)
