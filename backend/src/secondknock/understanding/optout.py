@@ -8,6 +8,7 @@ import re
 from collections.abc import Sequence
 from itertools import pairwise
 
+from secondknock.understanding.stop_sentences import is_a_stop
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
     FILLER,
@@ -60,12 +61,61 @@ _KINDS_OF_MESSAGE = word_set("delivery parcel order courier tracking promotional
 _MANY_MESSAGES = word_set("messages msgs texts updates notifications alerts reminders sms emails")
 
 
+# "Kal shaam theek hai par message mat karna": a STOP may follow one of these in one breath.
+_JOINS = word_set(
+    """but then and now par lekin magar aur phir fir bas ab पर लेकिन मगर और फिर बस अब
+    apram appuram appram aana aanaa inime inimel ini அப்புறம் அப்பறம் பிறகு ஆனா ஆனால் இனிமே
+    இனிமேல் இனி"""
+)
+_NUMBERS = word_set("number no num nambar नंबर नम्बर நம்பர் நம்பரை நம்பர எண்ணை")
+_AGREES = word_set("yes fine correct sure good bring send")
+
+
+_NEW_NUMBER = re.compile(
+    r"(?<!\S)(?:new|another|other|different|naya|naye|nayi|dusra|doosra|नया|नये|नए|दूसरा|pudhu|puthu"
+    r"|vera|புது|புதிய|வேற) (?:phone |mobile |whatsapp )?(?:number|no|num|nambar|one|नंबर|நம்பர்)"
+)
+
+
 def is_opt_out(text: str) -> bool:
-    return any(map(asks_to_stop, typed_sentences(text)))
+    parts = typed_sentences(text)
+    if _NEW_NUMBER.search(" ".join(word for part in parts for word in part.words)):
+        # "Mera number hata do aur naya number likho" is a correction.
+        parts = tuple(part for part in parts if not _NUMBERS.intersection(part.words))
+    return any(map(asks_to_stop, parts))
 
 
 def asks_to_stop(part: Typed) -> bool:
-    return _asks_to_stop(_joined(part))
+    return _asks_to_stop(_joined(part)) or _where_a_stop_follows(part.words) is not None
+
+
+def without_stop(parts: Sequence[Typed]) -> list[Typed]:
+    """What the customer said beside the STOP: "haan" in "haan par message mat karna"."""
+    kept: list[Typed] = []
+    for part, following in pairwise([*parts, Typed(())]):
+        stops = asks_to_stop(part)
+        at = (_where_a_stop_follows(part.words) or 0) if stops else len(part.words)
+        if stops or asks_to_stop(following):
+            while at and part.words[at - 1] in _JOINS:
+                at -= 1
+        if at:
+            kept.append(Typed(part.words[:at], part.question))
+    return kept
+
+
+def _where_a_stop_follows(words: tuple[str, ...]) -> int | None:
+    for i, word in enumerate(words[:-1]):
+        before, after = words[:i], _joined(Typed(words[i + 1 :]))
+        if word not in _JOINS or not after or not _asks_to_stop(after):
+            continue
+        if _is_about_others(before) or not _CONTACT.isdisjoint(_single_meanings(before)):
+            # "Call pannunga apram message venam" asks for a call instead of a message.
+            continue
+        if meaning_of(after[0]) == "stop" and _AGREES.isdisjoint(_single_meanings(before)):
+            # "Gate par stop" is a place.
+            continue
+        return i
+    return None
 
 
 def _joined(part: Typed) -> tuple[str, ...]:
@@ -83,11 +133,13 @@ def _joined(part: Typed) -> tuple[str, ...]:
 
 
 def _asks_to_stop(typed: tuple[str, ...]) -> bool:
+    if _OLD_NUMBER.search(" ".join(typed)):
+        return False
     if "unsubscribe" in meanings(list(typed)):
         return True
-    if _is_about_others(typed) or _OLD_NUMBER.search(" ".join(typed)):
+    if _is_about_others(typed):
         return False
-    return any(
+    return is_a_stop(typed) or any(
         says(typed) for says in (_says_stop, _says_band, _refuses_messages, _wants_number_deleted)
     )
 
@@ -248,6 +300,9 @@ _BEFORE_MESSAGE = word_set("bring send want or never sure")
 _ALSO_BEFORE_MESSAGE = word_set("keep dare ever even start continue")
 _AFTER_MESSAGE = word_set("dont mat nosend notdo venam")
 _WISH = word_set("want karo send")
+_FORGET = word_set(
+    "forget bhoolna bhulna bhoolo bhooliye bhuliye भूलना भूलो भूलिए marakadhinga மறக்காதீங்க"
+)
 _WISH_FOR_ONE = word_set("karo do send dena")
 _BEFORE_MAT = word_set("now no stop sorry yes") | {FILLER}
 _PLEASE = word_set("please pls plz kindly")
@@ -259,12 +314,15 @@ def _refuses_messages(typed: tuple[str, ...]) -> bool:
     words = _single_meanings(typed)
     if _CONTACT.isdisjoint(words) or _is_limited(typed, words) or not _WHY.isdisjoint(words):
         return False
+    if not _FORGET.isdisjoint(typed):
+        # "Message karna mat bhoolna": please do message me.
+        return False
     for i, word in enumerate(words):
         if word == "message" and (_says_no_more(typed, i) or _says_dont(typed, words, i)):
             return True
         if word in _CONTACT and _says_never(typed, words, i):
             return True
-        if word == "message" and _refused_after(words[i + 1 :]):
+        if word == "message" and _refused_after(words[i + 1 : _next_request(typed, words, i)]):
             return True
     return False
 
@@ -321,6 +379,14 @@ def _says_never(typed: tuple[str, ...], words: list[str], at: int) -> bool:
     return not has_subject or "want" in words or not _AGAIN.isdisjoint(typed[at:])
 
 
+def _next_request(typed: tuple[str, ...], words: list[str], at: int) -> int:
+    """Where "message karo" ends in "message karo ab late mat karna"."""
+    for i in range(at + 2, len(typed)):
+        if typed[i] in _JOINS and words[i - 1] in ("karo", "send"):
+            return i
+    return len(typed)
+
+
 def _refused_after(after: list[str]) -> bool:
     """`after` is what follows "message", as in "message mat karo"."""
     after = [word for word in after if word not in (FILLER, "hai", "do")]
@@ -333,7 +399,11 @@ def _refused_after(after: list[str]) -> bool:
     for i, word in enumerate(after[:2]):
         if word in _AFTER_MESSAGE:
             # "Message me, don't call."
-            return after[i + 1 : i + 2] not in (["call"], ["come"], ["aana"])
+            wish = after[i + 1 :]
+            if "call" in wish and _AFTER_MESSAGE.isdisjoint(wish):
+                # "Message mat karna call karna"
+                return False
+            return wish[:1] not in (["call"], ["come"], ["aana"])
     return False
 
 

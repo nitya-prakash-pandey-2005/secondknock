@@ -319,7 +319,17 @@ async def test_send_it_does_not_agree_to_a_return() -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["ok book it, and then don't message me again", "haan bhej do, phir message mat karna"]
+    "text",
+    [
+        "ok book it, and then don't message me again",
+        "haan bhej do, phir message mat karna",
+        "haan kal shaam theek hai par message mat karna",
+        "theek hai par ab aur message nahi chahiye",
+        "haan bhej do, mera number list se nikal do",
+        "ठीक है, बस और मैसेज नहीं चाहिए",
+        "சரி அனுப்புங்க, இனிமே மெசேஜ் வேண்டாம்",
+        "seri anupunga apram message pannadhinga",
+    ],
 )
 async def test_a_yes_and_a_stop_book_first_and_then_stop(text: str) -> None:
     assert await written(text) == (BOOKING, STOP)

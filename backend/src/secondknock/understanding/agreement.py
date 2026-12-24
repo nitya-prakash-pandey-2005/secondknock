@@ -24,7 +24,7 @@ from collections.abc import Sequence
 from enum import Enum
 
 from secondknock.contracts import Intent, TemplateRef, Understanding
-from secondknock.understanding.optout import asks_to_stop
+from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
     Typed,
@@ -244,11 +244,6 @@ _TAMIL_REFUSAL = re.compile(
     r"(?:ாதீங்க|ாதீர்கள்|ாதே|ாது|வில்லை|மாட்டேன்|மாட்டோம்|மாட்டாங்க|மாட்டார்|வேண்டாம்|வேணாம்)$"
     r"|(?:aadhinga|adhinga|athinga|aadheenga|adheenga|maaten|maatten|maatanga|vendam|venam)$"
 )
-# "Evening is fine, but no more messages": what follows one of these may be a STOP of its own.
-_BEFORE_A_STOP = folded_set(
-    """but then par lekin magar aur phir fir पर लेकिन मगर और फिर apram appuram appram aana aanaa
-    அப்புறம் அப்பறம் பிறகு ஆனா ஆனால் and"""
-)
 # "See you tomorrow evening" agrees, and "we will see" does not.
 _MEETING = folded_set(
     "see meet milte milenge मिलते मिलेंगे paapom paakalam paakkalam pakalam பாக்கலாம் பார்க்கலாம் பார்ப்போம்"
@@ -285,7 +280,7 @@ def agreement(text: str, understood: Understanding) -> Agreement:
     """How clearly `text` says yes to "Shall I book this?"."""
     if not _agrees(text, understood):
         return Agreement.NONE
-    parts = [_without_stop(part).words for part in typed_sentences(text)]
+    parts = [part.words for part in without_stop(typed_sentences(text))]
     known = all(_is_known(words) for words in parts)
     return Agreement.PLAIN if known else Agreement.LIKELY
 
@@ -300,7 +295,7 @@ def _is_known(words: tuple[str, ...]) -> bool:
 
 def time_words(text: str) -> str:
     """Only the day and the slot of a message, to read them without the words around them."""
-    parts = [_without_stop(part).words for part in typed_sentences(text)]
+    parts = [part.words for part in without_stop(typed_sentences(text))]
     return " ".join(word for words in parts for word in words if _times((word,)))
 
 
@@ -309,8 +304,7 @@ def _agrees(text: str, understood: Understanding) -> bool:
         return False
     if _has_doubtful_sign(text) or _has_an_open_but(text) or _names_an_hour(text):
         return False
-    parts = [_without_stop(part) for part in typed_sentences(text)]
-    parts = [part for part in parts if part.words]
+    parts = without_stop(typed_sentences(text))
     if any(part.question for part in parts) or sum(len(part.words) for part in parts) > _LONGEST:
         return False
     has_day = understood.day is not None or understood.on_date is not None
@@ -341,16 +335,6 @@ def _names_an_hour(text: str) -> bool:
 def _times(words: tuple[str, ...]) -> list[str]:
     found = [meaning_of(word) or word for word in words]
     return [word for word in found if is_time_word(word)]
-
-
-def _without_stop(part: Typed) -> Typed:
-    """The part without a request for no more messages. The opt-out has been noted already."""
-    if asks_to_stop(part):
-        for i, word in enumerate(part.words):
-            if word in _BEFORE_A_STOP and asks_to_stop(Typed(part.words[i + 1 :] or ("",))):
-                return Typed(part.words[:i], part.question)
-        return Typed(())
-    return part
 
 
 def _says_yes(words: tuple[str, ...]) -> bool:

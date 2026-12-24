@@ -1,0 +1,191 @@
+"""Sentences that are a STOP from the first word to the last.
+
+`optout.py` finds a STOP inside other words, so it must be careful and misses many ways to say
+it. Here the whole sentence has to be "messages" and a refusal, or "my number" and "delete it".
+Nothing else may be left over, so "no messages at night" and "don't message my wife" never match.
+"""
+
+import re
+
+from secondknock.understanding.words import fold, folded_set
+
+
+def _any(text: str) -> str:
+    """One of the words or phrases between the bars, longest first."""
+    phrases = {" ".join(fold(phrase).split()) for phrase in text.replace("\n", "|").split("|")}
+    phrases.discard("")
+    return f"(?:{'|'.join(re.escape(p) for p in sorted(phrases, key=len, reverse=True))})"
+
+
+# These change nothing: "please", "from now on", "your", "to me", "sir".
+_SMALL = folded_set(
+    """please pls plz kindly just ok okay sir madam bro any all these those this your me again ever
+    anymore now more of the
+    ab aage se dobara dubara phir kripya bhai bhaiya yaar ji mujhe mujhko mereko muje hume
+    humko ye yeh
+    yaha idhar aap aapke aapka apke aapki tum log itne itna koi bhi sab saare hai h hain apni apne
+    अब आगे से दोबारा दुबारा फिर कृपया प्लीज प्लीज़ भाई भैया यार जी मुझे मुझको हमें हमको ये यह
+    आप आपके
+    आपका इतने इतना कोई भी सब सारे है हैं अपनी अपने
+    இனிமே இனிமேல் இனி தயவுசெய்து தயவு செய்து ப்ளீஸ் இந்த எந்த உங்க உங்கள் எனக்கு சார் அண்ணா ஒரு
+    கூட எல்லாம் எல்லா
+    inime inimel ini indha intha endha entha unga ungal enaku enakku oru kooda anna
+    ellam ella dhayavu senju"""
+)
+
+_MESSAGE = (
+    r"(?:"
+    + _any(
+        # Not "update" alone: "update nahi chahiye" can be about the address.
+        """message|messages|msg|msgs|mesg|mssg|messege|messeges|massage|massages|sms|smses
+        text|texts|whatsapp|whatsap|watsapp|whatsapps|notification|notifications|reminder
+        reminders|updates|alerts
+        मैसेज|मेसेज|मैसेजेस|मेसेजेस|मैसेजों|संदेश|संदेशे|सन्देश|एसएमएस|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप
+        वॉट्सएप|वाट्सएप|नोटिफिकेशन|रिमाइंडर
+        எஸ்எம்எஸ்|வாட்ஸ்அப்|வாட்ஸ்அப்ல|வாட்சப்|வாட்ஸப்|குறுஞ்செய்தி|குறுஞ்செய்திகள்|செய்தி|செய்திகள்
+        நோட்டிபிகேஷன்"""
+    )
+    + r"|மெ[சஸ][ேெ]ஜ\S*|mess?age(?:um|ah|a|lam)|msg(?:um|ah|a))"
+)
+# "Msg wsg" and "call or message". A call alone is no message.
+_BESIDE_MESSAGE = _any(
+    """call|calls|phone|ya|or|and|aur|wsg|vsg|vessage|wessage|वैसेज|कॉल|फोन|या|और|கால்|போன்
+    pe|par|पर|पे"""
+)
+_MESSAGES = rf"(?:{_BESIDE_MESSAGE} )*{_MESSAGE}(?: (?:{_BESIDE_MESSAGE}|{_MESSAGE}))*"
+
+_SEND = _any("bhejna|karna|aana|dena|भेजना|करना|आना|देना|भेजने|आने|bhejne|karne|aane")
+_HINDI_DONT = (
+    _any("mat|na|मत|न|ना")
+    + " "
+    + _any(
+        """bhejna|bhejo|bheje|bhejein|bhejen|bhejiye|bhejiyega|bheja karo|karna|karo|kare
+        karein|karen
+        kariye|kariyega|kijiye|kijiyega|kiya karo|dena|dalna|daalna|dalo|daalo|aane do|aaye
+        भेजना|भेजो|भेजे|भेजें|भेजिए|भेजिये|भेजिएगा|भेजा करो|करना|करो|करे|करें|करिए|करिये|कीजिए
+        कीजिये|कीजिएगा|किया करो|देना|डालना|डालो|डालिए|आने दो|आए"""
+    )
+)
+_HINDI_NOT_WANTED = (
+    _any("nahi|nahin|nhi|nai|नहीं|नही")
+    + " "
+    + _any(
+        """chahiye|chahie|chaiye|chahiyen|mangta|aana chahiye|aane chahiye|aani chahiye|bhejna|karna
+        bhejna chahiye|चाहिए|चाहिये|आना चाहिए|आने चाहिए|आनी चाहिए|भेजना|करना|भेजना चाहिए"""
+    )
+)
+_END = _any(
+    """karo|kar do|kardo|kar de|kar dena|karna|karein|karen|kare|kijiye|kar dijiye|kar dein|karwa do
+    करो|कर दो|कर दे|कर देना|करना|करें|करे|कीजिए|कीजिये|कर दीजिए|कर दीजिये|कर दें|करवा दो"""
+)
+_HINDI_STOP = (
+    rf"(?:{_SEND} )?(?:{_any('band|bandh|bund|stop|बंद|बन्द|स्टॉप')} {_END}|"
+    + _any("rok do|roko|rokiye|rok dijiye|rok dena|रोक दो|रोको|रोकिए|रोकिये|रोक दीजिए|रोक देना")
+    + ")"
+)
+_HINDI_NO_NEED = (
+    rf"(?:{_SEND} )?(?:ki|की) {_any('zarurat|jarurat|zaroorat|jaroorat|जरूरत|ज़रूरत')} "
+    + _any("nahi|nahin|nhi|नहीं|नही")
+)
+_TAMIL_NO = _any("வேண்டாம்|வேணாம்|வேணாங்க|வேண்டாங்க|வேண்டா|கூடாது")
+_TAMIL_DONT = (
+    rf"(?:(?:அனுப்ப|பண்ண|போட|வர|செய்ய)(?:க்)? ?)?{_TAMIL_NO}"
+    r"|வரக்கூடாது|(?:அனுப்பா|பண்ணா|போடா|செய்யா)(?:தீங்க|தீர்கள்|தீங்கள்|தே|த|திங்க)"
+)
+_TAMIL_STOP = (
+    rf"(?:{_any('அனுப்புறத|அனுப்புறதை|அனுப்பறத|அனுப்புவதை|பண்றத|பண்றதை')} )?"
+    r"(?:நிறுத்து(?:ங்க|ங்கள்)?|நிறுத்தி(?:டுங்க|ருங்க|விடுங்கள்)|நிறுத்தவும்"
+    r"|ஸ்டாப் (?:பண்ணுங்க|பண்ணிடுங்க))"
+)
+_ROMAN_TAMIL_DONT = (
+    r"(?:(?:an+u+p+a|pan+a|poda|vara) ?)?(?:ve+n+d?a+m?(?:nga)?|kooda+(?:dh|th)u|kuda+(?:dh|th)u)"
+    r"|(?:an+u+p+|pan+|pod+|seyy?)a+(?:dh|th|d|t)(?:(?:i+|ee|ei)nga(?:l)?|a|e|ey)"
+)
+_ROMAN_TAMIL_STOP = (
+    r"(?:(?:an+u+p+u*radha|pan+radha) )?"
+    r"(?:nirut+h?(?:unga|ungal|u|idunga|irunga)|stop (?:pannunga|pannidunga|pannirunga))"
+)
+_REFUSAL = "|".join(
+    (
+        _HINDI_DONT,
+        _HINDI_NOT_WANTED,
+        _HINDI_STOP,
+        _HINDI_NO_NEED,
+        _TAMIL_DONT,
+        _TAMIL_STOP,
+        _ROMAN_TAMIL_DONT,
+        _ROMAN_TAMIL_STOP,
+    )
+)
+_ENGLISH = _any(
+    # Not "no": "no message" mostly means that none came.
+    """stop|stop sending|quit|quit sending|cease|cease sending|dont send|never send
+    i dont want|enough"""
+)
+
+_NUMBER = (
+    _any("my|mera|mere|mra|is|en|ennoda|मेरा|मेरे|इस|என்|என்னோட|என்னுடைய")
+    + " (?:"
+    + _any("phone|mobile|whatsapp|मोबाइल|फोन|व्हाट्सएप|மொபைல்|போன்")
+    + " )?"
+    + _any(
+        """number|numbers|no|num|nambar|numbar|contact|contact number|numbera|numberai
+        numbarai|nambara
+        नंबर|नम्बर|நம்பர்|நம்பரை|நம்பர|எண்ணை|எண்"""
+    )
+    + "(?: (?:ko|को))?"
+)
+_FROM_LIST = (
+    # Without the "se", which is one of the small words.
+    r"(?: "
+    + _any(
+        """list|list me|system|database|लिस्ट|लिस्ट में|सूची|सिस्टम|list la irundhu
+        list la irundu|listla irundhu|listla irundu|listla|லிஸ்ட்ல இருந்து
+        லிஸ்ட்லேர்ந்து|லிஸ்ட்ல|பட்டியலில் இருந்து|பட்டியலிலிருந்து"""
+    )
+    + ")?"
+)
+_DELETE = _any(
+    """hata do|hatao|hata de|hata dena|hata dijiye|hataiye|hata dein|nikal do|nikaal do|nikal dena
+    nikaal dena|nikalo|nikaalo|nikal dijiye|nikaal dijiye|हटा दो|हटाओ|हटा दे|हटा देना|हटा दीजिए
+    हटाइए
+    हटा दें|निकाल दो|निकाल देना|निकालो|निकाल दीजिए|निकाल दें
+    eduthudunga|eduthrunga|eduthirunga|edunga|neekkunga|neekidunga|neekkidunga|thookidunga
+    எடுத்துடுங்க|எடுத்திடுங்க|எடுத்திருங்க|எடுங்க|நீக்குங்க|நீக்குங்கள்|நீக்கிடுங்க|நீக்கவும்
+    நீக்கி விடுங்கள்|தூக்கிடுங்க"""
+)
+_DELETE_WITH_ENGLISH = (
+    _any("delete|remove|block|unsubscribe|डिलीट|रिमूव|ब्लॉक|டெலிட்|ரிமூவ்|பிளாக்")
+    + " (?:"
+    + _END
+    + "|"
+    + _any("pannunga|pannidunga|pannirunga|panunga|பண்ணுங்க|பண்ணிடுங்க|பண்ணிருங்க")
+    + ")"
+)
+_MINE = _any("my number|my no|my contact|my phone number|my mobile number|my whatsapp number|me")
+_OFF_THE_LIST = r"(?: from (?:list|system|records|database|contacts))?"
+
+_STOPS = re.compile(
+    "|".join(
+        f"(?:{whole})"
+        for whole in (
+            rf"{_MESSAGES} (?:{_REFUSAL})",
+            rf"(?:{_REFUSAL}) {_MESSAGES}",
+            rf"{_ENGLISH} {_MESSAGES}",
+            rf"{_NUMBER}{_FROM_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
+            rf"(?:remove|delete|unsubscribe|block) {_MINE}{_OFF_THE_LIST}",
+            rf"take {_MINE} off(?: list)?",
+            rf"(?:i want to )?opt (?:{_MINE} )?out",
+        )
+    )
+)
+# "Me" is small beside "don't message", but it is what "remove me" is about.
+_SMALL_BESIDE_ME = _SMALL - {"me"}
+
+
+def is_a_stop(words: tuple[str, ...]) -> bool:
+    """`words` is one sentence, with "do not" written as "dont"."""
+    return any(
+        _STOPS.fullmatch(" ".join(word for word in words if word not in small)) is not None
+        for small in (_SMALL, _SMALL_BESIDE_ME)
+    )
