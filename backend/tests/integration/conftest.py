@@ -1,4 +1,4 @@
-"""A migrated database for the whole run. Without Postgres these tests fail, never skip."""
+"""A migrated database for each test file. Without Postgres these tests fail, never skip."""
 
 import asyncio
 import os
@@ -63,7 +63,8 @@ def migrate() -> Callable[[str, str], None]:
     return run
 
 
-@pytest.fixture(scope="session")
+# One for each file: the demo company that one file makes must not surprise the next one.
+@pytest.fixture(scope="module")
 def database_url(migrate: Callable[[str, str], None]) -> Iterator[str]:
     with _empty_database() as url:
         migrate(url, "head")
