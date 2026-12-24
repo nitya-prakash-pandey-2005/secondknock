@@ -123,23 +123,69 @@ def merge_address(known: AddressDraft, new: AddressDraft) -> AddressDraft:
     The landmark matters: a write without one erases the landmark the courier had.
     """
     moved = new.line1 and new.pincode and known.pincode and new.pincode != known.pincode
-    if moved and not _same_text(new.line1, known.line1):
+    if moved and not _repeats(new.line1, known.line1):
         # A different street in a different area. The old landmark would mislead the courier.
         return new
-    line1 = new.line1 or known.line1
-    house = known.line1 if known.line1 and not is_long_enough(known.line1) else None
-    if house and new.line1 and house.casefold() not in new.line1.casefold():
-        # We asked for the street that belongs to "B-17", so keep the "B-17".
-        line1 = f"{house}, {new.line1}"
+    landmark = known.landmark if _repeats(new.landmark, known.landmark) else new.landmark
     return AddressDraft(
-        line1=line1,
-        landmark=new.landmark or known.landmark,
+        line1=_merge_line(known, new.line1),
+        landmark=landmark or known.landmark,
         pincode=new.pincode or known.pincode,
     )
 
 
-def _same_text(one: str | None, other: str | None) -> bool:
-    return (one or "").casefold().split() == (other or "").casefold().split()
+_A_FLOOR = re.compile(r"(?i)\b(?:floor|manzil|maadi)\b|मंज़?िल|மாடி")
+_NUMBER = re.compile(r"\d[\w/-]*|\b\w-\d[\w/-]*")
+# "4th Cross" and "Gali no 3" name a street. "Flat 5" and "46-A" name a house.
+_STREET_NUMBER = re.compile(
+    r"(?i)\d+(?:st|nd|rd|th|वीं|வது)\b|(?:gali|street|lane|road|cross|sector|phase|block|main|ward"
+    r"|गली|सेक्टर|ब्लॉक|वार्ड|தெரு|பிளாக்)\W*(?:no|number|num|नंबर|எண்)?\W*\d+"
+)
+_WORDS_OF_A_FLOOR = 4
+_ONLY_THE_HOUSE = """flat house no number num door plot room h makan makaan ghar is it the
+फ्लैट मकान घर नंबर प्लॉट வீடு வீட்டு கதவு எண் பிளாட் நம்பர்"""
+_HOUSE_WORDS = frozenset(_ONLY_THE_HOUSE.split())
+
+
+def _merge_line(known: AddressDraft, new: str | None) -> str | None:
+    """People send an address in pieces, and correct one part of it later."""
+    old = known.line1
+    if not new or not old:
+        return new or old
+    if _repeats(new, old):
+        return old
+    if _repeats(old, new):
+        return new
+    if _A_FLOOR.search(new) and len(new.split()) < _WORDS_OF_A_FLOOR:
+        return f"{old}, {new}"
+    if not is_long_enough(old):
+        # We asked for the street that belongs to "B-17", so keep the "B-17".
+        return f"{old}, {new}"
+    house, old_house = _house_number(new), _house_number(old)
+    if house and old_house:
+        rest = {word for word in _plain_words(new) if house.casefold() not in word}
+        # "It is flat 46-A, not 44-A": the street stays.
+        only_the_house = rest <= _HOUSE_WORDS | set(_plain_words(old))
+        return old.replace(old_house, house, 1) if only_the_house else new
+    # Without a pincode the address is still being typed, one message after the other.
+    return new if known.pincode else f"{old}, {new}"
+
+
+def _house_number(line: str) -> str | None:
+    found = _NUMBER.search(_STREET_NUMBER.sub(lambda match: " " * len(match[0]), line))
+    return found[0] if found else None
+
+
+def _repeats(part: str | None, whole: str | None) -> bool:
+    """True if every word of `part` is in `whole`, in the same order."""
+    said, known = _plain_words(part), _plain_words(whole)
+    return bool(said) and any(
+        known[i : i + len(said)] == said for i in range(len(known) - len(said) + 1)
+    )
+
+
+def _plain_words(text: str | None) -> list[str]:
+    return re.sub(r"[\s,.]+", " ", text or "").casefold().split()
 
 
 def address_payload(address: AddressDraft) -> Mapping[str, str]:
