@@ -21,9 +21,10 @@ from secondknock.config import Settings
 from secondknock.conversation.secrets import Secrets
 from secondknock.db.engine import session_factory
 from secondknock.db.models import OptOutScope, Tenant, TenantKind
+from secondknock.outbox.wanted import WantedLimiter
 from secondknock.tms.client import TmsClient, TmsKey
 from secondknock.tms.errors import TmsUnauthorized
-from secondknock.tms.limiter import Limiter, Priority, ReadTime, database_time
+from secondknock.tms.limiter import Priority, ReadTime, database_time
 
 SUBMITTED_KEY_LIFETIME = timedelta(hours=24)
 
@@ -133,7 +134,7 @@ class Couriers:
 
     def _client(self, tenant_id: uuid.UUID, key: TmsKey, priority: Priority) -> TmsClient:
         times = self.times
-        limiter = Limiter(
+        limiter = WantedLimiter(
             self._db, tenant_id, read_time=times.read_time, timer=times.timer, sleep=times.sleep
         )
         return TmsClient(
