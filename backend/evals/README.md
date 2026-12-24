@@ -143,3 +143,10 @@ makes it a little less new. So every run is written down here.
 | 24 Dec | 1e206f1 | `compare`, 4 runs | With the corrected gate: 138 of 296 right in each run. This is the report in `reports/rules.md` |
 | 24 Dec | 1e206f1 | `run --faults`, 4 runs | Does a failing courier change anything? `reports/rules-faults.md` |
 | 24 Dec | 1e206f1 | `run --drill`, 2 passes | What an LLM would receive. `reports/drill.md` |
+
+### What was learned from it
+
+The rule above has one exception so far. The first report counted 2 conversations with messages
+after STOP. A missed STOP is a legal problem, so the STOP rules were widened on 24 December
+(95c45da). The new phrases were invented for that, and nobody opened the conversations for it. Still,
+the next result on these 2 conversations is not a first look any more.
