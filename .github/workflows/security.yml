@@ -1,0 +1,39 @@
+name: security
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A key in an old commit is as public as one in the newest.
+          fetch-depth: 0
+      # gitleaks v8.30.1
+      - run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner --verbose
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Python packages
+        working-directory: backend
+        run: |
+          uv export --quiet --locked --no-emit-project --output-file "$RUNNER_TEMP/packages.txt"
+          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/packages.txt" --disable-pip --require-hashes
+      - name: website packages
+        working-directory: frontend
+        run: npm audit --package-lock-only --audit-level=moderate
