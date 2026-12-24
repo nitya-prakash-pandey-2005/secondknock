@@ -219,10 +219,13 @@ async def test_no_address_and_no_name_reaches_a_model(shops: OpenShop) -> None:
             "flurb my number is 9000000012 wibble",
         ):
             await shop.say(conversation, words)
+    assert model.seen
+    calls = len(model.seen)
+    # We asked for an address, so any answer may be one, also without a word like "road".
     async with shops(provider=model, reason_code="ADDRESS_ISSUE") as shop:
         conversation = await shop.start()
-        await shop.say(conversation, "Quuxley Mansion behind the frobnicator")
-    assert model.seen
+        await shop.say(conversation, "quuxley wibble flurb")
+    assert len(model.seen) == calls
     sent = "\n".join(model.seen).casefold()
     private = ["zubin", "exampleji", shop.awb.casefold(), "example heights", "mg road", "400021"]
     assert [word for word in [*private, "9000000012", "quuxley"] if word in sent] == []

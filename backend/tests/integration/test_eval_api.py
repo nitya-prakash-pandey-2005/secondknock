@@ -352,6 +352,21 @@ async def test_a_new_start_waits_for_an_unfinished_write(shop: Shop) -> None:
     assert shop.done == [BOOK_TOMORROW]
 
 
+async def test_a_new_start_also_finishes_what_a_refused_write_leads_to(shops: OpenShop) -> None:
+    async with shops(reason_code="ADDRESS_ISSUE") as shop:
+        assert shop.time
+        old = await shop.start()
+        shop.faults(always(Fault.ERROR_BEFORE))
+        await shop.say(old, ADDRESS_TEXT.replace("400021", "999999"))
+        await shop.say(old, "yes. STOP")
+        assert shop.done == []
+        shop.faults()
+        shop.time.clock.advance(301)
+        # The courier refuses the address, and only then can the opt-out go.
+        assert (await shop.post_start()).json()["messages"] == []
+        assert shop.done == [("opt-out", {})]
+
+
 # --- bad requests ------------------------------------------------------------------------
 
 
