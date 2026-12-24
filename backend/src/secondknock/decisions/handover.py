@@ -1,0 +1,84 @@
+"""When the bot may talk again although it has promised that a person will reply.
+
+The conversation waits for a person, and nobody has taken it yet. A clear new request is then
+better answered now than tomorrow. The desk still sees that a person is needed, because the reason
+stays until the case is resolved.
+
+    not_understood, no_reply,        any clear request
+    fix_saved_no_slot,
+    asked_for_human,
+    withdrawn_too_late
+    action_not_allowed               any request that the brand allows
+    pincode_failures                 any. A good address solves it. A bad one ends here again
+    too_many_changes                 all but another change of the day, which is what is limited
+    changed_mind_after_return        none. The courier would book a parcel that is on its way back
+    courier_refused, courier_unclear none. We do not know how things stand at the courier, so any
+                                     answer about the delivery could be wrong
+    courier_says_opted_out           none. They want no messages
+"""
+
+from dataclasses import replace
+
+from secondknock.contracts import (
+    BrandPolicy,
+    ConversationState,
+    Decision,
+    DecisionContext,
+    Intent,
+    Lifecycle,
+    TemplateRef,
+    Understanding,
+    WriteOp,
+)
+from secondknock.decisions.decide import _ask_next, _asked_actions
+from secondknock.decisions.state import HandoverReason
+
+_ONLY_A_PERSON = frozenset(
+    {
+        HandoverReason.CHANGED_MIND_AFTER_RETURN,
+        HandoverReason.COURIER_REFUSED,
+        HandoverReason.COURIER_UNCLEAR,
+        HandoverReason.COURIER_SAYS_OPTED_OUT,
+    }
+)
+# A booking or a return does not end these: they asked for a person, or the courier's answer
+# still has to be looked at.
+_NEEDS_A_PERSON_ANYWAY = _ONLY_A_PERSON | {HandoverReason.ASKED_FOR_HUMAN}
+
+
+def needs_a_person(reason: str | None) -> bool:
+    """True if no message of the customer can bring the bot back."""
+    return reason in _ONLY_A_PERSON
+
+
+def is_solved_by_success(reason: str | None) -> bool:
+    """True if nobody has to look any more once the courier has confirmed a booking or return."""
+    return reason is not None and reason not in _NEEDS_A_PERSON_ANYWAY
+
+
+def reopened(
+    state: ConversationState, u: Understanding, reason: str | None, policy: BrandPolicy
+) -> ConversationState | None:
+    """The state in which `decide` can handle this message, or None if a person must."""
+    asked = _asked_actions(u)
+    if needs_a_person(reason) or state.facts.cancel:
+        return None
+    if not asked or u.needs_clarification or Intent.HUMAN in u.intents:
+        return None
+    if not asked <= policy.allowed_ops:
+        return None
+    if reason == HandoverReason.TOO_MANY_CHANGES and WriteOp.REATTEMPT in asked:
+        return None
+    # Writes that were with the courier when we handed it over may still be there.
+    lifecycle = Lifecycle.WRITING if state.pending else Lifecycle.AWAITING_CUSTOMER
+    return replace(state, lifecycle=lifecycle, not_understood=0)
+
+
+def ask_again(state: ConversationState, ctx: DecisionContext) -> Decision:
+    """A person has given the conversation back without answering the customer. Say how things
+    stand, or ask what we still need to know."""
+    if state.facts.cancel:
+        return Decision(
+            replace(state, lifecycle=Lifecycle.DONE), replies=(TemplateRef("return_already_sent"),)
+        )
+    return _ask_next(state, ctx, (), wants_parcel=False)

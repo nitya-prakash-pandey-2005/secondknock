@@ -29,6 +29,7 @@ from secondknock.db.models import (
     Conversation,
     Message,
     NdrSource,
+    OutboxWrite,
     Shipment,
     Tenant,
     TimelineEvent,
@@ -156,6 +157,11 @@ class Shop:
         async with session_factory(self.db)() as session:
             query = select(func.count()).select_from(model).where(*where)
             return await session.scalar(query) or 0
+
+    async def count_open(self, conversation_id: str) -> int:
+        """Writes that can still reach the courier."""
+        mine = OutboxWrite.conversation_id == conversation_id
+        return await self.count(OutboxWrite, mine, OutboxWrite.finished_at.is_(None))
 
     # --- time, the worker and people --------------------------------------------------------
 

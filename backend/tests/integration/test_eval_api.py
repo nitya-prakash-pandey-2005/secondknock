@@ -31,7 +31,7 @@ from integration.outbox_support import always, failing
 from secondknock.api.app import create_app
 from secondknock.contracts import Language
 from secondknock.db.models import Conversation, Message
-from tms_simulator.faults import Fault, Operation
+from tms_simulator.faults import Fault, FaultPlan, Operation
 
 type OpenShop = Callable[..., AbstractAsyncContextManager[Shop]]
 ASK_TOMORROW = said(("detail_reattempt", BOOK_TOMORROW[1]), "confirm")
@@ -79,10 +79,11 @@ async def test_a_conversation_from_start_to_booking(shop: Shop) -> None:
 
 async def test_it_reads_the_courier_with_the_submitted_key_and_calls_it_rarely(shop: Shop) -> None:
     conversation = await shop.start()
-    assert len(shop.road.seen) == 1
+    # The failed attempt, and the shipment: only that one says if they have opted out.
+    assert [seen.path for seen in shop.road.seen] == ["/v1/ndr", f"/v1/shipments/{shop.awb}"]
     await shop.say(conversation, "tomorrow evening")
     await shop.say(conversation, "yes")
-    assert [seen.method for seen in shop.road.seen] == ["GET", "POST"]
+    assert [seen.method for seen in shop.road.seen] == ["GET", "GET", "POST"]
 
 
 @pytest.mark.parametrize(
@@ -255,6 +256,16 @@ async def test_stopped_at_the_courier_means_silence_here(shop: Shop) -> None:
     assert (await shop.post_start()).json()["messages"] == []
 
 
+async def test_opted_out_at_the_courier_before_the_first_start_means_silence(shop: Shop) -> None:
+    shop.tms._tenants[shop.api_key].shipments[shop.awb].opted_out = True
+    started = await shop.post_start()
+    assert started.status_code == 200
+    assert started.json()["messages"] == []
+    assert await shop.say(started.json()["conversation_id"], "tomorrow evening") == []
+    assert len(shop.road.seen) == 2
+    assert shop.done == []
+
+
 # --- how a shipment stands at the start --------------------------------------------------
 
 
@@ -352,6 +363,34 @@ async def test_a_new_start_waits_for_an_unfinished_write(shop: Shop) -> None:
     assert shop.done == [BOOK_TOMORROW]
 
 
+async def test_a_start_waits_for_a_yes_that_comes_in_between(
+    shops: OpenShop, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The yes is decided after the start has looked for unfinished writes."""
+    async with shops(real_time=True) as shop:
+        old = await shop.start()
+        await shop.say(old, "tomorrow evening")
+        shop.faults(FaultPlan(script=always(Fault.SLOW).script, slow_seconds=1.0))
+        finish = shop.engine._finish_writes
+        answers: list[asyncio.Task[list[str]]] = []
+
+        async def then_comes_a_yes(*args: Any) -> None:
+            await finish(*args)
+            if not answers:
+                answers.append(asyncio.create_task(shop.say(old, "yes")))
+                while not shop.road.writes:
+                    await asyncio.sleep(0.02)
+
+        monkeypatch.setattr(shop.engine, "_finish_writes", then_comes_a_yes)
+        started = await shop.post_start()
+        assert started.status_code == 200
+        assert await answers[0]
+        [(op, booking)] = shop.done
+        assert op == "reattempt"
+        text = said("open_greeting", ("already_booked", booking))
+        assert started.json()["messages"] == [{"text": text}]
+
+
 async def test_a_new_start_also_finishes_what_a_refused_write_leads_to(shops: OpenShop) -> None:
     async with shops(reason_code="ADDRESS_ISSUE") as shop:
         assert shop.time
@@ -435,7 +474,16 @@ async def test_nothing_readable_is_asked_again(shop: Shop, words: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "words", ["a" * 100_000, "stop " * 20_000, "नमस्ते " * 15_000, "?!" * 50_000]
+    "words",
+    [
+        "a" * 100_000,
+        "stopp1ng " * 10_000,
+        "नमस्ते " * 15_000,
+        "?!" * 50_000,
+        "delivxry tomorrxw " * 6_000,
+        "dont " * 20_000,
+        " \n" * 50_000 + "x",
+    ],
 )
 async def test_a_huge_message_is_answered_quickly_and_not_kept_whole(
     shop: Shop, words: str
@@ -447,9 +495,20 @@ async def test_a_huge_message_is_answered_quickly_and_not_kept_whole(
     assert await shop.count(Message, kept, Message.author == "customer") == 1
 
 
-async def test_a_stop_inside_a_very_long_message_counts(shop: Shop) -> None:
+@pytest.mark.parametrize(
+    "words",
+    [
+        "bla bla bla. " * 5_000 + "STOP",
+        "stop " * 20_000,
+        "bla bla bla. " * 40 + "STOP. " + "bla bla bla. " * 40,
+        "STOP messaging me " + "I have told you people so many times already " * 15,
+        "bla " * 200 + "\nstop\n" + "bla " * 200,
+    ],
+    ids=["end", "nothing else", "middle", "beginning", "own line"],
+)
+async def test_a_stop_inside_a_very_long_message_counts(shop: Shop, words: str) -> None:
     conversation = await shop.start()
-    assert await shop.say(conversation, "bla bla bla. " * 5_000 + "STOP") == [STOPPED]
+    assert await shop.say(conversation, words) == [STOPPED]
     assert shop.done == [("opt-out", {})]
 
 

@@ -8,6 +8,7 @@ stands, and that already asks the customer to be clearer.
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from datetime import date
 
 from secondknock.contracts import Intent, Language, TemplateRef, Understanding
 from secondknock.replies.render import render_message
@@ -18,6 +19,8 @@ from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
 from secondknock.understanding.rules import understand_by_rules
+from secondknock.understanding.times import MONTHS
+from secondknock.understanding.words import fold, split_words
 
 log = logging.getLogger(__name__)
 
@@ -41,12 +44,14 @@ class MessageContext:
     earlier: Sequence[str] = field(default=(), repr=False)
     # Our last reply. References and not text, because the text may show a new address.
     question: Sequence[TemplateRef] = field(default=(), repr=False)
+    # The date in India, to complete "23 December". None: the real date.
+    today: date | None = None
 
 
 async def understand(
     text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
 ) -> Understanding:
-    rules = understand_by_rules(text, context.expecting_address)
+    rules = understand_by_rules(text, context.expecting_address, context.today)
     if Intent.OPT_OUT in rules.intents:
         return rules
     if must_stay_local(text, context.expecting_address):
@@ -64,17 +69,20 @@ async def understand(
         # Without the error: its text could hold the customer's words.
         log.error(LlmEvent.FAILED)
         return rules
-    if answer.intents == NOT_UNDERSTOOD.intents:
+    if answer.intents == NOT_UNDERSTOOD.intents and answer.question is None:
         return rules
+    if rules.day or rules.on_date:
+        # The rules read the original text. The LLM saw it with clock times hidden.
+        answer = replace(answer, day=rules.day, on_date=rules.on_date)
     return limit_powers(
         replace(
             answer,
             intents=answer.intents | (rules.intents & _KEPT_FROM_RULES),
-            # The rules read the original text. The LLM saw it with clock times hidden.
-            day=rules.day or answer.day,
             slot=rules.slot or answer.slot,
             language=rules.language,
-        )
+            question=rules.question or answer.question,
+        ),
+        keep_date=True,
     )
 
 
@@ -84,7 +92,14 @@ async def _ask_llm(
     masked = _safe_to_send(text, context.earlier, context.known)
     question = _question(context.question, context.language)
     # Limited here too, so that the safety rule does not depend on how a provider is written.
-    return limit_powers(await provider.extract(masked, question, context.language, ledger))
+    answer = await provider.extract(masked, question, context.language, ledger)
+    return limit_powers(answer, keep_date=_names_month_of(answer.on_date, text))
+
+
+def _names_month_of(on_date: date | None, text: str) -> bool:
+    """Believe a date from the LLM only if the customer typed that month."""
+    months = {MONTHS.get(word) for word in split_words(fold(text))}
+    return on_date is not None and on_date.month in months
 
 
 def _safe_to_send(text: str, earlier: Sequence[str], known: KnownValues) -> str:

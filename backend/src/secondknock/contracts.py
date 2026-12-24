@@ -7,6 +7,7 @@ decision can be replayed from its inputs and tested without a database or a netw
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Literal, Self
 
@@ -72,6 +73,18 @@ class Intent(StrEnum):
     UNKNOWN = "unknown"
 
 
+class Question(StrEnum):
+    """Something the customer asks, which changes nothing."""
+
+    WHO = "who"  # who are you, is this a scam
+    AMOUNT = "amount"  # how much do I have to pay
+    CONTENTS = "contents"  # what is in the parcel
+    STATUS = "status"  # is it booked, when does it come
+    EXACT_TIME = "exact_time"
+    CALL = "call"  # will he call me
+    THANKS = "thanks"
+
+
 class WriteOp(StrEnum):
     """Courier actions. Each value is the last path segment of the TMS endpoint."""
 
@@ -115,9 +128,12 @@ class Understanding:
     day: DayWord | None = None
     on_date: date | None = None
     slot: Slot | None = None
+    # An empty draft means: they say that the address we have is right.
     address: AddressDraft | None = None
     language: Language | None = None
     needs_clarification: bool = False
+    # Alone it comes with UNKNOWN, but it was understood, so it needs no clarification.
+    question: Question | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,6 +198,9 @@ class DecisionContext:
     city: str
     policy: BrandPolicy = field(default_factory=BrandPolicy)
     pincode: PincodeStatus = PincodeStatus.UNCHECKED
+    # None: nothing to pay in cash, or not known.
+    cod_amount: Decimal | None = None
+    payment_mode: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

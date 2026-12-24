@@ -56,6 +56,8 @@ class HandoverReason(StrEnum):
     COURIER_SAYS_OPTED_OUT = "courier_says_opted_out"
     COURIER_UNCLEAR = "courier_unclear"
     NOT_UNDERSTOOD = "not_understood"
+    # "Don't book it" came when the courier was already doing it.
+    WITHDRAWN_TOO_LATE = "withdrawn_too_late"
 
 
 # --- questions ------------------------------------------------------------------------

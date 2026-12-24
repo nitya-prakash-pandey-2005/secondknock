@@ -28,6 +28,7 @@ from integration.outbox_support import always
 from integration.support import STAGE
 from secondknock.contracts import DayWord, Intent, Language, Slot, Understanding
 from secondknock.conversation.engine import ConversationEnded, NotYours, OptedOut
+from secondknock.db.engine import session_factory
 from secondknock.db.models import (
     Channel,
     ConfirmedDecision,
@@ -126,6 +127,72 @@ async def test_messages_are_read_in_the_order_they_came(shops: OpenShop) -> None
         assert len(second) == 1
         texts = await shop.bot_texts(conversation)
         assert texts == [said("not_understood", "ask_day_slot"), second[0]]
+
+
+async def test_six_messages_at_once_ask_the_model_six_times(shops: OpenShop) -> None:
+    """The free model gives us 100 answers a day."""
+
+    class Model(NoProvider):
+        async def extract(
+            self, masked_text: str, question: str, language: Language, ledger: LlmLedger
+        ) -> Understanding:
+            asked.append(masked_text)
+            await asyncio.sleep(0.05)
+            return NOT_UNDERSTOOD
+
+    asked: list[str] = []
+    async with shops(provider=Model(), real_time=True) as shop:
+        conversation = await shop.start()
+        words = [f"flurb the {word}" for word in ("ba", "be", "bi", "bo", "bu", "by")]
+        await asyncio.gather(*(shop.say(conversation, text) for text in words))
+        assert sorted(asked) == sorted(words)
+
+
+async def test_a_model_that_never_answers_costs_no_more_than_the_deadline(
+    shops: OpenShop,
+) -> None:
+    class Silence(NoProvider):
+        async def extract(
+            self, masked_text: str, question: str, language: Language, ledger: LlmLedger
+        ) -> Understanding:
+            await asyncio.sleep(60)
+            return NOT_UNDERSTOOD
+
+    async with shops(provider=Silence(), real_time=True) as shop:
+        conversation = await shop.start()
+
+        async def receive(words: str) -> tuple[str, ...]:
+            return await shop.engine.receive(
+                conversation, words, channel=Channel.EVALUATION, seconds=3
+            )
+
+        async with asyncio.timeout(5):
+            first, second = await asyncio.gather(receive("flurb the wibble"), receive("wibble"))
+        # The second waited for its turn until the time was up, and is read by rules then.
+        assert first == second == (said("not_understood", "ask_day_slot"),)
+
+
+async def test_a_conversation_that_never_stands_still_is_answered_too(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each time we have read the message, another process has changed what it may mean."""
+    conversation = await shop.start()
+    read = shop.engine._understand
+    readings: list[bool] = []
+
+    async def meanwhile(*args: Any, by_rules: bool) -> Understanding:
+        readings.append(by_rules)
+        async with session_factory(shop.db).begin() as session:
+            row = await session.get_one(Conversation, conversation)
+            pincode = None if row.facts["pincode"] else "400021"
+            row.facts = {**row.facts, "pincode": pincode}
+        return await read(*args, by_rules=by_rules)
+
+    monkeypatch.setattr(shop.engine, "_understand", meanwhile)
+    async with asyncio.timeout(10):
+        assert len(await shop.say(conversation, "tomorrow evening")) == 1
+    # Twice with the model, and then once by the rules, which decide on the spot.
+    assert readings == [False, False, True]
 
 
 async def test_a_yes_that_crosses_with_a_new_question_books_nothing(shops: OpenShop) -> None:
@@ -292,7 +359,7 @@ async def test_stop_counts_for_every_shipment_of_a_person(shop: Shop) -> None:
 
     assert await shop.engine.remind(second, (await shop.row(second)).version) is False
     assert await shop.chat(second, "tomorrow evening") == []
-    assert await shop.engine.take_over(second, user, (await shop.row(second)).version)
+    assert not await shop.engine.take_over(second, user, (await shop.row(second)).version)
     with pytest.raises(OptedOut):
         await shop.engine.say_as_person(second, user, "Hello", "h1")
     third = await shop.open_chat(tenant, shop.new_shipment(phone="9000000001"))
@@ -448,14 +515,15 @@ async def test_two_workers_with_one_result_tell_it_once(shop: Shop) -> None:
 
 
 async def test_a_new_wish_while_the_old_one_is_unconfirmed(shop: Shop) -> None:
+    """Nobody books a day that the customer has already replaced."""
     conversation = await writing(shop)
     changed = await shop.say(conversation, "make it the morning")
     assert changed == [said(("detail_reattempt", MORNING), "confirm")]
     assert await shop.say(conversation, "yes") == [RECEIVED]
     shop.faults()
     await shop.worker(passes=2)
-    assert shop.done == [BOOK_TOMORROW, ("reattempt", MORNING)]
-    assert (await shop.bot_texts(conversation))[-2:] == [BOOKED, BOOKED_MORNING]
+    assert shop.done == [("reattempt", MORNING)]
+    assert (await shop.bot_texts(conversation))[-2:] == [RECEIVED, BOOKED_MORNING]
     row = await shop.row(conversation)
     assert (row.lifecycle, row.facts["slot"], row.pending) == ("done", "morning", None)
 
@@ -463,20 +531,21 @@ async def test_a_new_wish_while_the_old_one_is_unconfirmed(shop: Shop) -> None:
 async def test_going_back_to_an_unconfirmed_booking_is_not_called_booked(shop: Shop) -> None:
     conversation = await writing(shop)
     await shop.say(conversation, "make it the morning")
-    assert await shop.say(conversation, "no, tomorrow evening") == [RECEIVED]
+    # With the change they took the evening back, so it needs a new yes.
+    assert await shop.say(conversation, "no, tomorrow evening") == [ASK_TOMORROW]
     shop.faults()
     await shop.worker(passes=2)
+    assert shop.done == []
+    assert await shop.say(conversation, "yes") == [BOOKED]
     assert shop.done == [BOOK_TOMORROW]
-    row = await shop.row(conversation)
-    assert (row.lifecycle, row.facts["slot"]) == ("done", "evening")
-    assert await shop.say(conversation, "ok") == [BOOKED, said(("already_booked", TOMORROW))]
 
 
 async def test_an_old_wish_that_is_refused_later_is_forgotten(shop: Shop) -> None:
+    """They add a wish, so the booking stays wanted. Days later its date is in the past."""
     assert shop.time
     conversation = await chatting(shop)
     assert await shop.chat(conversation, "yes") == [RECEIVED]
-    await shop.chat(conversation, "make it the morning")
+    await shop.chat(conversation, "I will pay online")
     shop.time.clock.at += timedelta(days=5)
     shop.faults()
     await shop.worker(passes=2)

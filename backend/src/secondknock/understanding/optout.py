@@ -1,58 +1,319 @@
 """Does the customer want us to stop messaging them?
 
 This runs before everything else and its effect is permanent, so it must catch every real
-request without treating "bus stop" or "stop wasting my time" as one.
+request without treating "bus stop" or "you can stop trying" as one.
 """
 
+import re
 from collections.abc import Sequence
+from itertools import pairwise
 
-from secondknock.understanding.words import Sentence, is_unknown, sentences, word_set
+from secondknock.understanding.times import is_calendar
+from secondknock.understanding.words import (
+    FILLER,
+    Typed,
+    is_unknown,
+    meaning_of,
+    meanings,
+    typed_sentences,
+    word_set,
+)
 
-# Words that may stand next to "stop" without giving it another object.
-_ONLY_STOP = word_set("stop band karo send sorry yes no now fine correct message insult nosend mat")
-_ONLY_BAND = _ONLY_STOP - {"insult", "mat", "nosend"}
-_NOT_A_REQUEST = word_set("dont not didnt cant mat why")
-_ASKS_NOT_TO = word_set("dont mat na nosend notdo venam")
-_MESSAGING = word_set("message call send bring")
-# "don't message before 10" is about the hour, not about messages.
-_ONLY_SOMETIMES = word_set("before after until pehle baad now ?during")
+# --- words that turn a request into something else ------------------------------------
+
+# "Tell the driver to stop" and "don't message my wife" are about another person.
+_OTHERS = word_set(
+    """driver boy guy agent he him his she her they them biwi patni pati usko unko unhe unhein
+    उसको उनको उसे उन्हें पत्नी पति avan avar avanga avaru அவர் அவரை அவரிடம் அவனை மனைவி கணவர்"""
+)
+# "Stop, brother" speaks to us. "Don't call my brother" does not.
+_FAMILY = word_set(
+    "wife husband brother sister mother father mom dad son daughter friend office family parents"
+)
+_WHOSE = word_set("my his her the our your meri mera")
+_MYSELF = word_set("mujhe mujhko mereko mere hamko humko ham hum number मुझे मुझको मेरे हमको नंबर")
+_OLD_NUMBER = re.compile(
+    r"(?<!\S)(?:old|other|previous|second|purana|purane|dusra|dusre|doosre|पुराना|पुराने|दूसरे"
+    r"|pazhaya|palaya|பழைய) (?:phone |mobile |whatsapp )?(?:number|no|num|nambar|नंबर|எண்|நம்பர்)"
+)
+# "Don't message before 10" and "stop calling at night" are about the hour.
+_ONLY_SOMETIMES = word_set(
+    """before after until since pehle baad now later night if today tomorrow kal parso tonight
+    morning afternoon evening hour_morning hour_afternoon hour_evening monday tuesday wednesday
+    thursday friday saturday sunday"""
+)
+_WHILE = word_set("during while when unless jab whenever जब")
+_WHY = word_set("why kyu")
+_KINDS_OF_MESSAGE = word_set("delivery parcel order courier tracking promotional marketing")
+_MANY_MESSAGES = word_set("messages msgs texts updates notifications alerts reminders sms emails")
 
 
 def is_opt_out(text: str) -> bool:
-    return asks_to_stop(sentences(text))
+    return any(map(asks_to_stop, typed_sentences(text)))
 
 
-def asks_to_stop(message: Sequence[Sentence]) -> bool:
-    return any(_asks_to_stop(sentence.words) for sentence in message)
+def asks_to_stop(part: Typed) -> bool:
+    return _asks_to_stop(_joined(part))
 
 
-def _asks_to_stop(words: tuple[str, ...]) -> bool:
-    if "unsubscribe" in words or _refuses_messages(words):
+def _joined(part: Typed) -> tuple[str, ...]:
+    """Write "do not" and "no need to" as one word, so the rules know only "dont"."""
+    said = f" {' '.join(part.words)} "
+    said = said.replace(" do not ", " dont ")
+    # "I don't need to message you" is about the customer, not about us.
+    said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
+    words = said.replace(" any more ", " anymore ").split()
+    # In "stop the delivery updates" the delivery only names the updates.
+    names_it = [a in _KINDS_OF_MESSAGE and b in _MANY_MESSAGES for a, b in pairwise([*words, ""])]
+    return tuple(word for word, skip in zip(words, names_it, strict=True) if not skip)
+
+
+def _asks_to_stop(typed: tuple[str, ...]) -> bool:
+    if "unsubscribe" in meanings(list(typed)):
         return True
+    if _is_about_others(typed) or _OLD_NUMBER.search(" ".join(typed)):
+        return False
+    return _says_stop(typed) or _says_band(typed) or _refuses_messages(typed)
+
+
+def _is_about_others(typed: tuple[str, ...]) -> bool:
+    # "Tell them to stop messaging me": then they are us.
+    others = _OTHERS - {"they", "them"} if "me" in typed else _OTHERS
+    if not others.isdisjoint(typed):
+        return True
+    for before, word in pairwise(typed):
+        if word in _FAMILY and before in _WHOSE:
+            return True
+        # "biwi ko message mat karo", but not "is number ko" or "messages ko".
+        if word in ("ko", "को") and not (before in _MYSELF or meaning_of(before) == "message"):
+            return True
+    return False
+
+
+# --- "stop" ---------------------------------------------------------------------------
+
+# Words that may stand next to "stop" without giving it another object.
+_ONLY_STOP = word_set(
+    """stop band karo do hai send sorry yes no now fine correct sure want message call insult
+    nosend mat na"""
+)
+_ONLY_BAND = _ONLY_STOP - {"insult", "mat", "nosend"}
+_NOT_A_REQUEST = word_set("dont not didnt cant never mat why")
+# "Stop here", "stop at the gate". A stop with one of these before it is a place.
+_PLACE_AFTER = word_set("at here there near by trying yahan yaha idhar यहां inge இங்கே")
+_PLACE_BEFORE = word_set("my the a near last next full non every")
+_SENDING = word_set("send sending bhejna")
+_BOTHERING = word_set("bothering disturbing harassing bother disturb harass pestering")
+# "I said stop" asks for it. "He said stop" tells a story.
+_SAYING = word_set(
+    """said say saying told tell telling asked asking bola boli bol bolo kaha keh kehta bataya
+    बोला बोली बोल कहा कह बताया sonnen sollren solren சொன்னேன் சொல்றேன் சொல்கிறேன்"""
+)
+_AROUND_SAYING = word_set(
+    """tha था already how many times diya diye raha rahi hoon hun दिया रहा रही हूं kitni kitne बार
+    baar"""
+)
+_ME = word_set("i we maine main mai hum humne मैंने मैं हमने naan nan நான்")
+_PASSIVE = word_set("was were been")
+
+
+def _without_saying(typed: tuple[str, ...]) -> tuple[str, ...]:
+    if _SAYING.isdisjoint(typed) or not _PASSIVE.isdisjoint(typed):
+        return typed
+    if _ME.isdisjoint(typed) and typed[0] not in _SAYING:
+        return typed
+    return tuple(word for word in typed if word not in _SAYING | _AROUND_SAYING)
+
+
+def _says_stop(typed: tuple[str, ...]) -> bool:
+    typed = _without_saying(typed)
+    if _permits(typed):
+        return False
+    words = tuple(meanings(list(typed)))
     for i, word in enumerate(words):
         before = words[i - 1] if i else ""
-        if before in _NOT_A_REQUEST:
+        # "Roko mat" is "don't stop". "Stop, mat bhejo" goes on after the "mat".
+        keep_going = words[i + 1 :] in [("mat",), ("nahi",)]
+        if word != "stop" or before in _NOT_A_REQUEST or keep_going:
             continue
         # A pincode next to STOP does not change what STOP means.
         rest = {w for w in (*words[:i], *words[i + 1 :]) if not w[1:].isdigit()}
-        if word == "stop":
-            next_word = words[i + 1] if i + 1 < len(words) else ""
-            about_messages = next_word in _MESSAGING and "parcel" not in rest
-            if rest <= _ONLY_STOP or (about_messages and not is_unknown(before)):
-                return True
-        # "phone band tha" is a phone that was off. "band karo" is a request.
-        elif (
-            word == "band"
-            and "karo" in rest
-            and (rest <= _ONLY_BAND or before in ("message", "send"))
+        if not _is_place(typed) and (rest <= _ONLY_STOP or _is_sending(typed, rest)):
+            return True
+        about_messages = words[i + 1 : i + 2] in [("message",), ("call",)] or (
+            _next_typed(typed) in _SENDING and "message" in rest
+        )
+        if about_messages and not (
+            is_unknown(before) or "parcel" in rest or _is_limited(typed, words)
         ):
             return True
     return False
 
 
-def _refuses_messages(words: tuple[str, ...]) -> bool:
-    """True for "don't message me" and "message mat karo", but not "message nahi aaya"."""
-    if "message" not in words or not _ONLY_SOMETIMES.isdisjoint(words):
+def _permits(typed: tuple[str, ...]) -> bool:
+    """True for "you can stop, I will collect it", but not for "can you stop"."""
+    said = " ".join(typed)
+    return re.search(r"(?<!\S)(?:you|u) (?:can|may) (?:now )?stop$", said) is not None
+
+
+def _next_typed(typed: tuple[str, ...]) -> str:
+    """The word typed after the stop."""
+    at = next(i for i, word in enumerate(typed) if meaning_of(word) == "stop")
+    return typed[at + 1] if at + 1 < len(typed) else ""
+
+
+def _is_place(typed: tuple[str, ...]) -> bool:
+    at = next(i for i, word in enumerate(typed) if meaning_of(word) == "stop")
+    return _next_typed(typed) in _PLACE_AFTER or (at > 0 and typed[at - 1] in _PLACE_BEFORE)
+
+
+def _is_sending(typed: tuple[str, ...], rest: set[str]) -> bool:
+    """True for "stop sending" and "stop disturbing me". "Stop sending it" is the parcel."""
+    following = _next_typed(typed)
+    if following in _BOTHERING:
+        return rest <= _ONLY_STOP | {"waste"}
+    return following in _SENDING and "it" not in typed and rest <= _ONLY_STOP | {"bring"}
+
+
+def _single_meanings(typed: Sequence[str]) -> list[str]:
+    """One meaning for each typed word, without joining phrases."""
+    return [meaning_of(word) or f"?{word}" for word in typed]
+
+
+def _is_limited(typed: Sequence[str], words: Sequence[str]) -> bool:
+    return not (_ONLY_SOMETIMES.isdisjoint(words) and _WHILE.isdisjoint(typed)) or any(
+        map(is_calendar, typed)
+    )
+
+
+# --- "band karo" ----------------------------------------------------------------------
+
+_DO_IT = word_set("karo do dena")
+_DONE = word_set("did kiya tha was mat nahi na hoga")
+
+
+def _says_band(typed: tuple[str, ...]) -> bool:
+    """True for "message band karo". "Phone band tha" is a phone that was off."""
+    typed = _without_saying(typed)
+    words = _single_meanings(typed)
+    if "band" not in words:
         return False
-    at = words.index("message")
-    return not _ASKS_NOT_TO.isdisjoint((*words[max(0, at - 2) : at], *words[at + 1 : at + 3]))
+    at = words.index("band")
+    if at and typed[at - 1] in ("phone", "mobile", "फोन"):
+        # "phone band karna pada": they switched it off.
+        return False
+    after = words[at + 1 :]
+    if _DO_IT.isdisjoint(after) or not _DONE.isdisjoint(after):
+        return False
+    rest = {word for word in (*words[:at], *after) if word != FILLER}
+    if rest <= _ONLY_BAND:
+        return True
+    before = [word for word in words[:at] if word not in (FILLER, "karo", "dena")]
+    about_messages = before[-1:] in (["message"], ["call"]) or (
+        before[-1:] == ["send"] and "message" in rest
+    )
+    return about_messages and "parcel" not in rest and not _is_limited(typed, words)
+
+
+# --- "no messages" --------------------------------------------------------------------
+
+_CONTACT = word_set("message call")
+_MORE = word_set(
+    "more further other such please pls any anymore of these those this kind call calls or spam"
+)
+_NO_MORE = word_set("more further anymore please pls")
+_AGAIN = word_set("again anymore")
+_ARRIVED = word_set(
+    "got get getting receive received receiving came come there have has had see seen find"
+)
+_BEFORE_MESSAGE = word_set("bring send want or never sure")
+_ALSO_BEFORE_MESSAGE = word_set("keep dare ever even start continue")
+_AFTER_MESSAGE = word_set("dont mat nosend notdo venam")
+_WISH = word_set("want karo send")
+_WISH_FOR_ONE = word_set("karo do send dena")
+_BEFORE_MAT = word_set("now no stop sorry yes") | {FILLER}
+_PLEASE = word_set("please pls plz kindly")
+_BEFORE_NEVER = _PLEASE | word_set("i you u we should must to ok okay now no stop sir bhai so")
+
+
+def _refuses_messages(typed: tuple[str, ...]) -> bool:
+    """True for "don't message me" and "message mat karo", but not "message nahi aaya"."""
+    words = _single_meanings(typed)
+    if _CONTACT.isdisjoint(words) or _is_limited(typed, words) or not _WHY.isdisjoint(words):
+        return False
+    for i, word in enumerate(words):
+        if word == "message" and (_says_no_more(typed, i) or _says_dont(typed, words, i)):
+            return True
+        if word in _CONTACT and _says_never(typed, words, i):
+            return True
+        if word == "message" and _refused_after(words[i + 1 :]):
+            return True
+    return False
+
+
+def _says_no_more(typed: tuple[str, ...], at: int) -> bool:
+    """True for "no more messages please", but not for "no message came"."""
+    before = typed[:at]
+    if "no" not in before or not _ARRIVED.isdisjoint(typed):
+        return False
+    start = len(before) - 1 - before[::-1].index("no")
+    between = set(before[start + 1 :])
+    whole = typed in (("no", "messages"), ("no", "msgs"), ("no", "texts"))
+    return between <= _MORE and (whole or not _NO_MORE.isdisjoint(typed))
+
+
+def _between(words: Sequence[str], typed: Sequence[str]) -> bool:
+    """True if nothing between the refusal and "message" gives it another object."""
+    return all(
+        word in _BEFORE_MESSAGE | _CONTACT | {FILLER, "do"} or said in _ALSO_BEFORE_MESSAGE
+        for word, said in zip(words, typed, strict=True)
+    )
+
+
+def _says_dont(typed: tuple[str, ...], words: list[str], at: int) -> bool:
+    for i in range(at - 1, -1, -1):
+        between, said = words[i + 1 : at], typed[i + 1 : at]
+        if words[i] == "want" and words[max(0, i - 1) : i] == ["nahi"] and _between(between, said):
+            # "nahi chahiye aapke messages"
+            return _WISH_FOR_ONE.isdisjoint(words[at + 1 :])
+        # A "mat" later on belongs to the verb before it: "cancel mat karna, message karna".
+        mat = words[i] == "mat" and set(words[:i]) <= _BEFORE_MAT
+        please_not = words[i] == "not" and i > 0 and set(typed[:i]) <= _PLEASE
+        if words[i] == "dont" or mat or please_not:
+            if not _between(between, said):
+                return False
+            # "I don't want to message you" and "I don't get any messages" tell about me.
+            told = "to" in said[-1:] and "want" in between
+            return not told and ("want" in between or _ARRIVED.isdisjoint(said))
+    return False
+
+
+def _says_never(typed: tuple[str, ...], words: list[str], at: int) -> bool:
+    if "never" not in words[:at]:
+        return False
+    i = words.index("never")
+    said = typed[i + 1 : at]
+    if not _between(words[i + 1 : at], said) or not _ARRIVED.isdisjoint(typed):
+        return False
+    if not set(typed[:i]) <= _BEFORE_NEVER:
+        # "Delivery people never call me"
+        return False
+    # "You never message me" is a complaint.
+    has_subject = i > 0 and typed[i - 1] in ("i", "you", "u", "we")
+    return not has_subject or "want" in words or not _AGAIN.isdisjoint(typed[at:])
+
+
+def _refused_after(after: list[str]) -> bool:
+    """`after` is what follows "message", as in "message mat karo"."""
+    after = [word for word in after if word not in (FILLER, "hai", "do")]
+    if after[:1] == ["nahi"] or after[:1] == ["na"]:
+        # "message nahi aaya" is a complaint, and "message karo na" is a wish.
+        return bool(after[1:]) and after[1] in _WISH
+    if after[:1] in (["karo"], ["send"]) and after[1:] in (["nahi"], ["nahi", "want"]):
+        # "message karna nahi hai"
+        return True
+    for i, word in enumerate(after[:2]):
+        if word in _AFTER_MESSAGE:
+            # "Message me, don't call."
+            return after[i + 1 : i + 2] not in (["call"], ["come"], ["aana"])
+    return False

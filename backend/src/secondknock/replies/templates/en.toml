@@ -66,6 +66,8 @@ done_return = "The return is confirmed. The parcel will go back to the seller."
 received = "We have received your request. The courier has not confirmed it yet. We will confirm it here."
 received_before_stop = "We have received your request, but the courier has not confirmed it yet."
 courier_unclear = "The courier has not confirmed your request. Our delivery team will check it and reply to you here."
+# The customer took a request back before the courier did it
+request_stopped = "We stopped that request, so the courier has not changed anything."
 
 # Opt-out
 opted_out = "We have stopped these messages. You will not receive any more from us."
@@ -83,3 +85,15 @@ abuse_close = "We are sorry for the trouble. We will not disturb you further abo
 handover = "Our delivery team will take this over. A person will reply to you here."
 reminder = "A reminder about your parcel: we are still waiting for your reply."
 reminder_slot = "A reminder: no delivery day is booked for your parcel yet. Which day and time would suit you: morning, afternoon or evening?"
+
+# Answers to ordinary questions
+answer_who = "This is an automated assistant. We are writing because your parcel could not be delivered."
+answer_amount = "The amount to pay in cash on delivery is Rs {amount}."
+answer_amount_online = "This order is set to online payment, not cash."
+answer_amount_unknown = "We do not have the amount for this order here."
+answer_contents = "We do not know what is in the parcel. The seller can tell you."
+answer_needs_yes = "It is not confirmed yet. We need your Yes first."
+answer_not_booked = "No delivery is booked at the moment."
+answer_exact_time = "We cannot tell you an exact time. You can choose morning, afternoon or evening."
+answer_call = "We cannot promise that anyone will call you before the delivery."
+answer_thanks = "You are welcome."
