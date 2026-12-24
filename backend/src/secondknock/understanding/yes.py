@@ -6,6 +6,7 @@ the yes into "please ask me again", even if we have never seen that word before.
 """
 
 import unicodedata
+from itertools import pairwise
 
 from secondknock.understanding.optout import asks_to_stop, is_opt_out
 from secondknock.understanding.words import (
@@ -35,7 +36,7 @@ POLITE = folded_set(
     dhanyavaad dhanyawaad namaste जी भाई भैया यार कृपया धन्यवाद शुक्रिया नमस्ते सर मैडम प्लीज
     anna akka nandri vanakkam ayya amma அண்ணா அக்கா நன்றி வணக்கம் சார் ஐயா அம்மா ப்ளீஸ்"""
 )
-_SMALL = folded_set(
+SMALL = folded_set(
     """in on at ko को में mein la
     the my it its this that thats is are for me very so much all everything details also and
     parcel package order delivery address correctly
@@ -45,7 +46,8 @@ _SMALL = folded_set(
     thaan than irukku iruku idhu ithu ellam mugavari தான் இருக்கு இருக்கிறது இது எல்லாம் பார்சல்
     முகவரி ஆர்டர்"""
 )
-_PHRASES = _phrases(
+# Used by `agreement.py` too, like SMALL.
+KNOWN_PHRASES = _phrases(
     """
     go ahead|please do|do it|do that|book it|book that|confirm it|please confirm|please book
     i confirm|i agree|you can|you may|you can come|of course|sounds good|looks good|no problem
@@ -78,7 +80,7 @@ _PHRASES = _phrases(
     பிரச்சனை இல்லை
     """
 )
-_LONGEST_PHRASE = max(map(len, _PHRASES))
+_LONGEST_PHRASE = max(map(len, KNOWN_PHRASES))
 # "Is it correct" is a question, also without a question mark.
 _ASKS = folded_set("is are am can could will would shall should may do does did has have was were")
 _HARMLESS_SIGNS = frozenset("👍👌✅🆗🙏🙂😊😀😃😄☺❤✔✓👏🤝💯🏻🏼🏽🏾🏿")
@@ -110,7 +112,7 @@ def is_plain_yes(text: str, *, has_time: bool, returns: bool, pays_online: bool)
     for part in typed_sentences(text):
         if asks_to_stop(part):
             continue
-        if part.question or _asks(part.words):
+        if part.question or _asks(part.words) or only_if(part.words):
             return False
         if not _is_covered(part.words, returns, pays_online):
             return False
@@ -136,8 +138,26 @@ def _but_is_answered(text: str, has_time: bool) -> bool:
     return bool(after) and (has_time or is_opt_out(after))
 
 
+_THEN = ("to", "toh", "तो")
+# Verbs after which "to" means "then": "rahunga to", "hu to", "hoga to".
+_VERB_ENDINGS = tuple(
+    folded_set(
+        """unga ungi enge engi ega egi oga ogi hu hun hoon ho hai hain hua
+        ूंगा ूंगी ेंगे ेंगी ेगा ेगी ोगा ोगी हूं हो है हैं हुआ"""
+    )
+)
+
+
+def only_if(words: tuple[str, ...]) -> bool:
+    """True for "ghar pe rahunga to bhej do": send it only if I am at home.
+
+    "Haan to" and "ye to sahi hai" set no condition, because no verb stands before the "to".
+    """
+    return any(word in _THEN and before.endswith(_VERB_ENDINGS) for before, word in pairwise(words))
+
+
 def _asks(words: tuple[str, ...]) -> bool:
-    return words[0] in _ASKS and _phrase_at(words, 0, _PHRASES) < 2
+    return words[0] in _ASKS and _phrase_at(words, 0, KNOWN_PHRASES) < 2
 
 
 def _phrase_at(words: tuple[str, ...], i: int, phrases: frozenset[tuple[str, ...]]) -> int:
@@ -149,7 +169,7 @@ def _phrase_at(words: tuple[str, ...], i: int, phrases: frozenset[tuple[str, ...
 
 
 def _is_covered(words: tuple[str, ...], returns: bool, pays_online: bool) -> bool:
-    phrases = _PHRASES | _RETURNING_PHRASES if returns else _PHRASES
+    phrases = KNOWN_PHRASES | _RETURNING_PHRASES if returns else KNOWN_PHRASES
     i = 0
     while i < len(words):
         size = _phrase_at(words, i, phrases)
@@ -162,7 +182,7 @@ def _is_covered(words: tuple[str, ...], returns: bool, pays_online: bool) -> boo
 
 
 def _is_harmless(word: str, returns: bool, pays_online: bool) -> bool:
-    if word in POLITE | _SMALL:
+    if word in POLITE | SMALL:
         return True
     meaning = meaning_of(word) or ""
     if meaning in _YES_MEANINGS:

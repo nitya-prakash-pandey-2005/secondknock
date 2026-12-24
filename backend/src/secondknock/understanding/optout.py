@@ -46,8 +46,14 @@ _ONLY_SOMETIMES = word_set(
 # "After this" names no hour. It means from now on.
 _FROM_NOW_ON = re.compile(
     r" (?:uske baad|iske baad|uske bad|iske bad|उसके बाद|इसके बाद|from now on|from now)(?= )"
-    r"| (?:after|post) (?:this|that)(?= $)|^ after (?:this|that)(?= )"
+    r"| (?:after|post) (?:this|that)(?=(?: (?:please|pls|plz|ok|okay|thanks|thank you|bro|sir))* $)"
+    r"|^ after (?:this|that)(?= )"
 )
+# "Then", as in "book it, then don't message me", and "all" in "stop all the messages".
+_THEN = re.compile(r"^ (?:then|and then|phir|fir|फिर|apram|appuram|appram|அப்புறம்|அப்பறம்|பிறகு)(?= )")
+_ALL_OF_THEM = re.compile(r" (?:ellam|ellaam|ella|எல்லாம்|எல்லா)(?= )")
+# "Now do not text me again" is no "not now".
+_NOW_AGAIN = re.compile(r"^ now(?= .* (?:again|anymore) )")
 _WHILE = word_set("during while when unless jab whenever जब")
 _WHY = word_set("why kyu")
 _KINDS_OF_MESSAGE = word_set("delivery parcel order courier tracking promotional marketing")
@@ -68,7 +74,8 @@ def _joined(part: Typed) -> tuple[str, ...]:
     said = said.replace(" do not ", " dont ")
     # "I don't need to message you" is about the customer, not about us.
     said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
-    said = _FROM_NOW_ON.sub("", said)
+    for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN):
+        said = harmless.sub("", said)
     words = said.replace(" any more ", " anymore ").split()
     # In "stop the delivery updates" the delivery only names the updates.
     names_it = [a in _KINDS_OF_MESSAGE and b in _MANY_MESSAGES for a, b in pairwise([*words, ""])]
@@ -340,6 +347,9 @@ _DELETE_NUMBER = re.compile(
     rf"(?:mera|mere|my|मेरा|en|என்) {_NUMBER} (?:ko |को )?"
     r"(?:delete|remove|hata|hatao|हटा|हटाओ|डिलीट|neekkunga|நீக்குங்க|நீக்குங்கள்)"
     r"(?: (?:karo|kar do|kardo|do|dena|dijiye|kar dijiye|करो|कर दो|दो|दीजिए|कर दीजिए|pannunga))?"
+    r"|take my number off(?: (?:your|the|this) list)?"
+    rf"|(?:en|என்) {_NUMBER}(?: (?:list|listla|லிஸ்ட்ல|பட்டியலில்)(?: (?:irundhu|இருந்து))?)?"
+    r" (?:eduthudunga|edunga|எடுத்துடுங்க|எடுத்திடுங்க|எடுங்க|நீக்கிடுங்க)"
 )
 
 

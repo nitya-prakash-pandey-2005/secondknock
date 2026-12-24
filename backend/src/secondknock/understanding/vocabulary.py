@@ -260,7 +260,7 @@ ordered: mangwaya mangaya manga mangvaya मंगवाया मंगाय�
 cash: paisa paise paisey rupaye rupay nakad nagad नकद कैश पैसा पैसे रुपये
 pay: bhugtan भुगतान पेमेंट
 online: ऑनलाइन
-upi: यूपीआई पेटीएम कार्ड
+upi: यूपीआई पेटीएम कार्ड फोनपे गूगलपे जीपे
 link: लिंक
 discount: chhoot chhut choot chhoott छूट डिस्काउंट रिफंड रिफण्ड
 less: kam sasta kum कम सस्ता
@@ -311,6 +311,7 @@ why: yen edhukku ஏன் எதுக்கு
 who: யார்
 what: enna eppo eppadi enga என்ன எப்போது எப்போ எப்படி எங்கே
 today: inniku innaiku innaikku innikku innikki inniki innaiki indru inru inraikku இன்று இன்னைக்கு*
+today: innaike innaikke innaikey innaiki innaikki innaikum inike இன்னைக்கே இன்னைக்கி* இன்னிக்கே
 today: இன்னிக்கு* இன்றைக்கு* இன்றே
 tomorrow: naalai nalai naalaiku naalaikku nalaiku nalaikku nalaki nalaiki naalaiki naalaikki
 tomorrow: nalaikki naalaiyku நாளை நாளைக்கு* நாளைக்கே நாளையே நாளைய
@@ -326,7 +327,7 @@ saturday: sani sanikizhamai சனி*
 sunday: nyayiru gnayiru nyaayiru nyayitrukizhamai ஞாயிறு* ஞாயிற்று* ஞாயித்து*
 yesterday: nettru netru nethu neththu nethiku nethikku நேற்று* நேத்து* நேத்திக்கு
 morning: kaalai* kalaila kalaiyil kalaile காலை*
-afternoon: mathiyam* madhiyam* matiyam* madiyam* மதிய* பிற்பகல்* நண்பகல்*
+afternoon: mathiyam* madhiyam* matiyam* madiyam* மதிய* பிற்பகல்* நண்பகல்* மத்தியான* மத்யான*
 evening: maalai* malaila malaiyil saayang* sayang* saayand* sayand* saayanth* sayanth* மாலை*
 evening: சாயங்கால* சாயந்திர* சாயந்தர*
 night: iravu raathiri rathiri இரவு* ராத்திரி*
@@ -386,7 +387,7 @@ paid: செலுத்திவிட்டேன் செலுத்தி�
 paid: செலுத்திவிட்டோம்
 pay: selutha seluthalama kattalama kattalam செலுத்த* கட்டலாமா கட்டுறேன் கட்டுகிறேன் பேமெண்ட்*
 online: ஆன்லைன்*
-upi: யூபிஐ ஜிபே
+upi: யூபிஐ ஜிபே கார்டு* போன்பே பேடிஎம்
 link: லிங்க்* லிங்கை
 discount: thallupadi தள்ளுபடி* டிஸ்கவுண்ட்* ரீஃபண்ட்* ரீபண்ட்*
 less: korainga koraiyunga korachu kuraichu கம்மி குறைத்து குறைங்க

@@ -34,6 +34,8 @@ NOT_A_YES = [
     "aama, appuram sollren",
     # only under a condition
     "yes if my wife is home",
+    "haan main ghar pe rahunga to bhej do",
+    "हाँ मैं घर पर रहूँगा तो भेज दो",
     "yes but only if he calls first",
     "ok if it is before 11",
     "yes, provided you bring change",
@@ -125,6 +127,7 @@ HARMLESS = [
     "haan ji",
     "haan ji sahi hai",
     "haan bhai theek hai",
+    "haan ye to sahi hai",
     "ji haan bilkul",
     "haan kar do",
     "haan bhej do",

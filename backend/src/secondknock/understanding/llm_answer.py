@@ -105,8 +105,21 @@ def to_understanding(answer: LlmAnswer, today: date) -> Understanding:
             slot=None if past else answer.slot,
             needs_clarification=answer.needs_clarification,
             question=answer.asks,
+            llm_calls_it_a_yes=_is_only_a_yes(answer),
         ),
         keep_date=True,
+    )
+
+
+def _is_only_a_yes(answer: LlmAnswer) -> bool:
+    """A yes and nothing else. The wish for a delivery is what they say yes to."""
+    labels = set(answer.intents)
+    return (
+        Intent.CONFIRM in labels
+        and labels <= {Intent.CONFIRM, Intent.RESCHEDULE}
+        and not answer.needs_clarification
+        and not answer.only_about_the_past
+        and answer.asks in (None, Question.THANKS)
     )
 
 
