@@ -20,17 +20,27 @@ PUBLIC = {
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/guest"),
 }
+# Only with EVAL_ENABLED. Without it, these addresses do not exist.
+PUBLIC_FOR_EVALUATORS = {
+    ("POST", "/api/eval/conversations"),
+    ("POST", "/api/eval/conversations/{conversation_id}/messages"),
+}
 
 
-@pytest.fixture
-def app() -> FastAPI:
+def app_with(*, eval_enabled: bool = False) -> FastAPI:
     return create_app(
         Settings(
             database_url=SecretStr("postgresql+asyncpg://unused"),
             secret_key=SecretStr("k" * 32),
             tms_base_url="http://tms.test",
+            eval_enabled=eval_enabled,
         )
     )
+
+
+@pytest.fixture
+def app() -> FastAPI:
+    return app_with()
 
 
 def without_a_role(app: FastAPI) -> set[tuple[str, str]]:
@@ -39,6 +49,12 @@ def without_a_role(app: FastAPI) -> set[tuple[str, str]]:
 
 def test_every_route_has_a_role_or_is_on_the_public_list(app: FastAPI) -> None:
     assert without_a_role(app) == PUBLIC
+
+
+def test_the_switch_for_evaluators_opens_two_routes_and_no_more(app: FastAPI) -> None:
+    evaluated = app_with(eval_enabled=True)
+    assert without_a_role(evaluated) == PUBLIC | PUBLIC_FOR_EVALUATORS
+    assert set(route_roles(evaluated)) - set(route_roles(app)) == PUBLIC_FOR_EVALUATORS
 
 
 def test_the_roles_of_the_login_routes(app: FastAPI) -> None:

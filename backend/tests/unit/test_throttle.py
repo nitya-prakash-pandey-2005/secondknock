@@ -80,6 +80,9 @@ def test_a_full_table_forgets_the_quietest_key_first() -> None:
     throttle.take("busy", after(2))
     throttle.take("new", after(3))
     assert throttle.take("busy", after(4)) > 0
+    # The new one is counted too, or a full table would let every newcomer guess freely.
+    assert throttle.take("new", after(5)) == 0
+    assert throttle.take("new", after(6)) > 0
 
 
 @pytest.mark.parametrize(
