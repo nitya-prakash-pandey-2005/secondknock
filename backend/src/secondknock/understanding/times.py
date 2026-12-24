@@ -38,7 +38,7 @@ MONTHS = {
 _CALENDAR_WORD = re.compile(r"calendar(\d\d)(\d\d)(\d{4})")
 _MONTH = "|".join(sorted(map(re.escape, MONTHS), key=len, reverse=True))
 _ORDINAL = r"(?:st|nd|rd|th|ஆம்|ம்)"
-_DATE_WORD = (
+DATE_WORD = (
     rf"(?:(?:tarikh|taarikh|tareekh|tareek|date|thethi|thedhi|theethi|तारीख){_END}"
     r"|தேதி[\u0b80-\u0bff]*)"
 )
@@ -66,9 +66,9 @@ _DATE_FORMS = [
         # 23-12. Below 13 it may be a range of hours, such as "10-12".
         rf"{_START}(?P<d>1[3-9]|2\d|3[01])(?:-(?P<m>0?[1-9]|1[0-2])){_END}{_NOT_A_DATE}",
         # 23 tarikh, 23 தேதி
-        rf"{_START}(?P<d>\d{{1,2}}) ?{_ORDINAL}? ?{_DATE_WORD}",
+        rf"{_START}(?P<d>\d{{1,2}}) ?{_ORDINAL}? ?{DATE_WORD}",
         # tarikh 23
-        rf"{_START}{_DATE_WORD} (?P<d>\d{{1,2}}){_ORDINAL}?{_END}{_NOT_A_DATE}",
+        rf"{_START}{DATE_WORD} (?P<d>\d{{1,2}}){_ORDINAL}?{_END}{_NOT_A_DATE}",
         # 23 ko
         rf"{_START}(?P<d>\d{{1,2}})(?= (?:ko|को){_END})",
     )
@@ -133,7 +133,8 @@ _UNTIL = frozenset({"before", "by", "till", "until", "untill"})
 _FROM = frozenset({"after", "post", "past", "from"})
 _UNTIL_AFTER = r"(?:se|ke|से|के) (?:pehle|pahle|pehele|phle|पहले)|tak|तक|munnadi|முன்|முன்னாடி"
 _FROM_AFTER = (
-    r"(?:ke |के )?(?:baad|बाद)|onwards?|(?:ku )?(?:mela|appuram)|மேல்|பிறகு|அப்புறம்"
+    r"(?:ke |के )?(?:baad|बाद)|onwards?|(?:ku )?(?:mela|mele|appuram|apram)|மேல்|மேல|மேலே"
+    r"|பிறகு|அப்புறம்|அப்பறம்"
     # "4 மணி முதல் 6 மணி வரை" is a range, and there this word adds nothing.
     r"|(?P<range_end>வரை|varai)"
 )
@@ -148,6 +149,8 @@ _BETWEEN = re.compile(
     rf"(?<!\w)(?:between|from) ({_HOUR}) ?{_UNIT}? ?(?:and|to|&|-|–) ?"
     rf"({_HOUR})(?: ?({_UNIT}))?(?!\w)"
 )
+# "11 manikkulla" is one word for "before 11".
+_WITHIN = re.compile(r"(manikku|மணிக்கு) ?(?:ll?a|kull?a|ull?a|ulle|ள்ளே|ள்ள|ள்|ள்ளயே|உள்ள|உள்ளே)(?!\w)")
 _IN_BETWEEN = re.compile(
     rf"{_START}({_HOUR}) ?{_UNIT}? ?(?:aur|और|se|से|to|-) ?({_HOUR})(?: ?({_UNIT}))?"
     rf" (?:ke|के) (?:beech|bich|बीच){_END}"
@@ -210,6 +213,7 @@ def _with_unit(folded: str, is_time: IsTime) -> str:
                 return match[0]
         return f"{match['word']} {match['hour']} baje"
 
+    folded = _WITHIN.sub(r"\1 munnadi", folded)
     folded = _BETWEEN.sub(between, folded)
     folded = _IN_BETWEEN.sub(in_between, folded)
     folded = _BARE_RANGE.sub(beside_a_day, folded)
