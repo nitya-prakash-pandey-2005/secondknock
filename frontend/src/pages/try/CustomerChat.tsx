@@ -1,6 +1,6 @@
-import { LayoutDashboard, Package, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { api } from "../../lib/api";
+import { LayoutDashboard, Package, PhoneIncoming, RotateCcw } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { api, messageOf } from "../../lib/api";
 import type { Chat, Courier, Language } from "../../lib/contract";
 import { deliveryDay, fullTime } from "../../lib/format";
 import { shipmentStatus } from "../../lib/labels";
@@ -10,6 +10,15 @@ import { useLoad } from "../../lib/useLoad";
 import { useQueue } from "../../lib/useQueue";
 import { AsyncView, Badge, Button, ButtonLink, type ChatMessage, Composer, EmptyState, LiveChat } from "../../ui";
 import { changedParts, newerChat, WORDS_TO_TRY } from "./chatState";
+
+/** Few visitors get a call, so the part for sound is loaded when it rings. */
+const CallPanel = lazy(() => import("../../voice/CallPanel").catch(() => ({ default: NoCallPanel })));
+
+/** That part could not be loaded. The chat goes on, and nobody answers the call. */
+function NoCallPanel({ onDone }: { onDone: () => void }) {
+  useEffect(onDone, [onDone]);
+  return null;
+}
 
 /** A person at the desk may write at any time, and nothing announces it to the customer's page. */
 const LOOK_AGAIN_MS = 4_000;
@@ -89,14 +98,24 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
     };
   }, [isSending]);
 
+  // There is one call at most. If it was answered before this page was loaded, it is not ours.
+  const [panel, setPanel] = useState<"none" | "open" | "over">("none");
+  if (chat.call?.state === "ringing" && panel === "none") setPanel("open");
+  const [isTalking, setIsTalking] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    // The button that had the focus is gone with the panel.
+    if (panel === "over" && document.activeElement === document.body) input.current?.focus();
+  }, [panel]);
+
   const lastMine = chat.messages.findLast((m) => m.author === "customer")?.seq;
   const messages: ChatMessage[] = [
     ...chat.messages.map((m, i): ChatMessage => ({
       id: String(m.seq),
       from: FROM[m.author],
       text: m.text,
-      time: fullTime(m.at),
-      status: m.seq === lastMine ? "sent" : undefined,
+      time: m.spoken ? `${fullTime(m.at)}, in the call` : fullTime(m.at),
+      status: m.seq === lastMine && !m.spoken ? "sent" : undefined,
       name: chat.messages[i - 1]?.author === m.author ? undefined : NAMES[m.author],
     })),
     ...notYetShown(outgoing, chat.messages).map((m): ChatMessage => ({
@@ -135,7 +154,22 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
             Start over
           </Button>
         </header>
-        <LiveChat label="Your chat" messages={messages}>
+        {panel === "open" && (
+          <Suspense fallback={<p role="status">Incoming call</p>}>
+            <CallPanel
+              chat={chat}
+              language={language}
+              onChat={put}
+              onTalking={setIsTalking}
+              onDone={() => setPanel("over")}
+            />
+          </Suspense>
+        )}
+        {chat.call?.state === "active" && panel !== "open" && (
+          <p className="quiet">The call goes on in another window. It ends when you write here.</p>
+        )}
+        {/* While the voice reads the messages, a screen reader does not read them as well. */}
+        <LiveChat label="Your chat" messages={messages} isQuiet={isTalking}>
           {isSending && (
             <p className="writing" role="status">
               <span className="dots" aria-hidden="true">
@@ -160,26 +194,60 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
             </Button>
           </div>
         ) : (
-          <>
-            <div className="ideas" role="group" aria-label="Ideas for an answer">
-              {WORDS_TO_TRY[language].map((words) => (
-                <button key={words} type="button" onClick={() => setDraft(words)}>
-                  {words}
-                </button>
-              ))}
-            </div>
-            <Composer
-              label="Your message"
-              placeholder="Write a message"
-              value={draft}
-              onChange={setDraft}
-              onSend={(text) => queue.add(text)}
-              hint={draft.length > LONG_TEXT ? "This is long. The assistant may ask for a shorter message." : undefined}
-            />
-          </>
+          !isTalking && (
+            <>
+              {chat.can_call && !isSending && <CallMe id={chat.id} put={put} />}
+              <div className="ideas" role="group" aria-label="Ideas for an answer">
+                {WORDS_TO_TRY[language].map((words) => (
+                  <button key={words} type="button" onClick={() => setDraft(words)}>
+                    {words}
+                  </button>
+                ))}
+              </div>
+              <Composer
+                label="Your message"
+                placeholder="Write a message"
+                value={draft}
+                onChange={setDraft}
+                onSend={(text) => queue.add(text)}
+                inputRef={input}
+                hint={
+                  draft.length > LONG_TEXT ? "This is long. The assistant may ask for a shorter message." : undefined
+                }
+              />
+            </>
+          )
         )}
       </section>
       <CourierView awb={chat.awb} courier={chat.courier} />
+    </div>
+  );
+}
+
+/** Who does not answer a reminder is called once. A visitor does not have to wait for that. */
+function CallMe({ id, put }: { id: string; put: (chat: Chat) => void }) {
+  const [isBusy, setIsBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const ask = async () => {
+    setIsBusy(true);
+    setProblem(null);
+    try {
+      put(await api.callMe(id));
+    } catch (error) {
+      setProblem(messageOf(error));
+    }
+    setIsBusy(false);
+  };
+  return (
+    <div className="call-me">
+      <Button size="sm" icon={PhoneIncoming} loading={isBusy} onClick={() => void ask()}>
+        Do not reply, and let it call me
+      </Button>
+      {problem && (
+        <p className="field-error" role="alert">
+          {problem}
+        </p>
+      )}
     </div>
   );
 }

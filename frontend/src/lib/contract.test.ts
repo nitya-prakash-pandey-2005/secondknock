@@ -4,7 +4,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { mustBeThere, type Part, type Schema, SCHEMA, shapeProblems } from "../../e2e/mock/shape";
 import { brands, conversations, hostile, metrics, noMetrics, runs, summaryOf } from "../../e2e/mock/data";
-import { ERROR_CODES, EVENTS, HANDOVERS } from "./labels";
+import { CALL_OUTCOMES, ERROR_CODES, EVENTS, HANDOVERS } from "./labels";
 
 /** The name in contract.ts, and the name of the server's model. All types inside are compared too. */
 const PAIRS: [part: Part, type: string, model: string][] = [
@@ -21,6 +21,9 @@ const PAIRS: [part: Part, type: string, model: string][] = [
   ["chat", "Chat", "Chat"],
   ["chat", "NewChat", "NewChat"],
   ["chat", "NewMessage", "NewMessage"],
+  ["chat", "CallStep", "CallStep"],
+  ["chat", "AnswerCall", "AnswerCall"],
+  ["chat", "EndCall", "EndCall"],
 ];
 
 /** Both sides are written down in this form. A field that may be left out ends with "?". */
@@ -131,11 +134,14 @@ describe("the examples of the browser tests could come from the server", () => {
 });
 
 describe("the server's own words", () => {
-  const { timeline_kinds, handover_reasons, write_problems } = SCHEMA.words;
+  const { timeline_kinds, handover_reasons, write_problems, call_outcomes } = SCHEMA.words;
   it.each(timeline_kinds)("timeline: %s has a label", (kind) => expect(EVENTS).toHaveProperty(kind));
   it.each(handover_reasons)("handover: %s has a label", (reason) => expect(HANDOVERS).toHaveProperty(reason));
   it.each(write_problems)("courier problem: %s has a label", (code) => expect(ERROR_CODES).toHaveProperty(code));
+  it.each(call_outcomes)("end of a call: %s has a label", (outcome) => expect(CALL_OUTCOMES).toHaveProperty(outcome));
   it("are really there", () => {
+    expect(timeline_kinds).toContain("call_ended");
+    expect(call_outcomes).toContain("declined");
     expect(timeline_kinds).toContain("write_settled");
     expect(timeline_kinds).toContain("taken_over");
     expect(handover_reasons).toContain("courier_unclear");
