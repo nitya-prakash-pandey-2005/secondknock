@@ -3,12 +3,14 @@ import { useEffect } from "react";
 import { Brand } from "../../app/Brand";
 import { ButtonLink } from "../../ui";
 import { Calculator } from "./Calculator";
+import { ConsolePreview } from "./ConsolePreview";
 import { ExampleChat } from "./ExampleChat";
 import { HowItWorks } from "./HowItWorks";
 import { Journey } from "./journey/Journey";
 import { LiveNumbers } from "./LiveNumbers";
 import { Promises } from "./Promises";
 import { ProofPicture } from "./ProofPicture";
+import { Record } from "./record/Record";
 
 function Actions() {
   return (
@@ -25,7 +27,7 @@ function Actions() {
 
 export function Landing() {
   useEffect(() => {
-    document.title = "SecondKnock: rescue failed deliveries over chat";
+    document.title = "SecondKnock: rebook failed deliveries over chat";
   }, []);
 
   return (
@@ -37,19 +39,22 @@ export function Landing() {
         <Brand />
         <nav aria-label="On this page">
           <a href="#how">How it works</a>
-          <a href="#chat">Example chat</a>
+          <a href="#console">Console</a>
           <a href="#proof">Proof</a>
           <a href="#savings">Savings</a>
         </nav>
+        <ButtonLink to="/login" size="sm">
+          Sign in
+        </ButtonLink>
       </header>
 
       <main id="main" tabIndex={-1}>
         <section className="hero">
           <div className="hero-text">
-            <h1>Rescue failed deliveries over chat</h1>
+            <h1>Rebook failed deliveries over chat</h1>
             <p className="lead">
-              When a cash-on-delivery parcel cannot be delivered, SecondKnock messages the customer in their own
-              language, agrees a fix, and records it with the courier.
+              When a cash-on-delivery parcel cannot be delivered, SecondKnock asks the customer in their own language,
+              agrees a new time, and writes it to your courier.
             </p>
             <Actions />
             <p className="pitch">One customer decision, at most one courier action, with proof.</p>
@@ -61,14 +66,18 @@ export function Landing() {
         <LiveNumbers numbers={null} />
 
         <HowItWorks />
+        <Record />
+        <ConsolePreview />
         <ExampleChat />
         <ProofPicture />
         <Promises />
         <Calculator />
 
         <section className="closing">
-          <h2>See it from both sides</h2>
-          <p>Answer as the customer, then look at the same case as the operations desk.</p>
+          <div>
+            <h2>See it from both sides</h2>
+            <p>Answer as the customer, then look at the same case as the operations desk.</p>
+          </div>
           <Actions />
         </section>
       </main>
@@ -77,6 +86,17 @@ export function Landing() {
         <p>
           SecondKnock is a pilot build. It runs against a courier test system, not live parcels, and its chat runs in
           the browser, not on WhatsApp.
+        </p>
+        <p>
+          Map:{" "}
+          <a href="https://github.com/datameet/maps/blob/master/Country/india-composite.geojson" rel="noreferrer">
+            India boundaries
+          </a>{" "}
+          by the DataMeet India community, simplified,{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">
+            CC BY 4.0
+          </a>
+          .
         </p>
       </footer>
     </div>

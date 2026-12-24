@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a visitor reads the page, tries the chat and the calculator", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rescue failed deliveries over chat");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rebook failed deliveries over chat");
   await expect(page.getByRole("link", { name: "Try as customer" }).first()).toBeInViewport();
   await expect(page.getByRole("link", { name: "View the console" }).first()).toBeInViewport();
 
@@ -16,6 +16,11 @@ test("a visitor reads the page, tries the chat and the calculator", async ({ pag
     await expect(chat.getByText(reply, { exact: true })).toBeVisible();
     await expectNoSidewaysScroll(page);
   }
+
+  const preview = page.locator("#console");
+  await preview.getByRole("button", { name: "Needs a person" }).click();
+  await expect(preview.getByRole("rowheader", { name: "Fatima Sheikh" })).toBeVisible();
+  await expect(preview.getByRole("rowheader", { name: "Sunita Devi" })).toHaveCount(0);
 
   await page.getByLabel("Orders per month").fill("20000");
   await page.getByLabel("Failed deliveries", { exact: true }).fill("15");

@@ -22,7 +22,7 @@ async function pretendCapable(page: Page) {
 }
 
 const settle = (page: Page) => page.waitForTimeout(3500);
-const still = (page: Page) => page.getByRole("img", { name: /parcel on a doorstep/ });
+const still = (page: Page) => page.getByRole("img", { name: /Map of India/ });
 
 test("a capable device loads the 3D part by itself, after the page has loaded", async ({ page }) => {
   const requests = sceneRequests(page);
@@ -54,6 +54,11 @@ test("reduced motion keeps the still picture and downloads no 3D code", async ({
   await settle(page);
   expect(requests).toEqual([]);
   await expect(still(page)).toBeVisible();
+  // The finished case is there to read, in every language of the example.
+  const example = page.locator(".story");
+  await expect(example.getByText("Booked and checked")).toBeVisible();
+  await example.getByRole("button", { name: "English" }).click();
+  await expect(example.getByText("Yes", { exact: true })).toBeVisible();
 });
 
 test("a browser without WebGL shows the picture and offers no Play button", async ({ page }) => {
@@ -67,6 +72,15 @@ test("a browser without WebGL shows the picture and offers no Play button", asyn
   await expect(still(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Play" })).toHaveCount(0);
   expect(requests).toEqual([]);
+});
+
+test("the visitor may say yes in the example, and then it is booked", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".journey").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect(page.locator(".story-result")).toBeHidden();
+  await page.locator(".story-answer button").click({ timeout: 15_000 });
+  await expect(page.locator(".story-result")).toBeVisible();
 });
 
 test("Play starts it, Pause stops it, and it rests while off screen", async ({ page }) => {
