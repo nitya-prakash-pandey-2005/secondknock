@@ -388,6 +388,25 @@ test.describe("takeover", () => {
     await expect(box(page)).toHaveCount(0);
   });
 
+  test("the box gets the focus, however late the browser draws it", async ({ page, mock }) => {
+    // React asks for its turn to draw with a message to itself. Here every such message is late,
+    // so anything that only hopes that the box is there by now comes too early.
+    await page.addInitScript(() => {
+      const post = MessagePort.prototype.postMessage as (this: MessagePort, message: unknown) => void;
+      MessagePort.prototype.postMessage = function (this: MessagePort, message: unknown) {
+        setTimeout(() => post.call(this, message), 50);
+      };
+    });
+    // Without the stream, so that nothing else can bring the new state.
+    mock.streamsWork = false;
+    await hold(page);
+    await expect(box(page)).toBeFocused();
+    await page.getByRole("button", { name: "Return to the assistant" }).click();
+    await expect(box(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Take over" }).click();
+    await expect(box(page)).toBeFocused();
+  });
+
   test("a lost race shows who was quicker and the new state", async ({ page, mock }) => {
     mock.streamsWork = false;
     await signIn(page, "asha");
@@ -512,6 +531,7 @@ test.describe("takeover", () => {
     await page.getByRole("button", { name: "Take over" }).click();
     await expect(band(page)).toContainText("You have this conversation.");
     await expect(page.getByText("The connection was lost.")).toHaveCount(0);
+    await expect(box(page)).toBeFocused();
     expect(mock.callsTo("POST", /takeover/)).toHaveLength(1);
   });
 

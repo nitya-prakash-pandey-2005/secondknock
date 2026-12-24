@@ -88,6 +88,10 @@ const firstLetter = (text: string | null) => (text ? text[0] + HIDDEN : null);
 const hidden = (text: string | null) => (text ? HIDDEN : null);
 const ended = (c: Detail) => ["done", "closed", "opted_out"].includes(c.lifecycle);
 const needsHuman = (c: Detail) => c.lifecycle === "handed_over" || c.holder === "human" || c.handover_reason !== null;
+const asEvent = (c: Detail, { seq, kind }: Detail["timeline"][number]) =>
+  `id: ${seq}\ndata: ${JSON.stringify({ ref: c.ref, kind })}\n\n`;
+/** The real server looks back as far, in api/events.py. */
+const LOOK_BACK_MS = 10_000;
 const saidStop = (c: Detail) => c.lifecycle === "opted_out" || c.shipment.opted_out;
 
 export class MockServer {
@@ -197,8 +201,7 @@ export class MockServer {
     const actor = kind === "message_received" ? "customer" : "human";
     const event = { seq: nextSeq(), actor, kind, at: new Date().toISOString(), data: {} } as const;
     conversation.timeline.push(event);
-    for (const stream of this.streams)
-      stream.write(`id: ${event.seq}\ndata: ${JSON.stringify({ ref: conversation.ref, kind })}\n\n`);
+    for (const stream of this.streams) stream.write(asEvent(conversation, event));
   }
 
   // ---------- http ----------
@@ -319,6 +322,13 @@ export class MockServer {
       if (!this.streamsWork) throw new Refusal(502, "bad_gateway");
       response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
       response.write("retry: 3000\n\n");
+      // A new stream starts with the last moments, like the real one. Otherwise a change between
+      // the first look at the list and the start of the stream would be lost.
+      const since = Date.now() - LOOK_BACK_MS;
+      for (const c of this.conversations) {
+        const recent = c.timeline.filter((e) => Date.parse(e.at) >= since);
+        for (const e of recent) response.write(asEvent(c, e));
+      }
       this.streams.add(response);
       response.on("close", () => this.streams.delete(response));
       return undefined;

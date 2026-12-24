@@ -1,5 +1,5 @@
 import { ArrowLeft, Bot, Hand, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Detail, Me, Message } from "../../lib/contract";
@@ -127,13 +127,25 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
   const isStopped = saidStop(detail);
   const canWrite = turn === "mine" && canAct && !isStopped;
 
+  // Whoever takes over wants to write. The box appears with the new state, which the answer or the
+  // live stream may bring first. A takeover that did not work moves no focus, also not later.
+  // A layout effect, because a plain one may run late and then undo the next press.
+  const startsWriting = useRef(false);
+  useLayoutEffect(() => {
+    if (canWrite && startsWriting.current) {
+      startsWriting.current = false;
+      input.current?.focus();
+    }
+    if (!busy) startsWriting.current = false;
+  }, [canWrite, busy]);
+
   const change = async (what: "takeOver" | "giveBack") => {
     if (busy) return;
     setBusy(true);
     setConflict(null);
+    startsWriting.current = what === "takeOver";
     try {
       put(await api[what](detail.ref, { version: detail.version }));
-      if (what === "takeOver") setTimeout(() => input.current?.focus());
     } catch (error) {
       const lost = error instanceof ApiError && error.status === 0;
       const changed = error instanceof ApiError && error.code === "changed";
