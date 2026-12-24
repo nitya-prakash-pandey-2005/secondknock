@@ -254,6 +254,7 @@ def upgrade() -> None:
         sa.Column("pincode_failures", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("reschedules", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("needs_slot", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column("not_understood", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("holder", sa.Text(), server_default=sa.text("'bot'"), nullable=False),
         sa.Column("held_by", sa.Uuid(), nullable=True),
         sa.Column("handover_reason", sa.Text(), nullable=True),
@@ -358,6 +359,40 @@ def upgrade() -> None:
         sa.UniqueConstraint("tenant_id", "id", name=op.f("uq_messages_tenant_id_id")),
     )
     op.create_index("ix_messages_history", "messages", ["tenant_id", "conversation_id", "seq"])
+    op.create_table(
+        "decisions",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("conversation_id", sa.Text(), nullable=False),
+        sa.Column("message_id", sa.Uuid(), nullable=False),
+        sa.Column("understood_by", sa.Text(), nullable=False),
+        sa.Column("replies", postgresql.JSONB(), nullable=False),
+        sa.Column("waiting_told_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "understood_by IN ('rule', 'llm', 'local_address')",
+            name=op.f("ck_decisions_understood_by"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "conversation_id"],
+            ["conversations.tenant_id", "conversations.id"],
+            name=op.f("fk_decisions_tenant_id_conversation_id"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "message_id"],
+            ["messages.tenant_id", "messages.id"],
+            name=op.f("fk_decisions_tenant_id_message_id"),
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], name=op.f("fk_decisions_tenant_id")),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_decisions")),
+    )
+    op.create_index("ix_decisions_conversation", "decisions", ["tenant_id", "conversation_id"])
+    op.create_index("ix_decisions_message", "decisions", ["tenant_id", "message_id"])
     op.create_table(
         "opt_outs",
         sa.Column("scope", sa.Text(), nullable=False),
@@ -654,6 +689,7 @@ def downgrade() -> None:
     op.drop_table("timers")
     op.drop_table("outbox")
     op.drop_table("opt_outs")
+    op.drop_table("decisions")
     op.drop_table("messages")
     op.drop_table("conversations")
     op.drop_table("ndr_events")
