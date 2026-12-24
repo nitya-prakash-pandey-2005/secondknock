@@ -94,6 +94,7 @@ async def test_a_visitor_opens_a_chat(office: Office) -> None:
                 "text": said("open_address", language=Language.TA),
                 "at": message["at"],
                 "client_message_id": None,
+                "spoken": False,
             }
         ],
         "courier": {
@@ -102,6 +103,9 @@ async def test_a_visitor_opens_a_chat(office: Office) -> None:
             "next_attempt_slot": None,
             "opted_out": False,
         },
+        "call": None,
+        # There is no key for the speech service here.
+        "can_call": False,
     }
     assert re.fullmatch(r"[A-Za-z0-9_-]{43}", chat["id"])
     assert datetime.fromisoformat(message["at"]).utcoffset() is not None

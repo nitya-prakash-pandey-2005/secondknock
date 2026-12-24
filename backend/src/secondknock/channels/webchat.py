@@ -13,8 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from secondknock.clock import IST
 from secondknock.contracts import Lifecycle
+from secondknock.conversation import calls
 from secondknock.conversation.store import UnknownConversation
-from secondknock.db.models import Author, Channel, Conversation, Message, Shipment
+from secondknock.db.models import (
+    Author,
+    Call,
+    CallOutcome,
+    CallState,
+    Channel,
+    Conversation,
+    Holder,
+    Message,
+    Shipment,
+)
 
 
 class ChatMessage(BaseModel):
@@ -23,6 +34,13 @@ class ChatMessage(BaseModel):
     text: str
     at: datetime
     client_message_id: str | None
+    # In a call, by the customer or by our voice.
+    spoken: bool
+
+
+class CallView(BaseModel):
+    state: CallState
+    outcome: CallOutcome | None
 
 
 class CourierView(BaseModel):
@@ -38,6 +56,9 @@ class Chat(BaseModel):
     ended: bool
     messages: list[ChatMessage]
     courier: CourierView
+    call: CallView | None
+    # The customer owes us an answer and has not been called yet.
+    can_call: bool
 
 
 async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
@@ -59,6 +80,7 @@ async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
         )
         .order_by(Message.seq)
     )
+    call = await calls.call_of(session, conversation_id)
     return Chat(
         id=conversation.id,
         awb=shipment.awb,
@@ -72,6 +94,7 @@ async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
                 text=message.text,
                 at=message.created_at.astimezone(IST),
                 client_message_id=message.client_message_id,
+                spoken=message.call_id is not None,
             )
             for message in messages
         ],
@@ -81,4 +104,16 @@ async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
             next_attempt_slot=shipment.next_attempt_slot,
             opted_out=shipment.opted_out,
         ),
+        call=_view(call) if call else None,
+        can_call=call is None
+        and conversation.closed_at is None
+        and conversation.holder == Holder.BOT
+        and conversation.lifecycle in calls.WAITING,
+    )
+
+
+def _view(call: Call) -> CallView:
+    return CallView(
+        state=CallState(call.state),
+        outcome=CallOutcome(call.outcome) if call.outcome else None,
     )
