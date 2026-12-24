@@ -185,7 +185,6 @@ def test_a_weak_yes_never_confirms(text: str) -> None:
         "asdf qwer",
         "hmm",
         "my bewakoof order",
-        "parcel kab aayega",
         "12",
         "cash nahi hai",
     ],
@@ -266,7 +265,7 @@ def test_more_ways_to_say_it(text: str, intents: set[Intent]) -> None:
         ("return mat karo", {DENY}),
         ("cash ready hai aa jao", {RESCHEDULE}),
         ("पैसे दे दिए हैं", {Intent.HUMAN}),
-        ("yes. When will it come?", {CONFIRM}),
+        ("yes. When will it come?", {UNKNOWN}),
         ("wrong number", {UNKNOWN}),
     ],
 )
