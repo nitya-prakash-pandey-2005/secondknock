@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "wouter";
 import { type Async, AsyncView, EmptyState } from "./async";
 
 interface ItemListProps<T> {
@@ -11,12 +12,14 @@ interface ItemListProps<T> {
   side?: (item: T) => ReactNode;
   /** With this, every row is a button. */
   onSelect?: (item: T) => void;
+  /** With this, every row is a link, which can also be opened in a new tab. */
+  href?: (item: T) => string;
   selectedKey?: string;
-  empty: { title: string; text?: string };
+  empty: { title: string; text?: string; action?: ReactNode };
 }
 
 export function ItemList<T>(props: ItemListProps<T>) {
-  const { label, items, itemKey, title, detail, side, onSelect, selectedKey, empty } = props;
+  const { label, items, itemKey, title, detail, side, onSelect, href, selectedKey, empty } = props;
   return (
     <AsyncView value={items} isEmpty={(data) => data.length === 0} empty={<EmptyState {...empty} />} lines={4}>
       {(data) => (
@@ -34,7 +37,16 @@ export function ItemList<T>(props: ItemListProps<T>) {
             );
             return (
               <li key={key}>
-                {onSelect ? (
+                {href ? (
+                  <Link
+                    href={href(item)}
+                    id={`row-${key}`}
+                    className="item"
+                    aria-current={key === selectedKey || undefined}
+                  >
+                    {content}
+                  </Link>
+                ) : onSelect ? (
                   <button
                     type="button"
                     className="item"

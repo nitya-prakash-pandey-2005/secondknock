@@ -1,0 +1,202 @@
+/**
+ * What the server sends and accepts. contract.test.ts compares every type here with
+ * api-schema.json, which comes from the server's own models. Lists that can grow on the server
+ * (timeline kinds, shipment statuses, handover reasons) are plain text on both sides, so that a
+ * new value is shown in words instead of breaking a screen.
+ */
+export type Language = "en" | "hi" | "hinglish" | "ta";
+export type Reason =
+  | "CUSTOMER_NOT_REACHABLE"
+  | "ADDRESS_ISSUE"
+  | "FUTURE_DELIVERY_REQUESTED"
+  | "COD_NOT_READY"
+  | "CUSTOMER_REFUSED"
+  | "OTHER";
+export type Lifecycle =
+  "awaiting_customer" | "awaiting_confirmation" | "writing" | "done" | "handed_over" | "opted_out" | "closed";
+export type Holder = "bot" | "human";
+export type Author = "customer" | "bot" | "human";
+export type WriteOp = "address" | "payment-mode" | "reattempt" | "rto" | "opt-out";
+export type WriteState = "queued" | "in_flight" | "unknown" | "settled" | "rejected" | "handed_over" | "dropped";
+export type Role = "viewer" | "agent" | "admin";
+
+export interface Me {
+  login: string;
+  role: Role;
+  guest: boolean;
+  csrf_token: string;
+}
+
+export interface Message {
+  seq: number;
+  author: Author;
+  text: string;
+  at: string;
+  /** Chosen by the page that sent it. `null` on what the assistant wrote, and at the desk on the customer's. */
+  client_message_id: string | null;
+}
+
+export interface Courier {
+  status: string;
+  next_attempt_date: string | null;
+  next_attempt_slot: string | null;
+  opted_out: boolean;
+}
+
+/** The customer's side. Whoever knows `id` can write as the customer. */
+export interface Chat {
+  id: string;
+  awb: string;
+  ended: boolean;
+  messages: Message[];
+  courier: Courier;
+}
+
+export interface Summary {
+  ref: string;
+  awb: string;
+  brand: string | null;
+  customer_name: string | null;
+  city: string | null;
+  reason: Reason;
+  language: Language;
+  lifecycle: Lifecycle;
+  holder: Holder;
+  /** The person who has the conversation. A viewer sees only the first letter of the login. */
+  held_by: { login: string; me: boolean } | null;
+  handover_reason: string | null;
+  simulated: boolean;
+  last_message: { author: Author; text: string; at: string } | null;
+  started_at: string;
+  updated_at: string;
+}
+
+export interface Facts {
+  on_date: string | null;
+  slot: string | null;
+  line1: string | null;
+  landmark: string | null;
+  pincode: string | null;
+  prepaid: boolean;
+  cancel: boolean;
+  attempt_disputed: boolean;
+}
+
+export interface TimelineItem {
+  seq: number;
+  actor: "customer" | "bot" | "human" | "courier" | "system";
+  kind: string;
+  at: string;
+  data: Record<string, unknown>;
+}
+
+export interface Receipt {
+  decision_id: string;
+  op: WriteOp;
+  wanted: Record<string, string | null>;
+  state: WriteState;
+  attempts: number;
+  idempotency_key: string;
+  replayed: boolean | null;
+  error_code: string | null;
+  confirmation: Record<string, unknown> | null;
+  understood_by: "rule" | "llm" | "local_address";
+  /** The message with the yes. Private words in it are hidden for everybody. */
+  customer_words: string;
+  customer_confirmed_at: string;
+  /** `null` until the courier's own record has proved the change. */
+  courier_confirmed_at: string | null;
+}
+
+export interface Detail extends Summary {
+  /** What a person saw when they pressed a button. The server refuses an old one with 409 `changed`. */
+  version: number;
+  facts: Facts;
+  shipment: Courier & { payment_mode: string | null; cod_amount: string | null };
+  messages: Message[];
+  /** The conversation is so long that only its newest part is here. */
+  has_older_messages: boolean;
+  timeline: TimelineItem[];
+  receipts: Receipt[];
+  suggested_reply: string | null;
+}
+
+export interface ConversationPage {
+  items: Summary[];
+  next_cursor: string | null;
+  counts: { needs_human: number; active: number; done: number };
+}
+
+/** `null` means that there is nothing to count yet. It is not zero. */
+export interface Metrics {
+  contacted: number;
+  resolved: number;
+  rescue_booked: number;
+  /** A share between 0 and 1. */
+  rescue_booked_rate: number | null;
+  fixed_without_slot: number;
+  median_minutes_to_first_message: number | null;
+  median_minutes_to_resolve: number | null;
+  cost_per_rescue_inr: number | null;
+  cost_parts: { llm: number | null; messages: number | null; hosting: number | null };
+  by_reason: { reason: Reason; contacted: number; rescue_booked: number }[];
+  includes_simulated: boolean;
+}
+
+export interface Tally {
+  name: string;
+  total: number;
+  passed: number;
+}
+
+export interface EvalRun {
+  set_name: string;
+  approach: string;
+  code_version: string;
+  total: number;
+  passed: number;
+  results: { by_language: Tally[]; by_outcome: Tally[] };
+  finished_at: string | null;
+}
+export interface Quality {
+  items: EvalRun[];
+}
+
+export interface Brand {
+  id: string;
+  name: string;
+  tone: "warm" | "neutral";
+  allowed_ops: WriteOp[];
+  languages: Language[];
+  max_reschedules: number;
+  max_pincode_failures: number;
+}
+export interface BrandList {
+  items: Brand[];
+}
+
+// ---------- what we send. The server refuses a field that it does not know. ----------
+
+export interface Credentials {
+  login: string;
+  password: string;
+}
+export interface Seen {
+  version: number;
+}
+export interface PersonMessage {
+  text: string;
+  client_message_id: string;
+}
+/** `id` and `name` may go along, but only unchanged. */
+export type BrandSettings = Omit<Brand, "id" | "name"> & { id?: string | null; name?: string | null };
+export interface NewChat {
+  reason: Reason;
+  language: Language;
+  /** The same on every try of one start, so that trying again makes no second shipment. */
+  client_request_id: string;
+}
+export interface NewMessage {
+  text: string;
+  client_message_id: string;
+}

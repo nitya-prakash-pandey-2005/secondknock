@@ -158,6 +158,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  overflow: hidden;
+  max-width: 100%;
   padding: 2px 9px;
   border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
   border-radius: 99px;
@@ -545,13 +547,99 @@ button.item:focus-visible {
   background: #0d2b3c;
 }
 .bubble .bubble-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
   margin-top: 2px;
   color: var(--text-2);
   font-size: 12px;
   line-height: 1.5;
 }
-.bubble-meta strong {
+.bubble .bubble-name {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.bubble-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bubble-status svg {
+  width: 13px;
+  height: 13px;
+}
+.status-failed,
+.bubble .bubble-problem {
   color: #ff9aa9;
+}
+.bubble-problem {
+  font-size: 13.5px;
+}
+.bubble-failed {
+  border-color: rgb(251 113 133 / 0.6);
+}
+.bubble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* ---------- running chat ---------- */
+.live-chat {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.live-chat-box {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 6px 4px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.live-chat-box:focus-visible {
+  border-radius: var(--r-sm);
+  outline-offset: -2px;
+}
+.chat-before {
+  margin-bottom: 10px;
+  padding: 4px 0 8px;
+  border-bottom: 1px dashed var(--line-2);
+  color: var(--text-2);
+  font-size: 13.5px;
+  text-align: center;
+}
+.live-chat > .btn {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.composer textarea {
+  max-height: 160px;
+  resize: none;
+  /* The box grows with the text. Browsers without this show one line that scrolls. */
+  field-sizing: content;
+}
+.composer .btn {
+  min-height: 46px;
+}
+.composer .field-hint {
+  grid-column: 1 / -1;
 }
 
 /* ---------- timeline ---------- */
@@ -734,4 +822,51 @@ button.item:focus-visible {
   .toasts {
     bottom: calc(var(--bottomnav) + 14px + env(safe-area-inset-bottom));
   }
+}
+
+/* ---------- words and pairs ---------- */
+.quiet {
+  color: var(--muted);
+}
+code {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.pairs {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.pairs > div {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 10px;
+}
+.pairs dt {
+  color: var(--muted);
+}
+.pairs dd {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- notices ---------- */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgb(251 191 36 / 0.45);
+  border-radius: var(--r);
+  background: rgb(251 191 36 / 0.08);
+  font-size: 14px;
+}
+.notice > :first-child {
+  flex: 1 1 220px;
+}
+.notice ul {
+  margin-top: 4px;
+  padding-left: 18px;
+  list-style: disc;
 }

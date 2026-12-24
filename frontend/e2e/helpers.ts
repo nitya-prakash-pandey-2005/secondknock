@@ -2,11 +2,17 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test as base } from "@playwright/test";
 
 /** Every test fails if the page logs an error or asks another host for anything. */
-export const test = base.extend<{ cleanPage: void }>({
+export const test = base.extend<{ allowedProblems: RegExp | null; cleanPage: void }>({
+  /** For a test that breaks something on purpose. */
+  allowedProblems: [null, { option: true }],
   cleanPage: [
-    async ({ page, baseURL }, use) => {
+    async ({ page, baseURL, allowedProblems }, use) => {
       const problems: string[] = [];
-      page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+      page.on("console", (m) => {
+        // The browser notes every refused or lost API call. The screens have to handle those.
+        const isApi = m.location().url.startsWith(`${baseURL}/api/`);
+        if (m.type() === "error" && !isApi) problems.push(`console: ${m.text()}`);
+      });
       page.on("pageerror", (e) => problems.push(`error: ${e.message}`));
       page.on("request", (r) => {
         const url = new URL(r.url());
@@ -14,7 +20,7 @@ export const test = base.extend<{ cleanPage: void }>({
         if (!local) problems.push(`request to another host: ${r.url()}`);
       });
       await use();
-      expect(problems).toEqual([]);
+      expect(problems.filter((p) => !allowedProblems?.test(p))).toEqual([]);
     },
     { auto: true },
   ],

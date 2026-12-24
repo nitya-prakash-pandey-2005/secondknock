@@ -1,69 +1,100 @@
-import { lazy, Suspense } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { Route, Switch } from "wouter";
+import type { Me } from "../lib/contract";
 import { Landing } from "../pages/landing/Landing";
 import { ButtonLink, EmptyState, Skeleton, ToastProvider } from "../ui";
 import { AppShell } from "./AppShell";
-import { NotConnected } from "./NotConnected";
+import { PageGuard } from "./PageGuard";
+import { SignedIn } from "./SignedIn";
 import { useMoveFocus } from "./useMoveFocus";
+
+// Everything behind the landing page loads when it is opened.
+const Login = lazy(() => import("../pages/login/Login"));
+const Desk = lazy(() => import("../pages/desk/Desk"));
+const Metrics = lazy(() => import("../pages/metrics/Metrics"));
+const Quality = lazy(() => import("../pages/quality/Quality"));
+const Settings = lazy(() => import("../pages/settings/Settings"));
+const TryAsCustomer = lazy(() => import("../pages/try/TryAsCustomer"));
 
 // The build replaces DEV with `false` and then drops the import, so the gallery never ships.
 const Gallery = import.meta.env.DEV ? lazy(() => import("../pages/dev/Gallery")) : null;
+
+/**
+ * The menu stays in place while the code of a screen arrives. The key makes React drop the screen
+ * before: without it, that one waits hidden in the page and receives the focus meant for the new one.
+ */
+function Late({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Suspense
+      key={title}
+      fallback={
+        <AppShell title={title}>
+          <Skeleton lines={4} />
+        </AppShell>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
+const desk = (title: string, page: (me: Me) => ReactNode) => (
+  <SignedIn title={title}>{(me) => <Late title={title}>{page(me)}</Late>}</SignedIn>
+);
 
 export function App() {
   useMoveFocus();
   return (
     <ToastProvider>
-      <Switch>
-        <Route path="/">
-          <Landing />
-        </Route>
-        <Route path="/try">
-          <NotConnected
-            title="Try as customer"
-            will="You will pick a failed delivery and a language, chat as the customer, and watch the courier record change beside the chat."
-          />
-        </Route>
-        <Route path="/desk/*?">
-          <NotConnected
-            title="Live desk"
-            will="Your team will see every conversation here, filter the ones that need a person, and take over a chat."
-          />
-        </Route>
-        <Route path="/metrics">
-          <NotConnected
-            title="Metrics"
-            will="This will count customers contacted, cases resolved, deliveries booked again and the cost of each, with the formula beside every number."
-          />
-        </Route>
-        <Route path="/quality">
-          <NotConnected
-            title="Quality"
-            will="This will show how the assistant did on our test conversations, by language, with the size of each test."
-          />
-        </Route>
-        <Route path="/settings">
-          <NotConnected
-            title="Settings"
-            will="Each brand will choose its tone, its languages and which actions the assistant may take."
-          />
-        </Route>
-        {Gallery && (
-          <Route path="/dev/components">
+      <PageGuard>
+        <Switch>
+          <Route path="/">
+            <Landing />
+          </Route>
+          <Route path="/login">
             <Suspense fallback={<Skeleton />}>
-              <Gallery />
+              <Login />
             </Suspense>
           </Route>
-        )}
-        <Route>
-          <AppShell title="Page not found">
-            <EmptyState
-              title="There is no page at this address"
-              text="The link may be old or mistyped."
-              action={<ButtonLink to="/">Go to the overview</ButtonLink>}
-            />
-          </AppShell>
-        </Route>
-      </Switch>
+          <Route path="/try">
+            <Late title="Try as customer">
+              <TryAsCustomer />
+            </Late>
+          </Route>
+          <Route path="/desk/:ref?">{({ ref }) => desk("Live desk", (me) => <Desk me={me} openRef={ref} />)}</Route>
+          <Route path="/metrics">
+            {desk("Metrics", (me) => (
+              <Metrics me={me} />
+            ))}
+          </Route>
+          <Route path="/quality">
+            {desk("Quality", () => (
+              <Quality />
+            ))}
+          </Route>
+          <Route path="/settings">
+            {desk("Settings", (me) => (
+              <Settings me={me} />
+            ))}
+          </Route>
+          {Gallery && (
+            <Route path="/dev/components">
+              <Suspense fallback={<Skeleton />}>
+                <Gallery />
+              </Suspense>
+            </Route>
+          )}
+          <Route>
+            <AppShell title="Page not found">
+              <EmptyState
+                title="There is no page at this address"
+                text="The link may be old or mistyped."
+                action={<ButtonLink to="/">Go to the overview</ButtonLink>}
+              />
+            </AppShell>
+          </Route>
+        </Switch>
+      </PageGuard>
     </ToastProvider>
   );
 }

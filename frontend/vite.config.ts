@@ -11,6 +11,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
     manifest: true,
   },
+  server: {
+    // For work on the screens with a real API beside them. In production Caddy does this.
+    proxy: { "/api": process.env.API_ADDRESS ?? "http://localhost:8000" },
+  },
   preview: {
     headers: {
       "Content-Security-Policy": CONTENT_SECURITY_POLICY,

@@ -1,0 +1,378 @@
+.case {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.case:focus {
+  outline: none;
+}
+.case-back {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 44px;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.case-back svg {
+  width: 18px;
+  height: 18px;
+}
+.case-open {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 330px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  min-height: 0;
+}
+.case-open > .case-head {
+  grid-column: 1 / -1;
+}
+.case-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  /* In a low window the notices push the chat down, and this column scrolls. */
+  overflow-y: auto;
+}
+.case-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.case-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.case-head h2 {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+.case-head p {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.case-head code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.case-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.case-switch {
+  display: none;
+}
+/* The composer stays in reach when the chat is taller than what is left of the window. */
+.case-chat .composer {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+}
+
+/* ---------- who is answering ---------- */
+.band {
+  --tone: var(--muted);
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  font-size: 14px;
+}
+.band-waiting {
+  --tone: var(--rose);
+}
+.band-stopped {
+  --tone: var(--amber);
+}
+/* The one state that must be seen from across the room: the assistant is off. */
+.band-person {
+  --tone: var(--cyan);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--tone) 16%, var(--solid));
+}
+.band-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.band-main > svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--tone);
+}
+.band-main > div:not(.band-action) {
+  flex: 1 1 200px;
+  color: var(--text-2);
+}
+.band-main .band-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.band-reason {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+.band-reason strong {
+  color: var(--text);
+}
+.reason {
+  font-size: 14px;
+}
+
+/* ---------- chat ---------- */
+.case-chat {
+  display: flex;
+  flex: 1 0 260px;
+  flex-direction: column;
+  gap: 10px;
+  /* The height comes from the window, not from the number of messages. */
+  height: 0;
+}
+/* Here the desk reads the chat, so its own side is on the right. */
+.case-chat .bubble-customer {
+  justify-self: start;
+  border-radius: 16px 16px 16px 4px;
+}
+.case-chat .bubble-bot,
+.case-chat .bubble-agent {
+  justify-self: end;
+  border-radius: 16px 16px 4px;
+}
+/* All of it can be read and copied, however long it is. */
+.kept-text {
+  max-height: 120px;
+  margin-top: 4px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r);
+  font-size: 14px;
+}
+.suggestion > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--violet-text);
+}
+.suggestion > div {
+  flex: 1;
+  min-width: 0;
+}
+.suggestion h3 {
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* ---------- facts, courier, receipts, timeline ---------- */
+.case-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.case-side .card {
+  padding: 16px;
+  border-radius: 16px;
+}
+.case-side .card-head {
+  margin-bottom: 10px;
+}
+.case-side .card-head h2 {
+  font-size: 15px;
+}
+.masked {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.masked svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+}
+.receipts,
+.receipt,
+.receipt-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.receipts {
+  gap: 14px;
+}
+.receipt {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.receipt + .receipt {
+  padding-top: 14px;
+  border-top: 1px dashed var(--line-2);
+}
+.receipt > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.receipt h3 {
+  font-family: var(--font-ui);
+  font-size: 14.5px;
+  letter-spacing: 0;
+}
+.receipt-match {
+  gap: 8px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--tone);
+  border-radius: 4px var(--r-sm) var(--r-sm) 4px;
+  background: var(--well);
+  font-size: 14px;
+}
+.receipt-match dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.receipt-match dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.receipt-match .receipt-words {
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.receipt-match .quiet {
+  font-weight: 400;
+}
+.receipt-note {
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.receipt summary {
+  min-height: 28px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.receipt details[open] summary {
+  margin-bottom: 8px;
+}
+.case-side .timeline > li {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0 0 14px 22px;
+}
+.case-side .timeline > li::before {
+  top: 6px;
+  left: 0;
+}
+.case-side .timeline > li:not(:last-child)::after {
+  top: 20px;
+  left: 4px;
+}
+.case-side .timeline-time {
+  order: 2;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* The list gives way to the open conversation. */
+@media (max-width: 1279px) {
+  .case-back {
+    display: inline-flex;
+  }
+}
+@media (max-width: 900px) {
+  .case-open {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .case-main {
+    gap: 10px;
+    overflow: visible;
+  }
+  .case-open[data-view="chat"] > .case-main {
+    flex: 1;
+  }
+  .case-switch {
+    display: block;
+  }
+  .case-switch .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+  }
+  .case-switch .segmented span {
+    padding: 4px 8px;
+  }
+  .case-chat {
+    flex-basis: 300px;
+  }
+  .case-chat .composer {
+    bottom: calc(var(--bottomnav) + 8px + env(safe-area-inset-bottom));
+  }
+  /* The whole text is one tap away: "Use it" puts it into the box. */
+  .suggestion p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /* Next to the chat, the band says who answers. The rest is with the case. */
+  .band {
+    padding: 10px 12px;
+  }
+  .case-open[data-view="chat"] .band-person .band-advice,
+  .case-open[data-view="chat"] .band:not(.band-stopped) [role="status"] > :not(.band-title) {
+    display: none;
+  }
+  .band:not(.band-person) .band-main > div:not(.band-action) {
+    flex-basis: 130px;
+  }
+  .case-back {
+    min-height: 36px;
+  }
+  .case-side {
+    overflow: visible;
+  }
+  .case-open[data-view="chat"] > .case-side,
+  .case-open[data-view="case"] .case-chat {
+    display: none;
+  }
+  .case-head h2 {
+    font-size: 19px;
+  }
+}

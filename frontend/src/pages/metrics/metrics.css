@@ -1,0 +1,161 @@
+.metrics-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+}
+.metrics-tools > .field {
+  flex: 0 1 190px;
+}
+.metrics-export {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  /* Lines up with the boxes, which have a label above them. */
+  margin: 27px 0 0 auto;
+}
+.metrics-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.metrics-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+/* The cost shows its sum, so it takes the height of two tiles. */
+.metrics-tiles > :last-child {
+  grid-area: 1 / 3 / 3;
+}
+.rescue {
+  display: grid;
+  gap: 8px;
+}
+.rescue-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 600;
+}
+.rescue-value {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.rescue-value .quiet {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+.rescue .quiet {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.cost-value {
+  font-size: 28px;
+  line-height: 38px;
+}
+.cost-value .quiet {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+}
+.cost-sum {
+  display: grid;
+  gap: 9px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.cost-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cost-sum dt {
+  color: var(--text-2);
+}
+.cost-sum dd {
+  font-variant-numeric: tabular-nums;
+}
+.cost-total {
+  padding-top: 9px;
+  border-top: 1px solid var(--line-2);
+}
+.key {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.key span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: rgb(52 211 153 / 0.28);
+}
+.key .key-booked::before {
+  background: var(--green);
+}
+.bars {
+  display: grid;
+  gap: 13px;
+}
+.bars p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+.bars p span:last-child {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bars strong {
+  color: var(--text);
+}
+.bar > span,
+.bar > span > span {
+  display: block;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+}
+.bar > span {
+  min-width: 2px;
+  background: rgb(52 211 153 / 0.28);
+}
+.bar > span > span {
+  background: var(--green);
+}
+@media (max-width: 1100px) {
+  .metrics-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics-tiles > :last-child {
+    grid-area: auto / 1 / auto / -1;
+  }
+}
+@media (max-width: 900px) {
+  .metrics-top,
+  .metrics-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics-tools > .field {
+    flex: 1 1 40%;
+  }
+  .metrics-export {
+    width: 100%;
+    justify-items: start;
+    margin: 0;
+  }
+  .rescue-value:not(.cost-value) {
+    font-size: 46px;
+  }
+}
