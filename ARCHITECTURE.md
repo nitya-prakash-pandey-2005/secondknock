@@ -33,6 +33,24 @@ flowchart TD
 
 Rules and the LLM **understand**. Code **decides**. Approved templates **speak**. Each of the three can be tested alone, and no text that an LLM wrote ever reaches a customer.
 
+## The voice call
+
+A customer who does not answer the reminder gets one automated call. In this version it rings in the customer's web page, because there is no phone line behind it.
+
+```mermaid
+flowchart LR
+    Mic((Customer speaks)) --> Clean["On the device: echo and noise removal,<br/>high-pass filter, 16 kHz, end of the turn"]
+    Clean -- "sound of one turn" --> API --> STT[Speech to text] -- text --> Engine[The same engine]
+    Engine --> Line[Approved sentence] -- "recorded once,<br/>or the browser's voice" --> Ear((Customer hears))
+```
+
+**A call is another way to type.** The text goes through the same rules as a written message, so the yes, STOP and the courier writes have one implementation and one set of tests. The voice code only knows that a call exists, who is in it, and why it ended.
+
+- A turn has an ID. If an answer gets lost and the page sends the turn again, nothing is booked or paid for twice.
+- Too quiet, distorted or cut-off sound is not sent. The voice asks again, and after three times a person takes over.
+- An address is never asked for in a call. It moves to the chat, where our own rules read it.
+- All calls together stop at ₹10 in 24 hours. From then on, cases go to a person without a call.
+
 ## What runs
 
 One Linux server with Docker Compose: `proxy` (Caddy, HTTPS and the website), `api`, `worker` and `db` (Postgres 18). Only the proxy has public ports. [docs/deploy.md](docs/deploy.md) has the details.
@@ -51,6 +69,7 @@ There is no message broker and no Redis. Postgres holds the queue, the locks and
 | `conversation` | The engine. The only code that changes a conversation |
 | `outbox` | Sends each confirmed action, proves it, and recovers after a crash |
 | `channels` | Web chat, and "try as a customer" |
+| `voice` | The call from the first ring to the goodbye. Sound in, text to the engine, approved sentences out |
 | `safety` | Masking, the outbound guard, the promise checker, logs that cannot hold personal data |
 | `metrics` | Rescues, time to resolve, cost per rescue, CSV export |
 | `workers` | Everything that happens without a request |
@@ -95,6 +114,8 @@ erDiagram
     shipments ||--o{ timeline_events : "history, append only"
     shipments ||--o{ opt_outs : "STOP"
     conversations ||--o{ llm_calls : "masked text only"
+    conversations ||--o| calls : "one at most"
+    calls ||--o{ speech_calls : "length and cost, no sound"
 ```
 
 `rate_limits` counts courier calls for each key. `eval_runs` holds the numbers on the Quality page.
@@ -123,4 +144,5 @@ erDiagram
 - **"Rescue booked" is not "delivered".** The sandbox never reports a delivery.
 - **One API process.** Login and flood limits are counted in its memory.
 - **Tenant separation is in the queries and foreign keys.** Row-level security in Postgres would be a second wall. It is not built.
+- **The speech service hears the customer.** Text can be masked, sound cannot. That is why calls are off without a key, never ask for an address, and need an account that keeps nothing.
 - How often the agent is right, and on which data, is in [backend/evals/README.md](backend/evals/README.md).

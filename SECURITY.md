@@ -25,7 +25,8 @@ Test files are in `backend/tests/` unless a path is given.
 | Doing more than the role allows | Every route names its lowest role. A route without one must be on a short public list | `security/test_route_roles.py` |
 | Password guessing | Argon2id, limits by address and by login, the same answer for unknown users | `integration/test_login.py`, `deploy/stack-test.sh` |
 | Session theft, requests from other sites | `__Host-` cookie, `HttpOnly`, a CSRF token, two hours idle, twelve hours at most. Only a hash of the cookie is stored | `integration/test_sessions.py` |
-| Scripts in the browser | React text only, and a content policy without inline scripts or styles | `frontend/e2e/`, `deploy/stack-test.sh` |
+| A customer's voice is kept or leaked | The sound lives in memory while it is recognised. We never store or log it, and we send nothing but the samples. A call never asks for an address. Without a speech key there are no calls | `integration/test_calls.py`, `unit/voice/` |
+| Scripts in the browser | React text only, and a content policy without inline scripts or styles. WebAssembly is allowed from our own site only, for the noise remover of a call | `frontend/e2e/`, `deploy/stack-test.sh` |
 | Formulas in the CSV export | No cell can start like a formula | `integration/test_export.py` |
 | Forged webhooks | A webhook can only make us read a shipment again. Nothing in it is believed | `integration/test_ingest.py` |
 | Rewriting history | The app's database role cannot change or delete the timeline, and a trigger refuses it too | `integration/test_database_roles.py`, `deploy/stack-test.sh` |
@@ -47,4 +48,5 @@ We would rather say it here than have you find it.
 - Backups are on the same server as the database.
 - No row-level security in Postgres as a second wall between tenants.
 - No outside penetration test.
+- **Voice calls send sound to Sarvam AI.** Sound cannot be masked as text can. The account must be set to keep nothing (see [docs/deploy.md](docs/deploy.md)), and a real client needs an agreement with the service before calls are switched on.
 - A tenant's customer data has no automatic deletion date yet. A real rollout needs one, together with a data processing agreement.
