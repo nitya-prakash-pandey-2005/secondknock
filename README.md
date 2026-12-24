@@ -1,17 +1,113 @@
 # SecondKnock
 
-Rescues failed deliveries over chat. When a parcel cannot be delivered, SecondKnock messages the customer in English, Hindi, Hinglish or Tamil, agrees a fix, and records it with the courier: at most one courier action per customer decision, with a receipt for each.
+A cash-on-delivery parcel could not be delivered. SecondKnock writes to the customer in English, Hindi, Hinglish or Tamil, agrees a fix in a short chat, and records it with the courier. A person can watch and take over at any moment.
 
-**Status:** under construction. Nothing here is ready to use yet.
+**One customer decision, at most one courier action, with proof.**
 
-## Develop
+**Live:** https://secondknock.indiasouthcentral.cloudapp.azure.com
 
-Requires Docker. Settings come from environment variables only; they are listed in `backend/src/secondknock/config.py`.
+## Look around in three minutes
+
+1. **Be the customer.** Open [Try as customer](https://secondknock.indiasouthcentral.cloudapp.azure.com/try), pick a reason and a language, and write as you would on WhatsApp: `kal shaam ko bhej do`, then `haan`. Beside the chat you see what the courier has on record.
+2. **Be the desk.** Open [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login). "Continue as a guest" needs no login and is read-only. To take a conversation over, use a demo login:
+
+   | Login | Password | May |
+   |---|---|---|
+   | `agent` | `second-knock-desk` | Take over, write to customers, give back |
+   | `admin` | `second-knock-admin` | Also change the brand's settings |
+
+3. **Follow one parcel.** Open your own conversation at the desk. Each courier action has a receipt: the customer's words, what we asked, the yes, the key, and the courier's confirmation.
+
+Customers with the label "simulated" are scripted, so that the demo is never empty. The courier is the client's sandbox. It is a web chat in WhatsApp's style and not WhatsApp itself: that needs the client's business account.
+
+## What is built
+
+| Brief | What | Where to look |
+|---|---|---|
+| M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
+| M2 TMS integration | Done: retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes proved by reading back | `backend/src/secondknock/tms`, `outbox` |
+| M3 Conversation agent | Done: an opening for each failure reason, four languages, new slot, address with pincode check and landmark, prepaid, return, one confirmation, one reminder, polite close | `understanding`, `decisions`, `replies` |
+| M4 Write-back and timeline | Done: the timeline cannot be edited, not even by our own app | Desk, one conversation |
+| M5 Console | Done: live list with filters, chat, takeover, metrics, CSV export | Desk, Metrics |
+| M6 Safety | Done: masked prompts and logs, no promises, STOP | [SECURITY.md](SECURITY.md) |
+| G1 Evaluation | Done: 300 client conversations and 300 of our own, with ₹ per rescue | [backend/evals](backend/evals/README.md), Quality page |
+| G2 Settings for each brand | Done: tone, allowed actions, languages, limits | Settings page |
+| Bonus: pincode check | Done | Write an address with a pincode in the chat |
+| Bonus: Hindi and Tamil script | Done | Write in either script |
+| Bonus: voice call | In progress | |
+
+## How well does it work?
+
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `1e206f1`:
+
+| Set | Right from start to end | Double bookings | Bookings without a yes |
+|---|---|---|---|
+| Set A: the client's conversations | 275 of 279 (98.6%) | 0 | 0 |
+| Set B: 300 hard ones, locked before the rules were tuned | 138 of 296 (46.6%) | 0 | 0 |
+
+**Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers: when the wording is unusual, the bot often asks again or calls a person. It is built so that not understanding costs a question and not a wrong van. An AI model wrote Set B, and native speakers have not checked it. [The evaluation notes](backend/evals/README.md) have the method, the limits and every run.
+
+**"Rescue booked" is not "delivered".** The sandbox never reports a delivery, so we never claim one.
+
+## How it works
+
+Rules and an LLM **understand**, code **decides**, approved templates **speak**. The LLM sees masked text only, and only when our rules cannot read a message. It cannot book, promise or write to a customer. A booking is saved before it is sent, each retry repeats the same key, and it is believed only when the courier shows it.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) has the diagram, the data model and the trade-offs.
+
+## Run it yourself
+
+You need Docker.
 
 ```bash
+# All backend tests, with a Postgres of their own
 docker compose -f compose.dev.yaml run --rm dev uv run pytest -q
+
+# All website checks: lint, types, unit tests, build, browser tests
+docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"
 ```
+
+[docs/deploy.md](docs/deploy.md) puts it on a server with one command. Settings come from environment variables only, and [.env.example](.env.example) lists each of them.
+
+| Guide | For |
+|---|---|
+| [docs/adopt.md](docs/adopt.md) | Your own shop, sentences, courier, channel or language |
+| [docs/runbook-wrong-reschedule.md](docs/runbook-wrong-reschedule.md) | The day the client says "you booked the wrong day" |
+| [frontend/DESIGN.md](frontend/DESIGN.md) | Changing the look |
+
+## Tests
+
+About 1,200 test functions in Python, 120 for the website's code and 80 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 7,000. Those are executions, not 7,000 written tests.
+
+They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls. Some kill the process between two steps and check that the work still ends right. [Every push runs all of them](.github/workflows/ci.yml), and starts the whole production stack once.
+
+## AI usage log
+
+**Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests and documents, often with several agents side by side.
+
+**What I decided:** that code and not the LLM takes the decision; what is built and in which order; the name, the licence and the server; that every number here must be measured; and that the first design was not good enough and had to be made again.
+
+**Where AI was wrong, and how it came out**
+
+| What happened | How we noticed |
+|---|---|
+| Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would say 98.6% |
+| The first STOP rules missed two customers of Set B, who then got one more message | The safety gate "messages after STOP" counted them. A missed STOP is a legal problem, so the rules were widened the same day, and the evaluation log says why |
+| The evaluation accused the bot of two bookings without a yes | Reading both by hand: each was a misspelt yes. The check was wrong, not the bot, and the evaluation log says so |
+| A browser test counted the frames of an animation. It passed on my computer and failed on GitHub, which has no graphics chip | It had found something real: on such a computer the story did not start. It now plays on a still picture |
+
+**Where the product uses AI:** only to label a masked message that our rules cannot read. **Where it does not, on purpose:** STOP, addresses, the yes, dates, every decision, and every sentence a customer reads.
+
+## Known limits
+
+- One server, and the backups are on it too.
+- An unusual sentence often needs a second question. See the numbers above.
+- Hindi and Tamil sentences were not yet approved by a native speaker.
+- No two-factor login and no automatic deletion of old customer data yet.
+- The cost for each rescue uses an assumed price for hosting. The Metrics page shows the formula.
 
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). You may read, run and evaluate the code. Commercial use needs permission from the author.
+
+The map uses boundaries by [DataMeet](https://github.com/datameet/maps) (CC BY 4.0).
