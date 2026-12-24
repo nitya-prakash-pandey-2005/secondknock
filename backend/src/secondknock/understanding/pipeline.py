@@ -10,8 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 
-from secondknock.clock import IST
-from secondknock.contracts import Intent, Language, Slot, TemplateRef, Understanding
+from secondknock.clock import IST, SystemClock
+from secondknock.contracts import Intent, Language, Question, Slot, TemplateRef, Understanding
 from secondknock.replies.render import render_message
 from secondknock.safety.guard import BlockRule, UnsafeOutbound, assert_safe
 from secondknock.safety.masking import KnownValues, mask
@@ -22,11 +22,13 @@ from secondknock.understanding.agreement import (
     is_our_booking_question,
     time_words,
 )
+from secondknock.understanding.answers import says_yes, what_we_showed
 from secondknock.understanding.dates import DateOffer, resolve
 from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
 from secondknock.understanding.rules import understand_by_rules
+from secondknock.understanding.second_look import look_again
 from secondknock.understanding.times import MONTHS
 from secondknock.understanding.words import fold, split_words
 
@@ -63,28 +65,30 @@ async def understand(
         text, context.expecting_address, context.today, context.question
     )
     if agreed is Agreement.PLAIN:
-        return _as_yes(rules)
+        return rules
     if Intent.OPT_OUT in rules.intents:
         return rules
+    # The best that we can do without the LLM.
+    ours = _second_look(text, rules, context.expecting_address, context.today, context.question)
     if must_stay_local(text, context.expecting_address):
-        return rules
+        return ours
     if not rules.needs_clarification and agreed is Agreement.NONE:
-        return rules
+        return ours
 
     try:
         answer = await _ask_llm(text, context, provider, ledger)
     except UnsafeOutbound as blocked:
         log.warning(LlmEvent.TEXT_BLOCKED, extra={"rule": blocked.rule})
         await provider.note_blocked(ledger)
-        return rules
+        return ours
     except Exception:
         # Without the error: its text could hold the customer's words.
         log.error(LlmEvent.FAILED)
-        return rules
+        return ours
     if agreed is Agreement.LIKELY and _confirms(answer, rules, context):
         return _as_yes(rules)
     if answer.intents == NOT_UNDERSTOOD.intents and answer.question is None:
-        return rules
+        return ours
     if rules.day or rules.on_date:
         # The rules read the original text. The LLM saw it with clock times hidden.
         answer = replace(answer, day=rules.day, on_date=rules.on_date)
@@ -133,13 +137,28 @@ def read_with_rules(
 ) -> Understanding:
     """The rules, and for the answer to "Shall I book this?" a closer look for a yes."""
     rules, agreed = _look_for_a_yes(text, expecting_address, today, question)
-    return _as_yes(rules) if agreed is Agreement.PLAIN else rules
+    if agreed is Agreement.PLAIN:
+        return rules
+    return _second_look(text, rules, expecting_address, today, question)
+
+
+def _second_look(
+    text: str,
+    rules: Understanding,
+    expecting_address: bool,
+    today: date | None,
+    question: Sequence[TemplateRef],
+) -> Understanding:
+    today = today or SystemClock().now().date()
+    return look_again(text, rules, today, question, expecting_address)
 
 
 def _look_for_a_yes(
     text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
 ) -> tuple[Understanding, Agreement]:
     rules = understand_by_rules(text, expecting_address, today)
+    if _is_a_known_yes(text, rules, today, question):
+        return _only_yes(rules), Agreement.PLAIN
     if Intent.CONFIRM in rules.intents or not is_our_booking_question(question):
         return rules, Agreement.NONE
     if time := time_words(text):
@@ -152,7 +171,41 @@ def _look_for_a_yes(
     else:
         read = rules
     agreed = agreement(text, read)
+    if agreed is Agreement.PLAIN:
+        read = _as_yes(read)
     return (rules if agreed is Agreement.NONE else read), agreed
+
+
+# These say what the customer wants, and none of it fits a yes.
+_NEVER_BESIDE_A_YES = frozenset(
+    {Intent.DISCOUNT_DEMAND, Intent.HUMAN, Intent.ATTEMPT_DISPUTED, Intent.ABUSE}
+)
+
+
+def _is_a_known_yes(
+    text: str, rules: Understanding, today: date | None, question: Sequence[TemplateRef]
+) -> bool:
+    shown = what_we_showed(question)
+    if shown is None or rules.intents & _NEVER_BESIDE_A_YES:
+        return False
+    if rules.question not in (None, Question.THANKS):
+        return False
+    return says_yes(text, shown, today or SystemClock().now().date())
+
+
+def _only_yes(read: Understanding) -> Understanding:
+    """The message repeats what we showed, so nothing in it is a new wish."""
+    return replace(
+        read,
+        intents=frozenset({Intent.CONFIRM}) | (read.intents & {Intent.OPT_OUT}),
+        source="rule",
+        day=None,
+        on_date=None,
+        slot=None,
+        address=None,
+        needs_clarification=False,
+        question=None,
+    )
 
 
 def _as_yes(read: Understanding) -> Understanding:

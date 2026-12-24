@@ -148,7 +148,7 @@ from secondknock.tms.port import DEFAULT_TOTAL_SECONDS, Courier
 from secondknock.understanding.address import must_stay_local
 from secondknock.understanding.llm import LlmProvider, make_provider
 from secondknock.understanding.optout import is_opt_out
-from secondknock.understanding.pipeline import MessageContext, understand
+from secondknock.understanding.pipeline import MessageContext, read_with_rules, understand
 from secondknock.understanding.rules import understand_by_rules
 
 LONGEST_MESSAGE = 500
@@ -442,7 +442,8 @@ class Engine:
             arrival = await store.add_customer_message(session, row, stored, client_message_id)
             state = await store.read_state(session, row)
             if stop:
-                u = _only_stop(text, row, state, self._today())
+                question = await self._last_question(session, row, state)
+                u = _only_stop(text, row, state, self._today(), question)
                 state, _ = await self._take_back(session, row, state, u, text, arrival.message_id)
                 await self._decide(session, row, state, u, arrival.message_id)
             elif _is_silent(row, state):
@@ -551,7 +552,9 @@ class Engine:
                     return await understand(message.text, context, self._provider, ledger)
             except TimeoutError:
                 pass  # The rules read it in no time.
-        return understand_by_rules(message.text, context.expecting_address, context.today)
+        return read_with_rules(
+            message.text, context.expecting_address, context.today, context.question
+        )
 
     async def _promise_person(
         self, session: AsyncSession, row: Conversation, message_id: uuid.UUID
@@ -634,8 +637,22 @@ class Engine:
             language=state.language,
             expecting_address=expects_address(state),
             earlier=await store.earlier_texts(session, message, _EARLIER_MESSAGES),
-            question=await store.last_question(session, row.id),
+            question=await self._last_question(session, row, state),
             today=self._today(),
+        )
+
+    async def _last_question(
+        self, session: AsyncSession, row: Conversation, state: ConversationState
+    ) -> tuple[TemplateRef, ...]:
+        """Our latest message. The stored one leaves the new address out, and we need it to
+        see that "yes, 46-A is right" only repeats what we showed."""
+        told = known_address(state)
+        address = ", ".join(part for part in (told.line1, told.landmark, told.pincode) if part)
+        return tuple(
+            replace(ref, params={**ref.params, "address": address})
+            if ref.key == "detail_address"
+            else ref
+            for ref in await store.last_question(session, row.id)
         )
 
     async def _check_pincode(
@@ -1063,13 +1080,17 @@ def _says_stop_somewhere(text: str, *, cut_before: bool = False, cut_after: bool
 
 
 def _only_stop(
-    text: str, row: Conversation, state: ConversationState, today: date
+    text: str,
+    row: Conversation,
+    state: ConversationState,
+    today: date,
+    question: Sequence[TemplateRef],
 ) -> Understanding:
     """What a message with STOP means. A yes counts only if it answers the bot's question."""
     stop = Understanding(frozenset({Intent.OPT_OUT}), "rule")
     if len(text) > LONGEST_MESSAGE or row.holder == Holder.HUMAN or row.closed_at:
         return stop
-    u = understand_by_rules(text, expects_address(state), today)
+    u = read_with_rules(text, expects_address(state), today, question)
     return u if Intent.OPT_OUT in u.intents else stop
 
 
