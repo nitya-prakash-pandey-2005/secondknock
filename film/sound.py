@@ -57,7 +57,7 @@ def spoken(line: dict) -> np.ndarray | None:
             parts += [trimmed(load(CLIPS / name, line.get("from", 0), end)), np.zeros(int(0.07 * RATE), np.float32)]
         return even(np.concatenate(parts))
     file = BUILD / "voice" / f"{line['id']}.wav"
-    return even(trimmed(load(file))) if file.exists() else None
+    return even(trimmed(load(file)), 0.115 * line.get("gain", 1)) if file.exists() else None
 
 
 def timetable(script: dict) -> tuple[list[dict], dict[str, np.ndarray], float]:
@@ -370,6 +370,17 @@ def srt_time(at: float) -> str:
     return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
 
 
+def quiet_lines(scenes: list[dict], speech: np.ndarray, rest: np.ndarray) -> list[str]:
+    """How far each line stands above everything else, where the ear listens for words."""
+    found = []
+    for scene in scenes:
+        for line in scene["lines"]:
+            part = slice(int((scene["at"] + line["from"]) * RATE), int((scene["at"] + line["to"]) * RATE))
+            voice, other = (np.sqrt((band(s[part, 0], 250, 5_000) ** 2).mean()) for s in (speech, rest))
+            found.append((20 * np.log10(max(voice, 1e-6) / max(other, 1e-6)), line["id"]))
+    return [f"{db:.0f} dB {name}" for db, name in sorted(found)]
+
+
 def main() -> None:
     script = json.loads((HERE / "script.json").read_text(encoding="utf-8"))
     scenes, voices, seconds = timetable(script)
@@ -387,6 +398,7 @@ def main() -> None:
     # The music makes room while somebody speaks.
     talking = np.minimum(smooth((np.abs(speech.sound[:, 0]) > 0.01).astype(float), 0.35) * 1.6, 1)[:, None]
     mix = (tones.sound * 1.15 + beats.sound * 0.75) * (1 - 0.55 * talking) + sounds.sound * 0.62 * (1 - 0.25 * talking)
+    under = quiet_lines(scenes, speech.sound * 1.25, mix)
     mix = np.tanh((mix + speech.sound * 1.25) * 1.15)
     mix = mix[: int(seconds * RATE)]
     mix *= 0.89 / np.abs(mix).max()
@@ -410,7 +422,7 @@ def main() -> None:
     lines = [(s["at"] + l["from"], s["at"] + l["to"], l.get("sub", l["text"])) for s in scenes for l in s["lines"]]
     text = [f"{n}\n{srt_time(a)} --> {srt_time(b + 0.25)}\n{t}\n" for n, (a, b, t) in enumerate(lines, 1)]
     (BUILD / "captions.srt").write_text("\n".join(text), encoding="utf-8")
-    print(f"{seconds:.1f} seconds")
+    print(f"{seconds:.1f} seconds. The voice above the rest, the closest lines first: {', '.join(under[:8])}")
     for s in scenes:
         print(f"{s['at']:6.1f} {s['length']:5.1f} {s['id']}")
 
