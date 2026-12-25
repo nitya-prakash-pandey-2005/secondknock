@@ -149,6 +149,7 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 25 Dec | 36d6c68 | `run --drill`, 2 passes | What an LLM would receive: no personal data in 591 requests |
 | 25 Dec | 305d336 | `compare`, `run --faults`, `run --drill` | After the attacks on the address: 213 of 296 right, with and without courier failures, all gates 0, no personal data in 591 requests. `reports/rules-faults` is from this run |
 | 25 Dec | 5e91d8a | `compare`, `run --drill` | Before the release with corrected pincodes and house numbers: the same 213 of 296, all gates 0, no personal data in 591 requests. These are the other reports in `reports/` now. The laptop ran short of memory: a first try ended before a result, and `run --faults` was cut off. A third try was stopped by hand in its first minute. None of these three showed a number |
+| 25 Dec | e495bb3 | `compare --sets b --runs 1 --llm-calls 250` | Does Sarvam help where the rules cannot read a message? The limit of calls made the sample 40 conversations. Rules only: 31 of 40. Rules and Sarvam: also 31 of 40, one better and one worse, after 11 calls. All gates 0. So there is no proof that it helps, and the live server stays with the rules only |
 
 ### What was learned from it
 
