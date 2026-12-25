@@ -123,15 +123,17 @@ class SimulatorApp(FastAPI):
             query = request.query_params
 
             def act(tenant: Tenant) -> Response:
-                awb, status = query.get("awb"), query.get("status")
+                awb, status = query.get("awb"), query.get("status") or "open"
+                shipments = tenant.shipments
+                if awb is not None:
+                    # The real one ignores the wanted status here, and says the status it has.
+                    one = [shipments[awb]] if awb in shipments else []
+                    return _reply(200, wire.page(one, 1, len(one), with_status=True))
                 found = [
                     shipment
-                    for shipment in tenant.shipments.values()
-                    if awb in (None, shipment.ndr.awb)
-                    and status in (None, "open" if shipment.ndr_open else "closed")
+                    for shipment in shipments.values()
+                    if status == ("open" if shipment.ndr_open else "closed")
                 ]
-                if awb is not None:
-                    return _reply(200, wire.page(found, 1, len(found)))
                 per_page = min(_positive(query.get("per_page"), MAX_PER_PAGE), MAX_PER_PAGE)
                 return _reply(200, wire.page(found, _positive(query.get("page"), 1), per_page))
 

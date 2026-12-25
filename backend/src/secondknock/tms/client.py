@@ -206,19 +206,23 @@ class TmsClient:
         return event
 
     async def list_ndrs(self, page: int, *, deadline: float | None = None) -> NdrPage:
-        """Return one page of up to 50 failed attempts. New ones may be on any page."""
+        """Return one page of up to 50 failed attempts that are open. New ones may be on any
+        page."""
 
         def parse(body: Any, replayed: bool) -> NdrPage:
             events, unreadable = [], 0
             for row in body["data"]:
                 try:
-                    events.append(NdrEvent.model_validate(row))
+                    event = NdrEvent.model_validate(row)
                 except ValidationError:
                     unreadable += 1
+                else:
+                    # The rows do not say that they are open. We have asked for nothing else.
+                    events.append(event.model_copy(update={"status": event.status or "open"}))
             content = body | {"events": events, "unreadable": unreadable}
             return NdrPage.model_validate(content)
 
-        params = {"page": str(page), "per_page": str(EVENTS_PER_PAGE)}
+        params = {"status": "open", "page": str(page), "per_page": str(EVENTS_PER_PAGE)}
         request = _Request(ReadOp.LIST_NDRS, "GET", "/v1/ndr", parse, params=params)
         return await self._call(request, deadline)
 

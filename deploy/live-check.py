@@ -1,4 +1,5 @@
-"""Plays five customers against the running server and the real courier sandbox.
+"""Plays five customers against the running server and the real courier sandbox, and reads the
+courier's list as polling does.
 
 It runs inside the API's container, because that knows the courier key. From your computer:
 
@@ -10,6 +11,7 @@ the sandbox, talks to our API as the evaluators do, and then asks the courier wh
 record. It prints the conversations, which hold no real person's data, and never the key.
 """
 
+import asyncio
 import os
 import sys
 import time
@@ -21,6 +23,12 @@ from typing import Any
 import httpx
 
 from secondknock.clock import IST
+from secondknock.config import Settings
+from secondknock.db.engine import create_engine
+from secondknock.db.models import TenantKind
+from secondknock.ingest.background import background_engine, own_tenants
+from secondknock.tms.client import open_http
+from secondknock.understanding.llm import NoProvider
 
 KEY = os.environ["TMS_API_KEY"]
 courier = httpx.Client(
@@ -144,6 +152,27 @@ def play(customer: Customer) -> bool:
     return right
 
 
-results = [play(customer) for customer in CUSTOMERS]
+async def polling_can_use_the_list() -> bool:
+    """The rows of the real list do not say that they are open. Polling once took none of them
+    for that reason, and every test passed, because our simulator did say it."""
+    print("\n== The courier's list, read as polling reads it")
+    settings = Settings()
+    db = create_engine(os.environ["DATABASE_URL"])
+    try:
+        async with open_http(settings) as http:
+            engine = background_engine(settings, db, http, NoProvider())
+            [tenant_id] = await own_tenants(db, TenantKind.DEMO)
+            client = await engine.background_client(tenant_id)
+            if client is None:
+                raise SystemExit("the demo has no courier key")
+            page = await client.list_ndrs(1, deadline=engine.couriers.times.timer() + 60)
+    finally:
+        await db.dispose()
+    usable = sum(event.status == "open" and event.attempted_at is not None for event in page.events)
+    print(f"  {usable} of {len(page.events)} rows can start a conversation, {page.total} in the list")
+    return 0 < usable == len(page.events) and page.unreadable == 0
+
+
+results = [*(play(customer) for customer in CUSTOMERS), asyncio.run(polling_can_use_the_list())]
 print(f"\n{sum(results)} of {len(results)} right")
 sys.exit(0 if all(results) else 1)

@@ -42,7 +42,8 @@ class Courier(Protocol):
         """The latest failed attempt of a shipment."""
 
     async def list_ndrs(self, page: int, *, deadline: float | None = None) -> NdrPage:
-        """One page of failed attempts, counted from 1."""
+        """One page of the failed attempts that are open, counted from 1. Each one must have
+        the status "open", or no conversation starts."""
 
     async def get_shipment(self, awb: str, *, deadline: float | None = None) -> ShipmentState:
         """The shipment as it is now."""

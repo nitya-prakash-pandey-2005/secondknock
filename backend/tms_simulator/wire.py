@@ -29,14 +29,20 @@ def pincode(value: str) -> Json:
     }
 
 
-def page(found: Sequence[Shipment], number: int, per_page: int) -> Json:
+def page(
+    found: Sequence[Shipment], number: int, per_page: int, *, with_status: bool = False
+) -> Json:
+    """Only the answer about one AWB says if the event is open. The rows of the long list do
+    not (seen on 25 December 2026)."""
+
+    def row(shipment: Shipment) -> Json:
+        status = {"status": "open" if shipment.ndr_open else "closed"}
+        return ndr(shipment.ndr) | (status if with_status else {})
+
     start = (number - 1) * per_page
     more = start + per_page < len(found)
     return {
-        "data": [
-            ndr(shipment.ndr) | {"status": "open" if shipment.ndr_open else "closed"}
-            for shipment in found[start : start + per_page]
-        ],
+        "data": [row(shipment) for shipment in found[start : start + per_page]],
         "page": number,
         "per_page": per_page,
         "total": len(found),

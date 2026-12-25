@@ -309,8 +309,26 @@ def test_opt_out_leaves_the_ndr_open_and_rto_closes_it(
     opted_out = tms.post(f"/v1/shipments/{awb}/opt-out", json={}).json()
     rto = tms.post(f"/v1/shipments/{returned}/rto", json={"reason": "refused"}).json()
     assert (opted_out["status"], rto["status"]) == ("NDR", "RTO_CONFIRMED")
-    events = tms.get("/v1/ndr").json()["data"]
-    assert {event["awb"]: event["status"] for event in events} == {awb: "open", returned: "closed"}
+    for name, status in ((awb, "open"), (returned, "closed")):
+        [event] = tms.get("/v1/ndr", params={"awb": name}).json()["data"]
+        assert event["status"] == status
+
+
+def test_the_list_holds_open_events_and_its_rows_do_not_say_so(
+    app: SimulatorApp, key: str, tms: httpx.Client, awb: str
+) -> None:
+    closed = app.seed_shipment(key)
+    tms.post(f"/v1/shipments/{closed}/rto", json={"reason": "refused"})
+
+    def rows(**params: str) -> list[dict[str, object]]:
+        return list(tms.get("/v1/ndr", params=params).json()["data"])
+
+    assert [row["awb"] for row in rows()] == [row["awb"] for row in rows(status="open")] == [awb]
+    assert [row["awb"] for row in rows(status="closed")] == [closed]
+    assert rows(status="nonsense") == []
+    assert not any("status" in row for row in rows() + rows(status="closed"))
+    # The wanted status counts for nothing when we ask about one shipment.
+    assert [row["status"] for row in rows(awb=closed, status="open")] == ["closed"]
 
 
 def test_opt_out_is_per_shipment(app: SimulatorApp, key: str, tms: httpx.Client, awb: str) -> None:
