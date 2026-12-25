@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Pictures of the README. pictures.html?problem and pictures.html?path&dark show one of them</title>
+<style>
+@font-face { font-family: Text; src: url(../../../film/fonts/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; }
+@font-face { font-family: Hindi; src: url(../../../film/fonts/noto-sans-devanagari-devanagari-wght-normal.woff2); font-weight: 100 900; }
+:root { --bg: #ffffff; --ink: #0b1733; --soft: #56637e; --line: #d8e0ee; --quiet: #dfe6f3; --blue: #1d4ed8; --amber: #ffb224; --amber-ink: #8a4b00; --card: #f4f7fc; --good: #0b7f58; }
+.dark { --bg: #0d1117; --ink: #f2f5fb; --soft: #a3aec4; --line: #2a3448; --quiet: #283247; --blue: #7ea2ff; --amber: #ffb224; --amber-ink: #ffc65c; --card: #151c2a; --good: #49c795; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 500 17px/1.4 Text, Hindi, sans-serif; width: 860px; }
+body > section { display: none; }
+b { font-weight: 750; }
+
+/* Of 100 parcels: a street of doors */
+#problem { grid-template-columns: 424px 1fr; gap: 44px; align-items: center; padding: 26px 8px 28px; }
+#problem svg { display: block; width: 100%; }
+#problem ul { display: grid; gap: 17px; padding: 0; list-style: none; }
+#problem li { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: baseline; color: var(--soft); }
+#problem li b { color: var(--ink); font-size: 45px; line-height: 0.9; letter-spacing: -0.035em; font-weight: 800; }
+#problem li span b { font-size: inherit; line-height: inherit; letter-spacing: 0; font-weight: 700; }
+#problem li i { display: inline-block; width: 11px; height: 15px; margin-right: 5px; border-radius: 5.5px 5.5px 2px 2px; vertical-align: -1px; }
+
+/* The path of one message */
+#path { padding: 14px 6px 18px; }
+#path .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
+#path .row + .row { margin-top: 34px; }
+#path article { position: relative; min-height: 176px; padding: 18px 20px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.38; color: var(--soft); }
+#path h2 { font-size: 20px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 750; color: var(--ink); margin-bottom: 7px; }
+#path article > p + p { margin-top: 7px; }
+#path .say { display: inline-block; padding: 8px 14px; border-radius: 14px 14px 4px 14px; background: var(--blue); color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 9px; }
+.dark #path .say { color: #0d1117; }
+#path code { font: 600 13px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); }
+#path .strong { background: #0b1733; border-color: #0b1733; color: #c3cee6; }
+.dark #path .strong { background: #1b2a52; border-color: #35508f; }
+#path .strong h2, #path .strong code { color: #fff; }
+#path .proof { border: 2px solid var(--good); padding: 17px 19px 15px; }
+#path .arrow { position: absolute; width: 34px; height: 24px; top: calc(50% - 12px); right: -34px; fill: none; stroke: var(--soft); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#path .row + .row .arrow { transform: scaleX(-1); right: auto; left: -34px; }
+#path .down { top: auto; bottom: -29px; right: calc(50% - 17px); transform: rotate(90deg); }
+</style>
+
+<section id="problem">
+  <svg viewBox="0 0 424 300" id="street"></svg>
+  <ul>
+    <li><b>18</b><span>of 100 cash-on-delivery parcels <b>fail at the first attempt</b>.</span></li>
+    <li><b>6</b><span><i style="background:var(--blue)"></i>of these customers hear from the desk today, <b>usually after the parcel is marked for return</b>.</span></li>
+    <li><b>16</b><span>of the 18 failed for a reason that <b>one short chat can fix</b>.</span></li>
+    <li><b>₹150</b><span style="padding-left:32px">to ₹200 is what each return costs the shop.</span></li>
+  </ul>
+</section>
+
+<section id="path">
+  <div class="row">
+    <article><span class="say">kal subah bhej do</span><p>The customer writes in the browser or in Telegram, or speaks in a call.</p><svg class="arrow" viewBox="0 0 34 24"><path d="M5 12h23M20 5l8 7-8 7"/></svg></article>
+    <article><h2>Rules understand</h2><p>STOP comes first. Then day, time, address and yes, in four languages.</p><p>An LLM is optional. It sees masked text only.</p><svg class="arrow" viewBox="0 0 34 24"><path d="M5 12h23M20 5l8 7-8 7"/></svg></article>
+    <article class="strong"><h2>Code decides</h2><p>It says the day back and waits. Only a clear yes goes on.</p><p>Every answer is a sentence that a person approved.</p><svg class="arrow down" viewBox="0 0 34 24"><path d="M5 12h23M20 5l8 7-8 7"/></svg></article>
+  </div>
+  <div class="row">
+    <article class="proof"><h2>Receipt</h2><p>The customer's words, the yes, the key and the courier's own values, on one page for the desk.</p><p>Not clear? Then a person decides.</p></article>
+    <article><h2>The courier confirms</h2><p>Its answer must show the values we asked for. If the answer is lost or different, we read its record.</p><svg class="arrow" viewBox="0 0 34 24"><path d="M5 12h23M20 5l8 7-8 7"/></svg></article>
+    <article><h2>Saved before it is sent</h2><p>The words, the request and one key, in a single transaction. Each retry repeats the same key.</p><p>A crash loses nothing.</p><svg class="arrow" viewBox="0 0 34 24"><path d="M5 12h23M20 5l8 7-8 7"/></svg></article>
+  </div>
+</section>
+
+<script>
+const wanted = location.search.slice(1).split("&");
+if (wanted.includes("dark")) document.documentElement.className = "dark";
+document.getElementById(wanted[0]).style.display = wanted[0] === "problem" ? "grid" : "block";
+// 100 doors, twenty in a row. 18 failed: 6 of them hear from the desk, 12 do not.
+// The brief says 18% and 35%, and 87% is counted in its sample: 0.35 x 18 = 6.3 and 0.87 x 18 = 15.7.
+const failed = [7, 12, 18, 23, 29, 34, 41, 46, 50, 55, 59, 63, 68, 74, 77, 82, 91, 96], heard = [18, 34, 50, 63, 82, 91];
+document.getElementById("street").innerHTML = Array.from({ length: 100 }, (_, n) => {
+  const x = (n % 20) * 21.3 + 1, y = Math.floor(n / 20) * 60 + 4, bad = failed.includes(n), fill = heard.includes(n) ? "var(--blue)" : bad ? "var(--amber)" : "var(--quiet)";
+  return `<path d="M${x} ${y + 50}V${y + 9}a8.5 8.5 0 0 1 17 0V${y + 50}Z" fill="${fill}"/><circle cx="${x + 13}" cy="${y + 30}" r="1.7" fill="var(--bg)"/>`;
+}).join("");
+</script>
+</html>

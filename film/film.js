@@ -381,7 +381,11 @@ const DRAW = {
   end(el, t, c, l, length) {
     const mark = $(".mark", el);
     put(mark, { s: go(t, 0, 0.3, back) + hit(t, [c.k1, c.k2], 0.09) });
-    $("path", mark).style.strokeDashoffset = 1 - go(t, c.k2 - 0.05, 0.3);
+    // The logo's tick is two knocks: the first one pale, the second one lands.
+    const [first, second] = mark.querySelectorAll(".knock");
+    first.style.opacity = go(t, c.k1 - 0.04, 0.08);
+    second.style.opacity = go(t, c.k2 - 0.05, 0.05);
+    second.style.strokeDashoffset = 1 - go(t, c.k2 - 0.05, 0.3);
     put($(".name", el), { x: -60 * (1 - go(t, c.k2, 0.4)), o: go(t, c.k2, 0.2, line) });
     rise($("h1", el), t, c.line, 0.09);
     put($(".url", el), { y: 30 * (1 - go(t, c.url)), o: go(t, c.url) });

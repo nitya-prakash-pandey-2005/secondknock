@@ -111,6 +111,6 @@ h1 .w i { display: inline-block; font-style: normal; will-change: transform; }
 
 #home { background: #ffc247; }
 #end { background: var(--blue); }
-#end .mark { position: absolute; left: 96px; top: 120px; width: 200px; height: 200px; }
-#end .name { position: absolute; left: 330px; top: 118px; font: 750 150px/200px Text; letter-spacing: -4px; }
+#end .mark { position: absolute; left: 96px; top: 104px; width: 158px; height: 220px; }
+#end .name { position: absolute; left: 292px; top: 118px; font: 750 150px/200px Text; letter-spacing: -4px; }
 #end .url { position: absolute; left: 96px; bottom: 150px; background: var(--gold); color: var(--ink); font-size: 42px; font-weight: 750; padding: 22px 38px 24px; border-radius: 14px; }
