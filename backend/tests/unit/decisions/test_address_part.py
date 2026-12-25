@@ -237,6 +237,56 @@ def test_a_wrong_part_after_a_booking_is_asked_for() -> None:
     assert chat.say("302", "haan").address == {"line1": f"302, {STREET}", "pincode": OLD_PINCODE}
 
 
+@pytest.mark.parametrize("wrong", [None, *AddressPart])
+@pytest.mark.parametrize(
+    "message",
+    [
+        "send it to my office",
+        "naye ghar pe bhejna",
+        "I have moved to a new house",
+        "मेरी दुकान पर भेज दीजिए",
+        "வேற அட்ரஸ்க்கு அனுப்புங்க",
+    ],
+)
+def test_another_place_takes_nothing_from_the_old_address(
+    wrong: AddressPart | None, message: str
+) -> None:
+    chat = Chat(wrong).say(message)
+    assert chat.keys == ["ask_address"]
+    assert chat.say("400050").keys == ["ask_house"]
+    assert chat.say("Flat 9, Rose Villa, Hill Road").keys == ["detail_address", "confirm"]
+    assert chat.say("yes").address == {
+        "line1": "Flat 9, Rose Villa, Hill Road",
+        "pincode": "400050",
+    }
+
+
+def test_a_landmark_beside_another_place_is_not_added_to_the_old_street() -> None:
+    chat = Chat(LANDMARK).say("deliver to my shop, near City Mall")
+    assert chat.keys == ["ask_address"]
+    assert not chat.written
+
+
+def test_the_day_beside_another_place_is_kept() -> None:
+    chat = Chat(reason=Reason.NOT_REACHABLE).say("deliver to my office tomorrow morning")
+    chat.say("Flat 9, Rose Villa, Hill Road, 400050", "yes")
+    assert [op for op, _ in chat.written] == ["address", "reattempt"]
+
+
+def test_after_the_move_one_part_can_be_corrected_again() -> None:
+    chat = Chat(PINCODE).say("send it to my office", "Flat 9, Rose Villa, Hill Road, 400050", "yes")
+    chat.say("sorry, pincode is 400051", "yes")
+    assert chat.address == {"line1": "Flat 9, Rose Villa, Hill Road", "pincode": "400051"}
+
+
+def test_who_names_the_wrong_part_is_asked_only_for_that() -> None:
+    assert Chat().say("address badalna hai, pincode galat hai").keys == ["ask_only_pincode"]
+
+
+def test_my_house_number_has_changed() -> None:
+    assert Chat().say("my house number has changed").keys == ["ask_only_house"]
+
+
 def test_one_yes_saves_the_part_and_the_day() -> None:
     chat = Chat(HOUSE).say("Flat 302", "tomorrow morning", "yes")
     assert [op for op, _ in chat.written] == ["address", "reattempt"]

@@ -184,6 +184,8 @@ class Facts:
     # What they said about the courier's address. Their word counts more than its remark.
     wrong_part: AddressPart | None = None
     rest_is_right: bool = False
+    # "Deliver it to my office": of the courier's address, nothing fits any more.
+    another_place: bool = False
     prepaid: bool = False
     cancel: bool = False
     attempt_disputed: bool = False

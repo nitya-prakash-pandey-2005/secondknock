@@ -24,6 +24,7 @@ from secondknock.contracts import (
 )
 from secondknock.decisions.state import (
     address_payload,
+    as_pending,
     complete_with,
     in_order,
     is_booked,
@@ -89,7 +90,7 @@ def _plan_address(
     state: ConversationState, u: Understanding, ctx: DecisionContext
 ) -> tuple[ConversationState, WriteIntent | None, TemplateRef | None]:
     state = _with_what_they_said(state, u, ctx)
-    courier, confirmed = ctx.courier_address, state.facts.address
+    courier, confirmed = _known_to_the_courier(state, ctx), state.facts.address
     corrects_again = is_complete(confirmed) and confirmed == courier
     address, question = typed_address(state), None
     if corrects_again and WriteOp.ADDRESS not in wanted_writes(state):
@@ -125,7 +126,7 @@ def _plan_address(
     keeps_the_rest = (
         corrects_again
         or only_the_house
-        or state.facts.rest_is_right
+        or (state.facts.rest_is_right and not state.facts.another_place)
         or _is_what_we_asked(address, wrong)
     )
     if address != AddressDraft() and question is None and is_complete(courier) and keeps_the_rest:
@@ -146,6 +147,11 @@ def _plan_address(
 def _with_what_they_said(
     state: ConversationState, u: Understanding, ctx: DecisionContext
 ) -> ConversationState:
+    if u.another_place:
+        # What they gave us for the old place goes with it.
+        rest = {op: write for op, write in wanted_writes(state).items() if op != WriteOp.ADDRESS}
+        facts = replace(state.facts, address=AddressDraft(), another_place=True)
+        state = replace(state, facts=facts, pending=as_pending(in_order(rest)))
     part = u.wrong_part
     if u.has_no_landmark and _wrong_part(state, ctx) is AddressPart.LANDMARK:
         # The house number is the next best help to find them.
@@ -158,7 +164,13 @@ def _with_what_they_said(
     return replace(state, facts=said)
 
 
+def _known_to_the_courier(state: ConversationState, ctx: DecisionContext) -> AddressDraft:
+    return AddressDraft() if state.facts.another_place else ctx.courier_address
+
+
 def _wrong_part(state: ConversationState, ctx: DecisionContext) -> AddressPart | None:
+    if state.facts.another_place:
+        return None
     return state.facts.wrong_part or ctx.wrong_part
 
 
@@ -175,7 +187,8 @@ def _is_what_we_asked(address: AddressDraft, wrong: AddressPart | None) -> bool:
 
 
 def ask_for_address(state: ConversationState, ctx: DecisionContext) -> TemplateRef:
-    return _missing(state.facts.address, _wrong_part(state, ctx), ctx.courier_address)
+    courier = _known_to_the_courier(state, ctx)
+    return _missing(state.facts.address, _wrong_part(state, ctx), courier)
 
 
 def _missing(

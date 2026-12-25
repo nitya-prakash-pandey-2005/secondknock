@@ -265,7 +265,8 @@ def record(state: ConversationState, writes: Iterable[WriteIntent]) -> Conversat
     for write in writes:
         match write.op:
             case WriteOp.ADDRESS:
-                facts = replace(facts, address=AddressDraft(**write.payload))
+                address = AddressDraft(**write.payload)
+                facts = replace(facts, address=address, another_place=False)
                 needs_slot = not _has_time(facts)
             case WriteOp.PREPAID:
                 facts = replace(facts, prepaid=True)

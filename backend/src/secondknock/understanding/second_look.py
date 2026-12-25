@@ -115,6 +115,9 @@ def look_again(
         return Understanding(frozenset({Intent.CANCEL}), read.source, language=read.language)
     if read.intents <= _NOT_NEEDED and not (read.day or read.on_date) and _has_another(text):
         return Understanding(frozenset({Intent.CANCEL}), read.source, language=read.language)
+    if read.address and not read.wrong_part and what_they_tell(text) is Story.ANOTHER_PLACE:
+        # "To my office, near City Mall": the street that the courier has does not go with it.
+        read = replace(read, another_place=True)
     if story := _with_their_story(text, read):
         return story
     if Intent.PREPAID in read.intents and any(map(_has_paid, typed_sentences(text))):
@@ -170,7 +173,8 @@ def _with_their_story(text: str, read: Understanding) -> Understanding | None:
     if story in (Story.HAS_IT, Story.WRONG_NUMBER):
         # The courier says "not delivered", or this is a stranger. No van and no return is right.
         return Understanding(frozenset({Intent.HUMAN}), read.source, language=read.language)
-    if story is Story.ANOTHER_PLACE and read.address is None and Intent.CANCEL not in read.intents:
+    names_no_place = read.address is None and read.wrong_part is None
+    if story is Story.ANOTHER_PLACE and names_no_place and Intent.CANCEL not in read.intents:
         # "Deliver to my office tomorrow": with the day alone, the van would come to the old place.
         found = read.intents - {Intent.UNKNOWN, Intent.CONFIRM, Intent.DENY} | {Intent.ADDRESS}
         return replace(read, intents=found, needs_clarification=False, another_place=True)

@@ -110,3 +110,16 @@ async def test_the_text_of_the_remark_is_not_kept(shop: Shop) -> None:
     kept = await dump(shop.db)
     assert "Canary" not in kept
     assert "9000000077" not in kept
+
+
+async def test_a_new_place_survives_a_new_process(shop: Shop) -> None:
+    """The office must never get the street or the pincode of the home."""
+    awb, conversation, _ = await opened(shop, "Pincode mismatch")
+    assert await shop.say(conversation, "send it to my office") == [said("ask_address")]
+    shop.restart()
+    assert await shop.say(conversation, NEW_PINCODE) == [said("ask_house")]
+    shop.restart()
+    await shop.say(conversation, "Flat 9, Rose Villa, Hill Road")
+    await shop.say(conversation, "yes")
+    office = {"line1": "Flat 9, Rose Villa, Hill Road", "pincode": NEW_PINCODE}
+    assert shop.done_for(awb) == [("address", office)]
