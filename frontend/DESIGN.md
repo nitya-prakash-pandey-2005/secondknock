@@ -2,14 +2,16 @@
 
 The look is meant to be changed often, so each decision lives in one place.
 
-| To change                                            | Edit                                                                                    |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Colours, gradients, shadows, corners, spacing, fonts | `src/styles/tokens.css`. Every page and both 3D pictures follow.                        |
-| Buttons, labels, cards, fields, chat bubbles         | `src/ui/ui.css`. See them all at `/dev/components` on the dev server.                   |
-| Menu and page frame                                  | `src/app/shell.css`                                                                     |
-| One part of the home page                            | Its own component in `src/pages/landing/`, and the block with its name in `landing.css` |
-| The map and its example chat                         | `journey/scene.ts` (3D), `journey/story.ts` (texts and timing)                          |
-| The parcel                                           | `record/parcel.ts`                                                                      |
+| To change                                            | Edit                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Colours, gradients, shadows, corners, spacing, fonts | `src/styles/tokens.css`. Every page and both 3D pictures follow.                           |
+| Buttons, labels, cards, fields, chat bubbles         | `src/ui/ui.css`. See them all at `/dev/components` on the dev server.                      |
+| The dark panel, strips of numbers, bars              | `src/ui/charts.css`, on the same page. One dark panel per page: it holds the main picture. |
+| What becomes of the failed deliveries (Live desk)    | `src/pages/desk/flowShape.ts` (sizes), `FlowPicture.tsx` and `overview.css` (look)         |
+| Menu and page frame                                  | `src/app/shell.css`                                                                        |
+| One part of the home page                            | Its own component in `src/pages/landing/`, and the block with its name in `landing.css`    |
+| The map and its example chat                         | `journey/scene.ts` (3D), `journey/story.ts` (texts and timing)                             |
+| The parcel                                           | `record/parcel.ts`                                                                         |
 
 `src/styles/styles.test.ts` fails if a staff page uses a colour of its own, or a setting that does
 not exist. The home page may have a few extra colours for its pictures.

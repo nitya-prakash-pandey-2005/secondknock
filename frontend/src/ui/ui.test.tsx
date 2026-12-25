@@ -3,10 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Async,
+  BarList,
   Button,
   ChatBubble,
   ChatThread,
   DataTable,
+  Facts,
   FilterBar,
   ItemList,
   ready,
@@ -87,9 +89,45 @@ describe("loading, empty and error", () => {
   });
 
   it("does not turn a missing number into a zero", () => {
-    render(<StatTile label="Rescued" value={ready(null)} />);
-    expect(screen.getByText("No data yet")).toBeTruthy();
+    render(
+      <>
+        <StatTile label="Rescued" value={ready(null)} />
+        <Facts facts={[{ label: "Time to answer", value: null, note: "" }]} />
+      </>,
+    );
+    expect(screen.getAllByText("No data yet")).toHaveLength(2);
     expect(screen.queryByText("0")).toBeNull();
+  });
+});
+
+describe("bars", () => {
+  it("are as long as their numbers, which are there as text too", () => {
+    const row = (key: string, length: number, part: number) => ({
+      key,
+      name: key,
+      value: `about ${key}`,
+      length,
+      part,
+    });
+    const { container } = render(
+      <BarList
+        label="By reason"
+        look="booked"
+        parts={["Booked", "Not booked"]}
+        rows={[row("some", 1, 0.25), row("none", 0.5, 0), row("all", 0.5, 1)]}
+      />,
+    );
+    const list = screen.getByRole("list", { name: "By reason" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["someabout some", "noneabout none", "allabout all"]);
+    const bars = [...container.querySelectorAll<HTMLElement>(".bars-bar")];
+    expect(bars.map((bar) => bar.style.width)).toEqual(["100%", "50%", "50%"]);
+    const parts = bars.map((bar) => bar.querySelector<HTMLElement>(".bars-part")?.style.width);
+    expect(parts).toEqual(["25%", undefined, "100%"]);
+    expect(bars.map((bar) => bar.querySelectorAll(".bars-rest").length)).toEqual([1, 1, 0]);
   });
 });
 

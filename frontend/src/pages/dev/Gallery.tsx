@@ -4,6 +4,7 @@ import { AppShell } from "../../app/AppShell";
 import {
   type Async,
   Badge,
+  BarList,
   Button,
   ButtonLink,
   Card,
@@ -11,6 +12,7 @@ import {
   type Column,
   DataTable,
   Dialog,
+  Facts,
   FilterBar,
   ItemList,
   ready,
@@ -121,6 +123,31 @@ export default function Gallery() {
             <StatTile label="Contacted" value={show<string | null>("128", null)} hint="A message was sent" />
             <StatTile label="Booked again" value={show<string | null>("41%", null)} simulated />
           </div>
+        </Card>
+
+        <Card title="Key numbers in one strip">
+          <Facts
+            facts={[
+              { label: "Need a person", value: "3", note: "This one is a link", href: "/dev/components" },
+              { label: "Contacted", value: "128", note: "Since yesterday" },
+              { label: "Time to answer", value: null, note: "Not the same as zero" },
+            ]}
+          />
+        </Card>
+
+        <Card title="Bars with their numbers">
+          <BarList
+            label="Attempts by reason"
+            look="booked"
+            parts={["Booked", "Not booked"]}
+            rows={ROWS.map((r) => ({
+              key: r.id,
+              name: r.reason,
+              value: `1 of ${r.attempts} booked`,
+              length: r.attempts / 2,
+              part: 1 / r.attempts,
+            }))}
+          />
         </Card>
 
         <Card title="Filter bar">
