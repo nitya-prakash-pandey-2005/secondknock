@@ -89,6 +89,13 @@
   display: grid;
   gap: 2px;
 }
+.row-awb {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 .row-line,
 .row-preview {
   overflow: hidden;

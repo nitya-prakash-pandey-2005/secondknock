@@ -16,6 +16,7 @@ from typing import Any
 
 from secondknock.contracts import Language
 from secondknock.db.models import Author, Role
+from secondknock.ingest.intake import MADE_UP_NAMES
 from secondknock.replies.render import catalogue
 from secondknock.safety.masking import KnownValues, mask
 from secondknock.understanding.address import must_stay_local
@@ -67,8 +68,8 @@ class View:
 
     def name(self, value: str | None) -> str | None:
         """The name of a person, or a login, which is often a name too."""
-        if value is None:
-            return None
+        if value is None or value in MADE_UP_NAMES:
+            return value
         return without_secrets(value) if self._sees_all else value.strip()[:1] + HIDDEN
 
     def address(self, value: str | None) -> str | None:

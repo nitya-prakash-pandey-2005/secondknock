@@ -53,6 +53,16 @@ function Preview({ last_message: message }: Summary) {
   );
 }
 
+/** Two customers may have the same name, and a guest sees only its first letter. */
+function RowTitle({ item }: { item: Summary }) {
+  if (!item.customer_name) return item.awb;
+  return (
+    <>
+      <span lang={langOf(item.customer_name)}>{item.customer_name}</span> <span className="row-awb">{item.awb}</span>
+    </>
+  );
+}
+
 function RowDetail({ item }: { item: Summary }) {
   const state = lifecycleLabel(item.lifecycle);
   const held = item.holder === "human";
@@ -271,7 +281,7 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
               label="Conversations"
               items={list.value.status === "ready" ? { status: "ready", data: list.value.data.items } : list.value}
               itemKey={(c) => c.ref}
-              title={(c) => <span lang={langOf(c.customer_name ?? "")}>{c.customer_name ?? c.awb}</span>}
+              title={(c) => <RowTitle item={c} />}
               detail={(c) => <RowDetail item={c} />}
               side={(c) => <time dateTime={c.updated_at}>{shortTime(c.updated_at)}</time>}
               href={(c) => `/desk/${c.ref}${search}`}

@@ -288,6 +288,7 @@ test.describe("a conversation", () => {
     await expect(page.getByRole("radio", { name: "Needs a person (4)" })).toBeAttached();
     await expect(page.getByText("0 active, 1 settled")).toBeVisible();
     const row = caseList(page).getByRole("link", { name: "Rahul Nair" });
+    await expect(row).toContainText(mock.find("Rahul Nair").awb);
     await expect(row).toContainText("The customer asked for a person");
     await expect(row).toContainText("Waiting for a yes");
     await expect(caseList(page).getByRole("link", { name: "Sunita Devi" })).toContainText("Parcel is wet");

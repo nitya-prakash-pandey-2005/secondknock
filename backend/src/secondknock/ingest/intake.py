@@ -35,6 +35,8 @@ VISITOR_NAME = "Demo Customer"
 SIMULATED_NAME = "Simulated Customer"
 # `deploy/live-check.py` plays its own customers after a release.
 LIVE_CHECK_NAME = "Live Check"
+# Nobody has one of these names, so there is nothing to hide in them.
+MADE_UP_NAMES = frozenset({VISITOR_NAME, SIMULATED_NAME, LIVE_CHECK_NAME})
 # A start costs one courier call. The rest of a long list waits for the next pass.
 MOST_STARTS = 10
 START_SECONDS = 20.0
@@ -120,7 +122,7 @@ class Intake:
 
 
 def made_by_us(event: NdrEvent) -> bool:
-    return event.customer.name in (VISITOR_NAME, SIMULATED_NAME, LIVE_CHECK_NAME)
+    return event.customer.name in MADE_UP_NAMES
 
 
 def _open_since(events: Iterable[NdrEvent], since: datetime | None) -> list[NdrEvent]:

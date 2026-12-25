@@ -5,6 +5,7 @@ import pytest
 from secondknock.contracts import Language, TemplateRef
 from secondknock.db.models import Role
 from secondknock.desk_privacy import HIDDEN, View, asks_for_address, without_secrets
+from secondknock.ingest.intake import MADE_UP_NAMES
 from secondknock.replies.render import catalogue, placeholders, render_message
 from secondknock.safety.masking import KnownValues
 
@@ -67,6 +68,14 @@ def test_a_guest_sees_one_letter_of_a_name_and_nothing_of_an_address() -> None:
     assert GUEST.address("Flat 12") == HIDDEN
     # Nothing there: the screen must be able to say so.
     assert (GUEST.name(None), GUEST.address(None), GUEST.address("")) == (None, None, "")
+
+
+@pytest.mark.parametrize("name", sorted(MADE_UP_NAMES))
+def test_a_guest_reads_the_names_that_the_demo_made_up(name: str) -> None:
+    assert GUEST.name(name) == name
+    # Somebody whose name only looks like one of them is a person.
+    for other in (f"{name} Quibble", name.split()[0], name.lower()):
+        assert GUEST.name(other) == other[0] + HIDDEN
 
 
 def test_an_unknown_part_of_a_courier_action_counts_as_private() -> None:
