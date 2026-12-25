@@ -20,7 +20,7 @@ from secondknock.understanding.dates import (
     find_when,
 )
 from secondknock.understanding.language import detect_language
-from secondknock.understanding.optout import is_opt_out
+from secondknock.understanding.optout import is_opt_out, without_stop
 from secondknock.understanding.questions import find_question
 from secondknock.understanding.the_rest import (
     has_no_landmark,
@@ -35,6 +35,7 @@ from secondknock.understanding.words import (
     is_time_word,
     is_unknown,
     sentences,
+    typed_sentences,
     word_set,
 )
 from secondknock.understanding.yes import is_plain_yes, is_short_yes
@@ -92,6 +93,8 @@ def understand_by_rules(
         found.add(Intent.OFF_TOPIC)
     if opt_out:
         found.add(Intent.OPT_OUT)
+        if Intent.ABUSE in found and not _is_angry_beside_the_stop(rest):
+            found.discard(Intent.ABUSE)
     if not found:
         found.add(Intent.UNKNOWN)
 
@@ -344,6 +347,12 @@ def _wants_discount(sentence: Sentence) -> bool:
         and words[max(0, i - 1)] != "no"
         for i, word in enumerate(words)
     ) or ("cash" in words and "back" in words and not _has(words, *_NEGATIVE))
+
+
+def _is_angry_beside_the_stop(text: str) -> bool:
+    """ "Haan, ab pareshan mat karna" holds no other anger than the STOP itself."""
+    left = ". ".join(" ".join(part.words) for part in without_stop(typed_sentences(text)))
+    return any(map(_is_abuse, sentences(left)))
 
 
 def _is_abuse(sentence: Sentence) -> bool:

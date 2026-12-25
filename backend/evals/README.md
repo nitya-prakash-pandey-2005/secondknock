@@ -251,3 +251,35 @@ and "after" whose name has no word for a place, and names that nobody uses, such
 The author of the fix wrote these messages too, so 0 wrong here does not mean 0 wrong for customers.
 `check` stayed at 86 of 120 with the same 2 wrong addresses, and Set B rose by only 2 conversations. So
 the wrong addresses that are left there have another cause.
+
+### 26 December, a yes with a STOP beside it
+
+"Haan, ab pareshan mat karna" is a yes and a STOP: book the parcel, then never write again. Alone,
+"don't bother me" counts as anger, because the client's own conversations count it so: the chat ends
+politely, and nothing is written. We wrote 70 such answers in four languages, and 23 that only look
+like one, such as "haan theek hai, guard ko disturb mat karna".
+
+| | Before | After |
+|---|---|---|
+| Own answers with a yes and a STOP: both heard | 43 of the first 56 | 68 of 70 |
+| Own answers without a STOP: nobody blocked | not measured | 23 of 23 |
+| `yes_or_not.jsonl`, check | 129 of 148 | 129 of 148 |
+
+The two that are left: one asks again, because "last message please" can also ask for one more message,
+and one hears the STOP and not the yes. The check answers did not move: 4 of them hold a STOP that the
+rules still miss, and nobody read them to find out which. 18 are asked again, and 1 is still booked
+without a yes (Tamil, see 25 December). 93 Tamil answers of our own of the kind "yes, but ..." come out
+right, so they do not contain that mistake.
+
+## The voice call
+
+On 25 December 2026, 23 invented answers in English, Hindi, Hinglish and Tamil were spoken by the
+computer voice of Sarvam AI, heard by its speech recognition, and read by our rules. All 23 ended with
+the meaning that they were written with.
+
+The recordings that the caller hears were checked in the same way. The speech recognition listened to
+113 of the 320: 110 came back with the same words, and the other 3 were bare digits. Then it listened to
+every Hindi and Tamil day number inside a spoken date, and the Hindi "1" and "3" were made again.
+
+This is a clean computer voice in a quiet room. So it shows that the parts fit together, and not how
+well a real caller on a street is understood.
