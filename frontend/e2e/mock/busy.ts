@@ -22,12 +22,54 @@ const HELLO: Record<Language, string> = {
   hi: "नमस्ते! यह ऑटोमेटेड डिलीवरी असिस्टेंट है। आपका पार्सल आप तक नहीं पहुँचा। कौन सा दिन और समय ठीक रहेगा?",
   ta: "வணக்கம்! இது தானியங்கி டெலிவரி உதவியாளர். உங்கள் பார்சல் உங்களிடம் வரவில்லை. எந்த நாள், எந்த நேரம் வசதியாக இருக்கும்?",
 };
+/** Above it stands whose parcel it is, and the cash to pay, as in the server's first message. */
+const TITLE: Record<Language, string> = {
+  en: "Your parcel from Neem & Co, cash on delivery: Rs 1299",
+  hinglish: "Neem & Co se aapka parcel, cash on delivery: Rs 1299",
+  hi: "Neem & Co से आपका पार्सल, डिलीवरी पर नकद: ₹1299",
+  ta: "உங்கள் பார்சல்: Neem & Co, டெலிவரியின்போது ரொக்கம்: ₹1299",
+};
 const SURE: Record<Language, string> = {
   en: "Is this correct? Please reply Yes.",
   hinglish: "Kya yeh sahi hai? Haan likhein.",
   hi: "क्या यह सही है? कृपया हाँ लिखें।",
   ta: "இது சரியா? ஆம் என்று எழுதுங்கள்.",
 };
+/** The question and the news name the day, in the words of the server's templates. */
+const DAY_WORDS: Record<Language, { locale: string; slots: string[]; ask: string; done: string }> = {
+  en: {
+    locale: "en-GB",
+    slots: ["morning", "afternoon", "evening"],
+    ask: "Delivery: {day}.",
+    done: "Your delivery is booked for {day}.",
+  },
+  hinglish: {
+    locale: "en-GB",
+    slots: ["subah", "dopahar", "shaam"],
+    ask: "Delivery: {day}.",
+    done: "Aapki delivery book ho gayi hai: {day}.",
+  },
+  hi: {
+    locale: "hi",
+    slots: ["सुबह", "दोपहर", "शाम"],
+    ask: "डिलीवरी: {day}।",
+    done: "आपकी डिलीवरी बुक हो गई है: {day}",
+  },
+  ta: {
+    locale: "ta",
+    slots: ["காலை", "மதியம்", "மாலை"],
+    ask: "டெலிவரி: {day}.",
+    done: "உங்கள் டெலிவரி பதிவாகிவிட்டது: {day}.",
+  },
+};
+function dayIn(language: Language, days: number, time: string) {
+  const { locale, slots, ask, done } = DAY_WORDS[language];
+  const written = (part: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...part, timeZone: "UTC" }).format(new Date(nextDay(days)));
+  const words = [written({ weekday: "long" }), written({ day: "numeric", month: "long" })];
+  const day = `${words.join(", ")}, ${slots[["morning", "afternoon", "evening"].indexOf(time)]}`;
+  return { ask: ask.replace("{day}", day), done: done.replace("{day}", day) };
+}
 const TEAM: Record<Language, string> = {
   en: "Our delivery team will take this over. Somebody will answer here.",
   hinglish: "Hamari delivery team ise dekhegi. Koi yahin jawab dega.",
@@ -42,7 +84,7 @@ const start = ([name, city, language, reason, minutes]: Who, talk: [Author, stri
   language,
   reason,
   minutes,
-  talk: [["bot", HELLO[language]] as [Author, string], ...talk],
+  talk: [["bot", `${TITLE[language]}\n${HELLO[language]}`] as [Author, string], ...talk],
 });
 const NOTHING: Facts = {
   on_date: null,
@@ -56,31 +98,34 @@ const NOTHING: Facts = {
 };
 
 /** A person has to look, for one of the server's reasons. */
-const waits = (who: Who, why: string, said: string | null, change: Partial<Detail> = {}): Detail =>
-  conversation(
-    start(
-      who,
-      said
-        ? [
-            ["customer", said],
-            ["bot", TEAM[who[2]]],
-          ]
-        : [],
-    ),
-    {
-      lifecycle: "handed_over",
-      handover_reason: why,
-      ...change,
-    },
-  );
+const waits = (
+  who: Who,
+  why: string,
+  said: string | null,
+  change: Partial<Detail> = {},
+  before: [Author, string][] = [],
+): Detail =>
+  conversation(start(who, said ? [...before, ["customer", said], ["bot", TEAM[who[2]]]] : []), {
+    lifecycle: "handed_over",
+    handover_reason: why,
+    ...change,
+  });
 
 /** The customer said yes and the courier has confirmed it. */
-const agreed = (who: Who, asked: string, yes: string, facts: Partial<Facts>, receipts: Receipt[]): Detail =>
+const agreed = (
+  who: Who,
+  asked: string,
+  yes: string,
+  { ask, done }: { ask: string; done: string },
+  facts: Partial<Facts>,
+  receipts: Receipt[],
+): Detail =>
   conversation(
     start(who, [
       ["customer", asked],
-      ["bot", SURE[who[2]]],
+      ["bot", `${ask} ${SURE[who[2]]}`],
       ["customer", yes],
+      ["bot", done],
     ]),
     {
       lifecycle: "done",
@@ -95,7 +140,9 @@ const slot = (days: number, time: string, change: Partial<Receipt> = {}) => {
   return receipt({ wanted, confirmation: { proof: "answer", status: "REATTEMPT_SCHEDULED", ...wanted }, ...change });
 };
 const booked = (who: Who, asked: string, yes: string, days: number, time: string, facts: Partial<Facts> = {}) =>
-  agreed(who, asked, yes, { on_date: nextDay(days), slot: time, ...facts }, [slot(days, time)]);
+  agreed(who, asked, yes, dayIn(who[2], days, time), { on_date: nextDay(days), slot: time, ...facts }, [
+    slot(days, time),
+  ]);
 
 /** What the courier's record shows after the confirmed changes. */
 function withRecord(detail: Detail): Detail {
@@ -229,19 +276,39 @@ export function manyRuns(): EvalRun[] {
 export function busyDesk(): { conversations: Detail[]; overview: Overview } {
   const conversations = [
     waits(
-      ["Farhan", "Bhopal", "hinglish", "CUSTOMER_NOT_REACHABLE", 12],
+      ["Farhan", "Bhopal", "hinglish", "CUSTOMER_NOT_REACHABLE", 14],
       "withdrawn_too_late",
       "nahi ruko, kal mat bhejna",
-      {
-        receipts: [slot(1, "morning", { error_code: "WITHDRAWN" })],
-      },
-    ),
-    waits(["Tanvi", "Pune", "en", "CUSTOMER_NOT_REACHABLE", 19], "courier_unclear", "Sunday evening would be perfect", {
-      facts: { ...NOTHING, on_date: nextDay(2), slot: "evening" },
-      receipts: [
-        slot(2, "evening", { state: "handed_over", attempts: 5, error_code: "NO_ANSWER", confirmation: null }),
+      { receipts: [slot(1, "morning", { error_code: "WITHDRAWN" })] },
+      [
+        ["customer", "kal subah bhej do"],
+        ["bot", `${dayIn("hinglish", 1, "morning").ask} ${SURE.hinglish}`],
+        ["customer", "haan"],
+        ["bot", dayIn("hinglish", 1, "morning").done],
       ],
-    }),
+    ),
+    waits(
+      ["Tanvi", "Pune", "en", "CUSTOMER_NOT_REACHABLE", 19],
+      "courier_unclear",
+      "Yes",
+      {
+        facts: { ...NOTHING, on_date: nextDay(2), slot: "evening" },
+        receipts: [
+          slot(2, "evening", {
+            state: "handed_over",
+            attempts: 5,
+            error_code: "NO_ANSWER",
+            confirmation: null,
+            customer_words: "Yes",
+            courier_confirmed_at: null,
+          }),
+        ],
+      },
+      [
+        ["customer", "Friday evening would be perfect"],
+        ["bot", `${dayIn("en", 2, "evening").ask} ${SURE.en}`],
+      ],
+    ),
     waits(
       ["Revathi", "Madurai", "ta", "ADDRESS_ISSUE", 23],
       "asked_for_human",
@@ -314,8 +381,12 @@ export function busyDesk(): { conversations: Detail[]; overview: Overview } {
     booked(["Karthika", "Coimbatore", "ta", "COD_NOT_READY", 26], "நாளை காலை பணம் தயாராக இருக்கும்", "ஆம்", 1, "morning"),
     agreed(
       ["Divya", "Bengaluru", "en", "ADDRESS_ISSUE", 47],
-      "The gate number is 14, not 41. Come on Monday afternoon",
+      "The gate number is 14, not 41. Come on Saturday afternoon",
       "yes, that is right",
+      {
+        ask: `New address: Gate 14, Lake View Road. ${dayIn("en", 3, "afternoon").ask}`,
+        done: `The courier now has your new address: Gate 14, Lake View Road. ${dayIn("en", 3, "afternoon").done}`,
+      },
       { line1: "Gate 14, Lake View Road", on_date: nextDay(3), slot: "afternoon" },
       [
         receipt({
@@ -330,6 +401,10 @@ export function busyDesk(): { conversations: Detail[]; overview: Overview } {
       ["Harleen", "Mohali", "en", "CUSTOMER_REFUSED", 63],
       "I bought it in a shop, please take it back",
       "Yes",
+      {
+        ask: "The parcel will be returned to the seller and will not be delivered.",
+        done: "The return is confirmed. The parcel will go back to the seller.",
+      },
       { cancel: true },
       [receipt({ op: "rto", wanted: {}, confirmation: { proof: "read", status: "RTO_CONFIRMED" } })],
     ),
@@ -349,7 +424,7 @@ export function busyDesk(): { conversations: Detail[]; overview: Overview } {
     ),
     booked(
       ["Zainab", "Chennai", "en", "CUSTOMER_NOT_REACHABLE", 131],
-      "Sunday morning please, I work on other days",
+      "Friday morning please, I work on other days",
       "Yes",
       2,
       "morning",

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Pictures of the README. pictures.html?problem and pictures.html?path&dark show one of them</title>
+<title>Pictures of the README. pictures.html?problem, ?path&dark and ?social show one of them</title>
 <style>
 @font-face { font-family: Text; src: url(../../../film/fonts/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; }
 @font-face { font-family: Hindi; src: url(../../../film/fonts/noto-sans-devanagari-devanagari-wght-normal.woff2); font-weight: 100 900; }
@@ -38,7 +38,23 @@ b { font-weight: 750; }
 #path .arrow { position: absolute; width: 34px; height: 24px; top: calc(50% - 12px); right: -34px; fill: none; stroke: var(--soft); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 #path .row + .row .arrow { transform: scaleX(-1); right: auto; left: -34px; }
 #path .down { top: auto; bottom: -29px; right: calc(50% - 17px); transform: rotate(90deg); }
+
+/* What a messenger shows for a link to the site */
+#social { position: relative; width: 1200px; height: 630px; padding: 74px 0 0 80px; overflow: hidden; background: #0b1733; color: #fff; }
+#social .name { font-size: 46px; font-weight: 750; letter-spacing: -0.025em; }
+#social h2 { width: 700px; margin-top: 62px; font-size: 82px; line-height: 1; letter-spacing: -0.04em; font-weight: 800; }
+#social p { width: 640px; margin-top: 34px; font-size: 31px; line-height: 1.35; color: #c3cee6; }
+#social img { position: absolute; right: 74px; top: 60px; width: 400px; height: 400px; }
+#social .say { position: absolute; right: 66px; bottom: 58px; padding: 17px 30px; border-radius: 30px 30px 8px 30px; background: #fff; color: #0b1733; font-size: 34px; font-weight: 650; }
 </style>
+
+<section id="social">
+  <div class="name">SecondKnock</div>
+  <h2>A failed delivery gets one message.</h2>
+  <p>In English, Hindi, Hinglish or Tamil. One yes becomes one booking, and the courier's record proves it.</p>
+  <img src="../../../frontend/public/favicon.svg" alt="">
+  <span class="say">kal subah bhej do</span>
+</section>
 
 <section id="problem">
   <svg viewBox="0 0 424 300" id="street"></svg>

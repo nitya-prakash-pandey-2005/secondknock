@@ -527,7 +527,7 @@ export const metrics = (): Metrics => ({
   by_day: [
     { day: nextDay(-6), contacted: 5, rescue_booked: 2 },
     { day: nextDay(-5), contacted: 9, rescue_booked: 4 },
-    { day: nextDay(-3), contacted: 11, rescue_booked: 6 },
+    { day: nextDay(-4), contacted: 11, rescue_booked: 6 },
     { day: nextDay(-2), contacted: 8, rescue_booked: 3 },
     { day: nextDay(-1), contacted: 12, rescue_booked: 5 },
     { day: nextDay(0), contacted: 3, rescue_booked: 0 },

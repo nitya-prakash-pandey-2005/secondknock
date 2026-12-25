@@ -43,7 +43,7 @@ test.describe("metrics", () => {
     const days = main.getByRole("table", { name: "Contacted and booked by day" });
     // Today and six days before it. Nobody was contacted on one of them.
     await expect(days.getByRole("row")).toHaveCount(8);
-    await expect(days.getByRole("row").nth(3)).toContainText(/00$/);
+    await expect(days.getByRole("row").nth(4)).toContainText(/00$/);
     await expect(main).toContainText("6 of 48 customers say that nobody came or called.");
     await expect(main).toContainText("This is the customer's word and no proof.");
     await expectAccessible(page);

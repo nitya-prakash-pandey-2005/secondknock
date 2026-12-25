@@ -5,9 +5,13 @@
  * day, the pages would rightly show a date with the time, and tests would fail at night only.
  */
 const HOUR = 3_600_000;
-const INDIA = 5.5 * HOUR;
+const INDIA = Date.now() + 5.5 * HOUR;
 
-export const TO_NOON = 12 * HOUR - ((Date.now() + INDIA) % (24 * HOUR));
+/** The pictures for people are made on a Wednesday: no example then books the Sunday without deliveries. */
+const { PICTURES, FRAMES } = process.env;
+const sinceWednesday = PICTURES || FRAMES ? (new Date(INDIA).getUTCDay() + 4) % 7 : 0;
+
+export const TO_NOON = 12 * HOUR - (INDIA % (24 * HOUR)) - sinceWednesday * 24 * HOUR;
 
 /** The clock keeps running, from another hour. It has to stand alone: the page gets its text. */
 export function moveClock(by: number) {

@@ -29,7 +29,8 @@ scenes, open `film/film.html` in a browser after the first run. A click starts i
 - **The chats** are word for word from conversations on the live demo on 25 December 2026. Greetings
   were not shortened, but the lock screen cuts off the end, as a phone does. In the scene with the
   pincode, the last message leaves out "Kripya Haan likhein".
-- **The desk** is a picture of the live site, of the same conversation.
+- **The desk** is a picture of the live site, of the same conversation. Only the logo in its corner is newer
+  than the site was on that day.
 - **The numbers** are from `backend/evals/reports`, commit `95c9ff5`. "35 of 100" is from the client's brief.
 - **Invented:** Meera, the agent, the address, and the times in the old way. The narrator and the
   customer in the call are computer voices.

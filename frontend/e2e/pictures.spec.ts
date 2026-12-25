@@ -48,9 +48,9 @@ test("pictures of a busy desk", async ({ page, mock }, info) => {
   await page.getByRole("heading", { name: "What became of 212 failed deliveries" }).waitFor();
   await caseList(page).waitFor();
   await save("busy-desk", true);
-  await page.getByRole("link", { name: "96 Booked" }).hover();
+  await page.getByRole("link", { name: "96 Booked", exact: true }).hover();
   await save("busy-desk-end");
-  await page.getByRole("link", { name: "96 Booked" }).click();
+  await page.getByRole("link", { name: "96 Booked", exact: true }).click();
   await page.getByText(/^Booked, since/).waitFor();
   await save("busy-desk-booked");
   await page.goto("/desk");
@@ -71,6 +71,13 @@ test("pictures of a busy desk", async ({ page, mock }, info) => {
   await page.goto("/desk");
   await caseList(page).getByRole("link", { name: "Divya" }).last().click();
   await save("busy-done");
+  // One case with all of its receipt, for the README.
+  if (info.project.name !== "phone") await page.setViewportSize({ width: 1240, height: 960 });
+  await page.goto("/desk?outcome=booked");
+  await openCase(page, "Asha");
+  await page.getByText("Evidence", { exact: true }).first().click();
+  await save("receipt-whole");
+  await page.setViewportSize({ width: sizeOf(info), height: info.project.name === "phone" ? 844 : 900 });
   mock.runs = manyRuns();
   await page.goto("/quality");
   await page.getByRole("heading", { name: "Set C" }).first().waitFor();

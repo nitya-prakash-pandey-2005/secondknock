@@ -27,3 +27,7 @@ test-results/
 
 .DS_Store
 Thumbs.db
+
+# recordings and screens for docs/media
+/walk/
+/screens/

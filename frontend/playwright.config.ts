@@ -6,8 +6,12 @@ const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const desktop = { viewport: { width: 1440, height: 900 } };
 
 // The gallery needs the development server. The pictures are made for people, on request:
-// set PICTURES to the folder they should go to.
-const OTHERS = ["gallery.spec.ts", ...(process.env.PICTURES ? [] : ["pictures.spec.ts"])];
+// set PICTURES to the folder they should go to, or FRAMES for the two films of the README.
+const OTHERS = [
+  "gallery.spec.ts",
+  ...(process.env.PICTURES ? [] : ["pictures.spec.ts"]),
+  ...(process.env.FRAMES ? [] : ["walk.spec.ts"]),
+];
 
 export default defineConfig({
   testDir: "e2e",

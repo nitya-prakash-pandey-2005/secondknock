@@ -1,4 +1,4 @@
-// The drawn pictures of the README, light and dark, and the icon for phones.
+// The drawn pictures of the README, light and dark, the icon for phones, and the picture for shared links.
 //   docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && node ../docs/media/source/pictures.mjs"
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -15,6 +15,10 @@ for (const picture of ["problem", "path"]) {
     await page.locator(`#${picture}`).screenshot({ path: here(`../${picture}-${theme}.png`) });
   }
 }
+const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await card.goto(`file://${here("pictures.html")}?social`);
+await card.evaluate(() => document.fonts.ready);
+await card.locator("#social").screenshot({ path: here("../../../frontend/public/social.png") });
 // A phone cuts its own corners, so the picture for its home screen has none and no transparent part.
 const logo = readFileSync(here("../../../frontend/public/favicon.svg"), "utf8");
 const icon = await browser.newPage({ viewport: { width: 180, height: 180 } });

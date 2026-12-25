@@ -1,4 +1,4 @@
-"""Makes the two moving pictures of the README from the recordings of walk.mjs.
+"""Makes the two moving pictures of the README from the recordings of frontend/e2e/walk.spec.ts.
 
     pip install pillow fonttools brotli
     python docs/media/source/walk.py <folder of the recordings>
@@ -14,18 +14,28 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[3]
 FONT = ROOT / "film" / "fonts" / "hanken-grotesk-latin-wght-normal.woff2"
 INK, WHITE, SOFT, AMBER, LINE = "#0b1733", "#ffffff", "#8d9cc0", "#ffb224", "#2b3a63"
 PAUSE, SHORTEST, LAST = 1.3, 0.08, 2.6
+# The status colours of frontend/src/styles/tokens.css. They are small, and counting loses them.
+KEEP = [
+    *("#ffffff", "#f6f8fc", "#eff3fa", "#eaf1ff", INK),  # the page
+    *("#0a6b49", "#0b7f58", "#e8f6f0", "#a9dbc7"),  # booked
+    *("#8a4b00", "#e8860c", "#fff5e6", "#f3cf9b", "#ffb224"),  # waits
+    *("#b0271c", "#fdefed"),  # needs a person
+]
 SHARP = 3  # drawn larger and made smaller again, for smooth edges
 
 CUSTOMER = [
     ("Nobody was home.", "One message goes out, in the customer's language."),
     ("They answer as they talk.", "“Send it tomorrow morning”, in Hinglish."),
-    ("It checks, and waits for a yes.", "Tomorrow is a Sunday without deliveries, so it offers Monday."),
+    (
+        "It checks, and waits for a yes.",
+        "Tomorrow is a Sunday without deliveries, so it offers Monday.",
+    ),
     ("One yes, one booking.", "And the courier's record shows it."),
 ]
 DESK = [
@@ -38,7 +48,9 @@ DESK = [
 
 def font(size: float, weight: int) -> ImageFont.FreeTypeFont:
     file = BytesIO()
-    instancer.instantiateVariableFont(TTFont(FONT), {"wght": weight}).save(file)
+    static = instancer.instantiateVariableFont(TTFont(FONT), {"wght": weight})
+    static.flavor = None  # Pillow reads plain fonts, not WOFF2
+    static.save(file)
     file.seek(0)
     return ImageFont.truetype(file, round(size * SHARP))
 
@@ -77,7 +89,7 @@ def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Imag
     big, small = faces
     stage = Image.new("RGB", (860 * SHARP, 680 * SHARP), INK)
     draw = ImageDraw.Draw(stage)
-    y = 92
+    y = 104
     for number, (title, text) in enumerate(CUSTOMER):
         now = number == step
         colour = WHITE if now else SOFT if number < step else "#5d6c93"
@@ -90,7 +102,9 @@ def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Imag
         draw.multiline_text(place, body, font=small, fill=colour, spacing=5 * SHARP)
         y += 124
     draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, fill="#04091a")
-    draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, outline="#41527f", width=2 * SHARP)
+    draw.rounded_rectangle(
+        [v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, outline="#41527f", width=2 * SHARP
+    )
     return stage.resize((860, 680), Image.Resampling.LANCZOS)
 
 
@@ -105,8 +119,28 @@ def desk_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Image.Im
     return stage.resize((860, 590), Image.Resampling.LANCZOS)
 
 
-def make(folder: Path, out: Path, stage, faces, size: tuple[int, int], at: tuple[int, int], radius: int) -> None:  # noqa: ANN001
-    mask, stages, pictures, times = rounded(size, radius), {}, [], []
+def colours_of(pictures: list[Image.Image]) -> Image.Image:
+    """The colours of one step, from a few of its pictures. A GIF has room for 256 at a time."""
+    few = [pictures[round(n * (len(pictures) - 1) / 5)] for n in range(6)]
+    sheet = Image.new("RGB", (few[0].width, few[0].height * len(few)))
+    for number, picture in enumerate(few):
+        sheet.paste(picture, (0, number * picture.height))
+    # A small label must keep its colour, so rare colours count for more than their size.
+    seen = sheet.getcolors(sheet.width * sheet.height) or []
+    dots = [colour for count, colour in seen for _ in range(max(1, round(count**0.4)))]
+    swatch = Image.new("RGB", (512, len(dots) // 512 + 1), INK)
+    swatch.putdata(dots)
+    found = swatch.quantize(256 - len(KEEP), Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    table = (found.getpalette() or [])[: 3 * (256 - len(KEEP))]
+    found.putpalette([*table, *(part for colour in KEEP for part in ImageColor.getrgb(colour))])
+    return found
+
+
+def make(
+    folder: Path, out: Path, stage, faces, size: tuple[int, int], at: tuple[int, int], radius: int
+) -> None:
+    mask, stages = rounded(size, radius), {}
+    pictures, steps, times = [], [], []
     for file, step, lasts in moments(folder):
         if step not in stages:
             stages[step] = stage(step, faces)
@@ -117,21 +151,41 @@ def make(folder: Path, out: Path, stage, faces, size: tuple[int, int], at: tuple
             times[-1] += lasts
             continue
         pictures.append(picture)
+        steps.append(step)
         times.append(lasts)
-    # One set of colours for the whole film, taken from a few pictures of every step.
-    few = [pictures[round(n * (len(pictures) - 1) / 11)] for n in range(12)]
-    sheet = Image.new("RGB", (few[0].width, few[0].height * len(few)))
-    for number, picture in enumerate(few):
-        sheet.paste(picture, (0, number * picture.height))
-    colours = sheet.quantize(160, Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    flat = [picture.quantize(palette=colours, dither=Image.Dither.NONE) for picture in pictures]
+    colours = {
+        step: colours_of([p for p, n in zip(pictures, steps, strict=True) if n == step])
+        for step in stages
+    }
+    flat = [
+        picture.quantize(palette=colours[step], dither=Image.Dither.NONE)
+        for picture, step in zip(pictures, steps, strict=True)
+    ]
     ends = [round(sum(times[: n + 1]) * 100) * 10 for n in range(len(times))]
     lengths = [max(20, end - start) for start, end in zip([0, *ends], ends, strict=False)]
-    flat[0].save(out, save_all=True, append_images=flat[1:], duration=lengths, loop=0, optimize=False)
-    print(out.name, len(flat), "pictures", f"{sum(lengths) / 1000:.1f} s", f"{out.stat().st_size / 1e6:.2f} MB")
+    flat[0].save(
+        out, save_all=True, append_images=flat[1:], duration=lengths, loop=0, optimize=False
+    )
+    print(
+        out.name,
+        len(flat),
+        "pictures",
+        f"{sum(lengths) / 1000:.1f} s",
+        f"{out.stat().st_size / 1e6:.2f} MB",
+    )
 
 
 if __name__ == "__main__":
     source, media = Path(sys.argv[1]), ROOT / "docs" / "media"
-    make(source / "customer", media / "customer.gif", customer_stage, (font(26, 750), font(18, 500)), (306, 629), (497, 25), 32)
-    make(source / "desk", media / "desk.gif", desk_stage, (font(20, 650),), (836, 512), (12, 66), 12)
+    make(
+        source / "customer",
+        media / "customer.gif",
+        customer_stage,
+        (font(26, 750), font(18, 500)),
+        (306, 629),
+        (497, 25),
+        32,
+    )
+    make(
+        source / "desk", media / "desk.gif", desk_stage, (font(20, 650),), (836, 512), (12, 66), 12
+    )
