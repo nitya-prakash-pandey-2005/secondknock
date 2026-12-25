@@ -17,6 +17,7 @@ from sqlalchemy import (
     case,
     func,
     literal_column,
+    not_,
     or_,
     select,
 )
@@ -25,6 +26,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from secondknock.contracts import Lifecycle, WriteOp
 from secondknock.db.models import (
     Author,
+    ConfirmedDecision,
     Conversation,
     Message,
     NdrEvent,
@@ -130,9 +132,11 @@ def contacted(
 
 
 def results(tenant_id: uuid.UUID, shipment_ids: Sequence[uuid.UUID] | None = None) -> CTE:
-    """What the customer agreed to and the courier confirmed in each conversation. Only a settled
+    """What was agreed to and what the courier confirmed in each conversation. Only a settled
     write proves something. `shipment_ids`: look at the conversations of these alone."""
     op = OutboxWrite.op
+    # Decided by a person of our team. That is no yes of the customer.
+    by_team = ConfirmedDecision.user_id.is_not(None)
     wanted = [OutboxWrite.tenant_id == tenant_id]
     if shipment_ids is not None:
         wanted.append(OutboxWrite.shipment_id.in_(shipment_ids))
@@ -158,14 +162,22 @@ def results(tenant_id: uuid.UUID, shipment_ids: Sequence[uuid.UUID] | None = Non
             .filter(confirmed, op.in_(_RESOLVING))
             .label("resolved_at"),
             any_of(last.c.seq.is_not(None), op == WriteOp.REATTEMPT).label("booked"),
+            any_of(last.c.seq.is_not(None), op == WriteOp.REATTEMPT, by_team).label("by_team"),
             any_of(confirmed, op == WriteOp.REATTEMPT).label("has_slot"),
             any_of(confirmed, op == WriteOp.RTO).label("returned"),
             any_of(confirmed, op.in_(_FIXING)).label("fixed"),
             any_of(confirmed, op == WriteOp.PREPAID).label("online_payment"),
             # A STOP is no agreement.
-            any_of(op != WriteOp.OPT_OUT).label("agreed"),
+            any_of(op != WriteOp.OPT_OUT, not_(by_team)).label("agreed"),
         )
         .outerjoin(last, last.c.seq == OutboxWrite.seq)
+        .outerjoin(
+            ConfirmedDecision,
+            and_(
+                ConfirmedDecision.tenant_id == OutboxWrite.tenant_id,
+                ConfirmedDecision.id == OutboxWrite.decision_id,
+            ),
+        )
         .where(*wanted)
         .group_by(OutboxWrite.conversation_id)
         .cte("results")

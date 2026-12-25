@@ -53,6 +53,7 @@ NOTHING: dict[str, Any] = {
     "agreed": 0,
     "resolved": 0,
     "rescue_booked": 0,
+    "rescue_by_team": 0,
     "rescue_booked_rate": None,
     "fixed_without_slot": 0,
     "calls": 0,
@@ -195,6 +196,7 @@ async def test_the_numbers_of_the_table(team: Team) -> None:
         "agreed": 5,
         "resolved": 4,
         "rescue_booked": 2,
+        "rescue_by_team": 0,
         "rescue_booked_rate": pytest.approx(1 / 3),
         "fixed_without_slot": 1,
         "calls": 0,
@@ -271,6 +273,26 @@ async def test_two_conversations_about_one_shipment_are_at_most_one_rescue(
     await settled(team, second, op, at(21, "09:10"))
     numbers = await ask(team)
     assert (numbers["contacted"], numbers["rescue_booked"]) == (2, booked)
+
+
+async def test_what_the_team_booked_is_no_yes_of_the_customer(team: Team) -> None:
+    person = (await team.user()).id
+    by_phone = await contact(team, at(20, "10:00"))
+    await team.write(by_phone, WriteOp.REATTEMPT, by=person, finished_at=at(20, "10:10"))
+    # A yes to the assistant, and later another day by phone. The later booking is the team's.
+    moved = await contact(team, at(20, "11:00"))
+    await settled(team, moved, WriteOp.REATTEMPT, at(20, "11:10"))
+    await team.write(moved, WriteOp.REATTEMPT, by=person, finished_at=at(20, "12:00"))
+    # The other way round, and a return that is no rescue.
+    back = await contact(team, at(20, "11:00"))
+    await team.write(back, WriteOp.REATTEMPT, by=person, finished_at=at(20, "11:10"))
+    await settled(team, back, WriteOp.REATTEMPT, at(20, "12:00"))
+    returned = await contact(team, at(20, "11:00"))
+    await team.write(returned, WriteOp.RTO, by=person, finished_at=at(20, "11:10"))
+
+    numbers = await ask(team)
+    names = ("contacted", "answered", "agreed", "resolved", "rescue_booked", "rescue_by_team")
+    assert [numbers[name] for name in names] == [4, 4, 2, 4, 3, 2]
 
 
 async def test_without_the_scripted_customers(team: Team) -> None:

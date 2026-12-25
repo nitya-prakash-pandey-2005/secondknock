@@ -172,10 +172,11 @@ class Team:
         payload: dict[str, Any] | None = None,
         *,
         yes: Message | None = None,
+        by: uuid.UUID | None = None,
         understood_by: str = "rule",
         **values: Any,
     ) -> OutboxWrite:
-        """A courier action. `yes` is the message that confirmed it."""
+        """A courier action. `yes` is the message that confirmed it, `by` a user who decided it."""
         write = OutboxWrite(
             id=uuid.uuid4(),
             tenant_id=self.tenant_id,
@@ -191,14 +192,17 @@ class Team:
             }
             | values,
         )
-        if yes:
+        if yes or by:
             await self.add(
                 ConfirmedDecision(
                     id=write.decision_id,
                     tenant_id=self.tenant_id,
                     conversation_id=row.id,
-                    message_id=yes.id,
-                    understood_by=understood_by,
+                    message_id=yes.id if yes else None,
+                    understood_by="person" if by else understood_by,
+                    user_id=by,
+                    basis="asked_by_phone" if by else None,
+                    action_id=uuid.uuid4() if by else None,
                     replies={"on_settled": [], "on_unresolved": []},
                 )
             )

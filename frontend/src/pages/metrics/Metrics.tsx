@@ -34,14 +34,15 @@ const NoData = () => <span className="quiet">No data yet</span>;
 const SEEDED =
   "In the two times, failures that came with the courier's sandbox are left out, because their times are made up.";
 
-/** From everybody who was contacted down to a booking. Each bar is a part of the one above. */
+/** From everybody who was contacted down to a booking. Each bar is a part of the one above, so
+ * what the team booked without a yes in the chat is not in it. */
 function Funnel({ numbers }: { numbers: Numbers }) {
-  const { contacted, answered, agreed, rescue_booked } = numbers;
+  const { contacted, answered, agreed, rescue_booked, rescue_by_team } = numbers;
   const steps: [string, number][] = [
     ["Contacted", contacted],
     ["Answered", answered],
     ["Said yes to a change", agreed],
-    ["Booked with the courier", rescue_booked],
+    ["Booked after that yes", rescue_booked - rescue_by_team],
   ];
   return (
     <div className="funnel">
@@ -67,6 +68,7 @@ function Funnel({ numbers }: { numbers: Numbers }) {
 
 function Rescue({ numbers }: { numbers: Numbers }) {
   const { rescue_booked_rate: rate, rescue_booked: booked, contacted, includes_simulated } = numbers;
+  const byTeam = numbers.rescue_by_team;
   return (
     <section className="deep rescue" aria-labelledby="rescue-title">
       <div>
@@ -75,6 +77,8 @@ function Rescue({ numbers }: { numbers: Numbers }) {
         <p>
           {count(booked)} new {booked === 1 ? "attempt" : "attempts"} confirmed by the courier, out of{" "}
           {count(contacted)} {contacted === 1 ? "customer" : "customers"} contacted.
+          {byTeam > 0 &&
+            ` Your team booked ${count(byTeam)} of them, the assistant the other ${count(booked - byTeam)}.`}
         </p>
         <p className="quiet">
           The courier confirmed a new delivery date, and no return has replaced it. Booked is not the same as delivered:

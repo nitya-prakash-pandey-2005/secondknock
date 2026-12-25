@@ -6,10 +6,13 @@ part of the same group and can never pass 1.
 
     contacted            conversations in the group
     answered             the customer wrote something, or spoke in the call
-    agreed               they said yes to at least one courier action. A STOP is no yes
+    agreed               they said yes to at least one courier action. A STOP is no yes, and what a
+                         person of our team decided is none either
     rescue booked        the courier confirmed a re-attempt in this conversation, and nothing has
                          replaced it since: no return and no later re-attempt in another
                          conversation. It does not mean delivered
+    by our team          the part of these bookings that a person of our team made, for example
+                         after a phone call. The others had a yes of the customer
     resolved             the courier confirmed a re-attempt, a return or an opt-out
     fixed without slot   the courier confirmed an address or online payment, but no re-attempt
                          and no return
@@ -79,6 +82,7 @@ class Metrics(BaseModel):
     agreed: int
     resolved: int
     rescue_booked: int
+    rescue_by_team: int
     rescue_booked_rate: float | None
     fixed_without_slot: int
     calls: int
@@ -120,6 +124,7 @@ async def read_metrics(
         func.count().filter(found.c.agreed).label("agreed"),
         func.count(found.c.resolved_at).label("resolved"),
         booked.label("booked"),
+        func.count().filter(found.c.by_team).label("by_team"),
         func.count()
         .filter(found.c.fixed, found.c.has_slot.is_(False), found.c.returned.is_(False))
         .label("fixed"),
@@ -175,6 +180,7 @@ async def read_metrics(
         agreed=total.agreed,
         resolved=total.resolved,
         rescue_booked=total.booked,
+        rescue_by_team=total.by_team,
         rescue_booked_rate=total.booked / people if people else None,
         fixed_without_slot=total.fixed,
         calls=total.calls,

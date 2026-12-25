@@ -245,10 +245,12 @@ export interface Overview {
 export interface Metrics {
   contacted: number;
   answered: number;
-  /** Said yes to at least one change. */
+  /** Said yes to at least one change. What the team decided is not here. */
   agreed: number;
   resolved: number;
   rescue_booked: number;
+  /** The part of these that a person of the team booked, for example after a phone call. */
+  rescue_by_team: number;
   /** A share between 0 and 1. */
   rescue_booked_rate: number | null;
   fixed_without_slot: number;

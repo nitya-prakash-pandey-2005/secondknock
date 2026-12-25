@@ -21,7 +21,7 @@ class FlowEnd(BaseModel):
 
     outcome: Outcome
     total: int
-    # Said yes to a courier action.
+    # Said yes to a courier action. Not what a person of our team decided.
     agreed: int
     # Answered, but said yes to nothing.
     answered: int
