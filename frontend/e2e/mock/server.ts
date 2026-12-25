@@ -14,10 +14,11 @@ import type {
   Me,
   Message,
   Metrics,
+  Overview,
   Role,
   Spoken,
 } from "../../src/lib/contract";
-import { brands, conversations, metrics, nextDay, nextSeq, runs, summaryOf } from "./data";
+import { brands, conversations, metrics, nextDay, nextSeq, overviewOf, runs, settle, summaryOf } from "./data";
 import { type Part, SCHEMA, shapeProblems } from "./shape";
 
 /**
@@ -45,6 +46,7 @@ const ROUTES: [method: string, path: RegExp, part: Part, takes: string | null, g
   ["GET", /^\/api\/console\/conversations\/[^/]+$/, "desk", null, "Detail"],
   ["POST", /^\/api\/console\/conversations\/[^/]+\/(takeover|return)$/, "desk", "Seen", "Detail"],
   ["POST", /^\/api\/console\/conversations\/[^/]+\/messages$/, "desk", "PersonMessage", "Detail"],
+  ["GET", /^\/api\/console\/overview$/, "desk", null, "Overview"],
   ["GET", /^\/api\/console\/metrics$/, "desk", null, "Metrics"],
   ["GET", /^\/api\/console\/export\.csv$/, "desk", null, null],
   ["GET", /^\/api\/console\/events$/, "desk", null, null],
@@ -116,7 +118,8 @@ const PASSWORDS: Record<string, { password: string; role: Role }> = {
   admin: { password: "admin-password", role: "admin" },
 };
 const HIDDEN = "•••";
-const firstLetter = (text: string | null) => (text ? text[0] + HIDDEN : null);
+/** Made-up names belong to nobody, so a guest may read them. */
+const firstLetter = (name: string | null) => (name && !name.endsWith(" (demo)") ? name[0] + HIDDEN : name);
 const hidden = (text: string | null) => (text ? HIDDEN : null);
 const ended = (c: Detail) => ["done", "closed", "opted_out"].includes(c.lifecycle);
 const needsHuman = (c: Detail) => c.lifecycle === "handed_over" || c.holder === "human" || c.handover_reason !== null;
@@ -134,6 +137,8 @@ export class MockServer {
   conversations: Detail[] = conversations();
   brands: Brand[] = brands();
   metrics: Metrics = metrics();
+  /** Without one, it is counted from the conversations. */
+  overview: Overview | null = null;
   runs: EvalRun[] = runs();
   chat: Chat | null = null;
   /** The request that made the chat. */
@@ -377,6 +382,10 @@ export class MockServer {
       response.on("close", () => this.streams.delete(response));
       return undefined;
     }
+    if (what === "overview") {
+      const seen = this.conversations.map((c) => this.seenBy(c, me));
+      return { ...overviewOf(seen), ...this.overview };
+    }
     if (what === "metrics") return this.metrics;
     if (what === "quality") return { items: this.runs };
     if (what === "export.csv") {
@@ -438,7 +447,8 @@ export class MockServer {
   }
 
   /** The masks of a viewer are simpler here: the server also hides single words of a customer. */
-  private seenBy(d: Detail, me: Me): Detail {
+  private seenBy(stored: Detail, me: Me): Detail {
+    const d = settle(stored);
     const held_by = d.held_by && { login: d.held_by.login, me: d.held_by.login === me.login };
     if (me.role !== "viewer") return { ...d, held_by };
     const words = <T extends { author: Author; text: string }>(m: T): T =>
@@ -448,6 +458,7 @@ export class MockServer {
       customer_name: firstLetter(d.customer_name),
       held_by: held_by && { ...held_by, login: held_by.login[0] + HIDDEN },
       last_message: d.last_message && words(d.last_message),
+      last_customer_message: d.last_customer_message && words(d.last_customer_message),
       messages: d.messages.map(words),
       facts: {
         ...d.facts,
@@ -459,7 +470,7 @@ export class MockServer {
   }
 
   private list(query: URLSearchParams, me: Me) {
-    // The counts follow these filters and not the two below.
+    // The counts follow these filters and not the ones below.
     const counted = this.conversations
       .filter((c) => !query.get("reason") || c.reason === query.get("reason"))
       .filter((c) => !query.get("language") || c.language === query.get("language"))
@@ -467,7 +478,10 @@ export class MockServer {
     const matching = counted
       .filter((c) => !query.get("status") || c.lifecycle === query.get("status"))
       .filter((c) => query.get("needs_human") !== "true" || needsHuman(c))
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      .filter((c) => query.get("disputed") !== "true" || c.facts.attempt_disputed)
+      .filter((c) => !query.get("outcome") || settle(c).outcome === query.get("outcome"))
+      .filter((c) => !query.get("from") || c.started_at >= (query.get("from") ?? ""))
+      .sort((a, b) => Number(needsHuman(b)) - Number(needsHuman(a)) || b.updated_at.localeCompare(a.updated_at));
     const from = Number(query.get("cursor") ?? 0);
     const to = from + this.pageSize;
     return {

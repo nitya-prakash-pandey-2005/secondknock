@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Detail } from "../src/lib/contract";
+import { busyDesk } from "./mock/busy";
 import { nextDay, receipt } from "./mock/data";
 import { caseList, expect, expectAccessible, expectNoSidewaysScroll, openCase, signIn, test } from "./screens";
 
@@ -142,6 +143,104 @@ test.describe("the list", () => {
     mock.repair();
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByText("No conversations yet")).toBeVisible();
+  });
+});
+
+test.describe("the overview", () => {
+  const overview = (page: Page) => page.getByRole("region", { name: "Overview", exact: true });
+  const picture = (page: Page) => page.getByRole("region", { name: /^What became of/ });
+
+  test("shows who waits, what became of everybody, and the proof of the newest decisions", async ({
+    page,
+    mock,
+    isMobile,
+  }) => {
+    Object.assign(mock, busyDesk());
+    await signIn(page, "asha");
+    await expect(page.getByRole("heading", { name: "What became of 212 failed deliveries" })).toBeVisible();
+    await expect(picture(page)).toContainText("159");
+    await expect(picture(page).getByRole("link")).toHaveText([
+      /96 Booked/,
+      /11 Going back/,
+      /4 Pays online/,
+      /27 Needs a person/,
+      /7 Said STOP/,
+      /41 Still open/,
+      /26 Closed/,
+    ]);
+    const decision = overview(page).getByRole("listitem").filter({ hasText: "Asha (demo)" });
+    await expect(decision).toContainText("main ghar pe hi thi, kal shaam ko bhej do");
+    await expect(decision).toContainText(/Agreed.*evening.*The courier's record shows.*evening/s);
+    await expect(decision).toContainText("3 sec after the yes");
+    // The change that somebody took back is no proof.
+    await expect(overview(page)).not.toContainText("Farhan");
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    await overview(page)
+      .getByRole("link", { name: /^27 Longest since/ })
+      .click();
+    await expect(page.getByRole("radio", { name: "Needs a person (27)" })).toBeChecked();
+    await expect(caseList(page).getByRole("link")).toHaveCount(27);
+    await expect(overview(page)).toHaveCount(isMobile ? 0 : 1);
+  });
+
+  test("each end of the picture opens its conversations, and lets them go again", async ({ page, mock, isMobile }) => {
+    Object.assign(mock, busyDesk());
+    await signIn(page, "asha");
+    const end = picture(page).getByRole("link", { name: /Booked/ });
+    await end.focus();
+    await expect(picture(page)).toContainText("Booked: 96 said yes to a change.");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`/desk?outcome=booked&from=${nextDay(-6)}`);
+    await expect(caseList(page).getByRole("link")).toHaveCount(7);
+    // Whoever still has to be looked at stands at the top.
+    await expect(caseList(page).getByRole("link").nth(0)).toContainText("The customer took it back too late");
+    await expect(caseList(page).getByRole("link").nth(1)).toContainText(/Booked, \w{3} \d+ \w{3}, evening/);
+    await expectAccessible(page);
+    if (isMobile) await page.getByRole("button", { name: /^Remove this filter: Booked, since/ }).click();
+    else {
+      await expect(end).toHaveAttribute("aria-current", "true");
+      await end.click();
+    }
+    await expect(page).toHaveURL("/desk");
+    await expect(end).not.toHaveAttribute("aria-current", "true");
+  });
+
+  test("a guest reads made-up names, and no private words", async ({ page, mock }) => {
+    Object.assign(mock, busyDesk());
+    await signIn(page, "guest");
+    await expect(caseList(page).getByRole("link").nth(0)).toContainText("Farhan (demo)");
+    await expect(overview(page)).toContainText("Asha (demo)");
+    await expectAccessible(page);
+  });
+
+  test("a new desk says what will appear, and a broken overview leaves the list alone", async ({ page, mock }) => {
+    mock.conversations = [];
+    await signIn(page, "asha");
+    await expect(page.getByRole("heading", { name: "No failed delivery in the last 7 days" })).toBeVisible();
+    await expect(overview(page)).toContainText("No decision yet.");
+    await expectAccessible(page);
+    mock.conversations = busyDesk().conversations;
+    mock.break("GET", /overview/, { status: 500, code: "internal_error", message: "The numbers are resting." }, 99);
+    await page.reload();
+    await expect(overview(page)).toContainText("The numbers are resting.");
+    await expect(caseList(page).getByRole("link").nth(0)).toBeVisible();
+    mock.repair();
+    await overview(page).getByRole("button", { name: "Try again" }).click();
+    await expect(picture(page).getByRole("link", { name: /Booked/ })).toBeVisible();
+  });
+
+  test("follows the live desk, also after a visit to a conversation", async ({ page, mock, isMobile }) => {
+    await signIn(page, "asha");
+    await expect(picture(page).getByRole("link", { name: /Still open/ })).toContainText("1");
+    mock.happen(mock.find("Rahul Nair"), "closed", (c) => {
+      c.lifecycle = "closed";
+    });
+    await expect(picture(page).getByRole("link", { name: /1 Closed/ })).toBeVisible();
+    await openCase(page, "Rahul Nair");
+    await expect(overview(page)).toHaveCount(0);
+    await page.getByRole("link", { name: isMobile ? "All conversations" : "Close this conversation" }).click();
+    await expect(picture(page)).toBeVisible();
   });
 });
 

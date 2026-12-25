@@ -3,7 +3,8 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { mustBeThere, type Part, type Schema, SCHEMA, shapeProblems } from "../../e2e/mock/shape";
-import { brands, conversations, hostile, metrics, noMetrics, runs, summaryOf } from "../../e2e/mock/data";
+import { busyDesk, manyRuns } from "../../e2e/mock/busy";
+import { brands, conversations, hostile, metrics, noMetrics, overviewOf, runs, summaryOf } from "../../e2e/mock/data";
 import { CALL_OUTCOMES, ERROR_CODES, EVENTS, HANDOVERS } from "./labels";
 
 /** The name in contract.ts, and the name of the server's model. All types inside are compared too. */
@@ -11,6 +12,7 @@ const PAIRS: [part: Part, type: string, model: string][] = [
   ["desk", "Me", "Me"],
   ["desk", "ConversationPage", "ConversationPage"],
   ["desk", "Detail", "Detail"],
+  ["desk", "Overview", "Overview"],
   ["desk", "Metrics", "Metrics"],
   ["desk", "Quality", "Quality"],
   ["desk", "BrandList", "BrandList"],
@@ -109,14 +111,21 @@ describe("our types are the server's models", () => {
 });
 
 describe("the examples of the browser tests could come from the server", () => {
-  it.each([...conversations(), hostile()].map((c) => [c.awb, c]))("conversation %s", (_, detail) => {
-    expect(shapeProblems("desk", "Detail", detail)).toEqual([]);
-    expect(shapeProblems("desk", "Summary", summaryOf(detail))).toEqual([]);
-  });
+  it.each([...conversations(), hostile(), ...busyDesk().conversations.slice(0, 3)].map((c) => [c.awb, c]))(
+    "conversation %s",
+    (_, detail) => {
+      expect(shapeProblems("desk", "Detail", detail)).toEqual([]);
+      expect(shapeProblems("desk", "Summary", summaryOf(detail))).toEqual([]);
+    },
+  );
   it.each([
+    ["Overview", overviewOf(conversations())],
+    ["Overview", overviewOf([])],
+    ["Overview", busyDesk().overview],
     ["Metrics", metrics()],
     ["Metrics", noMetrics()],
     ["Quality", { items: runs() }],
+    ["Quality", { items: manyRuns() }],
     ["BrandList", { items: brands() }],
   ])("%s", (model, value) => expect(shapeProblems("desk", model, value)).toEqual([]));
 

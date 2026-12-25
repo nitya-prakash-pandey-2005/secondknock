@@ -37,6 +37,8 @@ export function fullTime(iso: string, now = new Date()): string {
   return indianDay(moment) === indianDay(now) ? clock : `${DAY.format(moment)}, ${clock}`;
 }
 
+/** "2026-12-26" becomes "26 Dec". */
+export const dayAndMonth = (day: string) => DAY.format(new Date(`${day}T12:00:00+05:30`));
 export const dayAndYear = (iso: string) => DAY_AND_YEAR.format(new Date(iso));
 
 /** "2026-12-26" and "evening" become "Sat 26 Dec, evening". */
