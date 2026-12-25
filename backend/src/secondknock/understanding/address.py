@@ -38,7 +38,7 @@ _AREAS = _folded(
     apartments apts apt society residency enclave vihar puram garden gardens heights towers
     tower complex building bldg villa villas block cross gali galli mohalla chowk bazaar
     bazar bagh ganj pur circle avenue ave estate salai theru park quarters chawl wadi
-    vadi tola basti peth pettai palayam kunj dham sadan bhavan bhawan niwas nivas illam
+    vadi tola basti peth hills flats pettai palayam kunj dham sadan bhavan bhawan niwas nivas illam
     illum veedhi theruvu lines highway hwy bypass bhag khand kudiyiruppu agraharam
     रोड सड़क मार्ग नगर कॉलोनी कालोनी सेक्टर अपार्टमेंट सोसायटी सोसाइटी गली मोहल्ला चौक टावर
     ब्लॉक विहार एन्क्लेव बिल्डिंग लेन बाजार फेज टोला बस्ती पेठ कुंज धाम सदन भवन निवास चाल
@@ -92,6 +92,10 @@ _BACK_MARKERS = (
 )
 # Before the name, in "saamne Durga mandir hai" and "பக்கத்துல சிவன் கோவில் இருக்கு".
 _SIDES_FIRST = (*_phrases(_HINDI_SIDES, "- me mein mai में hi ही"), *_phrases(_TAMIL_SIDES))
+# "SBI ATM opposite", at the end of a piece.
+_SIDES_LAST = (*_phrase_list("opposite|opp|nearby|near|behind|back side|backside|beside"),)
+# "After SBI ATM". Only inside an address, because "after school" is a time.
+_BEFORE_AND_AFTER = (*_phrase_list("just before|just after|before|after"),)
 _LONGEST_MARKER = max(map(len, (*_FRONT_MARKERS, *_BACK_MARKERS)))
 # Between the words of one name, in "Paud wali road" and "पानी की टंकी".
 _OF = _folded("ka ki ke wala wali wale waali waale of का की के वाला वाली वाले")
@@ -109,7 +113,43 @@ _NAME_STARTS = _folded("anna amma ayya main sir அண்ணா அம்மா 
 _AGES = word_set("new old")
 _NEW_CITIES = _folded("delhi mumbai town दिल्ली मुंबई")
 # "Add flat 7" and "put house 12"
-_NEVER_A_PLACE = _folded("add put write")
+_LIVES = _folded(
+    """shifted moved rehta rehti rehte reside residing staying stay live living
+    रहता रहती रहते குடியிருக்கிறேன்"""
+)
+_NEVER_A_PLACE = _LIVES | _folded(
+    """add put write likh likho likhna likhiye likhlo urgent emergency important
+    kku nu nnu kondu maathunga mathunga maatunga maathu mathidunga maathidunga
+    க்கு னு கொண்டு மாத்துங்க மாத்துங்கள் மாற்றுங்கள் மாத்தணும்"""
+)
+# In a sentence these stand right behind an address: "Andheri East pe bhej do".
+_BEHIND_A_PLACE = _folded(
+    """pe par per me mein mai m ko la le ku kku nu nnu hai he h is only thanks thank thx
+    please pls plz than dhan thaan likh likho likhna likhiye likhlo
+    पर पे में को है लिखो लिख ல க்கு னு தான் இல்"""
+)
+# "Ground floor, 9 Temple Road" has no number in its first part.
+_FLOORS = _folded("floor flr manzil manjil mala maala maadi basement portion मंजिल माला மாடி தளம்")
+# --- names with a word that means something else in a chat: "Budhwar Peth", "Lower Parel"
+_TIMES = word_set(
+    "monday tuesday wednesday thursday friday saturday sunday morning afternoon evening night kal"
+)
+_ALSO_NAMES = word_set(
+    "good cash call order parcel available return paid online back correct home offtopic"
+)
+_TITLES = _folded("bhai bhaiya bhaiyya sir madam ji anna amma ayya mother day time do")
+_NAMED_ALONE = _folded("nagar vihar ganj kunj puram pur peth")
+# "Kal society me aana" is a wish for tomorrow. "Raat Rani Society" is a name.
+_MEETING_POINTS = _folded(
+    """society colony building bldg apartment apartments apts apt flats block tower towers
+    complex quarters"""
+)
+_NAMES_AFTER_NAI = _folded("basti sarak sadak bazaar bazar abadi mandi delhi colony gali")
+_NAMES_AFTER_KR = _folded("puram market circle nagar")
+_BANKS = _folded("yes dena")
+_LONGEST_NAME = 4
+_PERIODS = _folded("week month year hafte mahine")
+_NUMBERS_IN_NAMES = (("24", "hours"), ("24", "hrs"), ("24", "hour"), ("7", "eleven"))
 # "Link Road" and "Station Road" are streets. "This road" and "wrong street" are talk.
 _BEFORE_A_STREET = word_set(
     "call link gadget offtopic match order cash price good available fine want"
@@ -117,10 +157,7 @@ _BEFORE_A_STREET = word_set(
 _STREETS = _folded("road rd street st lane marg nagar colony gali salai रोड मार्ग नगर कॉलोनी गली")
 # "Sunday Market" is a place, not a day.
 _MARKETS = word_set("market bazaar bazar mandi")
-_MOVED = _folded(
-    """shifted moved rehta rehti rehte reside residing staying stay live living village gaon
-    रहता रहती रहते गांव குடியிருக்கிறேன் ஊர் kudi"""
-)
+_MOVED = _LIVES | _folded("village gaon गांव ஊர் kudi")
 _NOT_PINCODES = _folded("order awb otp id rs inr tracking invoice ref ticket ऑर्डर ஆர்டர்")
 # "is" and "was" stand between a detail and the word that corrects it.
 _JOINING = word_set("_ was hai tha address")
@@ -133,6 +170,22 @@ _BEFORE_AN_HOUR = word_set("at by after before around till until from on")
 _BEFORE_MONEY = word_set("cash price pay upi discount rs inr")
 _LAST_HOUR = 12
 _LONGEST_HOUSE_NUMBER = 4
+
+# Built once, because the reader asks for them at every word.
+_HOUSES_AREAS_PLACES = _HOUSES | _AREAS | _PLACES
+_AREAS_PLACES_FLOORS = _AREAS | _PLACES | _FLOORS
+_ENDS_OF_A_NAME = _AREAS | _MARKETS | _PLACES
+_ENDS_AFTER_A_TIME = _AREAS | _MARKETS
+_AFTER_A_WEEKDAY = _MARKETS | {"peth"}
+_AFTER_I = _MEETING_POINTS | {"sector", "phase"}
+_AFTER_A_NAME_START = _AREAS | _MARKETS | {"gate"}
+_AFTER_OLD_OR_NEW = _AREAS | _MARKETS | _NEW_CITIES
+_AFTER_PAREL = _BEHIND_A_PLACE | _AREAS
+_INSIDE_A_NAME = _TITLES | _OF
+_FLOORS_AND_HOUSES = _FLOORS | _HOUSES
+_KNOWN_IN_LANDMARKS = _ALSO_NAMES | _AGES
+_TITLES_OF_LANDMARKS = _TITLES | {"more"}
+_NOT_IN_LANDMARKS = word_set("order parcel return")
 
 # --- pieces of the message ------------------------------------------------------------
 
@@ -163,10 +216,19 @@ class _Part:
     end: int
     piece: int
     certain: bool
-    # Nothing in its piece of the message was ordinary talk.
-    alone: bool
+    # It is the first, or the last, thing in its piece of the message.
+    starts: bool
+    ends: bool
+    # It may belong to the part before it, or after it.
+    joins_previous: bool
+    joins_next: bool
     # "56" in "Now I stay at 56, Rose Villa": a house number may end the talk before a street.
     leads: bool = False
+
+    @property
+    def alone(self) -> bool:
+        """Nothing in its piece of the message was ordinary talk."""
+        return self.starts and self.ends
 
 
 def _words(text: str, start: int, end: int) -> list[_Word]:
@@ -275,7 +337,7 @@ def _is_place_word(words: list[_Word], i: int) -> bool:
     if word.key == "day" and before is not None and before.key == "coffee":
         # "Cafe Coffee Day" is a shop.
         return True
-    if word.key in _HOUSES | _AREAS | _PLACES:
+    if word.key in _HOUSES_AREAS_PLACES:
         # "ghar pe" is home. "ghar 14", "ghar number 14" and "Mehta House" are addresses.
         if word.meaning in _ANSWERS_LOCATED:
             named = word.key == "house" and before is not None and before.meaning is None
@@ -285,11 +347,20 @@ def _is_place_word(words: list[_Word], i: int) -> bool:
                 or (following in _NUMBER_WORDS and _digit_soon(words, i))
             )
         return True
-    if following in _MARKETS and (word.meaning or "").endswith("day"):
+    if following in _AFTER_A_WEEKDAY and (word.meaning or "").endswith("day"):
+        return True
+    if following in _NAMED_ALONE and word.meaning in _TIMES:
+        return True
+    if following == "bank" and word.key in _BANKS:
+        return True
+    if word.key == "kr" and following in _NAMES_AFTER_KR:
         return True
     if word.key in _NUMBER_WORDS or (word.key == "h" and following in _NUMBER_WORDS):
         return _digit_soon(words, i)
-    if word.key in _NAME_STARTS and following in _AREAS | _MARKETS | {"gate"}:
+    if word.key == "main" and following in _AFTER_I:
+        # "Main tower 3 me rehta hu": "main" is "I".
+        return before is not None and before.key[:1].isdigit()
+    if word.key in _NAME_STARTS and following in _AFTER_A_NAME_START:
         return True
     if word.meaning in _AGES and _is_name_of_area(words[i + 1 :]):
         return True
@@ -310,7 +381,7 @@ def _is_place_word(words: list[_Word], i: int) -> bool:
 def _is_name_of_area(words: list[_Word]) -> bool:
     """True for the rest of "Old Airport Road", and not of "new address" or "old flat 5"."""
     for word in words[:3]:
-        if word.key in _AREAS | _MARKETS | _NEW_CITIES:
+        if word.key in _AFTER_OLD_OR_NEW:
             return True
         if word.meaning is not None or word.key in _HOUSES or word.is_number:
             return False
@@ -323,10 +394,10 @@ def _stands_in_a_name(words: list[_Word], i: int) -> bool:
         return False
     before, after = words[i - 1], words[i + 1]
     return all(
-        word.key in _PLACES | _AREAS
+        word.key in _AREAS_PLACES_FLOORS
         or (word.meaning is None and not any(char.isdigit() for char in word.key))
         for word in (before, after)
-    ) and any(word.key in _PLACES | _AREAS for word in (*words[i + 1 : i + 3], before))
+    ) and any(word.key in _AREAS_PLACES_FLOORS for word in (*words[i + 1 : i + 3], before))
 
 
 def _digit_soon(words: list[_Word], i: int) -> bool:
@@ -338,15 +409,46 @@ def _mixed(key: str) -> bool:
     return any(c.isdigit() for c in key) and not _ORDINAL_OR_NUMBER.fullmatch(key)
 
 
-def _runs(words: list[_Word]) -> list[tuple[int, int]]:
+def _runs(words: list[_Word], *, inside: bool = False) -> list[tuple[int, int]]:
     runs: list[tuple[int, int]] = []
-    for i in range(len(words)):
-        if _is_place_word(words, i):
-            if runs and runs[-1][1] == i:
-                runs[-1] = (runs[-1][0], i + 1)
-            else:
-                runs.append((i, i + 1))
+    i = 0
+    while i < len(words):
+        goes_on = bool(runs) and runs[-1][1] == i
+        size = int(_is_place_word(words, i))
+        if not size and (goes_on or (inside and i == 0)):
+            size = _name_from(words, i)
+        if size and goes_on:
+            runs[-1] = (runs[-1][0], i + size)
+        elif size:
+            runs.append((i, i + size))
+        i += size or 1
     return runs
+
+
+def _name_from(words: list[_Word], i: int) -> int:
+    """How many words from `i` make a name like "Good Shepherd Road" or "Kal Bhairav Nagar".
+
+    Only for a place inside an address. Elsewhere "kal" and "good" are ordinary talk.
+    """
+    first = words[i]
+    following = words[i + 1].key if i + 1 < len(words) else ""
+    if first.key == "parel":
+        # The area in Mumbai, and also a misspelt parcel.
+        return int(not following or following in _AFTER_PAREL)
+    if first.key == "nai":
+        return 2 if following in _NAMES_AFTER_NAI else 0
+    is_time = first.meaning in _TIMES
+    if not (is_time or first.meaning in _ALSO_NAMES or first.key in _TITLES):
+        return 0
+    ends = _ENDS_AFTER_A_TIME if is_time else _ENDS_OF_A_NAME
+    for j in range(i + 1, min(len(words), i + _LONGEST_NAME)):
+        word = words[j]
+        if word.key in ends:
+            return 0 if is_time and j == i + 1 and word.key in _MEETING_POINTS else j - i + 1
+        fits = word.key in _INSIDE_A_NAME or word.meaning is None or word.meaning in _ALSO_NAMES
+        if not fits or word.key in _NEVER_A_PLACE:
+            return 0
+    return 0
 
 
 def _is_certain(words: list[_Word]) -> bool:
@@ -357,19 +459,37 @@ def _is_certain(words: list[_Word]) -> bool:
     return bool(keys & _AREAS) or (has_digit and (bool(keys & _HOUSES) or len(words) > 1))
 
 
-def _line_parts(words: list[_Word], piece: int, *, alone: bool = True) -> list[_Part]:
-    runs = _runs(words)
-    alone = alone and runs == [(0, len(words))]
+def _line_parts(words: list[_Word], piece: int, *, inside: bool = False) -> list[_Part]:
     parts = []
-    for a, b in runs:
+    for a, b in _runs(words, inside=inside):
         before = next((w.meaning for w in reversed(words[:a]) if w.meaning not in _JOINING), None)
-        after = next((w.meaning for w in words[b:] if w.meaning not in _JOINING), None)
-        if before in ("old", "not") or after in _WRONG:
+        if before in ("old", "not") or _is_corrected(words[b:]):
             continue
-        certain = _is_certain(words[a:b])
-        leads = b == len(words) and a == b - 1 and _is_house_number(words, a)
-        parts.append(_Part(words[a].start, words[b - 1].end, piece, certain, alone, leads))
+        starts, ends = a == 0, b == len(words)
+        keys = {word.key for word in words[a:b]}
+        parts.append(
+            _Part(
+                words[a].start,
+                words[b - 1].end,
+                piece,
+                certain=_is_certain(words[a:b]),
+                joins_previous=starts and (ends or words[b].key in _BEHIND_A_PLACE),
+                joins_next=ends and (starts or not keys.isdisjoint(_FLOORS_AND_HOUSES)),
+                starts=starts,
+                ends=ends,
+                leads=ends and a == b - 1 and _is_house_number(words, a),
+            )
+        )
     return parts
+
+
+def _is_corrected(following: list[_Word]) -> bool:
+    """True for "12 Hill Road was wrong", and not for "12 Hill Road since last week"."""
+    for i, word in enumerate(following):
+        if word.meaning not in _JOINING:
+            is_period = i + 1 < len(following) and following[i + 1].key in _PERIODS
+            return word.meaning in _WRONG and not is_period
+    return False
 
 
 def _is_house_number(words: list[_Word], i: int) -> bool:
@@ -384,7 +504,7 @@ def _is_house_number(words: list[_Word], i: int) -> bool:
     return not (is_hour or counts_something)
 
 
-def _landmark_before(words: list[_Word]) -> tuple[int, int] | None:
+def _landmark_before(words: list[_Word], *, inside: bool = False) -> tuple[int, int] | None:
     """In "Flat 5 MG Road City Mall | ke paas" find "City Mall"."""
     end = start = len(words)
     while start and _is_in_landmark(words, start - 1):
@@ -393,11 +513,36 @@ def _landmark_before(words: list[_Word]) -> tuple[int, int] | None:
         start += 1
     if start == end:
         return None
+    first = start
+    while first and _starts_a_landmark(words, first - 1):
+        first -= 1
+    if first < start and (_is_place_word(words, first - 1) if first else inside):
+        return first, end
     for i in range(end - 2, start - 1, -1):
+        is_saint = words[i].key == "st" and (i == start or words[i - 1].key in _AREAS)
+        if is_saint or (words[i].key, words[i + 1].key) in _NUMBERS_IN_NAMES:
+            continue
         if words[i].key in _AREAS or words[i].key[:1].isdigit():
             return i + 1, end
     # Without a comma or street word, a house number means we cannot see the border.
     return None if _is_certain(words[start:end]) and _mixed(words[start].key) else (start, end)
+
+
+def _starts_a_landmark(words: list[_Word], i: int) -> bool:
+    """True for "Good" in "Good Shepherd School" and for "Cash" and "and" in "Cash and Carry"."""
+    word = words[i]
+    following = words[i + 1 : i + 3]
+    if not following or word.key == "kal" or word.meaning in _NOT_IN_LANDMARKS:
+        return False
+    if word.meaning == "and":
+        return i > 0 and words[i - 1].meaning in _ALSO_NAMES and following[0].meaning is None
+    if word.meaning in _TIMES:
+        # "Evening mandir ke paas aana" is a time and a landmark.
+        return following[0].key in _MARKETS or (
+            len(following) > 1 and all(w.meaning is None for w in following)
+        )
+    is_known = word.meaning in _KNOWN_IN_LANDMARKS or word.key in _TITLES_OF_LANDMARKS
+    return is_known and (following[0].meaning is None or following[0].meaning == "and")
 
 
 def _is_in_landmark(words: list[_Word], i: int) -> bool:
@@ -415,6 +560,8 @@ def _landmark_after(words: list[_Word]) -> tuple[int, int] | None:
     while start < len(words) and words[start].key in _PIN_EXTRAS | {"the", "a", "my"}:
         start += 1
     end = start
+    while end < len(words) and _starts_a_landmark(words, end):
+        end += 1
     while end < len(words) and (
         _is_place_word(words, end) or (end > start and _is_in_landmark(words, end))
     ):
@@ -440,9 +587,12 @@ def split_address(text: str, expecting: bool) -> tuple[AddressDraft | None, str]
         markers.clear()
         parts: list[_Part] = []
         number = 0
+        inside = False
         for start, end in _pieces(shown):
             count = len(landmarks)
-            found = _read_piece(_words(shown, start, end), number, landmarks, markers)
+            words = _words(shown, start, end)
+            found = _read_piece(words, number, landmarks, markers, inside=inside)
+            inside = inside or any(part.certain or part.leads for part in found)
             parts += found
             # A landmark in the middle does not break the address in two.
             number += bool(found) or len(landmarks) == count
@@ -491,10 +641,22 @@ def _read_piece(
     number: int,
     landmarks: list[tuple[int, int]],
     markers: list[tuple[int, int]],
+    *,
+    inside: bool,
 ) -> list[_Part]:
+    def around(a: int, b: int) -> list[_Part]:
+        before = _line_parts(words[:a], number, inside=inside)
+        return before + _line_parts(words[b:], number, inside=inside or bool(before))
+
     for i in range(len(words)):
         size = _marker_at(words, i, _BACK_MARKERS)
-        found = _landmark_before(words[:i]) if size and i else None
+        found = _landmark_before(words[:i], inside=inside) if size and i else None
+        if not found and i and (last := _marker_at(words, i, _SIDES_LAST)) == len(words) - i:
+            found = _landmark_before(words[:i], inside=inside)
+            is_whole = inside and found == (0, i) and not _is_certain(words[:i])
+            if found and not (is_whole or _is_a_place(words[found[0] : found[1]])):
+                found = None
+            size = last
         if found:
             a, b = found
             landmarks.append((words[a].start, words[b - 1].end))
@@ -504,22 +666,33 @@ def _read_piece(
                 # "Masjid ke paas wali gali" describes the street and does not name it.
                 after += 2
             markers.append((words[i].start, words[after - 1].end))
-            return _line_parts(words[:a], number) + _line_parts(words[after:], number)
+            return around(a, after)
         size = _marker_at(words, i, _FRONT_MARKERS)
         found = _landmark_after(words[i + size :]) if size else None
         if found:
             a, b = i + size + found[0], i + size + found[1]
             landmarks.append((words[a].start, words[b - 1].end))
             markers.append((words[i].start, words[i + size - 1].end))
-            return _line_parts(words[:i], number) + _line_parts(words[b:], number)
+            return around(i, b)
         size = _marker_at(words, i, _SIDES_FIRST)
+        longer = 0
+        if (
+            not size
+            and (after := _marker_at(words, i, _BEFORE_AND_AFTER))
+            and (inside or _is_certain(words[:i]))
+        ):
+            size, longer = after, 1
         found = _landmark_after(words[i + size :]) if size else None
-        if found and _is_a_place(words[i + size + found[0] : i + size + found[1]]):
+        if (
+            found
+            and found[1] - found[0] > longer
+            and _is_a_place(words[i + size + found[0] : i + size + found[1]])
+        ):
             a, b = i + size + found[0], i + size + found[1]
             landmarks.append((words[a].start, words[b - 1].end))
             markers.append((words[i].start, words[i + size - 1].end))
-            return _line_parts(words[:i], number) + _line_parts(words[b:], number)
-    return _line_parts(words, number)
+            return around(i, b)
+    return _line_parts(words, number, inside=inside)
 
 
 def _is_a_place(words: list[_Word]) -> bool:
@@ -544,20 +717,24 @@ def _keep_neighbours(parts: list[_Part]) -> list[_Part]:
         for i, (part, following) in enumerate(pairwise(parts))
         if part.leads and following.certain and following.piece == part.piece + 1
     }
-    for order in (range(len(parts)), range(len(parts) - 1, -1, -1)):
+    for step, order in ((1, range(len(parts))), (-1, range(len(parts) - 1, -1, -1))):
         previous = None
         for i in order:
             part = parts[i]
-            if (
-                i not in kept
-                and part.alone
-                and previous is not None
-                and abs(parts[previous].piece - part.piece) == 1
-            ):
+            if i not in kept and previous is not None and _belong(parts[previous], part, step):
                 kept.add(i)
             if i in kept:
                 previous = i
     return [part for i, part in enumerate(parts) if i in kept]
+
+
+def _belong(kept: _Part, part: _Part, step: int) -> bool:
+    """True if only a comma stands between the two. `step` is 1 if `part` comes later."""
+    if abs(kept.piece - part.piece) != 1:
+        return False
+    if step == 1:
+        return part.alone or (part.joins_previous and kept.ends)
+    return part.alone or ((part.joins_next or part.leads) and kept.starts)
 
 
 def parse_address(text: str, expecting: bool) -> AddressDraft | None:
