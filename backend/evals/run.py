@@ -1,6 +1,7 @@
-"""Measure one approach on Set A and Set B.
+"""Measure one approach on Set A, Set B and Set C.
 
-    python -m evals.run             rules only, both sets, 4 runs
+    python -m evals.run             rules only, Set A and Set B, 4 runs
+    python -m evals.run --sets c --runs 1    the held-back half of Set C
     python -m evals.run --faults    the same, while the courier often fails
     python -m evals.run --drill     does personal data reach an LLM? No real LLM is used
     python -m evals.run --approach rules-llm --sample 40 --allow-llm-calls
@@ -19,7 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from evals import gates
-from evals.cases import SET_B_FILE, Case, load, sample
+from evals.cases import SET_B_FILE, SET_C_FILE, Case, load, sample
 from evals.llm import (
     APPROACHES,
     LLM_ALL,
@@ -34,7 +35,8 @@ from evals.report import Json, Measurement, Result, measurement_json, measuremen
 from evals.save import product_database, save
 
 REPORTS = Path(__file__).parent / "reports"
-SET_NAMES = {"a": "Set A", "b": "Set B"}
+SET_NAMES = {"a": "Set A", "b": "Set B", "c": "Set C, held back", "practice": "Set C, practice"}
+PARTS = {"c": "held_back", "practice": "practice"}
 # Of the 100 free calls a day, some are left for the live product.
 LLM_CALLS = 90
 LLM_SAMPLE = 40
@@ -52,7 +54,7 @@ class Options:
 
 
 def add_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--sets", nargs="+", choices=SET_NAMES, default=list(SET_NAMES))
+    parser.add_argument("--sets", nargs="+", choices=SET_NAMES, default=["a", "b"])
     parser.add_argument("--runs", type=int, default=4)
     parser.add_argument("--sample", type=int, help="play only this many of each set")
     parser.add_argument("--seed", type=int, default=1, help="decides which ones are played")
@@ -79,6 +81,8 @@ def load_set(letter: str) -> list[Case] | None:
     """None if the file of Set A is not here."""
     if letter == "b":
         return load(SET_B_FILE, SET_NAMES[letter])
+    if letter in PARTS:
+        return load(SET_C_FILE, SET_NAMES[letter], PARTS[letter])
     path = os.environ.get("SET_A_FILE")
     return load(Path(path), SET_NAMES[letter]) if path else None
 

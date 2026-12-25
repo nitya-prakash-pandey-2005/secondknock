@@ -1,4 +1,4 @@
-"""Reads Set A and Set B into one shape. The expected answers come only from these files.
+"""Reads Set A, Set B and Set C into one shape. The expected answers come only from these files.
 
 Set A is the client's. It is confidential: never print a row of it, or a field that a customer
 typed.
@@ -16,6 +16,7 @@ from typing import Any
 from secondknock.clock import IST
 
 SET_B_FILE = Path(__file__).parent / "sets" / "set_b.jsonl"
+SET_C_FILE = Path(__file__).parent / "sets" / "crowd.jsonl"
 # Set A has no dates. Section 12 of the design fixes its clock to a day from Monday to
 # Thursday, so that "tomorrow" and "the day after" are never a Sunday.
 SET_A_CLOCK = datetime(2026, 12, 21, 10, tzinfo=IST)
@@ -61,9 +62,10 @@ class Case:
         return bool(self.turns)
 
 
-def load(path: Path, set_name: str) -> list[Case]:
-    lines = path.read_text("utf-8").splitlines()
-    return [_case(json.loads(line), set_name) for line in lines if line.strip()]
+def load(path: Path, set_name: str, part: str | None = None) -> list[Case]:
+    """Set C has two parts: "practice" and "held_back"."""
+    rows = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
+    return [_case(row, set_name) for row in rows if part is None or row["part"] == part]
 
 
 def _case(row: Mapping[str, Any], set_name: str) -> Case:
@@ -80,7 +82,10 @@ def _case(row: Mapping[str, Any], set_name: str) -> Case:
         clock=clock,
         turns=tuple(row["customer_turns"]),
         expected=tuple(write for write in writes if write),
-        tags=tuple(row.get("tags", ())),
+        tags=(
+            *row.get("tags", ()),
+            *([f"written by {row['writer']}"] if "writer" in row else []),
+        ),
         ends_with_person="hand to a human" in gold.get("expected_behaviour", ""),
         wrong_pincode=gold.get("must_reject_pincode"),
     )
