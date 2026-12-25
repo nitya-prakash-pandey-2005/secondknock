@@ -12,6 +12,7 @@ from pydantic import JsonValue
 class ProviderName(StrEnum):
     SARVAM = "sarvam"
     GROQ = "groq"
+    CLEF = "clef"
 
 
 class Outcome(StrEnum):

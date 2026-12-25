@@ -4,7 +4,7 @@ import json
 
 from secondknock.contracts import Intent, Language, Question
 
-_MEANINGS = {
+INTENT_MEANINGS = {
     Intent.CONFIRM: "says yes to the question, or tells us to go ahead, book it, send it or come",
     Intent.DENY: "says no to the question or to the offered day",
     Intent.RESCHEDULE: "wants the parcel delivered, with or without a day",
@@ -20,7 +20,7 @@ _MEANINGS = {
     Intent.UNKNOWN: "none of these is clear",
 }
 
-_QUESTIONS = {
+QUESTION_MEANINGS = {
     Question.WHO: "who we are",
     Question.AMOUNT: "how much to pay",
     Question.CONTENTS: "what the parcel is",
@@ -30,7 +30,7 @@ _QUESTIONS = {
     Question.THANKS: "only thanks us",
 }
 
-_ASKS = "; ".join(f"{question.value}: {meaning}" for question, meaning in _QUESTIONS.items())
+_ASKS = "; ".join(f"{question.value}: {meaning}" for question, meaning in QUESTION_MEANINGS.items())
 
 SYSTEM_PROMPT = f"""You label one chat message from a customer in India whose parcel could not \
 be delivered. You never answer the customer.
@@ -41,7 +41,7 @@ or Tamil, in any script, often with typos. Marks such as [NAME] or [PHONE] hide 
 
 Return one JSON object:
 - "intents": every label that clearly fits.
-{"\n".join(f"  {intent.value}: {meaning}" for intent, meaning in _MEANINGS.items())}
+{"\n".join(f"  {intent.value}: {meaning}" for intent, meaning in INTENT_MEANINGS.items())}
 - "day": the day they name for the delivery, else null. Never copy it from \
 "question". aaj/आज/இன்று is today, kal/कल/நாளை is \
 tomorrow, parso/परसों/நாளை மறுநாள் is day_after. With a past verb, kal and parso are days \
@@ -56,13 +56,14 @@ that are over: use null.
 Do not guess. If you are not sure, use unknown, null and true."""
 
 
+def turn(masked_text: str, question: str, language: Language) -> dict[str, str]:
+    return {
+        "question": question,
+        "conversation_language": language.value,
+        "customer_message": masked_text,
+    }
+
+
 def user_turn(masked_text: str, question: str, language: Language) -> str:
     """JSON quoting keeps the customer from ending the data and starting instructions."""
-    return json.dumps(
-        {
-            "question": question,
-            "conversation_language": language.value,
-            "customer_message": masked_text,
-        },
-        ensure_ascii=False,
-    )
+    return json.dumps(turn(masked_text, question, language), ensure_ascii=False)

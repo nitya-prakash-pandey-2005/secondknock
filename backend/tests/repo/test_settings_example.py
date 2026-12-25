@@ -5,7 +5,14 @@ from pathlib import Path
 from secondknock.config import Settings
 
 EXAMPLE = Path(__file__).resolve().parents[3] / ".env.example"
-MUST_BE_EMPTY = {"SECRET_KEY", "TMS_API_KEY", "SARVAM_API_KEY", "GROQ_API_KEY"}
+MUST_BE_EMPTY = {
+    "SECRET_KEY",
+    "TMS_API_KEY",
+    "SARVAM_API_KEY",
+    "GROQ_API_KEY",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CLOUDFLARE_API_TOKEN",
+}
 
 
 def example_settings() -> dict[str, str]:

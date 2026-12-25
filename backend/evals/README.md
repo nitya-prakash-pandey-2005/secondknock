@@ -33,14 +33,16 @@ docker compose -f compose.dev.yaml run --rm -e CODE_VERSION \
 
 ### Approaches with an LLM
 
-They need a key (`GROQ_API_KEY`, `SARVAM_API_KEY`) **and** `--allow-llm-calls`. Otherwise they are
-"not measured", with the reason, and they get no number.
+They need a key (`GROQ_API_KEY`, `SARVAM_API_KEY`, or `CLOUDFLARE_ACCOUNT_ID` with
+`CLOUDFLARE_API_TOKEN`) **and** `--allow-llm-calls`. Otherwise they are "not measured", with the
+reason, and they get no number.
 
 - `--llm-calls` (90) is the most calls of the whole command. The approaches and runs share it
   equally. Before a conversation that might need more, the run ends, and the sample is smaller.
   So with 4 runs a sample stays very small: `--runs 1 --sample 30` is a better first use.
 - Switch on Zero Data Retention in the Groq account first. The harness cannot check that.
-- Set A is never sent to Sarvam, because its data retention is not confirmed for our account.
+- Set A is never sent to Sarvam or Cloudflare, because data retention is not confirmed for our
+  accounts there.
 - If the report shows many calls with `error` or `timeout`, it measured the connection, not the model.
 
 | Approach | Who understands | Who decides |
@@ -49,6 +51,7 @@ They need a key (`GROQ_API_KEY`, `SARVAM_API_KEY`) **and** `--allow-llm-calls`. 
 | rules + LLM | Rules, and Groq for what they cannot read | Code |
 | LLM understands everything | Groq. Only STOP stays with the rules, and every message while we wait for an address | Code |
 | rules + second LLM | Rules, and Sarvam for what they cannot read | Code |
+| rules + decision model | Rules, and Clef for what they cannot read. It gives a probability for each label, and we believe it from 70% | Code |
 
 In the third one the LLM may read a yes. The product never allows that, but without it this approach
 could not book anything.

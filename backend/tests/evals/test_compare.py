@@ -8,7 +8,7 @@ import pytest
 from evals.cases import Case
 from evals.compare import compare, compare_json, compare_text
 from evals.gates import GATES, Gate
-from evals.llm import LLM_ALL, RULES, RULES_LLM, RULES_SECOND, why_not_measured
+from evals.llm import LLM_ALL, RULES, RULES_CLEF, RULES_LLM, RULES_SECOND, why_not_measured
 from evals.play import Job
 from evals.report import Json, Measurement, Result, measurement_json, measurement_text
 from evals.run import Options, measure, skipped_text
@@ -115,6 +115,11 @@ def test_when_an_approach_is_not_measured() -> None:
     assert why(RULES_SECOND, "Set B", True, SARVAM_API_KEY="x") is None
     # Whatever is allowed, the client's conversations never go there.
     assert "not sent" in str(why(RULES_SECOND, "Set A", True, SARVAM_API_KEY="x"))
+    both = {"CLOUDFLARE_ACCOUNT_ID": "x", "CLOUDFLARE_API_TOKEN": "x"}
+    assert why(RULES_CLEF, "Set B", True, **both) is None
+    assert "not sent" in str(why(RULES_CLEF, "Set A", True, **both))
+    for missing in both:
+        assert why(RULES_CLEF, "Set B", True, **both | {missing: ""}) == f"{missing} is not set"
     assert "not measured" in skipped_text([{"set_name": "x", "approach": "y", "reason": "z"}])
 
 

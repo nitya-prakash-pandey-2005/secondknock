@@ -25,11 +25,18 @@ from secondknock.understanding.llm_ledger import LlmCall, LlmLedger
 from secondknock.understanding.pipeline import MessageContext
 from secondknock.understanding.rules import understand_by_rules
 
-type Service = Literal["none", "groq", "sarvam"]
+type Service = Literal["none", "groq", "sarvam", "clef"]
 # Gets the user part of a request and returns the label form, or None for an HTTP error.
 type StandIn = Callable[[Mapping[str, str]], Mapping[str, Any] | None]
 
-_KEYS: Mapping[Service, str] = {"groq": "GROQ_API_KEY", "sarvam": "SARVAM_API_KEY"}
+_KEYS: Mapping[Service, tuple[str, ...]] = {
+    "none": (),
+    "groq": ("GROQ_API_KEY",),
+    "sarvam": ("SARVAM_API_KEY",),
+    "clef": ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"),
+}
+# Data retention is not confirmed for our accounts there, so they get only our own texts.
+_ONLY_OUR_TEXTS: frozenset[Service] = frozenset({"sarvam", "clef"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +53,8 @@ RULES = Approach("rules", "rules only")
 RULES_LLM = Approach("rules-llm", "rules + LLM", "groq")
 LLM_ALL = Approach("llm-all", "LLM understands everything, code decides", "groq", True)
 RULES_SECOND = Approach("rules-second-llm", "rules + second LLM", "sarvam")
-APPROACHES = (RULES, RULES_LLM, LLM_ALL, RULES_SECOND)
+RULES_CLEF = Approach("rules-clef", "rules + decision model", "clef")
+APPROACHES = (RULES, RULES_LLM, LLM_ALL, RULES_SECOND, RULES_CLEF)
 
 
 def why_not_measured(
@@ -55,11 +63,11 @@ def why_not_measured(
     """None if it can be measured now. Otherwise the reason, for the report."""
     if approach.service == "none":
         return None
-    if approach.service == "sarvam" and set_name.startswith("Set A"):
-        # Its data retention is not confirmed for our account, so it gets only our own texts.
+    if approach.service in _ONLY_OUR_TEXTS and set_name.startswith("Set A"):
         return "the client's conversations are not sent to this service"
-    if not env.get(_KEYS[approach.service], "").strip():
-        return f"{_KEYS[approach.service]} is not set"
+    for key in _KEYS[approach.service]:
+        if not env.get(key, "").strip():
+            return f"{key} is not set"
     if not calls_allowed:
         return "calls to outside services need --allow-llm-calls"
     return None
@@ -82,20 +90,27 @@ class Wire(httpx.AsyncBaseTransport):
         if self.calls >= self.most_calls:
             raise CallsUsedUp
         self.calls += 1
-        user = json.loads(request.content)["messages"][-1]["content"]
-        self.seen.append(LlmRequest(" \n ".join(json.loads(user).values())))
+        self.seen.append(LlmRequest(" \n ".join(_data_in(request).values())))
         return await self.inner.handle_async_request(request)
 
     async def aclose(self) -> None:
         await self.inner.aclose()
 
 
+def _data_in(request: httpx.Request) -> Mapping[str, str]:
+    """The customer's part of a request: the rest is the same every time."""
+    body = json.loads(request.content)
+    found: Mapping[str, str] = (
+        body["state"] if "state" in body else json.loads(body["messages"][-1]["content"])
+    )
+    return found
+
+
 def answering(stand_in: StandIn) -> httpx.MockTransport:
-    """A model on this computer. For tests and for the privacy drill, never for accuracy."""
+    """A chat model on this computer. For tests and for the privacy drill, never for accuracy."""
 
     def handle(request: httpx.Request) -> httpx.Response:
-        user = json.loads(json.loads(request.content)["messages"][-1]["content"])
-        form = stand_in(user)
+        form = stand_in(_data_in(request))
         if form is None:
             return httpx.Response(400)
         usage = {"prompt_tokens": 800, "completion_tokens": 50}
@@ -134,10 +149,9 @@ async def open_llm(
 ) -> AsyncIterator[tuple[LlmProvider, Wire]]:
     inner = answering(stand_in) if stand_in else httpx.AsyncHTTPTransport()
     wire = Wire(inner, most_calls)
-    key = "stand-in" if stand_in else os.environ.get(_KEYS.get(approach.service, ""), "")
     chosen = settings.model_dump() | {"llm_provider": approach.service}
-    if approach.service != "none":
-        chosen[f"{approach.service}_api_key"] = key
+    for key in _KEYS[approach.service]:
+        chosen[key.lower()] = "stand-in" if stand_in else os.environ.get(key, "")
     async with httpx.AsyncClient(transport=wire, trust_env=False) as client:
         yield make_provider(Settings.model_validate(chosen), client), wire
 

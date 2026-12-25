@@ -22,9 +22,11 @@ class Settings(BaseSettings):
     eval_enabled: bool = False
     eval_deadline_seconds: float = Field(default=70, gt=0, le=300)
 
-    llm_provider: Literal["none", "sarvam", "groq"] = "none"
+    llm_provider: Literal["none", "sarvam", "groq", "clef"] = "none"
     sarvam_api_key: SecretStr = SecretStr("")
     groq_api_key: SecretStr = SecretStr("")
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: SecretStr = SecretStr("")
 
     # A failed attempt older than this is not messaged by itself. A CSV import still may.
     new_failure_hours: int = Field(default=24, ge=1, le=24 * 7)

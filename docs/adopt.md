@@ -24,7 +24,7 @@ A server is for the demo **or** for one shop, because everything on it uses one 
 | Tone, allowed actions, languages, number of changes for each brand | The **Settings** page, as admin |
 | Hours in which we may write first | `contact_from` and `contact_until` in the table `brands`. There is no screen for it yet |
 | Time until the reminder and until a person takes over | `REMINDER_AFTER_MINUTES`, `HANDOVER_AFTER_MINUTES` |
-| Whether an LLM helps, and which | `LLM_PROVIDER`: `none`, `sarvam` or `groq` |
+| Whether an LLM helps, and which | `LLM_PROVIDER`: `none`, `sarvam`, `groq`, or `clef`, a decision model that gives a probability for each label |
 | Users | `create-user`, as above. A `viewer` reads, an `agent` also takes cases over, an `admin` also changes settings |
 | Colours, fonts, spacing | `frontend/src/styles/tokens.css`. [frontend/DESIGN.md](../frontend/DESIGN.md) explains it |
 
@@ -55,6 +55,12 @@ The engine takes text and gives text: `engine.receive(conversation_id, text, cha
 - a way to send the replies.
 
 `backend/src/secondknock/api/chat.py` is the example. On WhatsApp the first message must be a template approved by Meta, and after 24 hours of silence so must every other.
+
+## Another model
+
+A model is one value of the class `Service` in `backend/src/secondknock/understanding/llm_service.py`: an address, a price, how to ask and how to read the answer. `llm_chat.py` has two chat models and `llm_clef.py` a decision model. Budget, time limit, retry, masking and the record of each call are shared, and so is the rule that no model can say yes for a customer.
+
+Then measure it against the rules alone: `python -m evals.compare` with a sample. A model that does not make more conversations right only adds cost and delay.
 
 ## Another language
 

@@ -34,10 +34,12 @@ TMS_API_KEY=
 # true opens /api/eval for the evaluators.
 EVAL_ENABLED=false
 
-# none, sarvam or groq. Only the chosen one needs a key.
+# none, sarvam, groq or clef. Only the chosen one needs a key.
 LLM_PROVIDER=none
 SARVAM_API_KEY=
 GROQ_API_KEY=
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_API_TOKEN=
 
 # false for a server that belongs to a shop: see docs/adopt.md.
 DEMO=true

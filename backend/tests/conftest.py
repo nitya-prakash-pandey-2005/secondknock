@@ -2,5 +2,11 @@
 
 import os
 
-for name in ("LLM_PROVIDER", "SARVAM_API_KEY", "GROQ_API_KEY"):
+for name in (
+    "LLM_PROVIDER",
+    "SARVAM_API_KEY",
+    "GROQ_API_KEY",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CLOUDFLARE_API_TOKEN",
+):
     os.environ.pop(name, None)
