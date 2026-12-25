@@ -1,0 +1,229 @@
+/* What the pages with numbers share. The colours mean the same everywhere: blue is on the way,
+ * green is booked, amber is what needs a look. */
+
+/* ---------- the one dark picture of a page ---------- */
+.deep {
+  min-width: 0;
+  padding: 20px 26px 16px;
+  border-radius: 20px;
+  background: var(--deep);
+  color: var(--deep-text);
+}
+.deep h2 {
+  font-size: 22px;
+}
+.deep .quiet {
+  color: var(--deep-muted);
+  font-size: 14px;
+}
+.deep .badge {
+  border-color: var(--deep-line);
+  background: none;
+  color: var(--deep-text);
+}
+.deep a:focus-visible {
+  outline-color: var(--deep-text);
+}
+
+/* ---------- key numbers in one strip ---------- */
+.facts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.fact {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px 13px;
+}
+.fact + .fact {
+  border-left: 1px solid var(--line);
+}
+.fact dt {
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.fact-value,
+.fact-note {
+  display: block;
+}
+.fact-value {
+  margin-top: 2px;
+  font-size: 27px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.fact-value .quiet {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.fact-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+.fact-link {
+  border-radius: 15px 0 0 15px;
+  background: var(--watch-soft);
+}
+.fact-link :is(dt, .fact-value, .fact-note) {
+  color: var(--watch);
+}
+.fact-link a {
+  text-decoration: none;
+}
+/* The whole cell is the link. */
+.fact-link a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.fact-link a:hover .fact-note {
+  text-decoration: underline;
+}
+.fact-link a:focus-visible {
+  outline: none;
+}
+.fact-link a:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- bars with their numbers ---------- */
+.bars {
+  --strong: var(--good-strong);
+  --rest: var(--bar-2);
+}
+.bars-right {
+  --strong: var(--bar);
+  --rest: var(--watch-line);
+}
+.bars-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 10px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.bars-key span::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--strong);
+}
+.bars-key span:last-child::before {
+  background: var(--rest);
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 7px 0;
+  font-size: 14px;
+}
+.bars-value {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.bars-value strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.bars-track {
+  grid-column: 1 / -1;
+  height: 9px;
+}
+/* A gap of the background keeps the two parts apart without any colour. */
+.bars-bar {
+  display: flex;
+  gap: 2px;
+  min-width: 3px;
+  height: 100%;
+}
+.bars-part {
+  flex: none;
+  background: var(--strong);
+}
+.bars-rest {
+  flex: 1;
+  background: var(--rest);
+}
+.bars-bar > span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+/* ---------- the same as a table ---------- */
+.as-table summary {
+  display: inline-block;
+  min-height: 28px;
+  padding: 3px 0;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.as-table summary:hover {
+  color: var(--text);
+}
+.as-table th,
+.as-table td {
+  padding: 8px 10px;
+}
+.as-table :is(th, td):first-child {
+  padding-left: 0;
+  white-space: normal;
+}
+.as-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+@media (max-width: 900px) {
+  .deep {
+    padding: 18px 16px 14px;
+  }
+  .deep h2 {
+    font-size: 20px;
+  }
+  .facts {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fact {
+    padding: 11px 14px;
+  }
+  .fact-value {
+    font-size: 23px;
+  }
+  .fact + .fact {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  /* An odd number of cells: one of them takes a whole row. */
+  .fact:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .fact:first-child:nth-last-child(odd) ~ .fact:nth-child(2n + 1),
+  .fact:first-child:nth-last-child(even) ~ .fact:nth-child(2n) {
+    border-left: 1px solid var(--line);
+  }
+  .fact:first-child:nth-last-child(even) + .fact {
+    border-top: 0;
+  }
+  .fact-link {
+    border-radius: 15px 15px 0 0;
+  }
+}

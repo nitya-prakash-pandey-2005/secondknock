@@ -48,6 +48,22 @@
   --info-line: #b9cdf9;
   --special: #5b3fc4;
 
+  /* The one dark picture of the desk. Its bands: the way to a yes, a booking, a person, the rest. */
+  --deep: #0f1d44;
+  --deep-line: #2b3d73;
+  --deep-text: #f4f7ff;
+  --deep-muted: #aebbdc;
+  --flow-main: #3a6af0;
+  --flow-booked: #1fa97c;
+  --flow-person: #e09a32;
+  --flow-rest: #34477f;
+  --flow-rest-mark: #7486b8;
+
+  /* Bars of a light chart. A track is what is left to the whole. */
+  --bar: #2f62ee;
+  --bar-2: #9db9f8;
+  --bar-track: #e6ecf7;
+
   /* Gradients */
   --grad-action: linear-gradient(180deg, #2f62ee, #1d4ed8);
   --grad-deep: linear-gradient(160deg, #0a1636, #12296b 62%, #1c46a8);

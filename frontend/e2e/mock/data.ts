@@ -4,8 +4,11 @@ import type {
   Brand,
   Detail,
   EvalRun,
+  Flow,
   Language,
   Metrics,
+  Outcome,
+  Overview,
   Reason,
   Receipt,
   Summary,
@@ -24,7 +27,7 @@ export const SCRIPT = `<img src=x onerror="document.title='broken'"><script>docu
 let seq = 100;
 export const nextSeq = () => (seq += 1);
 
-interface Start {
+export interface Start {
   name: string;
   city: string;
   reason: Reason;
@@ -53,7 +56,38 @@ function timelineOf(talk: Start["talk"], minutes: number): TimelineItem[] {
   ];
 }
 
-function conversation({ name, city, reason, language, minutes, talk }: Start, change: Partial<Detail> = {}): Detail {
+/** The same rule as the server's metrics/groups.py. */
+function outcomeOf(d: Detail): Outcome {
+  const done = (op: Receipt["op"]) => d.receipts.some((r) => r.op === op && r.state === "settled");
+  if (done("rto")) return "returned";
+  if (done("reattempt")) return "booked";
+  if (d.lifecycle === "handed_over" || d.holder === "human" || d.handover_reason) return "needs_person";
+  if (done("payment-mode")) return "online_payment";
+  if (d.lifecycle === "opted_out") return "stopped";
+  return d.lifecycle === "done" || d.lifecycle === "closed" ? "closed" : "open";
+}
+
+/** Fills in what the server works out from the rest. */
+export function settle(d: Detail): Detail {
+  const outcome = outcomeOf(d);
+  const { on_date: day, slot } = d.facts;
+  const said = d.messages.findLast((m) => m.author === "customer");
+  const last = d.timeline.findLast((e) => ["handed_over", "given_back"].includes(e.kind));
+  return {
+    ...d,
+    outcome,
+    booking: outcome === "booked" && day && slot ? { day, slot } : null,
+    waiting_since:
+      last?.kind === "handed_over" && (d.handover_reason || d.lifecycle === "handed_over") ? last.at : null,
+    last_customer_message: said ? { author: said.author, text: said.text, at: said.at } : null,
+  };
+}
+
+export function conversation(
+  { name, city, reason, language, minutes, talk }: Start,
+  change: Partial<Detail> = {},
+  courierSeconds = 0,
+): Detail {
   const messages = talk.map(([author, text], i) => ({
     seq: nextSeq(),
     author,
@@ -63,7 +97,16 @@ function conversation({ name, city, reason, language, minutes, talk }: Start, ch
     spoken: false,
   }));
   const newest = messages.at(-1);
-  return {
+  const timeline = timelineOf(talk, minutes);
+  if (change.lifecycle === "handed_over" || change.handover_reason)
+    timeline.push({
+      seq: nextSeq(),
+      actor: "bot",
+      kind: "handed_over",
+      at: ago(minutes - talk.length),
+      data: { reason: change.handover_reason },
+    });
+  return settle({
     ref: randomUUID(),
     awb: `TEST${1000 + (nextSeq() % 9000)}`,
     brand: "Neem & Co",
@@ -76,6 +119,10 @@ function conversation({ name, city, reason, language, minutes, talk }: Start, ch
     held_by: null,
     handover_reason: null,
     simulated: false,
+    outcome: "open",
+    booking: null,
+    waiting_since: null,
+    last_customer_message: null,
     last_message: newest ? { author: newest.author, text: newest.text, at: newest.at } : null,
     started_at: ago(minutes),
     updated_at: newest?.at ?? ago(minutes),
@@ -100,15 +147,17 @@ function conversation({ name, city, reason, language, minutes, talk }: Start, ch
     },
     messages,
     has_older_messages: false,
-    timeline: timelineOf(talk, minutes),
+    timeline,
     suggested_reply: null,
     ...change,
     receipts: (change.receipts ?? []).map((one) => {
       // The times of a receipt follow from the message in which the customer said yes.
       const yes = messages.find((m) => m.author === "customer" && m.text === one.customer_words)?.at;
-      return yes ? { ...one, customer_confirmed_at: yes, courier_confirmed_at: one.courier_confirmed_at && yes } : one;
+      if (!yes) return one;
+      const proven = new Date(Date.parse(yes) + courierSeconds * 1_000).toISOString();
+      return { ...one, customer_confirmed_at: yes, courier_confirmed_at: one.courier_confirmed_at && proven };
     }),
-  };
+  });
 }
 
 export function receipt(change: Partial<Receipt> = {}): Receipt {
@@ -370,45 +419,138 @@ export const summaryOf = (d: Detail): Summary => ({
   held_by: d.held_by,
   handover_reason: d.handover_reason,
   simulated: d.simulated,
+  outcome: d.outcome,
+  booking: d.booking,
+  waiting_since: d.waiting_since,
   last_message: d.last_message,
+  last_customer_message: d.last_customer_message,
   started_at: d.started_at,
   updated_at: d.updated_at,
 });
 
+const OUTCOMES: Outcome[] = ["booked", "returned", "needs_person", "online_payment", "stopped", "closed", "open"];
+
+/** `ends`: for each outcome how many agreed, only answered, and never answered. */
+export function flow(
+  ends: Partial<Record<Outcome, [agreed: number, answered: number, silent: number]>>,
+  booked_inr: string | null = null,
+  includes_simulated = false,
+): Flow {
+  const all = OUTCOMES.map((outcome) => {
+    const [agreed, answered, silent] = ends[outcome] ?? [0, 0, 0];
+    return { outcome, total: agreed + answered + silent, agreed, answered, silent };
+  });
+  const sum = (part: "total" | "agreed" | "answered") => all.reduce((n, end) => n + end[part], 0);
+  const agreed = sum("agreed");
+  return {
+    contacted: sum("total"),
+    answered: agreed + sum("answered"),
+    agreed,
+    ends: all,
+    booked_inr,
+    includes_simulated,
+  };
+}
+
+export function decisionsOf(list: Detail[]): Overview["decisions"] {
+  return list
+    .filter((d) => d.receipts.length > 0)
+    .filter((d) => d.receipts.every((r) => r.state === "settled" && r.error_code !== "WITHDRAWN"))
+    .map((d) => {
+      const yes = d.receipts[0]?.customer_words;
+      const said = d.messages.filter((m) => m.author === "customer").map((m) => m.text);
+      const asked = said[said.lastIndexOf(yes ?? "") - 1] ?? null;
+      const { ref, awb, customer_name, language, simulated, receipts } = d;
+      return { ref, awb, customer_name, language, simulated, asked, receipts };
+    })
+    .slice(0, 6);
+}
+
+/** What the server would count for these conversations. All of them began today. */
+export function overviewOf(list: Detail[]): Overview {
+  const ends: Parameters<typeof flow>[0] = {};
+  let worth = 0;
+  for (const d of list) {
+    const end = (ends[d.outcome] ??= [0, 0, 0]);
+    const agreed = d.receipts.some((r) => r.op !== "opt-out");
+    end[agreed ? 0 : d.last_customer_message ? 1 : 2] += 1;
+    if (d.outcome === "booked") worth += Number(d.shipment.cod_amount ?? 0);
+  }
+  const all = flow(
+    ends,
+    worth ? worth.toFixed(2) : null,
+    list.some((d) => d.simulated),
+  );
+  const waiting = list.filter((d) => d.lifecycle === "handed_over" || d.holder === "human" || d.handover_reason);
+  return {
+    first: nextDay(-6),
+    last: nextDay(0),
+    today: all,
+    period: all,
+    waiting: {
+      count: waiting.length,
+      longest_since: waiting.flatMap((d) => d.waiting_since ?? []).sort()[0] ?? null,
+    },
+    decisions: decisionsOf(list),
+  };
+}
+
 export const metrics = (): Metrics => ({
   contacted: 48,
+  answered: 39,
+  agreed: 27,
   resolved: 31,
   rescue_booked: 20,
   rescue_booked_rate: 20 / 48,
   fixed_without_slot: 3,
   calls: 9,
   calls_answered: 5,
+  disputed: 6,
   median_minutes_to_first_message: 0.4,
   median_minutes_to_resolve: 135,
   cost_per_rescue_inr: 1.4,
   cost_parts: { llm: 3.0, messages: 14.4, voice: 0.2, hosting: 10.4 },
   by_reason: [
-    { reason: "CUSTOMER_NOT_REACHABLE", contacted: 21, rescue_booked: 12 },
-    { reason: "ADDRESS_ISSUE", contacted: 11, rescue_booked: 3 },
-    { reason: "COD_NOT_READY", contacted: 9, rescue_booked: 5 },
-    { reason: "CUSTOMER_REFUSED", contacted: 7, rescue_booked: 0 },
+    { reason: "CUSTOMER_NOT_REACHABLE", contacted: 21, rescue_booked: 12, disputed: 5 },
+    { reason: "ADDRESS_ISSUE", contacted: 11, rescue_booked: 3, disputed: 1 },
+    { reason: "COD_NOT_READY", contacted: 9, rescue_booked: 5, disputed: 0 },
+    { reason: "CUSTOMER_REFUSED", contacted: 7, rescue_booked: 0, disputed: 0 },
+  ],
+  by_language: [
+    { language: "hinglish", contacted: 19, rescue_booked: 9 },
+    { language: "hi", contacted: 12, rescue_booked: 5 },
+    { language: "en", contacted: 10, rescue_booked: 4 },
+    { language: "ta", contacted: 7, rescue_booked: 2 },
+  ],
+  by_day: [
+    { day: nextDay(-6), contacted: 5, rescue_booked: 2 },
+    { day: nextDay(-5), contacted: 9, rescue_booked: 4 },
+    { day: nextDay(-3), contacted: 11, rescue_booked: 6 },
+    { day: nextDay(-2), contacted: 8, rescue_booked: 3 },
+    { day: nextDay(-1), contacted: 12, rescue_booked: 5 },
+    { day: nextDay(0), contacted: 3, rescue_booked: 0 },
   ],
   includes_simulated: true,
 });
 
 export const noMetrics = (): Metrics => ({
   contacted: 0,
+  answered: 0,
+  agreed: 0,
   resolved: 0,
   rescue_booked: 0,
   rescue_booked_rate: null,
   fixed_without_slot: 0,
   calls: 0,
   calls_answered: 0,
+  disputed: 0,
   median_minutes_to_first_message: null,
   median_minutes_to_resolve: null,
   cost_per_rescue_inr: null,
   cost_parts: { llm: null, messages: null, voice: null, hosting: null },
   by_reason: [],
+  by_language: [],
+  by_day: [],
   includes_simulated: false,
 });
 

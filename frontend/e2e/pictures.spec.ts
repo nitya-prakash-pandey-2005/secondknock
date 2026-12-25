@@ -1,5 +1,6 @@
 import type { Page, TestInfo } from "@playwright/test";
 import { plugIn } from "./microphone";
+import { busyDesk, manyRuns } from "./mock/busy";
 import { hostile, noMetrics } from "./mock/data";
 import { caseList, openCase, signIn, test } from "./screens";
 
@@ -39,6 +40,45 @@ test("pictures of a call", async ({ page, context, mock }, info) => {
   await save("call-turn");
 });
 
+test("pictures of a busy desk", async ({ page, mock }, info) => {
+  const save = camera(page, info);
+  const { conversations, overview } = busyDesk();
+  Object.assign(mock, { conversations, overview });
+  await signIn(page, "asha");
+  await page.getByRole("heading", { name: "What became of 212 failed deliveries" }).waitFor();
+  await caseList(page).waitFor();
+  await save("busy-desk", true);
+  await page.getByRole("link", { name: "96 Booked" }).hover();
+  await save("busy-desk-end");
+  await page.getByRole("link", { name: "96 Booked" }).click();
+  await page.getByText(/^Booked, since/).waitFor();
+  await save("busy-desk-booked");
+  await page.goto("/desk");
+  await page.getByRole("link", { name: /^27/ }).first().waitFor();
+  await page.setViewportSize({ width: sizeOf(info), height: 1500 });
+  await save("busy-desk-tall");
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await save("busy-desk-tablet");
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await save("busy-desk-large");
+  await page.setViewportSize({ width: sizeOf(info), height: info.project.name === "phone" ? 844 : 900 });
+  await page.goto("/desk");
+  await openCase(page, "Suresh");
+  await save("busy-waiting");
+  await page.goto("/desk");
+  await caseList(page).getByRole("link", { name: "Farhan" }).first().click();
+  await save("busy-now");
+  await page.goto("/desk");
+  await caseList(page).getByRole("link", { name: "Divya" }).last().click();
+  await save("busy-done");
+  mock.runs = manyRuns();
+  await page.goto("/quality");
+  await page.getByRole("heading", { name: "Set C" }).first().waitFor();
+  await save("busy-quality", true);
+  await page.getByText("Show as tables").first().click();
+  await save("busy-quality-tables", true);
+});
+
 test("pictures", async ({ page, mock }, info) => {
   test.setTimeout(240_000);
   const size = sizeOf(info);
@@ -57,6 +97,8 @@ test("pictures", async ({ page, mock }, info) => {
 
   await page.goto("/");
   await save("landing", true);
+  await page.locator(".calculator").scrollIntoViewIfNeeded();
+  await page.locator(".calculator").screenshot({ path: `${process.env.PICTURES}/w3-calculator-${sizeOf(info)}.png` });
   await signIn(page, "asha");
   await caseList(page).waitFor();
   await page.getByRole("button", { name: "Filters" }).click();

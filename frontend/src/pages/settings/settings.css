@@ -1,49 +1,84 @@
-.brand-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 26px 40px;
+.settings-locked {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-2);
+  font-size: 14.5px;
 }
+.settings-locked svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+/* One row for each topic: what it is on the left, the choice on the right. */
 .brand-form fieldset:not(.segmented) {
   display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 12px;
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 4px 48px;
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 22px 0;
   border: 0;
+  border-top: 1px solid var(--line);
 }
+.brand-form > fieldset:last-of-type {
+  padding-bottom: 4px;
+}
+/* A floating legend is a normal part of the grid. */
 .brand-form legend:not(.sr-only) {
-  margin-bottom: 12px;
+  float: left;
+  width: 100%;
   padding: 0;
   font-family: var(--font-display);
   font-size: 16px;
   font-weight: 600;
 }
-.brand-switches {
+.brand-form fieldset > :is(.brand-switches, .brand-numbers, .segmented) {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: start;
+  justify-self: start;
+}
+.brand-switches,
+.brand-numbers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 16px 28px;
   width: 100%;
 }
-.brand-limits .field {
-  width: min(100%, 260px);
+/* What cannot be changed is still easy to read. It has no edges that promise a press. */
+.brand-form :disabled:is(input, select) {
+  cursor: default;
 }
-.brand-form fieldset:disabled .input-box,
-.brand-form fieldset:disabled .segmented {
-  opacity: 0.75;
+.brand-form fieldset:disabled .input-box {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+.brand-form fieldset:disabled select {
+  color: var(--text);
+  opacity: 1;
+}
+.brand-form fieldset:disabled .segmented input:checked + span {
+  box-shadow: inset 0 0 0 1px var(--info-line);
 }
 .brand-save {
   display: flex;
   flex-wrap: wrap;
-  grid-column: 1 / -1;
   align-items: center;
   gap: 10px 14px;
+  margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
 @media (max-width: 900px) {
-  .brand-form {
+  .brand-form fieldset:not(.segmented) {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .brand-form fieldset > :is(.brand-switches, .brand-numbers, .segmented) {
+    grid-row: auto;
+    grid-column: 1;
+    margin-top: 10px;
   }
 }

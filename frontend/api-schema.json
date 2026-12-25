@@ -21,6 +21,25 @@
         "title": "Author",
         "type": "string"
       },
+      "Booking": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "slot"
+        ],
+        "title": "Booking",
+        "type": "object"
+      },
       "BrandList": {
         "properties": {
           "items": {
@@ -293,6 +312,31 @@
         "title": "Credentials",
         "type": "object"
       },
+      "DayNumbers": {
+        "description": "The customers whose first message went out on this Indian day, whenever they booked.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "rescue_booked": {
+            "title": "Rescue Booked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "contacted",
+          "rescue_booked"
+        ],
+        "title": "DayNumbers",
+        "type": "object"
+      },
       "Detail": {
         "properties": {
           "ref": {
@@ -374,7 +418,42 @@
             "title": "Simulated",
             "type": "boolean"
           },
+          "outcome": {
+            "$ref": "Outcome"
+          },
+          "booking": {
+            "anyOf": [
+              {
+                "$ref": "Booking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
           "last_message": {
+            "anyOf": [
+              {
+                "$ref": "LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_customer_message": {
             "anyOf": [
               {
                 "$ref": "LastMessage"
@@ -454,7 +533,11 @@
           "held_by",
           "handover_reason",
           "simulated",
+          "outcome",
+          "booking",
+          "waiting_since",
           "last_message",
+          "last_customer_message",
           "started_at",
           "updated_at",
           "version",
@@ -625,6 +708,87 @@
         "title": "Facts",
         "type": "object"
       },
+      "Flow": {
+        "properties": {
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "ends": {
+            "items": {
+              "$ref": "FlowEnd"
+            },
+            "title": "Ends",
+            "type": "array"
+          },
+          "booked_inr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booked Inr"
+          },
+          "includes_simulated": {
+            "title": "Includes Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "contacted",
+          "answered",
+          "agreed",
+          "ends",
+          "booked_inr",
+          "includes_simulated"
+        ],
+        "title": "Flow",
+        "type": "object"
+      },
+      "FlowEnd": {
+        "description": "How many are here now, and how far each of them came before that.",
+        "properties": {
+          "outcome": {
+            "$ref": "Outcome"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "silent": {
+            "title": "Silent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outcome",
+          "total",
+          "agreed",
+          "answered",
+          "silent"
+        ],
+        "title": "FlowEnd",
+        "type": "object"
+      },
       "HeldBy": {
         "properties": {
           "login": {
@@ -661,6 +825,29 @@
         "title": "Language",
         "type": "string"
       },
+      "LanguageNumbers": {
+        "description": "The language that the customer writes in now.",
+        "properties": {
+          "language": {
+            "$ref": "Language"
+          },
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "rescue_booked": {
+            "title": "Rescue Booked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "contacted",
+          "rescue_booked"
+        ],
+        "title": "LanguageNumbers",
+        "type": "object"
+      },
       "LastMessage": {
         "properties": {
           "author": {
@@ -682,6 +869,67 @@
           "at"
         ],
         "title": "LastMessage",
+        "type": "object"
+      },
+      "LatestDecision": {
+        "description": "A decision that the courier has confirmed completely, from the wish to the proof.",
+        "properties": {
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "awb": {
+            "title": "Awb",
+            "type": "string"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "language": {
+            "$ref": "Language"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "asked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "Receipt"
+            },
+            "title": "Receipts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ref",
+          "awb",
+          "customer_name",
+          "language",
+          "simulated",
+          "asked",
+          "receipts"
+        ],
+        "title": "LatestDecision",
         "type": "object"
       },
       "Lifecycle": {
@@ -776,6 +1024,14 @@
             "title": "Contacted",
             "type": "integer"
           },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
           "resolved": {
             "title": "Resolved",
             "type": "integer"
@@ -805,6 +1061,10 @@
           },
           "calls_answered": {
             "title": "Calls Answered",
+            "type": "integer"
+          },
+          "disputed": {
+            "title": "Disputed",
             "type": "integer"
           },
           "median_minutes_to_first_message": {
@@ -850,6 +1110,20 @@
             "title": "By Reason",
             "type": "array"
           },
+          "by_language": {
+            "items": {
+              "$ref": "LanguageNumbers"
+            },
+            "title": "By Language",
+            "type": "array"
+          },
+          "by_day": {
+            "items": {
+              "$ref": "DayNumbers"
+            },
+            "title": "By Day",
+            "type": "array"
+          },
           "includes_simulated": {
             "title": "Includes Simulated",
             "type": "boolean"
@@ -857,17 +1131,22 @@
         },
         "required": [
           "contacted",
+          "answered",
+          "agreed",
           "resolved",
           "rescue_booked",
           "rescue_booked_rate",
           "fixed_without_slot",
           "calls",
           "calls_answered",
+          "disputed",
           "median_minutes_to_first_message",
           "median_minutes_to_resolve",
           "cost_per_rescue_inr",
           "cost_parts",
           "by_reason",
+          "by_language",
+          "by_day",
           "includes_simulated"
         ],
         "title": "Metrics",
@@ -885,6 +1164,60 @@
         ],
         "title": "OutboxState",
         "type": "string"
+      },
+      "Outcome": {
+        "description": "Where a conversation stands. Each one is in exactly one of these.\n\nWhat the courier has confirmed counts more than the state of the talk: a booked parcel stays\nbooked while a person looks at the conversation. The desk marks such a case beside it.",
+        "enum": [
+          "booked",
+          "returned",
+          "needs_person",
+          "online_payment",
+          "stopped",
+          "closed",
+          "open"
+        ],
+        "title": "Outcome",
+        "type": "string"
+      },
+      "Overview": {
+        "properties": {
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "today": {
+            "$ref": "Flow"
+          },
+          "period": {
+            "$ref": "Flow"
+          },
+          "waiting": {
+            "$ref": "Waiting"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "LatestDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "today",
+          "period",
+          "waiting",
+          "decisions"
+        ],
+        "title": "Overview",
+        "type": "object"
       },
       "PersonMessage": {
         "additionalProperties": false,
@@ -947,12 +1280,17 @@
           "rescue_booked": {
             "title": "Rescue Booked",
             "type": "integer"
+          },
+          "disputed": {
+            "title": "Disputed",
+            "type": "integer"
           }
         },
         "required": [
           "reason",
           "contacted",
-          "rescue_booked"
+          "rescue_booked",
+          "disputed"
         ],
         "title": "ReasonNumbers",
         "type": "object"
@@ -1247,7 +1585,42 @@
             "title": "Simulated",
             "type": "boolean"
           },
+          "outcome": {
+            "$ref": "Outcome"
+          },
+          "booking": {
+            "anyOf": [
+              {
+                "$ref": "Booking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
           "last_message": {
+            "anyOf": [
+              {
+                "$ref": "LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_customer_message": {
             "anyOf": [
               {
                 "$ref": "LastMessage"
@@ -1281,7 +1654,11 @@
           "held_by",
           "handover_reason",
           "simulated",
+          "outcome",
+          "booking",
+          "waiting_since",
           "last_message",
+          "last_customer_message",
           "started_at",
           "updated_at"
         ],
@@ -1362,6 +1739,33 @@
         ],
         "title": "Understood",
         "type": "string"
+      },
+      "Waiting": {
+        "description": "Who needs a person now, from any time.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "longest_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Since"
+          }
+        },
+        "required": [
+          "count",
+          "longest_since"
+        ],
+        "title": "Waiting",
+        "type": "object"
       },
       "WriteOp": {
         "description": "Courier actions. Each value is the last path segment of the TMS endpoint.",

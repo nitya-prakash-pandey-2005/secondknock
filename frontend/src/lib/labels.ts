@@ -4,6 +4,7 @@ import type {
   CallOutcome,
   Language,
   Lifecycle,
+  Outcome,
   Reason,
   Role,
   Summary,
@@ -41,12 +42,23 @@ export const LIFECYCLES: Record<Lifecycle, { label: string; tone: Tone }> = {
   awaiting_confirmation: { label: "Waiting for a yes", tone: "info" },
   writing: { label: "Sending to the courier", tone: "info" },
   done: { label: "Settled", tone: "good" },
-  handed_over: { label: "Handed to your team", tone: "alert" },
+  handed_over: { label: "Handed to your team", tone: "watch" },
   opted_out: { label: "Customer said STOP", tone: "neutral" },
   closed: { label: "Closed", tone: "neutral" },
 };
 export const lifecycleLabel = (lifecycle: string) =>
   LIFECYCLES[lifecycle as Lifecycle] ?? { label: inWords(lifecycle), tone: "neutral" as const };
+
+/** Where a conversation stands. `label` is short enough for a picture, `text` says it alone. */
+export const OUTCOMES: Record<Outcome, { label: string; text: string; tone: Tone }> = {
+  booked: { label: "Booked", text: "Booked", tone: "good" },
+  returned: { label: "Going back", text: "Goes back to the seller", tone: "neutral" },
+  online_payment: { label: "Pays online", text: "Pays online, no day agreed yet", tone: "info" },
+  needs_person: { label: "Needs a person", text: "Needs a person", tone: "watch" },
+  stopped: { label: "Said STOP", text: "Customer said STOP", tone: "neutral" },
+  open: { label: "Still open", text: "Still open", tone: "info" },
+  closed: { label: "Closed", text: "Closed without a booking", tone: "neutral" },
+};
 
 /** The same rule as the server's `counts.needs_human`: a reason stays while the assistant talks again. */
 export const needsPerson = ({
@@ -68,8 +80,11 @@ export const holderName = ({ held_by }: Pick<Summary, "held_by">) =>
 
 export const ROLES: Record<Role, string> = { viewer: "Viewer", agent: "Agent", admin: "Admin" };
 
-/** Why a person has to look, and what to do about it. `urgent`: the customer may be told wrong things. */
-export const HANDOVERS: Record<string, { title: string; advice: string; urgent?: boolean }> = {
+/**
+ * Why a person has to look, and what to do about it. `urgent`: the customer may be told wrong things.
+ * `now`: the courier may be doing something that nobody wants. Only these are red.
+ */
+export const HANDOVERS: Record<string, { title: string; advice: string; urgent?: boolean; now?: boolean }> = {
   asked_for_human: {
     title: "The customer asked for a person",
     advice: "They expect an answer from your team, not from the assistant.",
@@ -113,11 +128,13 @@ export const HANDOVERS: Record<string, { title: string; advice: string; urgent?:
     title: "Nobody could confirm the change",
     advice: "The courier may or may not have booked it. Check its record before you answer.",
     urgent: true,
+    now: true,
   },
   withdrawn_too_late: {
     title: "The customer took it back too late",
     advice: "They no longer want the change, but the courier may already have made it. Check its record first.",
     urgent: true,
+    now: true,
   },
   courier_says_opted_out: {
     title: "The courier says this customer opted out",
@@ -155,7 +172,8 @@ export const UNDERSTOOD: Record<string, string> = {
 };
 
 const STATUSES: Record<string, { label: string; tone: Tone }> = {
-  NDR: { label: "Delivery failed", tone: "alert" },
+  // Every parcel here has failed once. It is where the work begins, not an alarm.
+  NDR: { label: "Delivery failed", tone: "neutral" },
   REATTEMPT_SCHEDULED: { label: "New attempt booked", tone: "good" },
   RTO_CONFIRMED: { label: "Going back to the seller", tone: "watch" },
 };
@@ -177,7 +195,7 @@ export const EVENTS: Record<string, { title: string; tone?: Tone }> = {
   message_read: { title: "Message read" },
   message_sent: { title: "Assistant wrote" },
   person_promised: { title: "Customer was told that a person will answer" },
-  handed_over: { title: "Handed to your team", tone: "alert" },
+  handed_over: { title: "Handed to your team", tone: "watch" },
   handover_resolved: { title: "Solved, no person needed any more", tone: "good" },
   taken_over: { title: "A person took over", tone: "info" },
   given_back: { title: "Returned to the assistant" },

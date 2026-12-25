@@ -1,5 +1,6 @@
 export { type Async, AsyncView, EmptyState, ErrorState, ready, Skeleton } from "./async";
 export { Badge, type Tone } from "./Badge";
+export { BarList, type BarRow } from "./BarList";
 export { Button, ButtonLink } from "./Button";
 export { Card } from "./Card";
 export { ChatBubble, type ChatMessage, ChatThread } from "./Chat";
@@ -7,6 +8,7 @@ export { Composer } from "./Composer";
 export { type Column, DataTable } from "./DataTable";
 export { Dialog } from "./Dialog";
 export { type Option, Segmented, SelectField, Switch, TextArea, TextField } from "./fields";
+export { type Fact, Facts } from "./Facts";
 export { type Filter, FilterBar } from "./FilterBar";
 export { ItemList } from "./ItemList";
 export { LiveChat } from "./LiveChat";

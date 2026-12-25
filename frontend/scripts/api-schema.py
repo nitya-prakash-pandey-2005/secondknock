@@ -44,10 +44,11 @@ def desk() -> dict[str, Any]:
     names = ("access", "auth", "console", "desk_models", "errors", "events")
     access, auth, console, models, errors, events = (import_module(f"{API}.{n}") for n in names)
     metrics = import_module("secondknock.metrics.queries").Metrics
-    answers = [auth.Me, models.ConversationPage, models.Detail, metrics, models.Quality]
+    answers = [auth.Me, models.ConversationPage, models.Detail, models.Overview, metrics]
+    answers += [models.Quality, models.BrandList]
     requests = [auth.Credentials, console.Seen, console.PersonMessage, console.BrandSettings]
     return {
-        "models": _models([*answers, models.BrandList], requests),
+        "models": _models(answers, requests),
         "errors": _errors(access, auth, console, errors, events),
     }
 

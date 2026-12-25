@@ -3,7 +3,7 @@
 import base64
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from itertools import accumulate
 from typing import Any
@@ -15,9 +15,7 @@ from sqlalchemy import (
     and_,
     func,
     literal,
-    literal_column,
     not_,
-    or_,
     select,
     tuple_,
 )
@@ -26,15 +24,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from secondknock.contracts import Language, Lifecycle, Reason
 from secondknock.db.models import (
+    Author,
     Brand,
     ConfirmedDecision,
     Conversation,
+    Holder,
     Message,
+    OutboxState,
     OutboxWrite,
     Shipment,
     TimelineEvent,
     User,
 )
+from secondknock.metrics.groups import (
+    DISPUTED,
+    NEEDS_PERSON,
+    Outcome,
+    contacted,
+    outcome,
+    results,
+)
+from secondknock.metrics.period import Period
+from secondknock.outbox.store import Trouble
 
 # Far more than a real conversation has. It keeps one hostile chat from slowing the desk down.
 MOST_MESSAGES = 500
@@ -43,13 +54,6 @@ MOST_MESSAGES = 500
 MOST_CHARACTERS = 12_000
 MOST_EVENTS = 1_000
 
-# The reason stays while the bot talks again, until somebody or a booking has settled the case.
-# The values are part of the SQL text. Only then can Postgres see that its partial index fits.
-_NEEDS_HUMAN = or_(
-    Conversation.lifecycle == literal_column("'handed_over'"),
-    Conversation.holder == literal_column("'human'"),
-    Conversation.handover_reason.is_not(None),
-)
 _DONE = Conversation.lifecycle.in_([Lifecycle.DONE, Lifecycle.CLOSED, Lifecycle.OPTED_OUT])
 
 
@@ -57,7 +61,11 @@ _DONE = Conversation.lifecycle.in_([Lifecycle.DONE, Lifecycle.CLOSED, Lifecycle.
 class Filters:
     status: Lifecycle | None = None
     needs_human: bool | None = None
-    # The counts follow these four and not the two above.
+    disputed: bool = False
+    # Those of a period, as the flow of the overview counts them.
+    outcome: Outcome | None = None
+    contacted: Period | None = None
+    # The counts follow these four and not the ones above.
     reason: Reason | None = None
     language: Language | None = None
     brand_id: uuid.UUID | None = None
@@ -70,20 +78,23 @@ class Cursor:
 
     updated_at: datetime
     ref: uuid.UUID
+    # Those who need a person come before all others.
+    needs_human: bool = False
 
     def encode(self) -> str:
-        text = f"{self.updated_at.isoformat()} {self.ref}"
+        text = f"{self.updated_at.isoformat()} {self.ref}{' !' if self.needs_human else ''}"
         return base64.urlsafe_b64encode(text.encode()).decode()
 
     @classmethod
     def decode(cls, text: str) -> "Cursor":
         """Raises ValueError if we did not make this one."""
-        time, _, ref = base64.urlsafe_b64decode(text.encode()).decode().partition(" ")
+        time, _, rest = base64.urlsafe_b64decode(text.encode()).decode().partition(" ")
+        ref, mark = rest.removesuffix(" !"), rest.endswith(" !")
         updated_at = datetime.fromisoformat(time)
         if updated_at.tzinfo is None:
             raise ValueError("a time without an offset")
         try:
-            return cls(updated_at.astimezone(UTC), uuid.UUID(ref))
+            return cls(updated_at.astimezone(UTC), uuid.UUID(ref), mark)
         except OverflowError:
             raise ValueError("a time out of range") from None
 
@@ -99,6 +110,17 @@ class Case:
 
 
 @dataclass(frozen=True, slots=True)
+class Line:
+    """What the list says about a conversation beside its row."""
+
+    last: Message | None
+    last_by_customer: Message | None
+    outcome: Outcome
+    # Since when it waits for a person. Nothing if the desk took it over by itself.
+    waiting_since: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
 class Counted:
     needs_human: int
     active: int
@@ -108,26 +130,73 @@ class Counted:
 async def find_page(
     db: AsyncSession, tenant_id: uuid.UUID, filters: Filters, after: Cursor | None, size: int
 ) -> list[Case]:
-    """Newest first. Asks for one more than `size`, so the caller knows if there is a next page."""
-    query = _cases(tenant_id).where(*_conditions(tenant_id, filters))
+    """Those who need a person, then all others, and the newest first in both. Asks for one more
+    than `size`, so the caller knows if there is a next page."""
+    if filters.needs_human is not None:
+        return await _newest(db, tenant_id, filters, after, size + 1)
+    # Two questions, because each of them can walk along its own index.
+    found: list[Case] = []
+    if after is None or after.needs_human:
+        waiting = replace(filters, needs_human=True)
+        found = await _newest(db, tenant_id, waiting, after, size + 1)
+        after = None
+    if len(found) <= size:
+        others = replace(filters, needs_human=False)
+        found += await _newest(db, tenant_id, others, after, size + 1 - len(found))
+    return found
+
+
+async def _newest(
+    db: AsyncSession, tenant_id: uuid.UUID, filters: Filters, after: Cursor | None, limit: int
+) -> list[Case]:
+    query = _cases(tenant_id).where(
+        NEEDS_PERSON if filters.needs_human else not_(NEEDS_PERSON),
+        *_conditions(tenant_id, filters),
+    )
     if filters.status:
         query = query.where(Conversation.lifecycle == filters.status)
-    if filters.needs_human is not None:
-        query = query.where(_NEEDS_HUMAN if filters.needs_human else not_(_NEEDS_HUMAN))
+    if filters.disputed:
+        query = query.where(DISPUTED)
+    if filters.contacted:
+        query = query.where(
+            Conversation.id.in_(_of_period(tenant_id, filters.contacted, filters.outcome))
+        )
     if after:
         place = tuple_(
             literal(after.updated_at, DateTime(timezone=True)), literal(after.ref, Uuid())
         )
         query = query.where(tuple_(Conversation.updated_at, Conversation.ref) < place)
     query = query.order_by(Conversation.updated_at.desc(), Conversation.ref.desc())
-    return [Case(*row) for row in await db.execute(query.limit(size + 1))]
+    return [Case(*row) for row in await db.execute(query.limit(limit))]
+
+
+def _of_period(tenant_id: uuid.UUID, period: Period, wanted: Outcome | None) -> Any:
+    group = contacted(tenant_id, period)
+    if wanted is None:
+        return select(group.c.conversation_id)
+    found = results(tenant_id)
+    end = outcome(found, group.c.needs_person, group.c.lifecycle)
+    return (
+        select(group.c.conversation_id)
+        .select_from(group.outerjoin(found, found.c.conversation_id == group.c.conversation_id))
+        .where(end == wanted)
+    )
+
+
+def needs_person(row: Conversation) -> bool:
+    """The same rule as NEEDS_PERSON, for a row that is here already."""
+    return (
+        row.lifecycle == Lifecycle.HANDED_OVER
+        or row.holder == Holder.HUMAN
+        or row.handover_reason is not None
+    )
 
 
 async def count(db: AsyncSession, tenant_id: uuid.UUID, filters: Filters) -> Counted:
     query = select(
-        func.count().filter(_NEEDS_HUMAN),
-        func.count().filter(not_(_NEEDS_HUMAN), not_(_DONE)),
-        func.count().filter(not_(_NEEDS_HUMAN), _DONE),
+        func.count().filter(NEEDS_PERSON),
+        func.count().filter(not_(NEEDS_PERSON), not_(_DONE)),
+        func.count().filter(not_(NEEDS_PERSON), _DONE),
     ).where(Conversation.tenant_id == tenant_id, *_conditions(tenant_id, filters))
     return Counted(*(await db.execute(query)).one())
 
@@ -145,8 +214,36 @@ async def find_id(db: AsyncSession, tenant_id: uuid.UUID, ref: uuid.UUID) -> str
     return await db.scalar(query)
 
 
-async def last_messages(
-    db: AsyncSession, tenant_id: uuid.UUID, conversation_ids: Sequence[str]
+async def lines(db: AsyncSession, tenant_id: uuid.UUID, cases: Sequence[Case]) -> dict[str, Line]:
+    if not cases:
+        return {}
+    ids = [case.row.id for case in cases]
+    last = await _last_messages(db, tenant_id, ids)
+    by_customer = await _last_messages(db, tenant_id, ids, Author.CUSTOMER)
+    found = results(tenant_id, [case.row.shipment_id for case in cases])
+    end = outcome(found, NEEDS_PERSON, Conversation.lifecycle)
+    query = (
+        select(Conversation.id, end)
+        .outerjoin(found, found.c.conversation_id == Conversation.id)
+        .where(Conversation.tenant_id == tenant_id, Conversation.id.in_(ids))
+    )
+    ends = {row_id: Outcome(name) for row_id, name in await db.execute(query)}
+    since = await waiting_since(db, tenant_id, Conversation.id.in_(ids))
+    return {
+        row_id: Line(
+            last.get(row_id), by_customer.get(row_id), ends[row_id], waiting_since=since.get(row_id)
+        )
+        for row_id in ids
+        # Gone since the list was read.
+        if row_id in ends
+    }
+
+
+async def _last_messages(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    conversation_ids: Sequence[str],
+    by: Author | None = None,
 ) -> dict[str, Message]:
     query = (
         select(Message)
@@ -154,7 +251,87 @@ async def last_messages(
         .ext(distinct_on(Message.conversation_id))
         .order_by(Message.conversation_id, Message.seq.desc())
     )
+    if by:
+        query = query.where(Message.author == by)
     return {message.conversation_id: message for message in await db.scalars(query)}
+
+
+async def waiting_since(
+    db: AsyncSession, tenant_id: uuid.UUID, which: ColumnElement[bool] | None = None
+) -> dict[str, datetime]:
+    """When each conversation that needs a person was handed over. One that was settled in
+    between counts from the time after that."""
+    query = (
+        select(Conversation.id, TimelineEvent.kind, TimelineEvent.at)
+        .join(
+            TimelineEvent,
+            and_(
+                TimelineEvent.tenant_id == Conversation.tenant_id,
+                TimelineEvent.conversation_id == Conversation.id,
+            ),
+        )
+        .where(
+            Conversation.tenant_id == tenant_id,
+            NEEDS_PERSON,
+            TimelineEvent.kind.in_(("handed_over", "handover_resolved", "given_back")),
+        )
+        .order_by(TimelineEvent.seq)
+    )
+    if which is not None:
+        query = query.where(which)
+    since: dict[str, datetime] = {}
+    for conversation_id, kind, at in await db.execute(query):
+        if kind == "handed_over":
+            since.setdefault(conversation_id, at)
+        else:
+            since.pop(conversation_id, None)
+    return since
+
+
+async def latest_decisions(
+    db: AsyncSession, tenant_id: uuid.UUID, size: int
+) -> list[tuple[Case, list[tuple[OutboxWrite, ConfirmedDecision, Message]]]]:
+    """
+    The newest decisions of customers of which the courier has confirmed every part. What the
+    customer took back too late is confirmed as well, but it is no longer their decision.
+    """
+    confirmed_at = func.max(OutboxWrite.finished_at)
+    newest = (
+        select(OutboxWrite.decision_id, OutboxWrite.conversation_id)
+        .where(OutboxWrite.tenant_id == tenant_id)
+        .group_by(OutboxWrite.decision_id, OutboxWrite.conversation_id)
+        .having(
+            func.bool_and(OutboxWrite.state == OutboxState.SETTLED),
+            func.bool_and(OutboxWrite.error_code.is_distinct_from(Trouble.WITHDRAWN)),
+        )
+        .order_by(confirmed_at.desc().nulls_last(), OutboxWrite.decision_id)
+        .limit(size)
+    )
+    order = [(decision, conversation) for decision, conversation in await db.execute(newest)]
+    rows = _cases(tenant_id).where(Conversation.id.in_([conversation for _, conversation in order]))
+    cases = {case.row.id: case for case in (Case(*row) for row in await db.execute(rows))}
+    found = []
+    for decision_id, conversation_id in order:
+        case = cases[conversation_id]
+        writes = [w for w in await writes_of(db, case.row) if w[1].id == decision_id]
+        if writes:
+            found.append((case, writes))
+    return found
+
+
+async def messages_before(db: AsyncSession, yes: Message, size: int) -> list[Message]:
+    """The newest ones before this message, oldest first."""
+    query = (
+        select(Message)
+        .where(
+            Message.tenant_id == yes.tenant_id,
+            Message.conversation_id == yes.conversation_id,
+            Message.seq < yes.seq,
+        )
+        .order_by(Message.seq.desc())
+        .limit(size)
+    )
+    return list(await db.scalars(query))[::-1]
 
 
 async def messages_of(db: AsyncSession, row: Conversation) -> tuple[list[Message], bool]:

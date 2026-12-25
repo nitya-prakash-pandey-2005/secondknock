@@ -1,10 +1,10 @@
-import { ArrowLeft, Bot, Hand, Sparkles } from "lucide-react";
+import { ArrowLeft, Bot, Hand, Sparkles, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Detail, Me, Message } from "../../lib/contract";
 import { fullTime } from "../../lib/format";
-import { AUTHORS, eventLabel, languageLabel, lifecycleLabel, needsPerson, reasonLabel } from "../../lib/labels";
+import { AUTHORS, eventLabel, languageLabel, lifecycleLabel, reasonLabel } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { notYetShown, type Outgoing, queueFor } from "../../lib/sendQueue";
 import { loginAddress, mayAct } from "../../lib/session";
@@ -85,6 +85,7 @@ export function Conversation({ refId, me, pulse, backTo, onChange }: Conversatio
           <OpenCase
             detail={detail}
             me={me}
+            backTo={backTo}
             stale={stale}
             refresh={refresh}
             put={(fresh) => {
@@ -101,12 +102,13 @@ export function Conversation({ refId, me, pulse, backTo, onChange }: Conversatio
 interface OpenCaseProps {
   detail: Detail;
   me: Me;
+  backTo: string;
   stale: string | null;
   refresh: () => void;
   put: (detail: Detail) => void;
 }
 
-function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
+function OpenCase({ detail, me, backTo, stale, refresh, put }: OpenCaseProps) {
   const toast = useToast();
   const [view, setView] = useState<"chat" | "case">("chat");
   const [busy, setBusy] = useState(false);
@@ -221,18 +223,27 @@ function OpenCase({ detail, me, stale, refresh, put }: OpenCaseProps) {
     <div className="case-open" data-view={view}>
       <header className="case-head">
         <div>
-          <h2>{detail.customer_name ?? detail.awb}</h2>
+          <h2>
+            {detail.customer_name ?? detail.awb} {/* The band below says it when a person is needed. */}
+            {detail.lifecycle !== "handed_over" && <Badge tone={state.tone}>{state.label}</Badge>}
+          </h2>
           <p>
-            {[detail.city, detail.brand].filter(Boolean).join(", ")} <code>{detail.awb}</code>
+            {[
+              reasonLabel(detail.reason),
+              detail.city,
+              detail.brand,
+              languageLabel(detail.language),
+              detail.simulated && "simulated customer",
+            ]
+              .filter(Boolean)
+              .join(", ")}{" "}
+            <code>{detail.awb}</code>
           </p>
         </div>
-        <div className="case-badges">
-          {needsPerson(detail) && <Badge tone="alert">Needs a person</Badge>}
-          {detail.lifecycle !== "handed_over" && <Badge tone={state.tone}>{state.label}</Badge>}
-          <Badge>{reasonLabel(detail.reason)}</Badge>
-          <Badge>{languageLabel(detail.language)}</Badge>
-          {detail.simulated && <Badge tone="watch">Simulated customer</Badge>}
-        </div>
+        {/* Beside the list there is no way back, only a way out to the overview. */}
+        <Link href={backTo} className="icon-button case-close" aria-label="Close this conversation">
+          <X aria-hidden="true" />
+        </Link>
       </header>
 
       <div className="case-main">

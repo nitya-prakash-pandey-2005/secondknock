@@ -1,6 +1,7 @@
 import { Archive, BellOff, Bot, BotOff, Hourglass } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Detail } from "../../lib/contract";
+import { shortTime } from "../../lib/format";
 import { handover, holderName, opLabel, writeState } from "../../lib/labels";
 import { Badge } from "../../ui";
 import { type Turn, turnOf, unfinished, wantedText } from "./caseState";
@@ -57,31 +58,35 @@ export function HolderBand({ detail, action }: { detail: Detail; action?: ReactN
   const open = unfinished(detail.receipts);
   const isHeld = turn === "mine" || turn === "colleague";
   const isWaiting = turn === "waiting" || turn === "flagged" || turn === "check";
+  const look = isHeld ? "person" : isWaiting ? (reason?.now ? "now" : "waiting") : turn;
+  // The reason and its advice say more than the general sentence.
+  const isTold = Boolean(reason) && (turn === "waiting" || turn === "flagged");
   return (
-    <section className={`band band-${isHeld ? "person" : isWaiting ? "waiting" : turn}`} aria-label="Who is answering">
-      <div className="band-main">
-        <Icon aria-hidden="true" />
+    <section className={`band band-${look}`} aria-label="Who is answering">
+      <Icon aria-hidden="true" />
+      <div className="band-words">
         <div role="status">
           <p className="band-title">
             {turn === "colleague" && `${holderName(detail)} `}
             {title}
+            {turn === "waiting" && detail.waiting_since && ` since ${shortTime(detail.waiting_since)}`}
           </p>
-          <p>{text}</p>
+          {!isTold && <p className="band-text">{text}</p>}
         </div>
-        {action && <div className="band-action">{action}</div>}
+        {reason && (
+          <p>
+            <strong>{reason.title}.</strong> <span className="band-advice">{reason.advice}</span>{" "}
+            {reason.urgent && isWaiting && <Badge tone={reason.now ? "alert" : "watch"}>High priority</Badge>}
+          </p>
+        )}
+        {open.map((r) => (
+          <p key={r.idempotency_key}>
+            <strong>Not finished with the courier.</strong> {opLabel(r.op)}, {wantedText(r)}:{" "}
+            {writeState(r.state).label.toLowerCase()}.
+          </p>
+        ))}
       </div>
-      {reason && (
-        <p className="band-reason">
-          <strong>{reason.title}.</strong> <span className="band-advice">{reason.advice}</span>{" "}
-          {reason.urgent && isWaiting && <Badge tone="alert">High priority</Badge>}
-        </p>
-      )}
-      {open.map((r) => (
-        <p key={r.idempotency_key} className="band-reason">
-          <strong>Not finished with the courier.</strong> {opLabel(r.op)}, {wantedText(r)}:{" "}
-          {writeState(r.state).label.toLowerCase()}.
-        </p>
-      ))}
+      {action && <div className="band-action">{action}</div>}
     </section>
   );
 }

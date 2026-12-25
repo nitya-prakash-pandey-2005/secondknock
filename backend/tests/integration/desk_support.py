@@ -181,10 +181,15 @@ class Team:
             tenant_id=self.tenant_id,
             conversation_id=row.id,
             shipment_id=row.shipment_id,
-            decision_id=uuid.uuid4(),
             op=op.value,
             payload=payload or {},
-            **{"position": 0, "state": "settled", "attempts": 1} | values,
+            **{
+                "decision_id": uuid.uuid4(),
+                "position": 0,
+                "state": "settled",
+                "attempts": 1,
+            }
+            | values,
         )
         if yes:
             await self.add(

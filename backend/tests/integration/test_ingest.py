@@ -23,7 +23,14 @@ from secondknock.db.models import NdrSource, RateLimit, Tenant
 from secondknock.ingest import csv_import
 from secondknock.ingest.background import SharedKey, refuse_a_shared_key
 from secondknock.ingest.csv_import import Row, import_awbs
-from secondknock.ingest.intake import LIVE_CHECK_NAME, MOST_STARTS, SIMULATED_NAME, VISITOR_NAME
+from secondknock.ingest.intake import (
+    LIVE_CHECK_NAME,
+    MOST_STARTS,
+    OLD_SIMULATED_NAME,
+    OLD_VISITOR_NAME,
+    SIMULATED_NAMES,
+    VISITOR_NAMES,
+)
 from secondknock.ingest.poller import SWEEP_SECONDS, Poller
 from secondknock.ingest.webhook import LONGEST_BODY
 from secondknock.tms.errors import TmsUnavailable
@@ -359,7 +366,13 @@ async def test_a_failure_that_is_solved_already_starts_nothing(offices: OpenOffi
         assert await office.conversations() == []
 
 
-@pytest.mark.parametrize("name", [VISITOR_NAME, SIMULATED_NAME, LIVE_CHECK_NAME])
+@pytest.mark.parametrize(
+    "name",
+    [
+        *(VISITOR_NAMES[0], SIMULATED_NAMES[-1], LIVE_CHECK_NAME),
+        *(OLD_VISITOR_NAME, OLD_SIMULATED_NAME),
+    ],
+)
 async def test_a_failure_that_the_demo_made_is_left_to_its_maker(
     offices: OpenOffice, name: str
 ) -> None:

@@ -32,7 +32,7 @@ from secondknock.db.models import (
 )
 from secondknock.db.models import NdrEvent as NdrEventRow
 from secondknock.ingest.background import own_tenants
-from secondknock.ingest.intake import SIMULATED_NAME, made_by_us, unknown
+from secondknock.ingest.intake import SIMULATED_NAMES, made_by_us, one_of, unknown
 from secondknock.ingest.poller import pages_in
 from secondknock.tms.models import NdrEvent
 from secondknock.tms.port import Courier, PracticeCourier
@@ -220,7 +220,8 @@ class SimulatedCustomers:
         """A fresh failure. Polling leaves it alone because of the name."""
         reason = _REASONS[pick(f"reason {seed}", len(_REASONS))]
         language = _LANGUAGES[pick(f"language {seed}", len(_LANGUAGES))]
-        return await client.create_ndr(reason, language, SIMULATED_NAME, deadline=self._deadline())
+        name = one_of(SIMULATED_NAMES, f"name {seed}")
+        return await client.create_ndr(reason, language, name, deadline=self._deadline())
 
     async def _find(self, tenant_id: uuid.UUID, client: Courier, seed: str) -> NdrEvent | None:
         """One of the seeded failures that nobody has talked about yet."""

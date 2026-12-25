@@ -4,10 +4,24 @@ import { AppShell } from "../../app/AppShell";
 import { api, messageOf, type Period } from "../../lib/api";
 import type { Me, Metrics as Numbers } from "../../lib/contract";
 import { count, duration, exactRupees, percent } from "../../lib/format";
-import { reasonLabel } from "../../lib/labels";
+import { languageLabel, reasonLabel } from "../../lib/labels";
 import { mayAct } from "../../lib/session";
 import { useLoad } from "../../lib/useLoad";
-import { AsyncView, Badge, Button, Card, EmptyState, SelectField, TextField, useToast } from "../../ui";
+import {
+  AsyncView,
+  Badge,
+  BarList,
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  type Fact,
+  Facts,
+  SelectField,
+  TextField,
+  useToast,
+} from "../../ui";
+import { DayChart } from "./DayChart";
 import { type Choice, periodOf, periodProblem } from "./period";
 import "./metrics.css";
 
@@ -17,111 +31,149 @@ const show = (value: number | null, format: (n: number) => string) => (value ===
 const NoData = () => <span className="quiet">No data yet</span>;
 
 /** Said next to the two times when simulated customers are among the cases. */
-const SEEDED = "Failures that came with the courier's sandbox are left out, because their times are made up.";
+const SEEDED =
+  "In the two times, failures that came with the courier's sandbox are left out, because their times are made up.";
 
-const TIMES: { label: string; hint: string; value: (m: Numbers) => number | null }[] = [
-  {
-    label: "Time until contacted",
-    hint: "From the failed delivery to our message. Half of the cases were faster.",
-    value: (m) => m.median_minutes_to_first_message,
-  },
-  {
-    label: "Time to resolve",
-    hint: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
-    value: (m) => m.median_minutes_to_resolve,
-  },
-];
-
-const OUTCOMES: { label: string; hint: string; value: (m: Numbers) => string | null }[] = [
-  {
-    label: "Cases resolved",
-    hint: "The courier confirmed a new attempt, a return or a stop to messages.",
-    value: (m) => count(m.resolved),
-  },
-  {
-    label: "Fixed, no day yet",
-    hint: "The new address or payment is saved, but no attempt is booked. Not counted as a rescue.",
-    value: (m) => count(m.fixed_without_slot),
-  },
-  {
-    label: "Automated calls answered",
-    hint: "One call for a customer who does not answer the reminder. It rings in the chat page.",
-    value: (m) => (m.calls ? `${count(m.calls_answered)} of ${count(m.calls)}` : null),
-  },
-];
-
-function Rescue({ numbers }: { numbers: Numbers }) {
-  const { rescue_booked_rate: rate, rescue_booked: booked, contacted, includes_simulated } = numbers;
+/** From everybody who was contacted down to a booking. Each bar is a part of the one above. */
+function Funnel({ numbers }: { numbers: Numbers }) {
+  const { contacted, answered, agreed, rescue_booked } = numbers;
+  const steps: [string, number][] = [
+    ["Contacted", contacted],
+    ["Answered", answered],
+    ["Said yes to a change", agreed],
+    ["Booked with the courier", rescue_booked],
+  ];
   return (
-    <div className="rescue">
-      <p className="rescue-label">
-        Rescue booked {includes_simulated && <Badge tone="watch">Includes simulated customers</Badge>}
-      </p>
-      <p className="rescue-value">{show(rate, percent) ?? <NoData />}</p>
-      <p>
-        {count(booked)} new {booked === 1 ? "attempt" : "attempts"} confirmed by the courier, out of {count(contacted)}{" "}
-        {contacted === 1 ? "customer" : "customers"} contacted.
-      </p>
-      <p className="quiet">
-        The courier confirmed a new delivery date, and no return has replaced it. Booked is not the same as delivered:
-        whether the parcel was handed over is not reported to us.
-      </p>
-      <dl className="rescue-times">
-        {TIMES.map((t) => (
-          <div key={t.label}>
-            <dt>{t.label}</dt>
-            <dd className="figure">{show(t.value(numbers), duration) ?? <NoData />}</dd>
-            <dd className="quiet">{t.hint}</dd>
-          </div>
-        ))}
+    <div className="funnel">
+      <dl>
+        {steps.map(([name, people], i) => {
+          const before = steps[i - 1]?.[1];
+          return (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>
+                <span className="funnel-bar" style={{ width: `${(people / contacted) * 100}%` }} aria-hidden="true" />
+                <strong>{count(people)}</strong>
+                {Boolean(before) && <span className="quiet">{percent(people / (before ?? 1))}</span>}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
-      {includes_simulated && <p className="quiet">{SEEDED}</p>}
+      <p className="quiet">Each percentage is a share of the step above it.</p>
     </div>
   );
 }
 
-function Outcomes({ numbers }: { numbers: Numbers }) {
+function Rescue({ numbers }: { numbers: Numbers }) {
+  const { rescue_booked_rate: rate, rescue_booked: booked, contacted, includes_simulated } = numbers;
   return (
-    <dl className="outcomes">
-      {OUTCOMES.map((o) => (
-        <div key={o.label}>
-          <dt>{o.label}</dt>
-          <dd className="figure">{o.value(numbers) ?? <NoData />}</dd>
-          <dd className="quiet">{o.hint}</dd>
-        </div>
-      ))}
-    </dl>
+    <section className="deep rescue" aria-labelledby="rescue-title">
+      <div>
+        <h2 id="rescue-title">Rescue booked {includes_simulated && <Badge>Includes simulated customers</Badge>}</h2>
+        <p className="rescue-value">{show(rate, percent) ?? <NoData />}</p>
+        <p>
+          {count(booked)} new {booked === 1 ? "attempt" : "attempts"} confirmed by the courier, out of{" "}
+          {count(contacted)} {contacted === 1 ? "customer" : "customers"} contacted.
+        </p>
+        <p className="quiet">
+          The courier confirmed a new delivery date, and no return has replaced it. Booked is not the same as delivered:
+          whether the parcel was handed over is not reported to us.
+        </p>
+      </div>
+      {contacted > 0 && <Funnel numbers={numbers} />}
+    </section>
   );
 }
 
-function ByReason({ rows }: { rows: Numbers["by_reason"] }) {
-  const most = Math.max(1, ...rows.map((r) => r.contacted));
-  if (!rows.some((r) => r.contacted))
-    return <EmptyState title="No data yet" text="Nobody was contacted in this period." />;
+const factsOf = (m: Numbers): Fact[] => [
+  {
+    label: "Time until contacted",
+    value: show(m.median_minutes_to_first_message, duration),
+    note: "From the failed delivery to our message. Half of the cases were faster.",
+  },
+  {
+    label: "Time to resolve",
+    value: show(m.median_minutes_to_resolve, duration),
+    note: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
+  },
+  {
+    label: "Cases resolved",
+    value: count(m.resolved),
+    note: "The courier confirmed a new attempt, a return or a stop to messages.",
+  },
+  {
+    label: "Fixed, no day yet",
+    value: count(m.fixed_without_slot),
+    note: "The new address or payment is saved, but no attempt is booked. Not counted as a rescue.",
+  },
+  {
+    label: "Automated calls answered",
+    value: m.calls ? `${count(m.calls_answered)} of ${count(m.calls)}` : null,
+    note: "One call for a customer who does not answer the reminder. It rings in the chat page.",
+  },
+];
+
+interface Group {
+  key: string;
+  name: string;
+  contacted: number;
+  rescue_booked: number;
+}
+
+function Booked({ label, groups }: { label: string; groups: Group[] }) {
+  const most = Math.max(1, ...groups.map((g) => g.contacted));
   return (
-    <>
-      <p className="key">
-        <span className="key-contacted">Contacted</span>
-        <span className="key-booked">Rescue booked</span>
+    <BarList
+      label={label}
+      look="booked"
+      parts={["Booked", "Contacted, not booked"]}
+      rows={groups.map((g) => ({
+        key: g.key,
+        name: g.name,
+        value: (
+          <>
+            <strong>{count(g.rescue_booked)}</strong> of {count(g.contacted)} booked
+          </>
+        ),
+        length: g.contacted / most,
+        part: g.contacted ? g.rescue_booked / g.contacted : 0,
+      }))}
+    />
+  );
+}
+
+/** Attempts that the courier reported and the customer denies. The desk has every one of them. */
+function Disputed({ numbers, href }: { numbers: Numbers; href: string | null }) {
+  const { disputed, contacted, by_reason } = numbers;
+  const reported = by_reason.filter((r) => r.disputed > 0);
+  if (disputed === 0) return <p>No customer said so in this period.</p>;
+  return (
+    <div className="disputed">
+      <p>
+        <strong className="figure">{count(disputed)}</strong> of {count(contacted)}{" "}
+        {contacted === 1 ? "customer" : "customers"} {disputed === 1 ? "says" : "say"} that nobody came or called.
       </p>
-      <ul className="bars" aria-label="Rescues by reason of the failed delivery">
-        {rows.map((r) => (
-          <li key={r.reason}>
-            <p>
-              <span>{reasonLabel(r.reason)}</span>
-              <span>
-                <strong>{count(r.rescue_booked)}</strong> of {count(r.contacted)} booked
-              </span>
-            </p>
-            <div className="bar" aria-hidden="true">
-              <span style={{ width: `${(r.contacted / most) * 100}%` }}>
-                <span style={{ width: `${r.contacted ? (r.rescue_booked / r.contacted) * 100 : 0}%` }} />
-              </span>
-            </div>
-          </li>
+      <p>
+        This is the customer's word and no proof. If it is true, the courier reported a visit that did not take place,
+        and somebody paid for it. Compare these with the driver's record.
+      </p>
+      <dl className="cost-sum">
+        {reported.map((r) => (
+          <div key={r.reason}>
+            <dt>The courier's reason: {reasonLabel(r.reason).toLowerCase()}</dt>
+            <dd>
+              {count(r.disputed)} of {count(r.contacted)}
+            </dd>
+          </div>
         ))}
-      </ul>
-    </>
+      </dl>
+      {href && (
+        <ButtonLink size="sm" to={href}>
+          {disputed === 1 ? "Read this conversation" : "Read these conversations"}
+        </ButtonLink>
+      )}
+    </div>
   );
 }
 
@@ -192,6 +244,11 @@ export default function Metrics({ me }: { me: Me }) {
     setExporting(false);
   };
 
+  /** The desk can look back to a day, but not up to one. */
+  const disputedOnDesk =
+    applied.to === periodOf("today").to
+      ? `/desk?${new URLSearchParams({ disputed: "true", from: applied.from, ...(brand && { brand_id: brand }) })}`
+      : null;
   const mark = value.status === "ready" && value.data.includes_simulated && <Badge tone="watch">Simulated</Badge>;
 
   return (
@@ -257,18 +314,44 @@ export default function Metrics({ me }: { me: Me }) {
         <AsyncView value={value} lines={5}>
           {(numbers) => (
             <>
-              <div className="metrics-top">
-                <Card tone="good">
-                  <Rescue numbers={numbers} />
+              <Rescue numbers={numbers} />
+              <Facts facts={factsOf(numbers)} />
+              {numbers.includes_simulated && <p className="quiet metrics-note">{SEEDED}</p>}
+              {numbers.contacted > 0 ? (
+                <div className="metrics-top">
+                  <Card title="Contacted and booked, day by day" actions={mark}>
+                    <DayChart rows={numbers.by_day} period={applied} />
+                  </Card>
+                  <Card title="Visits that customers dispute" actions={mark}>
+                    <Disputed numbers={numbers} href={disputedOnDesk} />
+                  </Card>
+                </div>
+              ) : (
+                <Card>
+                  <EmptyState title="No data yet" text="Nobody was contacted in this period." />
                 </Card>
-                <Card title="By reason of the failed delivery">
-                  <ByReason rows={numbers.by_reason} />
-                </Card>
-              </div>
+              )}
               <div className="metrics-more">
-                <Card title="What came of the cases" actions={mark}>
-                  <Outcomes numbers={numbers} />
-                </Card>
+                {numbers.contacted > 0 && (
+                  <>
+                    <Card title="By reason of the failed delivery">
+                      <Booked
+                        label="Rescues by reason of the failed delivery"
+                        groups={numbers.by_reason.map((r) => ({ ...r, key: r.reason, name: reasonLabel(r.reason) }))}
+                      />
+                    </Card>
+                    <Card title="By language of the customer">
+                      <Booked
+                        label="Rescues by language of the customer"
+                        groups={numbers.by_language.map((r) => ({
+                          ...r,
+                          key: r.language,
+                          name: languageLabel(r.language),
+                        }))}
+                      />
+                    </Card>
+                  </>
+                )}
                 <Card title="Cost of one rescue" actions={mark}>
                   <Cost numbers={numbers} />
                 </Card>

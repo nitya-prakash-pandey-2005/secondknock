@@ -13,6 +13,8 @@ interface DataTableProps<T> {
   /** Read out by screen readers, and shown above the table when `showCaption` is set. */
   caption: string;
   showCaption?: boolean;
+  /** For screen readers, where a page has several tables with the same caption. */
+  fullName?: string;
   columns: Column<T>[];
   rows: Async<T[]>;
   rowKey: (row: T) => string;
@@ -20,11 +22,19 @@ interface DataTableProps<T> {
 }
 
 /** A wide table scrolls inside its own box, so the page never scrolls sideways. */
-export function DataTable<T>({ caption, showCaption = false, columns, rows, rowKey, empty }: DataTableProps<T>) {
+export function DataTable<T>({
+  caption,
+  showCaption = false,
+  fullName = caption,
+  columns,
+  rows,
+  rowKey,
+  empty,
+}: DataTableProps<T>) {
   return (
     <AsyncView value={rows} isEmpty={(data) => data.length === 0} empty={<EmptyState {...empty} />} lines={5}>
       {(data) => (
-        <div className="table-scroll" role="region" aria-label={caption} tabIndex={0}>
+        <div className="table-scroll" role="region" aria-label={fullName} tabIndex={0}>
           <table>
             <caption className={showCaption ? undefined : "sr-only"}>{caption}</caption>
             <thead>

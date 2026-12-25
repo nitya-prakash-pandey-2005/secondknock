@@ -1015,8 +1015,38 @@
 .calculator form {
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 16px;
   padding: 26px;
+}
+.calculator-field {
+  display: grid;
+  gap: 4px;
+}
+.calculator input[type="range"] {
+  --at: 0%;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: linear-gradient(90deg, var(--accent) var(--at), var(--line-2) var(--at)) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.calculator input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgb(11 23 51 / 0.35);
+}
+.calculator input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgb(11 23 51 / 0.35);
 }
 .calculator-buttons {
   display: flex;
@@ -1026,35 +1056,54 @@
 .calculator-result {
   display: grid;
   align-content: center;
-  padding: 26px 32px;
-  border-left: 1px solid var(--line);
-  background: var(--surface-2);
+  padding: 30px 34px;
+  background: var(--deep);
+  color: var(--deep-text);
 }
 .waiting {
-  color: var(--text-2);
+  color: var(--deep-muted);
   text-align: center;
 }
 .saving {
   font-family: var(--font-display);
-  font-size: clamp(34px, 4.6vw, 50px);
+  font-size: clamp(38px, 5vw, 60px);
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 .saving span {
-  color: var(--text-2);
+  color: var(--deep-muted);
   font-family: var(--font-ui);
   font-size: 16px;
   font-weight: 500;
   letter-spacing: 0;
 }
+.squares {
+  margin-top: 20px;
+}
+.squares > div {
+  display: grid;
+  grid-template-columns: repeat(25, 1fr);
+  gap: 4px;
+}
+.squares span {
+  --part: 0%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--flow-booked) var(--part), var(--flow-rest) var(--part));
+}
+.squares p {
+  margin-top: 10px;
+  color: var(--deep-muted);
+  font-size: 14px;
+}
 .sum {
   display: grid;
   gap: 10px;
-  margin: 22px 0;
-  padding: 18px 0;
-  border: solid var(--line-2);
+  margin: 20px 0;
+  padding: 16px 0;
+  border: solid var(--deep-line);
   border-width: 1px 0;
 }
 .sum div {
@@ -1064,13 +1113,13 @@
   gap: 2px 16px;
 }
 .sum dt {
-  color: var(--text-2);
+  color: var(--deep-muted);
 }
 .sum dd {
   font-variant-numeric: tabular-nums;
 }
 .caveat {
-  color: var(--text-2);
+  color: var(--deep-muted);
   font-size: 14px;
 }
 

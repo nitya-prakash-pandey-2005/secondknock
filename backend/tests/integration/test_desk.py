@@ -27,6 +27,7 @@ from secondknock.contracts import Language, WriteOp
 from secondknock.conversation import store as engine_store
 from secondknock.db.models import EvalRun, Role
 from secondknock.decisions.state import HandoverReason
+from secondknock.ingest.intake import OLD_VISITOR_NAME, VISITOR_NAMES
 from secondknock.safety.promises import find_promises
 
 
@@ -65,6 +66,7 @@ BODIES: dict[tuple[str, str], Any] = {
         "text": "Hello, I am from the delivery team.",
         "client_message_id": "7d1f9f0e-34a5-4c4e-9b3f-2f0a5c7c1a11",
     },
+    ("GET", "/overview"): None,
     ("GET", "/metrics"): None,
     ("GET", "/export.csv"): None,
     ("GET", "/quality"): None,
@@ -182,14 +184,23 @@ async def test_the_list_shows_one_line_for_each_conversation(team: Team) -> None
         simulated=True,
     )
     await team.message(row, "bot", "First")
-    last = await team.message(row, "customer", "talk to agent")
+    asked = await team.message(row, "customer", "talk to agent")
+    last = await team.message(row, "bot", "A person will answer you here.")
+    # The assistant said something in between, but nobody has settled the case.
+    for minutes in (0, 7):
+        await team.note(row, "handed_over", at=MONDAY + timedelta(minutes=minutes))
     answer = await (await browser_of(team.site, agent)).get(f"{DESK}/conversations")
     assert answer.json()["counts"] == {"needs_human": 1, "active": 0, "done": 0}
     assert answer.json()["next_cursor"] is None
     [item] = answer.json()["items"]
     assert item.pop("started_at")
     assert item.pop("updated_at")
-    assert item.pop("last_message")["at"] == last.created_at.isoformat().replace("+00:00", "Z")
+    for name, message in (("last_message", last), ("last_customer_message", asked)):
+        assert item.pop(name) == {
+            "author": message.author,
+            "text": message.text,
+            "at": message.created_at.isoformat().replace("+00:00", "Z"),
+        }
     assert item == {
         "ref": str(row.ref),
         "awb": "DLVTEST1042",
@@ -203,7 +214,79 @@ async def test_the_list_shows_one_line_for_each_conversation(team: Team) -> None
         "held_by": {"login": agent.login, "me": True},
         "handover_reason": "asked_for_human",
         "simulated": True,
+        "outcome": "needs_person",
+        "booking": None,
+        "waiting_since": "2026-12-21T04:30:00Z",
     }
+
+
+async def test_who_waits_counts_from_the_last_time_it_was_settled(team: Team) -> None:
+    waits = await team.conversation(lifecycle="handed_over")
+    solved = await team.conversation()
+    for minutes, kind in ((0, "handed_over"), (5, "given_back"), (9, "handed_over")):
+        await team.note(waits, kind, at=MONDAY + timedelta(minutes=minutes))
+    await team.note(solved, "handed_over", at=MONDAY)
+    answer = await (await team.browser()).get(f"{DESK}/conversations")
+    since = {item["ref"]: item["waiting_since"] for item in answer.json()["items"]}
+    assert since == {str(waits.ref): "2026-12-21T04:39:00Z", str(solved.ref): None}
+
+
+async def test_a_booked_line_says_the_day_that_the_courier_confirmed(team: Team) -> None:
+    slot = {"on_date": "2026-12-22", "slot": "evening"}
+    booked = await team.conversation(facts=NO_FACTS | slot, lifecycle="done")
+    await team.write(booked, WriteOp.REATTEMPT, finished_at=MONDAY)
+    # The same facts without the courier's yes are only a wish.
+    wished = await team.conversation(facts=NO_FACTS | slot, lifecycle="writing")
+    await team.write(wished, WriteOp.REATTEMPT, state="unknown")
+    browser = await team.browser(Role.VIEWER)
+    listed = (await browser.get(f"{DESK}/conversations")).json()["items"]
+    found = {item["ref"]: (item["outcome"], item["booking"]) for item in listed}
+    assert found == {
+        str(booked.ref): ("booked", {"day": "2026-12-22", "slot": "evening"}),
+        str(wished.ref): ("open", None),
+    }
+    detail = (await browser.get(f"{DESK}/conversations/{booked.ref}")).json()
+    assert detail["booking"] == {"day": "2026-12-22", "slot": "evening"}
+
+
+async def test_the_old_demo_customers_get_different_names(team: Team) -> None:
+    for number in range(30):
+        shipment = {"customer_name": OLD_VISITOR_NAME, "awb": f"DLVTEST{number}"}
+        await team.conversation(shipment=shipment)
+    answer = await (await team.browser(Role.VIEWER)).get(f"{DESK}/conversations")
+    names = {item["customer_name"] for item in answer.json()["items"]}
+    assert len(names) > 5
+    assert names <= set(VISITOR_NAMES)
+
+
+async def test_who_needs_a_person_comes_before_all_others(team: Team) -> None:
+    """Also over the pages, and also when the others are newer."""
+    waiting = [
+        await team.conversation(
+            updated_at=MONDAY + timedelta(minutes=n // 3), handover_reason="asked_for_human"
+        )
+        for n in range(PAGE_SIZE + 5)
+    ]
+    others = [
+        await team.conversation(updated_at=MONDAY + timedelta(days=1, minutes=n // 3))
+        for n in range(PAGE_SIZE + 5)
+    ]
+    browser = await team.browser(Role.VIEWER)
+    seen: list[str] = []
+    cursor: str | None = None
+    for _ in range(3):
+        params = {"cursor": cursor} if cursor else {}
+        page = await browser.get(f"{DESK}/conversations", params=params)
+        seen += refs(page)
+        cursor = page.json()["next_cursor"]
+    assert cursor is None
+
+    def newest(rows: list[Any]) -> list[str]:
+        return [
+            str(row.ref) for row in sorted(rows, key=lambda r: (r.updated_at, r.ref), reverse=True)
+        ]
+
+    assert seen == newest(waiting) + newest(others)
 
 
 async def test_newest_first_and_no_row_twice_over_the_pages(team: Team) -> None:
@@ -289,7 +372,17 @@ async def test_filters_and_counts(team: Team) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    ["status", "reason", "language", "brand_id", "needs_human", "awb"],
+    [
+        "status",
+        "reason",
+        "language",
+        "brand_id",
+        "needs_human",
+        "awb",
+        "outcome",
+        "from",
+        "disputed",
+    ],
 )
 async def test_a_wrong_filter_is_refused_without_repeating_it(team: Team, name: str) -> None:
     params = {name: "canary" * 7}

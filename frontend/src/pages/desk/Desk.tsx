@@ -1,30 +1,37 @@
-import { Inbox, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
+import { RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { AppShell } from "../../app/AppShell";
 import { api, type ConversationFilter } from "../../lib/api";
-import type { ConversationPage, Me, Summary } from "../../lib/contract";
-import { shortTime } from "../../lib/format";
+import type { ConversationPage, Me, Outcome, Overview as OverviewData, Summary } from "../../lib/contract";
+import { deliveryDay, shortTime } from "../../lib/format";
 import {
   AUTHORS,
   handover,
   holderName,
-  languageLabel,
+  inWords,
   LANGUAGES,
   lifecycleLabel,
   LIFECYCLES,
-  reasonLabel,
+  needsPerson,
+  OUTCOMES,
   REASONS,
 } from "../../lib/labels";
 import { type LiveState, useLive } from "../../lib/live";
 import { langOf } from "../../lib/script";
 import { useLoad } from "../../lib/useLoad";
-import { Badge, Button, ButtonLink, FilterBar, ItemList, Segmented, TextField } from "../../ui";
+import { useWide } from "../../lib/useWide";
+import { Badge, Button, ButtonLink, FilterBar, ItemList, Segmented, TextField, type Tone } from "../../ui";
 import { Conversation } from "../conversation/Conversation";
+import { Overview } from "./Overview";
 import "./desk.css";
 
 /** The filters live in the address, so a reload, a shared link and the back button keep them. */
-const FILTERS = ["needs_human", "awb", "status", "reason", "language", "brand_id"] as const;
+const FILTERS = [
+  ...(["needs_human", "awb", "status", "reason", "language", "brand_id"] as const),
+  // These come from a picture on this page or on the metrics page.
+  ...(["outcome", "disputed", "from"] as const),
+] as const;
 type FilterName = (typeof FILTERS)[number];
 type Filters = Partial<Record<FilterName, string>>;
 
@@ -44,11 +51,18 @@ const LIVE: Record<LiveState, { tone: "good" | "watch" | "neutral"; text: string
   crowded: { tone: "watch", text: "Slow updates: too many pages open" },
 };
 
-function Preview({ last_message: message }: Summary) {
-  if (!message) return <span className="row-preview">No messages yet</span>;
+/** The customer's own words say more than our sentences. */
+function Preview({ last_customer_message: said, last_message: ours }: Summary) {
+  if (said)
+    return (
+      <span className="row-preview">
+        <q lang={langOf(said.text)}>{said.text}</q>
+      </span>
+    );
+  if (!ours) return <span className="row-preview">No messages yet</span>;
   return (
-    <span className="row-preview">
-      {AUTHORS[message.author]}: <span lang={langOf(message.text)}>{message.text}</span>
+    <span className="row-preview row-ours">
+      {AUTHORS[ours.author]}: <span lang={langOf(ours.text)}>{ours.text}</span>
     </span>
   );
 }
@@ -63,30 +77,67 @@ function RowTitle({ item }: { item: Summary }) {
   );
 }
 
-function RowDetail({ item }: { item: Summary }) {
-  const state = lifecycleLabel(item.lifecycle);
+/** What the customer was chosen for in a picture, in words. */
+function pictureText({ outcome, disputed, from }: Filters): string | null {
+  const since = from && deliveryDay(from);
+  const parts = [
+    outcome && (OUTCOMES[outcome as Outcome]?.label ?? inWords(outcome)),
+    disputed && "Says that nobody came",
+    since && (outcome || disputed ? `since ${since}` : `Contacted since ${since}`),
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}
+
+interface RowState {
+  text: string;
+  tone: Tone;
+}
+
+/** What is needed, or what came of it. Red is only for what cannot wait. */
+function statesOf(item: Summary): RowState[] {
+  const states: RowState[] = [];
   const held = item.holder === "human";
-  const reason = item.handover_reason && handover(item.handover_reason).title;
+  if (held) states.push({ text: `${holderName(item)} ${item.held_by?.me ? "have" : "has"} it`, tone: "info" });
+  if (item.handover_reason) {
+    const { title, now } = handover(item.handover_reason);
+    states.push({ text: title, tone: now ? "alert" : "watch" });
+  }
+  // The reason says more than "handed over", and the holder says more than the state.
+  if (held || (item.handover_reason && item.lifecycle === "handed_over")) return states;
+  const day = item.booking && deliveryDay(item.booking.day, item.booking.slot);
+  const isDecided = !["open", "needs_person"].includes(item.outcome);
+  if (isDecided && !(item.handover_reason && item.lifecycle === "opted_out"))
+    states.push({ text: day ? `Booked, ${day}` : OUTCOMES[item.outcome].text, tone: OUTCOMES[item.outcome].tone });
+  else {
+    const { label, tone } = lifecycleLabel(item.lifecycle);
+    states.push({ text: label, tone });
+  }
+  return states;
+}
+
+/** How long somebody has waited says more than when something last happened. */
+function RowTime({ item }: { item: Summary }) {
+  const since = item.holder === "human" ? null : item.waiting_since;
   return (
     <>
-      <span className="row-line">
-        {[reasonLabel(item.reason), item.city, languageLabel(item.language)].filter(Boolean).join(", ")}
-      </span>
-      <Preview {...item} />
-      <span className="row-badges">
-        {held && (
-          <Badge tone="info" dot>
-            {holderName(item)} {item.held_by?.me ? "have" : "has"} it
-          </Badge>
-        )}
-        {reason && (
-          <Badge tone="alert" dot>
-            {reason}
-          </Badge>
-        )}
-        {/* The reason says more than "handed over", and the holder says more than the state. */}
-        {!held && !(reason && item.lifecycle === "handed_over") && <Badge tone={state.tone}>{state.label}</Badge>}
-        {item.simulated && <Badge tone="watch">Simulated</Badge>}
+      {since && "since "}
+      <time dateTime={since ?? item.updated_at}>{shortTime(since ?? item.updated_at)}</time>
+    </>
+  );
+}
+
+function RowDetail({ item }: { item: Summary }) {
+  return (
+    <>
+      {statesOf(item).map(({ text, tone }) => (
+        <span key={text} className={`row-state tone-${tone}`}>
+          <span className="dot" aria-hidden="true" />
+          <span>{text}</span>
+        </span>
+      ))}
+      <span className="row-last">
+        <Preview {...item} />
+        {item.simulated && <span className="row-simulated">Simulated</span>}
       </span>
     </>
   );
@@ -143,10 +194,13 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
     const unique = [...new Map(items.map((item) => [item.ref, item])).values()];
     return { ...page, items: unique };
   });
+  const wide = useWide();
+  const overview = useLoad<OverviewData>("overview", (signal) => api.overview(signal));
   const brands = useLoad("brands", (signal) => api.brands(signal));
 
   const live = useLive((change) => {
     list.refresh();
+    if (!openRef) overview.refresh();
     if (!change || change.ref === openRef) setPulse((n) => n + 1);
   });
 
@@ -163,6 +217,7 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
   };
   const refreshAll = () => {
     list.refresh();
+    overview.refresh();
     setPulse((n) => n + 1);
   };
 
@@ -184,9 +239,29 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
   const data = list.value.status === "ready" ? list.value.data : null;
   const counts = data?.counts;
   const chosen = (["status", "reason", "language", "brand_id"] as const).filter((name) => filters[name]).length;
-  const isFiltered = Boolean(chosen || filters.awb || filters.needs_human);
+  const fromPicture = pictureText(filters);
+  const isFiltered = Boolean(chosen || filters.awb || filters.needs_human || fromPicture);
+  /** Where the screen is narrow, the overview makes room for the list that somebody asked for. */
+  const showOverview = !openRef && (wide || !isFiltered);
+  // Coming back from a conversation shows what has changed meanwhile.
+  const refreshOverview = overview.refresh;
+  const wasOpen = useRef(Boolean(openRef));
+  useEffect(() => {
+    if (wasOpen.current && !openRef) refreshOverview();
+    wasOpen.current = Boolean(openRef);
+  }, [openRef, refreshOverview]);
   const brandOptions =
     brands.value.status === "ready" ? brands.value.data.items.map((b) => ({ value: b.id, label: b.name })) : [];
+
+  const picture = (
+    <Overview
+      value={overview.value}
+      brief={!wide}
+      chosen={filters.outcome}
+      waitingHref="/desk?needs_human=true"
+      hrefOf={(outcome, from) => (filters.outcome === outcome ? "/desk" : `/desk${writeFilters({ outcome, from })}`)}
+    />
+  );
 
   return (
     <AppShell
@@ -213,6 +288,7 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
       }
     >
       <div className="desk" data-open={Boolean(openRef)}>
+        {showOverview && !wide && picture}
         <div className="desk-list" ref={panel}>
           <div className="desk-tools">
             <Segmented
@@ -265,8 +341,21 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
               />
             </div>
           )}
+          {fromPicture && (
+            <p className="desk-chosen">
+              <span>{fromPicture}</span>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Remove this filter: ${fromPicture}`}
+                onClick={() => filterBy({ ...filters, outcome: undefined, disputed: undefined, from: undefined })}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </p>
+          )}
           <p className="desk-counts" role="status">
-            {counts && `${counts.active} active, ${counts.done} settled`}
+            {counts && `${counts.needs_human} for your team, ${counts.active} active, ${counts.done} settled`}
           </p>
           {list.stale && (
             <p className="notice" role="alert">
@@ -283,9 +372,14 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
               itemKey={(c) => c.ref}
               title={(c) => <RowTitle item={c} />}
               detail={(c) => <RowDetail item={c} />}
-              side={(c) => <time dateTime={c.updated_at}>{shortTime(c.updated_at)}</time>}
+              side={(c) => <RowTime item={c} />}
               href={(c) => `/desk/${c.ref}${search}`}
               selectedKey={openRef}
+              groupOf={
+                filters.needs_human || filters.outcome
+                  ? undefined
+                  : (c) => (needsPerson(c) ? "For your team" : "Handled by the assistant")
+              }
               empty={
                 isFiltered
                   ? {
@@ -316,8 +410,8 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
           </div>
         </div>
 
-        <div className="desk-open">
-          {openRef ? (
+        {openRef && (
+          <div className="desk-open">
             <Conversation
               key={openRef}
               refId={openRef}
@@ -326,39 +420,10 @@ export default function Desk({ me, openRef }: { me: Me; openRef?: string }) {
               backTo={`/desk${search}`}
               onChange={list.refresh}
             />
-          ) : (
-            <div className="desk-idle">
-              <Inbox aria-hidden="true" />
-              {counts?.needs_human ? (
-                <>
-                  <h2>
-                    {counts.needs_human === 1
-                      ? "1 conversation needs a person"
-                      : `${counts.needs_human} conversations need a person`}
-                  </h2>
-                  <p>Open {counts.needs_human === 1 ? "it" : "them"} to see why, and take over.</p>
-                  {!filters.needs_human && (
-                    <Button variant="primary" onClick={() => filterBy({ needs_human: "true" })}>
-                      {counts.needs_human === 1 ? "Show it" : "Show them"}
-                    </Button>
-                  )}
-                </>
-              ) : (
-                <EmptyIdle hasCounts={Boolean(counts)} />
-              )}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
+        {showOverview && wide && picture}
       </div>
     </AppShell>
-  );
-}
-
-function EmptyIdle({ hasCounts }: { hasCounts: boolean }) {
-  return (
-    <>
-      <h2>{hasCounts ? "Nobody is waiting for your team" : "Pick a conversation"}</h2>
-      <p>Pick a conversation to read the chat, the courier's record and the decision receipts.</p>
-    </>
   );
 }

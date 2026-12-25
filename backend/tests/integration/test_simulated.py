@@ -18,7 +18,7 @@ from secondknock.contracts import Language, Reason
 from secondknock.conversation import store
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Channel, Conversation, NdrEvent, NdrSource, Tenant
-from secondknock.ingest.intake import SIMULATED_NAME, VISITOR_NAME
+from secondknock.ingest.intake import OLD_SIMULATED_NAME, SIMULATED_NAMES, VISITOR_NAMES
 from secondknock.tms.errors import TmsUnavailable
 from secondknock.workers.main import JobName
 from secondknock.workers.scripts import _SCRIPTS, _TEXTS, Line, next_line, pick
@@ -275,7 +275,7 @@ async def test_a_fresh_one_whose_answer_was_lost_leaves_nobody_waiting(
         assert len(await office.started_awbs() & made) == 1
 
 
-@pytest.mark.parametrize("name", [VISITOR_NAME, SIMULATED_NAME])
+@pytest.mark.parametrize("name", [VISITOR_NAMES[0], SIMULATED_NAMES[0], OLD_SIMULATED_NAME])
 async def test_a_lost_one_is_not_played_later_either(offices: OpenOffice, name: str) -> None:
     async with offices() as office:
         office.courier_shipments.pop(office.shop.awb)

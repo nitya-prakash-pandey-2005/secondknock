@@ -9,6 +9,8 @@ from pydantic import BaseModel
 
 from secondknock.contracts import Language, Lifecycle, Reason, WriteOp
 from secondknock.db.models import Actor, Author, Holder, OutboxState, Tone, Understood
+from secondknock.metrics.flow import Flow
+from secondknock.metrics.groups import Outcome
 
 
 class HeldBy(BaseModel):
@@ -20,6 +22,11 @@ class LastMessage(BaseModel):
     author: Author
     text: str
     at: datetime
+
+
+class Booking(BaseModel):
+    day: date
+    slot: str
 
 
 class Summary(BaseModel):
@@ -35,7 +42,13 @@ class Summary(BaseModel):
     held_by: HeldBy | None
     handover_reason: str | None
     simulated: bool
+    outcome: Outcome
+    # What the courier has confirmed. Only for a booked one.
+    booking: Booking | None
+    # Since when a person has to look at it.
+    waiting_since: datetime | None
     last_message: LastMessage | None
+    last_customer_message: LastMessage | None
     started_at: datetime
     updated_at: datetime
 
@@ -116,6 +129,35 @@ class Detail(Summary):
     timeline: list[TimelineItem]
     receipts: list[Receipt]
     suggested_reply: str | None
+
+
+class LatestDecision(BaseModel):
+    """A decision that the courier has confirmed completely, from the wish to the proof."""
+
+    ref: UUID
+    awb: str
+    customer_name: str | None
+    language: Language
+    simulated: bool
+    # What the customer wrote before the yes. The yes itself is on the receipts.
+    asked: str | None
+    receipts: list[Receipt]
+
+
+class Waiting(BaseModel):
+    """Who needs a person now, from any time."""
+
+    count: int
+    longest_since: datetime | None
+
+
+class Overview(BaseModel):
+    first: date
+    last: date
+    today: Flow
+    period: Flow
+    waiting: Waiting
+    decisions: list[LatestDecision]
 
 
 class BrandView(BaseModel):

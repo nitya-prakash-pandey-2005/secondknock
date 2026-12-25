@@ -5,6 +5,7 @@ import "./styles/tokens.css";
 import "./styles/fonts.css";
 import "./styles/base.css";
 import "./ui/ui.css";
+import "./ui/charts.css";
 import "./app/shell.css";
 import "./pages/landing/landing.css";
 

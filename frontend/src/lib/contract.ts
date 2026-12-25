@@ -106,6 +106,15 @@ export interface CallStep {
   prompts: { say_again: Spoken; still_there: Spoken; moment: Spoken; trouble: Spoken };
 }
 
+/** Where a conversation stands now. What the courier has confirmed counts more than the talk. */
+export type Outcome = "booked" | "returned" | "needs_person" | "online_payment" | "stopped" | "closed" | "open";
+
+export interface LastMessage {
+  author: Author;
+  text: string;
+  at: string;
+}
+
 export interface Summary {
   ref: string;
   awb: string;
@@ -120,7 +129,13 @@ export interface Summary {
   held_by: { login: string; me: boolean } | null;
   handover_reason: string | null;
   simulated: boolean;
-  last_message: { author: Author; text: string; at: string } | null;
+  outcome: Outcome;
+  /** What the courier has confirmed. Only for a booked one. */
+  booking: { day: string; slot: string } | null;
+  /** Since when a person has to look at it. */
+  waiting_since: string | null;
+  last_message: LastMessage | null;
+  last_customer_message: LastMessage | null;
   started_at: string;
   updated_at: string;
 }
@@ -183,9 +198,46 @@ export interface ConversationPage {
   counts: { needs_human: number; active: number; done: number };
 }
 
+/** What became of the failed deliveries of a period. Everyone is counted once, at one end. */
+export interface Flow {
+  contacted: number;
+  answered: number;
+  agreed: number;
+  /** All outcomes, always in the same order. `agreed`, `answered` (and nothing more) and `silent` say how far they came. */
+  ends: { outcome: Outcome; total: number; agreed: number; answered: number; silent: number }[];
+  /** What the booked parcels are worth. `null` if no amount is known. */
+  booked_inr: string | null;
+  includes_simulated: boolean;
+}
+
+/** A decision that the courier has confirmed completely. */
+export interface LatestDecision {
+  ref: string;
+  awb: string;
+  customer_name: string | null;
+  language: Language;
+  simulated: boolean;
+  /** The customer's words before the yes. `null` if they said everything at once. */
+  asked: string | null;
+  receipts: Receipt[];
+}
+
+export interface Overview {
+  /** The days of `period`. */
+  first: string;
+  last: string;
+  today: Flow;
+  period: Flow;
+  waiting: { count: number; longest_since: string | null };
+  decisions: LatestDecision[];
+}
+
 /** `null` means that there is nothing to count yet. It is not zero. */
 export interface Metrics {
   contacted: number;
+  answered: number;
+  /** Said yes to at least one change. */
+  agreed: number;
   resolved: number;
   rescue_booked: number;
   /** A share between 0 and 1. */
@@ -194,11 +246,16 @@ export interface Metrics {
   /** Voice calls that rang, and those that the customer answered. */
   calls: number;
   calls_answered: number;
+  /** The customer says that nobody came. It is their word, and no proof. */
+  disputed: number;
   median_minutes_to_first_message: number | null;
   median_minutes_to_resolve: number | null;
   cost_per_rescue_inr: number | null;
   cost_parts: { llm: number | null; messages: number | null; voice: number | null; hosting: number | null };
-  by_reason: { reason: Reason; contacted: number; rescue_booked: number }[];
+  by_reason: { reason: Reason; contacted: number; rescue_booked: number; disputed: number }[];
+  by_language: { language: Language; contacted: number; rescue_booked: number }[];
+  /** By the day of our first message. Days without one are left out. */
+  by_day: { day: string; contacted: number; rescue_booked: number }[];
   includes_simulated: boolean;
 }
 

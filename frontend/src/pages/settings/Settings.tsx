@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import { api, messageOf } from "../../lib/api";
@@ -73,6 +74,7 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
       <form className="brand-form" onSubmit={(e) => void save(e)} aria-label={`Settings of ${brand.name}`}>
         <fieldset disabled={locked || saving}>
           <legend>Tone</legend>
+          <p className="field-hint">Every sentence comes from an approved list. The tone picks the wording.</p>
           <Segmented
             label="Tone"
             value={form.tone}
@@ -82,10 +84,10 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
               { value: "warm", label: "Warm" },
             ]}
           />
-          <p className="field-hint">Every sentence comes from an approved list. The tone picks the wording.</p>
         </fieldset>
         <fieldset disabled={locked || saving}>
           <legend>Languages</legend>
+          <p className="field-hint">The assistant writes to customers in these.</p>
           <div className="brand-switches">
             {Object.entries(LANGUAGES).map(([id, { english }]) => (
               <Switch
@@ -97,8 +99,9 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
             ))}
           </div>
         </fieldset>
-        <fieldset disabled={locked || saving} className="brand-actions">
+        <fieldset disabled={locked || saving}>
           <legend>What the assistant may do</legend>
+          <p className="field-hint">When a customer asks for something that is off, your team gets the conversation.</p>
           <div className="brand-switches">
             {(Object.keys(ACTIONS) as WriteOp[]).map((op) => (
               <Switch
@@ -111,24 +114,25 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
               />
             ))}
           </div>
-          <p className="field-hint">When a customer asks for something that is off, your team gets the conversation.</p>
         </fieldset>
-        <fieldset disabled={locked || saving} className="brand-limits">
+        <fieldset disabled={locked || saving}>
           <legend>When a person takes over</legend>
-          <SelectField
-            label="Changes of a booked slot"
-            hint="The next change goes to your team."
-            value={String(form.max_reschedules)}
-            options={TRIES(0, 5)}
-            onChange={(n) => change({ max_reschedules: Number(n) })}
-          />
-          <SelectField
-            label="Pincodes that do not work"
-            hint="After this many, your team gets it."
-            value={String(form.max_pincode_failures)}
-            options={TRIES(1, 5)}
-            onChange={(n) => change({ max_pincode_failures: Number(n) })}
-          />
+          <div className="brand-numbers">
+            <SelectField
+              label="Changes of a booked slot"
+              hint="The next change goes to your team."
+              value={String(form.max_reschedules)}
+              options={TRIES(0, 5)}
+              onChange={(n) => change({ max_reschedules: Number(n) })}
+            />
+            <SelectField
+              label="Pincodes that do not work"
+              hint="After this many, your team gets it."
+              value={String(form.max_pincode_failures)}
+              options={TRIES(1, 5)}
+              onChange={(n) => change({ max_pincode_failures: Number(n) })}
+            />
+          </div>
         </fieldset>
         {!locked && (
           <div className="brand-save">
@@ -157,8 +161,9 @@ export default function Settings({ me }: { me: Me }) {
     <AppShell title="Settings" subtitle="How the assistant speaks for each brand, and what it may do.">
       <div className="stack">
         {locked && (
-          <p className="notice">
-            <span>You can read these settings. Changing them needs an admin account.</span>
+          <p className="settings-locked">
+            <Lock aria-hidden="true" />
+            You can read these settings. Changing them needs an admin account.
           </p>
         )}
         <AsyncView

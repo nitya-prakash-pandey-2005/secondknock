@@ -3,6 +3,7 @@
 import csv
 import io
 import uuid
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
@@ -19,6 +20,9 @@ def test_a_cursor_comes_back_exactly() -> None:
     # Another offset is the same moment.
     india = Cursor(cursor.updated_at.astimezone(timezone(timedelta(hours=5.5))), cursor.ref)
     assert Cursor.decode(india.encode()) == cursor
+    # Whether it stands with those who need a person.
+    waiting = replace(cursor, needs_human=True)
+    assert Cursor.decode(waiting.encode()) == waiting != cursor
 
 
 def test_a_period_is_whole_indian_days() -> None:

@@ -13,6 +13,7 @@ import type {
   Metrics,
   NewChat,
   NewMessage,
+  Overview,
   PersonMessage,
   Quality,
   Seen,
@@ -154,6 +155,10 @@ export interface ConversationFilter {
   brand_id?: string;
   needs_human?: string;
   awb?: string;
+  outcome?: string;
+  disputed?: string;
+  /** Only those whose first message from us went out on this day or later. */
+  from?: string;
   cursor?: string;
 }
 
@@ -181,6 +186,7 @@ export const api = {
   /** The browser does not say why it could not open the stream of events. This call fails with the reason. */
   tryEvents: () => call<void>(EVENTS_URL, { take: "nothing" }),
 
+  overview: (signal?: AbortSignal) => call<Overview>(`${CONSOLE}/overview`, { signal }),
   metrics: (period: Period, brand_id: string | undefined, signal?: AbortSignal) =>
     call<Metrics>(`${CONSOLE}/metrics${query({ ...period, brand_id })}`, { signal }),
   exportCsv: (period: Period) => call<Blob>(`${CONSOLE}/export.csv${query({ ...period })}`, { take: "file" }),
