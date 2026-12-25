@@ -68,7 +68,7 @@ async def test_a_new_failure_is_messaged_once_and_then_costs_one_call_for_each_p
         await office.worker.newest()
         (first,) = await office.conversations()
         assert (first.channel, first.simulated) == ("web_chat", False)
-        assert await office.said_by_bot(first.id) == ["open_not_reachable"]
+        assert await office.said_by_bot(first.id) == ["title_brand_cash+open_not_reachable"]
 
         office.calls.clear()
         for _ in range(3):
@@ -93,7 +93,7 @@ async def test_poll_sweep_webhook_and_csv_at_the_same_moment(offices: OpenOffice
             import_awbs(office.db, second.engine, "demo", [awb]),
         )
         (conversation,) = await office.conversations()
-        assert await office.said_by_bot(conversation.id) == ["open_not_reachable"]
+        assert await office.said_by_bot(conversation.id) == ["title_brand_cash+open_not_reachable"]
         mine = NdrEventRow.tenant_id == office.tenant_id
         assert await shop.count(NdrEventRow, mine) == 1
 
@@ -110,7 +110,9 @@ async def test_a_worker_that_dies_at_any_step_of_a_poll(offices: OpenOffice, aft
             office.new_worker()
             await office.worker.newest()
             (conversation,) = await office.conversations()
-            assert await office.said_by_bot(conversation.id) == ["open_not_reachable"]
+            assert await office.said_by_bot(conversation.id) == [
+                "title_brand_cash+open_not_reachable"
+            ]
             if not reaper.dead:
                 # The list, the shipment and the start.
                 assert kill_at > 3

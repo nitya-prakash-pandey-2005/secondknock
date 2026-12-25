@@ -14,6 +14,7 @@ SAMPLE = {
     "address": "12 Example Road, near the park, 560038",
     "pincode": "560038",
     "amount": "1499",
+    "brand": "Example Shop",
 }
 AUTOMATED = {
     Language.EN: "automated",

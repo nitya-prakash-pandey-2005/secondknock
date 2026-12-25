@@ -5,7 +5,8 @@ Nobody sees a phone number or a conversation ID: whoever has the ID can write as
 A viewer, and so every guest, also sees no address, pincode or full name. For text that people
 typed, removing what we know is not enough: a new address is not known yet. So it works the
 other way round. A message that may be about an address is hidden, and in any other message a
-viewer sees only the words of our own vocabulary. That hides some harmless words too.
+viewer sees only words that we use ourselves: those that our rules know, and those of our own
+messages. That hides some harmless words too.
 """
 
 import re
@@ -34,10 +35,10 @@ HIDDEN = "•••"
 _NOTHING_KNOWN = KnownValues(None, None, ())
 # Only these exact words. The rules also accept a word that begins like one of them, but then
 # "varadh" (Tamil for "will not come") would show the name Varadharajan.
-_VOCABULARY = frozenset(word.removesuffix("*") for word in (*ENGLISH, *HINDI, *TAMIL))
+_RULE_WORDS = frozenset(word.removesuffix("*") for word in (*ENGLISH, *HINDI, *TAMIL))
 # Values of an approved reply, and of a courier action, that say nothing about the person.
 # The amount is shown to everybody beside the conversation too.
-_PUBLIC_PARAMS = frozenset({"date", "slot", "amount"})
+_PUBLIC_PARAMS = frozenset({"date", "slot", "amount", "brand"})
 _PUBLIC_WISHES = frozenset({"date", "slot", "mode", "reason"})
 # After one of these, the customer's next words may be a part of the address.
 _ABOUT_ADDRESS = frozenset(
@@ -46,6 +47,20 @@ _ABOUT_ADDRESS = frozenset(
     | {"detail_address_part"}
     | {"pincode_bad_format", "pincode_not_served", "address_unchanged", "ask_what_to_change"}
 )
+
+
+def _words_of_our_messages() -> frozenset[str]:
+    """Not of those about an address: a "temple" in an answer is a piece of one."""
+    texts = (
+        "".join(f"{literal} " for literal, *_ in Formatter().parse(template))
+        for language in Language
+        for key, template in catalogue(language).replies.items()
+        if key not in _ABOUT_ADDRESS
+    )
+    return frozenset(word for text in texts for word in split_words(fold(text)))
+
+
+_VOCABULARY = _RULE_WORDS | _words_of_our_messages()
 # The checks for an address get slow for very long texts.
 _LONGEST_READ = 500
 

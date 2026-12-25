@@ -227,6 +227,7 @@ async def context_of(
         wrong_part=wrong_part(Reason(event.reason), event.remark) if event else None,
         cod_amount=shipment.cod_amount,
         payment_mode=shipment.payment_mode,
+        brand=shipment.brand_name,
     )
 
 

@@ -28,8 +28,8 @@ _SMALL = folded_set(
 # Every word for parcel, order or delivery, in every language, is read as "parcel".
 _PARCEL = folded_set("parcel")
 _WHAT = folded_set(
-    """what whats which kya kaunsa konsa kaunsi konsi kis kaun enna entha
-    क्या कौनसा कौनसी किस कौन என்ன எந்த"""
+    """what whats which kya kaunsa konsa kaunsi konsi kaunse konse kis kaun enna entha
+    क्या कौनसा कौनसी कौनसे किस कौन என்ன எந்த"""
 )
 _WHO = folded_set("who whos kaun kon yaaru yaru कौन யார் யாரு")
 _TALKING = folded_set(
@@ -39,6 +39,20 @@ _TALKING = folded_set(
 _MACHINE = folded_set("scam fraud fake bot robot real genuine human ai machine person computer")
 _THIS_ONE = folded_set("you u this it aap ye yeh yah neenga idhu आप यह ये நீங்க இது scam fraud bot")
 _COMPANY = folded_set("company name naam kampani peyar नाम कंपनी பெயர்")
+_SELLER = folded_set(
+    """seller brand company shop store website dukan dukaan kadai kampani
+    सेलर विक्रेता ब्रांड कंपनी दुकान वेबसाइट செல்லர் விற்பனையாளர் பிராண்ட் கம்பெனி கடை நிறுவனம்"""
+)
+_WHO_SENT = _WHO | folded_set("kisne किसने yaaru")
+_WHOSE = folded_set("whose kiska kiski किसका किसकी yaaroda யாரோட")
+_SENT = folded_set(
+    """from sent sending sender bheja bheji bheje bhejne भेजा भेजी भेजे भेजने
+    anuppinaanga anuppinanga anupinanga anuppunanga anuppichanga anuppinadhu
+    அனுப்பினாங்க அனுப்பியது அனுப்பினது அனுப்பினார்கள்"""
+)
+_WHERE = folded_set("where kahan kaha kidhar कहां कहाँ enga engey எங்க எங்கே எங்கிருந்து engirundhu")
+_OUT_OF = folded_set("from se से irundhu irundu erundhu இருந்து எங்கிருந்து engirundhu")
+_CAME = folded_set("came coming aaya aayi aya ayi आया आई vandhuchu vandhirukku வந்துச்சு வந்திருக்கு")
 _DAY = folded_set("today tomorrow aaj kal आज कल inniku naalaikku இன்னைக்கு நாளைக்கு நாளை")
 _WHEN = folded_set(
     """when kab कब eppo eppodhu eppoludhu எப்போ எப்போது எப்பொழுது
@@ -148,6 +162,12 @@ _PATTERNS = (
     _Pattern(Question.WHO, (_WHO,), _TALKING),
     _Pattern(Question.WHO, (_MACHINE, _THIS_ONE), folded_set("or automated"), needs_mark=True),
     _Pattern(Question.WHO, (_COMPANY, _WHAT), _TALKING | _PARCEL),
+    # The answer to "who are you" also says whose parcel it is.
+    _Pattern(Question.WHO, (_WHAT | _WHO_SENT, _SELLER), _TALKING | _PARCEL | _SENT | _CAME),
+    _Pattern(Question.WHO, (_WHO_SENT, _SENT), _TALKING | _PARCEL),
+    _Pattern(Question.WHO, (_WHOSE, _PARCEL)),
+    _Pattern(Question.WHO, (_WHERE, _OUT_OF), _PARCEL | _CAME | _TALKING),
+    _Pattern(Question.WHO, (_COMPANY,), needs_mark=True),
     _Pattern(Question.CALL, (_CALL, _WILL_CALL), _CALL_BESIDE, needs_mark=True),
     _Pattern(Question.CALL, (_CALL, _ON_THE_WAY, _COMING | _PARCEL), _CALL_BESIDE),
     _Pattern(Question.EXACT_TIME, (_HOURS, _WHICH_HOUR), _HOUR_BESIDE),

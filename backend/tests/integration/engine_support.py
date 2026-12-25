@@ -59,6 +59,9 @@ def said(*refs: str | tuple[str, dict[str, str]], language: Language = Language.
     return render_message(found, language)
 
 
+# The line above our first message, and the one when there is nothing left to pay or to ask.
+ABOUT = ("title_brand_cash", {"brand": "Test Brand", "amount": "499"})
+ABOUT_SETTLED = ("title_brand", {"brand": "Test Brand"})
 BOOKED = said(("done_reattempt", TOMORROW))
 RECEIVED = said("received")
 STOPPED = said("opted_out")

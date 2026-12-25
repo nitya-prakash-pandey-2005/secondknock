@@ -48,7 +48,12 @@ ABOUT_ADDRESS = frozenset(
     | {"done_address", "pincode_bad_format", "pincode_not_served"}
 )
 # A call comes after the first message and the reminder, and nobody can say 500 letters.
-_ONLY_WRITTEN = ABOUT_ADDRESS | {"reminder", "reminder_slot", "message_too_long"}
+_ONLY_WRITTEN = ABOUT_ADDRESS | {
+    *("title_brand", "title_brand_cash"),
+    *("reminder", "reminder_slot", "message_too_long"),
+}
+# This has no file yet. A voice of the customer's own device says it.
+_NOT_RECORDED = frozenset({"answer_contents"})
 _SAYABLE = frozenset({"date", "slot"})
 _HAS_A_WORD = re.compile(r"\w")
 _DAYS = range(1, 32)
@@ -89,7 +94,8 @@ def say_reply(ref: TemplateRef, language: Language) -> Spoken:
     text, aloud = render(ref, language), render(ref, voice)
     if not ref.params.keys() <= _SAYABLE:
         return Spoken(text, aloud, voice, (), is_private=True)
-    return Spoken(text, aloud, voice, tuple(_pieces(ref, voice)))
+    pieces = () if ref.key in _NOT_RECORDED else tuple(_pieces(ref, voice))
+    return Spoken(text, aloud, voice, pieces)
 
 
 def say_private(text: str, language: Language) -> Spoken:
@@ -101,12 +107,16 @@ def is_said_in_calls(key: str) -> bool:
     return key not in _ONLY_WRITTEN and not key.startswith("open_")
 
 
+def has_a_file(key: str) -> bool:
+    return is_said_in_calls(key) and key not in _NOT_RECORDED
+
+
 def every_part(voice: Language) -> tuple[str, ...]:
     """Everything that needs an audio file, each once, always in the same order."""
     words = catalogue(voice)
     parts: list[str] = [*_lines(voice).values()]
     for key, template in words.replies.items():
-        if is_said_in_calls(key) and placeholders(template) <= _SAYABLE:
+        if has_a_file(key) and placeholders(template) <= _SAYABLE:
             parts += (piece for piece, field in _split(template) if field is None)
     parts += (piece for piece, field in _split(words.date_format) if field is None)
     parts += [*words.weekdays, *map(str, _DAYS), *words.months, *words.slots.values()]

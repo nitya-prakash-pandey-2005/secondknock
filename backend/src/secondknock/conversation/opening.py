@@ -1,5 +1,6 @@
 """How a conversation begins: which language we guess, and what is already true. No database."""
 
+from dataclasses import replace
 from datetime import date
 
 from secondknock.contracts import (
@@ -13,7 +14,8 @@ from secondknock.contracts import (
     Slot,
     TemplateRef,
 )
-from secondknock.decisions.decide import open_conversation
+from secondknock.decisions.decide import open_conversation, rupees
+from secondknock.tms.brand_name import shown_brand
 from secondknock.tms.models import NdrEvent, ShipmentState
 from secondknock.tms.remarks import name_of_remark, wrong_part
 
@@ -41,8 +43,24 @@ def open_for(
     """The first message. `shipment` is None if nobody asked the courier for the state of today.
 
     A failed attempt that is still open gets the question for its reason. Otherwise we say how
-    the delivery stands, and the customer can still change it.
+    the delivery stands, and the customer can still change it. Above it stands whose parcel it is.
     """
+    opening = _open_for(event, shipment, policy, today)
+    is_open = opening.state.lifecycle is not Lifecycle.DONE
+    mode = (shipment.payment_mode if shipment else event.payment_mode) or ""
+    brand = shown_brand(event.brand)
+    if brand is None:
+        return opening
+    title = TemplateRef("title_brand", {"brand": brand})
+    if is_open and mode.upper() == "COD" and event.cod_amount:
+        amount = rupees(event.cod_amount)
+        title = TemplateRef("title_brand_cash", {"brand": brand, "amount": amount})
+    return replace(opening, replies=(title, *opening.replies))
+
+
+def _open_for(
+    event: NdrEvent, shipment: ShipmentState | None, policy: BrandPolicy, today: date
+) -> Decision:
     reason = Reason.parse(event.reason_code)
     normal = open_conversation(
         reason,

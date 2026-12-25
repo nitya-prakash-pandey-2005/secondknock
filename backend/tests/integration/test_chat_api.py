@@ -15,7 +15,13 @@ from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from integration.engine_support import BOOK_TOMORROW, BOOKED, TOMORROW, said
+from integration.engine_support import (
+    ABOUT,
+    BOOK_TOMORROW,
+    BOOKED,
+    TOMORROW,
+    said,
+)
 from integration.outbox_support import always, failing
 from integration.worker_support import Office, open_office
 from secondknock.api.chat import _Limits
@@ -91,7 +97,7 @@ async def test_a_visitor_opens_a_chat(office: Office) -> None:
             {
                 "seq": message["seq"],
                 "author": "bot",
-                "text": said("open_address", language=Language.TA),
+                "text": said(ABOUT, "open_address", language=Language.TA),
                 "at": message["at"],
                 "client_message_id": None,
                 "spoken": False,

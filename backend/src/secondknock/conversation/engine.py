@@ -155,6 +155,7 @@ from secondknock.decisions.withdrawal import (
 from secondknock.outbox.store import Refused, Report, Settled, Trouble, Withdrawn
 from secondknock.outbox.writer import Outbox
 from secondknock.safety.masking import KnownValues
+from secondknock.tms.brand_name import shown_brand
 from secondknock.tms.errors import TmsError, TmsUnauthorized, TmsUnavailable
 from secondknock.tms.models import NdrEvent, ShipmentState
 from secondknock.tms.port import DEFAULT_TOTAL_SECONDS, Courier
@@ -360,6 +361,7 @@ class Engine:
         only = next(iter(brands.values())) if len(brands) == 1 else None
         values = {
             "brand_id": brands.get(event.brand or "", only),
+            "brand_name": shown_brand(event.brand),
             "status": clean(shipment.status),
             "payment_mode": clean(shipment.payment_mode),
             "cod_amount": event.cod_amount,

@@ -257,6 +257,8 @@ class DecisionContext:
     # None: nothing to pay in cash, or not known.
     cod_amount: Decimal | None = None
     payment_mode: str | None = None
+    # The shop that sent the parcel. None: not known, or not fit to be shown.
+    brand: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

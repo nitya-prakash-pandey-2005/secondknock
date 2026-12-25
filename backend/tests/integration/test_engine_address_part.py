@@ -6,7 +6,13 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from integration.engine_support import Shop, dump, open_shop, said
+from integration.engine_support import (
+    ABOUT,
+    Shop,
+    dump,
+    open_shop,
+    said,
+)
 from secondknock.contracts import Language
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Message, NdrEvent
@@ -38,7 +44,7 @@ async def everything_we_sent(shop: Shop, conversation: str) -> str:
 
 async def test_only_the_pincode_is_asked_and_the_whole_address_is_saved(shop: Shop) -> None:
     awb, conversation, first = await opened(shop, "Pincode mismatch")
-    assert first == said("open_address_pincode")
+    assert first == said(ABOUT, "open_address_pincode")
 
     asked = await shop.say(conversation, NEW_PINCODE)
     assert asked == [said(("detail_address_part", {"address": NEW_PINCODE}), "confirm")]

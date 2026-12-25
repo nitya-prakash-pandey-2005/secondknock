@@ -16,6 +16,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.engine_support import (
+    ABOUT,
+    ABOUT_SETTLED,
     ADDRESS_TEXT,
     BOOK_TOMORROW,
     BOOKED,
@@ -65,7 +67,7 @@ async def test_a_conversation_from_start_to_booking(shop: Shop) -> None:
     assert started.status_code == 200
     body = started.json()
     assert set(body) == {"conversation_id", "messages"}
-    assert body["messages"] == [{"text": said("open_not_reachable")}]
+    assert body["messages"] == [{"text": said(ABOUT, "open_not_reachable")}]
 
     conversation = body["conversation_id"]
     answer = await shop.browser.post(
@@ -283,7 +285,7 @@ async def test_a_booked_shipment_is_called_booked_and_can_be_changed(shop: Shop)
     await write_at_the_courier(shop, "reattempt", BOOK_TOMORROW[1])
     started = (await shop.post_start()).json()
     booked = ("already_booked", BOOK_TOMORROW[1])
-    assert started["messages"] == [{"text": said("open_greeting", booked)}]
+    assert started["messages"] == [{"text": said(ABOUT_SETTLED, "open_greeting", booked)}]
     conversation = started["conversation_id"]
     await shop.say(conversation, "make it the morning")
     await shop.say(conversation, "yes")
@@ -295,7 +297,9 @@ async def test_a_returned_shipment_says_so_and_a_change_of_mind_goes_to_a_person
 ) -> None:
     await write_at_the_courier(shop, "rto", {"reason": "refused"})
     started = (await shop.post_start()).json()
-    assert started["messages"] == [{"text": said("open_greeting", "return_already_sent")}]
+    assert started["messages"] == [
+        {"text": said(ABOUT_SETTLED, "open_greeting", "return_already_sent")}
+    ]
     conversation = started["conversation_id"]
     assert await shop.say(conversation, "bring it tomorrow evening") == [said("handover")]
     assert [op for op, _ in shop.done] == ["rto"]
@@ -305,7 +309,7 @@ async def test_a_shipment_with_nothing_open_says_so(shop: Shop) -> None:
     shipment = shop.tms._tenants[shop.api_key].shipments[shop.awb]
     shipment.status, shipment.ndr_open = "DELIVERED", False
     messages = (await shop.post_start()).json()["messages"]
-    assert messages == [{"text": said("open_greeting", "no_open_problem")}]
+    assert messages == [{"text": said(ABOUT_SETTLED, "open_greeting", "no_open_problem")}]
 
 
 async def test_after_stop_a_new_start_stays_silent(shop: Shop) -> None:
@@ -359,7 +363,7 @@ async def test_a_new_start_waits_for_an_unfinished_write(shop: Shop) -> None:
     shop.time.clock.advance(301)
     started = (await shop.post_start()).json()
     booked = ("already_booked", BOOK_TOMORROW[1])
-    assert started["messages"] == [{"text": said("open_greeting", booked)}]
+    assert started["messages"] == [{"text": said(ABOUT_SETTLED, "open_greeting", booked)}]
     assert shop.done == [BOOK_TOMORROW]
 
 
@@ -387,7 +391,7 @@ async def test_a_start_waits_for_a_yes_that_comes_in_between(
         assert await answers[0]
         [(op, booking)] = shop.done
         assert op == "reattempt"
-        text = said("open_greeting", ("already_booked", booking))
+        text = said(ABOUT_SETTLED, "open_greeting", ("already_booked", booking))
         assert started.json()["messages"] == [{"text": text}]
 
 

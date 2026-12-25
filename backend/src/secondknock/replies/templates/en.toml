@@ -15,6 +15,8 @@ evening = "evening"
 
 [replies]
 # The first message
+title_brand = "Your parcel from {brand}"
+title_brand_cash = "Your parcel from {brand}, cash on delivery: Rs {amount}"
 open_not_reachable = "Hello! This is an automated delivery assistant. We could not deliver your parcel because we could not reach you. Which day and time would suit you: morning, afternoon or evening? We can come within the next 3 days, except Sunday. Reply STOP to stop these messages."
 open_address = "Hello! This is an automated delivery assistant. We could not deliver your parcel because there is a problem with the address. Please send the house number and street, a nearby landmark and the 6-digit pincode. Reply STOP to stop these messages."
 open_address_house = "Hello! This is an automated delivery assistant. We could not deliver your parcel because the house or flat number seems to be missing in the address. Please send it, with the name of the building if there is one. Reply STOP to stop these messages."
@@ -96,10 +98,11 @@ reminder_slot = "A reminder: no delivery day is booked for your parcel yet. Whic
 
 # Answers to ordinary questions
 answer_who = "This is an automated assistant. We are writing because your parcel could not be delivered."
+answer_who_brand = "This is an automated assistant. We are writing because your parcel from {brand} could not be delivered."
 answer_amount = "The amount to pay in cash on delivery is Rs {amount}."
 answer_amount_online = "This order is set to online payment, not cash."
 answer_amount_unknown = "We do not have the amount for this order here."
-answer_contents = "We do not know what is in the parcel. The seller can tell you."
+answer_contents = "For your privacy we do not say here what is in the parcel. The seller can tell you."
 answer_needs_yes = "It is not confirmed yet. We need your Yes first."
 answer_not_booked = "No delivery is booked at the moment."
 answer_exact_time = "We cannot tell you an exact time. You can choose morning, afternoon or evening."

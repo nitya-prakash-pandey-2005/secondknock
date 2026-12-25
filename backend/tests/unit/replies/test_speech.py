@@ -10,6 +10,7 @@ from secondknock.replies.speech import (
     ABOUT_ADDRESS,
     CallLine,
     every_part,
+    has_a_file,
     is_said_in_calls,
     say_line,
     say_reply,
@@ -44,7 +45,7 @@ def test_every_day_and_every_reply_is_on_the_list(language: Language) -> None:
     known = set(every_part(voice_of(language)))
     for key, template in catalogue(language).replies.items():
         needed = placeholders(template)
-        if not is_said_in_calls(key) or not needed <= {"date", "slot"}:
+        if not has_a_file(key) or not needed <= {"date", "slot"}:
             continue
         for number, slot in enumerate([*Slot] * 130):
             day = (date(2026, 1, 1) + timedelta(days=number)).isoformat()
@@ -62,6 +63,14 @@ def test_hinglish_is_shown_in_latin_letters_and_spoken_from_the_hindi_sentence()
     shown, hindi = say_reply(BOOKED, Language.HINGLISH), say_reply(BOOKED, Language.HI)
     assert shown.text == render(BOOKED, Language.HINGLISH)
     assert (shown.aloud, shown.voice, shown.parts) == (hindi.text, Language.HI, hindi.parts)
+
+
+@pytest.mark.parametrize("language", Language)
+def test_a_sentence_without_a_file_is_still_said(language: Language) -> None:
+    spoken = say_reply(TemplateRef("answer_contents"), language)
+    assert is_said_in_calls("answer_contents")
+    assert (spoken.parts, spoken.is_private) == ((), False)
+    assert spoken.aloud not in every_part(voice_of(language))
 
 
 @pytest.mark.parametrize("language", Language)

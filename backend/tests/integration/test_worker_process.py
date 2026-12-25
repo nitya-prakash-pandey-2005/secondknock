@@ -67,7 +67,9 @@ async def test_two_workers_by_mistake_then_sigterm(
                 time.sleep(0.2)
             assert all(healthy(home) for home in homes)
             (conversation,) = await office.conversations()
-            assert await office.said_by_bot(conversation.id) == ["open_not_reachable"]
+            assert await office.said_by_bot(conversation.id) == [
+                "title_brand_cash+open_not_reachable"
+            ]
             asked = time.monotonic()
             for worker in workers:
                 worker.send_signal(signal.SIGTERM)

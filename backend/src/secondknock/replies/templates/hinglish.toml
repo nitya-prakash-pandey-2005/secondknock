@@ -15,6 +15,8 @@ evening = "shaam"
 
 [replies]
 # The first message
+title_brand = "{brand} se aapka parcel"
+title_brand_cash = "{brand} se aapka parcel, cash on delivery: Rs {amount}"
 open_not_reachable = "Namaste! Yeh ek automated delivery assistant hai. Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
 open_address = "Namaste! Yeh ek automated delivery assistant hai. Address mein kuch dikkat hone se aapka parcel deliver nahi ho saka. Kripya ghar ka number aur gali, paas ka landmark aur 6 digit ka pincode bhejein. Yeh messages band karne ke liye STOP likhein."
 open_address_house = "Namaste! Yeh ek automated delivery assistant hai. Address mein ghar ya flat ka number nahi mila, isliye aapka parcel deliver nahi ho saka. Kripya number bhejein, aur building ka naam ho to woh bhi. Yeh messages band karne ke liye STOP likhein."
@@ -96,10 +98,11 @@ reminder_slot = "Ek reminder: aapke parcel ki delivery ka din abhi book nahi hua
 
 # Answers to ordinary questions
 answer_who = "Yeh ek automated assistant hai. Aapka parcel deliver nahi ho saka, isliye hum message kar rahe hain."
+answer_who_brand = "Yeh ek automated assistant hai. {brand} se aapka parcel deliver nahi ho saka, isliye hum message kar rahe hain."
 answer_amount = "Delivery par cash mein Rs {amount} dene hain."
 answer_amount_online = "Is order ka payment online set hai, cash nahi."
 answer_amount_unknown = "Is order ka amount hamare paas yahan nahi hai."
-answer_contents = "Humein nahi pata ki parcel mein kya hai. Yeh seller bata sakta hai."
+answer_contents = "Aapki privacy ke liye hum yahan nahi batate ki parcel mein kya hai. Yeh seller bata sakta hai."
 answer_needs_yes = "Yeh abhi confirm nahi hua hai. Pehle aapka Haan chahiye."
 answer_not_booked = "Abhi koi delivery book nahi hai."
 answer_exact_time = "Hum exact time nahi bata sakte. Aap subah, dopahar ya shaam chun sakte hain."

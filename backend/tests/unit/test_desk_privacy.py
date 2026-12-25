@@ -135,6 +135,23 @@ def test_a_guest_reads_no_piece_of_an_address(text: str, may_be_address: bool) -
         assert piece not in shown
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "please help, my parcel has not arrived yet",
+        "aapne kal ka bola tha, madad kijiye",
+        "உதவி வேண்டும்",
+    ],
+)
+def test_a_guest_reads_words_that_we_use_ourselves(text: str) -> None:
+    assert HIDDEN not in read(text)
+
+
+def test_our_questions_for_an_address_show_no_landmark() -> None:
+    for text in ("near the temple", "opposite the school", "behind the big shop"):
+        assert HIDDEN in read(text)
+
+
 def test_after_a_question_for_the_address_one_strange_word_hides_everything() -> None:
     assert read("yes tomorrow Marigold", may_be_address=False) == f"yes tomorrow {HIDDEN}"
     assert read("yes tomorrow Marigold", may_be_address=True) == HIDDEN
@@ -160,7 +177,7 @@ def test_only_a_person_or_an_address_question_asks_for_an_address() -> None:
 def test_our_own_sentences_show_a_guest_everything_but_the_address(language: Language) -> None:
     replies = catalogue(language).replies
     values = {"address": "Flat 7, Marigold", "pincode": "400021"}
-    public = {"date": "2026-12-22", "slot": "evening", "amount": "499"}
+    public = {"date": "2026-12-22", "slot": "evening", "amount": "499", "brand": "Example Shop"}
     for key, template in replies.items():
         params = {name: (values | public)[name] for name in placeholders(template)}
         first, second = TemplateRef(key, params), TemplateRef("confirm")

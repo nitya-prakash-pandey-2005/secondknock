@@ -337,6 +337,9 @@ class Shipment(_Id, _Tenant, _Created, Base):
 
     awb: Mapped[str]
     brand_id: Mapped[uuid.UUID | None]
+    # What the courier calls the shop, if we can show it. A client may have one entry in `brands`
+    # for all of its shops.
+    brand_name: Mapped[str | None]
     status: Mapped[str]
     payment_mode: Mapped[str | None]
     cod_amount: Mapped[Decimal | None]

@@ -19,7 +19,7 @@ from secondknock.db.models import Channel, Message
 from secondknock.workers.timers import TimerEvent
 
 type OpenOffice = Callable[..., AbstractAsyncContextManager[Office]]
-OPENING = "open_not_reachable"
+OPENING = "title_brand_cash+open_not_reachable"
 
 
 @pytest.fixture

@@ -13,6 +13,7 @@ are writes it sends nothing until the courier answers, and then:
 
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 
 from secondknock.clock import IST
 from secondknock.contracts import (
@@ -143,7 +144,7 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
     if u.question is Question.THANKS and not asked and state.lifecycle in _ENDED:
         return Decision(state, replies=(TemplateRef("answer_thanks"),))
     if state.facts.cancel:
-        return _after_return(state, u, asked)
+        return _after_return(state, u, asked, ctx)
     if asked - {WriteOp.PREPAID} - ctx.policy.allowed_ops:
         return _hand_over(state, HandoverReason.ACTION_NOT_ALLOWED)
 
@@ -379,7 +380,13 @@ def _answer(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _status(state, ctx)
     if u.question is Question.AMOUNT:
         return (_amount(state, ctx),)
-    return (TemplateRef(_FIXED_ANSWERS[u.question]),)
+    return (_fixed_answer(u.question, ctx),)
+
+
+def _fixed_answer(question: Question, ctx: DecisionContext) -> TemplateRef:
+    if question is Question.WHO and ctx.brand:
+        return TemplateRef("answer_who_brand", {"brand": ctx.brand})
+    return TemplateRef(_FIXED_ANSWERS[question])
 
 
 def _status(state: ConversationState, ctx: DecisionContext) -> Replies:
@@ -392,12 +399,15 @@ def _status(state: ConversationState, ctx: DecisionContext) -> Replies:
     return (TemplateRef("answer_not_booked"),)
 
 
+def rupees(amount: Decimal) -> str:
+    return f"{amount:.2f}".removesuffix(".00")
+
+
 def _amount(state: ConversationState, ctx: DecisionContext) -> TemplateRef:
     if state.facts.prepaid or (ctx.payment_mode or "").upper().startswith("PREPAID"):
         return TemplateRef("answer_amount_online")
     if ctx.cod_amount:
-        amount = f"{ctx.cod_amount:.2f}".removesuffix(".00")
-        return TemplateRef("answer_amount", {"amount": amount})
+        return TemplateRef("answer_amount", {"amount": rupees(ctx.cod_amount)})
     return TemplateRef("answer_amount_unknown")
 
 
@@ -497,7 +507,7 @@ def _after_no(plan: Plan, u: Understanding, ctx: DecisionContext, lead: Replies)
 
 
 def _after_return(
-    state: ConversationState, u: Understanding, asked: frozenset[WriteOp]
+    state: ConversationState, u: Understanding, asked: frozenset[WriteOp], ctx: DecisionContext
 ) -> Decision:
     """The courier would still accept other writes after a return, so they are blocked here."""
     if asked - {WriteOp.RTO} or (Intent.DENY in u.intents and not asked):
@@ -509,7 +519,7 @@ def _after_return(
     state = replace(state, lifecycle=Lifecycle.DONE)
     # An hour, a call or an amount no longer matters after a return.
     fits = u.question in (Question.WHO, Question.CONTENTS)
-    answer = (TemplateRef(_FIXED_ANSWERS[u.question]),) if u.question and fits else ()
+    answer = (_fixed_answer(u.question, ctx),) if u.question and fits else ()
     return Decision(state, replies=(*answer, TemplateRef("return_already_sent")))
 
 

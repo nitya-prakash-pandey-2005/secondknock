@@ -20,6 +20,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.engine_support import (
+    ABOUT,
     ADDRESS_TEXT,
     BOOK_TOMORROW,
     BOOKED,
@@ -321,7 +322,7 @@ async def test_a_day_and_a_yes_by_voice_book_once(office: Office) -> None:
     # The chat has every word of it, and says which ones were spoken.
     shown = [(m["author"], m["text"], m["spoken"]) for m in booked["chat"]["messages"]]
     assert shown == [
-        ("bot", said("open_not_reachable"), False),
+        ("bot", said(ABOUT, "open_not_reachable"), False),
         ("bot", said("reminder"), False),
         ("bot", said("ask_day_slot"), True),
         ("customer", "Tomorrow evening.", True),

@@ -178,7 +178,7 @@ def _summary(case: Case, line: Line, who: SignedIn) -> Summary:
     return Summary(
         ref=row.ref,
         awb=shipment.awb,
-        brand=case.brand,
+        brand=shipment.brand_name or case.brand,
         customer_name=view.name(shown_name(shipment.customer_name, shipment.awb)),
         city=without_secrets(shipment.city) if shipment.city else shipment.city,
         reason=Reason(row.reason),
@@ -475,9 +475,7 @@ def _latest(
         language=Language(case.row.language),
         simulated=case.row.simulated,
         asked=None if is_stop else _asked(before, view),
-        receipts=[
-            _receipt(write, decision, yes, None, view, known) for write, decision in writes
-        ],
+        receipts=[_receipt(write, decision, yes, None, view, known) for write, decision in writes],
     )
 
 
