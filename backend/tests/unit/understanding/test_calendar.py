@@ -362,3 +362,38 @@ def test_a_night_keeps_the_day_and_asks_for_the_slot() -> None:
     found = read("tomorrow night")
     assert (found.day, found.slot) == (DayWord.TOMORROW, None)
     assert found.needs_clarification
+
+
+@pytest.mark.parametrize(
+    ("text", "slot"),
+    [
+        ("yesterday evening", Slot.EVENING),
+        ("Yesterday.", None),
+        ("last night", None),
+        ("beete kal shaam ko", Slot.EVENING),
+        ("yesterday at 10 am", Slot.MORNING),
+        ("நேற்று மாலை", Slot.EVENING),
+    ],
+)
+def test_only_a_day_that_is_over_is_read_as_that_day(text: str, slot: Slot | None) -> None:
+    # The decision then says that this time has passed, and offers the next one.
+    u = read(text)
+    assert (u.intents, u.on_date, u.slot) == ({Intent.RESCHEDULE}, date(2026, 12, 20), slot)
+    assert not u.needs_clarification
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "yesterday?",
+        "nobody came yesterday",
+        "not yesterday",
+        "yesterday I was home",
+        "yesterday evening your boy called",
+        "it was yesterday",
+        "yesterday or tomorrow",
+        "stop, yesterday",
+    ],
+)
+def test_a_story_about_yesterday_is_not_a_wish_for_it(text: str) -> None:
+    assert read(text).on_date is None

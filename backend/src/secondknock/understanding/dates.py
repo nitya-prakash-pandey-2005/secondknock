@@ -199,13 +199,28 @@ def find_day(text: str) -> DayWord | None:
 
 def find_when(message: Sequence[Sentence], today: date | None = None) -> When:
     """`today` is only needed to complete a calendar date. Without it the real date counts."""
-    found = _Findings(today or SystemClock().now().date())
+    today = today or SystemClock().now().date()
+    if _is_only_yesterday(message):
+        slot, two_slots = _one([_SLOTS[word] for word in message[0].words if word in _SLOTS])
+        return When(on_date=today - timedelta(days=1), slot=slot, unclear=two_slots)
+    found = _Findings(today)
     for sentence in message:
         before: Clause | None = None
         for clause in sentence.clauses:
             _read_clause(clause, before, found)
             before = clause
     return _settle(found)
+
+
+def _is_only_yesterday(message: Sequence[Sentence]) -> bool:
+    """True for "yesterday evening" as the whole message. It answers "Which day?" with a day
+    that is over, and with any other word it is a story."""
+    return (
+        len(message) == 1
+        and not message[0].question
+        and "yesterday" in message[0].words
+        and set(message[0].words) <= {"yesterday", *_SLOTS}
+    )
 
 
 def _groups(words: Sequence[str]) -> list[tuple[int, int]]:

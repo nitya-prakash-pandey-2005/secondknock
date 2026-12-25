@@ -152,6 +152,17 @@ async def test_a_date_without_a_year_follows_our_own_clock(shop: Shop) -> None:
     assert shop.done == [("reattempt", FRIDAY)]
 
 
+async def test_yesterday_evening_is_over_and_the_next_evening_is_offered(shop: Shop) -> None:
+    conversation = await shop.start()
+    tonight = {"date": "2026-12-21", "slot": "evening"}
+    assert await shop.say(conversation, "yesterday evening") == [
+        said("day_past", ("detail_reattempt", tonight), "confirm")
+    ]
+    assert shop.done == []
+    assert await shop.say(conversation, "yes") == [said(("done_reattempt", tonight))]
+    assert shop.done == [("reattempt", tonight)]
+
+
 async def test_the_rules_get_the_date_when_the_model_has_no_time_left(shop: Shop) -> None:
     assert shop.time
     shop.time.clock.advance(DAYS_TO_MARCH * 86_400)
