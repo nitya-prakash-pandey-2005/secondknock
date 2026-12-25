@@ -202,6 +202,7 @@ _STOPS = re.compile(
             # "Take me off the list". The "me" is one of the small words.
             rf"(?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})(?: {_MY_NAME})?",
             rf"{_MY_NAME} (?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
+            rf"(?:{_THIS_LIST} )?{_LIST} {_MY_NAME} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
             rf"(?:remove|delete|unsubscribe|block) {_MINE}{_OFF_THE_LIST}",
             rf"take {_MINE} off(?: list)?",
             # "Block kar do". A block of flats has no verb.
