@@ -11,6 +11,8 @@
   <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-1d4ed8"></a>
   <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-0b1733">
+  <a href="LICENSE.md"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm_Noncommercial-ffb224"></a>
+  <br>
   <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-0b7f58"></a>
   <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-0b7f58"></a>
   <a href="#check-every-number-yourself"><img alt="One full test run makes about 14,000 checks" src="https://img.shields.io/badge/one_test_run-about_14%2C000_checks-0b7f58"></a>
@@ -20,7 +22,6 @@
   <img alt="Postgres 18" src="https://img.shields.io/badge/Postgres-18-4169e1?logo=postgresql&logoColor=white">
   <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React_19-TypeScript-0b1733?logo=react&logoColor=61dafb">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-one_command-2496ed?logo=docker&logoColor=white">
-  <a href="LICENSE.md"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm_Noncommercial-ffb224"></a>
 </p>
 
 <p align="center">
@@ -144,11 +145,11 @@ git clone https://github.com/nitya-prakash-pandey-2005/secondknock.git && cd sec
 docker compose -f compose.demo.yaml up --build --detach --wait
 ```
 
-Then open http://localhost:8080. It is the whole product, with the same logins. A stand-in plays the courier, and loses every fifth answer on purpose. `docker compose -f compose.demo.yaml down --volumes` removes it again.
+Then open http://localhost:8080. It is the whole product, with the same logins. A stand-in plays the courier: it reports a new failed delivery every half minute, and loses every fifth answer on purpose. After a few minutes the desk is as busy as on a working day. `docker compose -f compose.demo.yaml down --volumes` removes it again.
 
 <h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `95c9ff5`, 4 runs with the same result:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `ebb3bc6`, 4 runs with the same result:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|

@@ -2,26 +2,40 @@
 
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 import httpx
 import pytest
 
 from secondknock.admin import _DEMO_BRANDS
-from secondknock.config import Settings
+from secondknock.clock import IST
 from secondknock.contracts import Reason
-from tms_simulator.__main__ import BRANDS, create_demo
+from tms_simulator.__main__ import BRANDS, MOST_NEW, NEW_EVERY, DemoCourier
 from tms_simulator.app import SimulatorApp
 from tms_simulator.server import serve
 
 # As in deploy/demo.yaml.
 KEY = "key-SIM0001"
-TODAY = timedelta(hours=Settings.model_fields["new_failure_hours"].default)
+
+
+class Watch:
+    """A clock that moves when the test says so."""
+
+    def __init__(self) -> None:
+        self.at = datetime(2026, 12, 29, 10, 0, tzinfo=IST)
+
+    def now(self) -> datetime:
+        return self.at
 
 
 @pytest.fixture
-def app() -> SimulatorApp:
-    return create_demo()
+def watch() -> Watch:
+    return Watch()
+
+
+@pytest.fixture
+def app(watch: Watch) -> SimulatorApp:
+    return DemoCourier(watch)
 
 
 @pytest.fixture
@@ -31,14 +45,33 @@ def courier(app: SimulatorApp) -> Iterator[httpx.Client]:
         yield client
 
 
-def test_there_is_work_for_polling_and_for_simulated_customers(courier: httpx.Client) -> None:
-    events = courier.get("/v1/ndr").json()["data"]
-    now = datetime.now(UTC)
-    ages = [now - datetime.fromisoformat(event["attempted_at"]) for event in events]
-    assert sum(age < TODAY for age in ages) >= 10
+def failures(courier: httpx.Client) -> list[datetime]:
+    first = courier.get("/v1/ndr").json()
+    pages = range(2, -(-first["total"] // first["per_page"]) + 1)
+    rest = [courier.get("/v1/ndr", params={"page": page}).json() for page in pages]
+    events = [event for page in (first, *rest) for event in page["data"]]
+    return [datetime.fromisoformat(event["attempted_at"]) for event in events]
+
+
+def test_some_failures_are_older_than_the_shop(courier: httpx.Client, watch: Watch) -> None:
+    ages = [watch.at - at for at in failures(courier)]
+    # The simulated customers take the ones that are older than a day.
     assert sum(age > timedelta(days=1) for age in ages) >= 20
+    assert min(ages) >= timedelta(hours=1)
     # The newest is at the end, as on the real sandbox.
     assert ages == sorted(ages, reverse=True)
+
+
+def test_new_failures_come_while_it_runs(courier: httpx.Client, watch: Watch) -> None:
+    before = failures(courier)
+    watch.at += 4 * NEW_EVERY + NEW_EVERY / 2
+    new = failures(courier)[len(before) :]
+    assert [at - before[-1] for at in new] == [
+        timedelta(hours=1) + number * NEW_EVERY for number in (1, 2, 3, 4)
+    ]
+    # Somebody forgets to switch it off. It does not go on for ever.
+    watch.at += timedelta(days=30)
+    assert len(failures(courier)) == len(before) + MOST_NEW
 
 
 def test_reasons_and_brands_are_the_ones_we_know(courier: httpx.Client) -> None:

@@ -25,7 +25,8 @@ x-settings: &settings
   SIMULATED_PER_DAY: "200"
 
 services:
-  # Every fifth write is done, but its answer gets lost: see backend/tms_simulator/__main__.py.
+  # It reports new failures while it runs, and every fifth write is done, but its answer gets
+  # lost: see backend/tms_simulator/__main__.py.
   courier:
     <<: *small
     command: [python, -m, tms_simulator]
