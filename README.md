@@ -54,7 +54,7 @@ Understanding "kal subah bhej do" is the easy half. The hard half comes after th
 
    | Login | Password | May |
    |---|---|---|
-   | `agent` | `second-knock-desk` | Take over, write to customers, give back |
+   | `agent` | `second-knock-desk` | Take over, write to customers, act for them, see the phone number, give back |
    | `admin` | `second-knock-admin` | Also change the brand's settings |
 
 3. **Follow one parcel.** Open your own conversation at the desk. Each courier action has a receipt: the customer's words, what we asked, the yes, the key, and the courier's confirmation.

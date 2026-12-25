@@ -27,7 +27,7 @@ flowchart TD
     Writer --> Reply[Approved sentence + receipt] --> Channel
 
     DB -- live updates --> Desk[Operations desk]
-    Desk -- take over / give back --> Engine
+    Desk -- take over / act for the customer / give back --> Engine
     Worker[Worker] -- "reminders, handovers,<br/>unfinished writes" --> Engine
 ```
 
@@ -123,7 +123,7 @@ erDiagram
 - **Every row has a tenant ID**, and foreign keys include it, so a row cannot point into another tenant.
 - **The timeline cannot be edited.** A trigger refuses changes, and the app's database role has no right to make them.
 - **No phone number is stored.** An opt-out needs only a keyed hash of it.
-- **A receipt is not a table.** It is the customer's words, the decision, the key, the attempts and the courier's confirmation, read from the rows above.
+- **A receipt is not a table.** It is the customer's words, or the person of the team who decided it and why, the decision, the key, the attempts and the courier's confirmation, read from the rows above.
 
 ## Main decisions and what they cost
 
