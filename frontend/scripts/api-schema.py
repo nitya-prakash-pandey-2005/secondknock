@@ -43,14 +43,15 @@ def _errors(*modules: ModuleType) -> dict[str, int]:
 def desk() -> dict[str, Any]:
     names = ("access", "auth", "console", "desk_models", "errors", "events")
     access, auth, console, models, errors, events = (import_module(f"{API}.{n}") for n in names)
-    actions = import_module(f"{API}.desk_actions")
+    actions, story = (import_module(f"{API}.{name}") for name in ("desk_actions", "desk_story"))
     metrics = import_module("secondknock.metrics.queries").Metrics
     answers = [auth.Me, models.ConversationPage, models.Detail, models.Overview, metrics]
     answers += [models.Quality, models.BrandList]
     requests = [auth.Credentials, console.Seen, console.PersonMessage, console.BrandSettings]
     return {
         "models": _models(
-            [*answers, actions.Choices, actions.PhoneNumber], [*requests, actions.PersonAction]
+            [*answers, actions.Choices, actions.PhoneNumber, story.Story],
+            [*requests, actions.PersonAction],
         ),
         "errors": _errors(access, auth, console, actions, errors, events),
     }

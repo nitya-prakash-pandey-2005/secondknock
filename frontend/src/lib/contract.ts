@@ -176,12 +176,14 @@ export interface Receipt {
   replayed: boolean | null;
   error_code: string | null;
   confirmation: Record<string, unknown> | null;
-  understood_by: "rule" | "llm" | "local_address";
+  understood_by: "rule" | "llm" | "local_address" | "person";
+  /** Somebody of the team decided it. `null`: the customer said yes, and the words follow. */
+  staff: { login: string; basis: StaffBasis; at: string } | null;
   /** The message with the yes. Private words in it are hidden for everybody. */
-  customer_words: string;
+  customer_words: string | null;
   /** They said it in the voice call, so these are the words that the speech service heard. */
   spoken: boolean;
-  customer_confirmed_at: string;
+  customer_confirmed_at: string | null;
   /** `null` until the courier's own record has proved the change. */
   courier_confirmed_at: string | null;
 }
@@ -311,6 +313,65 @@ export interface PersonMessage {
   text: string;
   client_message_id: string;
 }
+
+/** Why somebody of the team acts for the customer. */
+export type StaffBasis = "asked_by_phone" | "asked_in_chat" | "our_mistake" | "brand_decided";
+export type Slot = "morning" | "afternoon" | "evening";
+/** What the form offers. All rules about days and slots are the server's. */
+export interface Choices {
+  /** A day without a slot cannot be booked. */
+  days: { date: string; slots: Slot[] }[];
+  /** What the courier has now. */
+  address: { line1: string | null; landmark: string | null; pincode: string | null };
+  /** For each basis, the reason that the courier stores with a return. */
+  return_reasons: Record<string, string>;
+}
+export interface PersonAction {
+  /** One press of the button. Sent twice, it is done once. */
+  action_id: string;
+  version: number;
+  op: WriteOp;
+  basis: StaffBasis;
+  date?: string | null;
+  slot?: Slot | null;
+  line1?: string | null;
+  landmark?: string | null;
+  pincode?: string | null;
+}
+export interface PhoneNumber {
+  phone: string | null;
+}
+/** What the driver noted, as one of our names. The courier's own text is never shown. */
+export type Remark =
+  | "not_ordered"
+  | "refused_at_door"
+  | "wrong_pincode"
+  | "incomplete_address"
+  | "place_not_found"
+  | "no_cash"
+  | "asked_for_later"
+  | "no_answer";
+export interface FailedAttempt {
+  at: string | null;
+  number: number | null;
+  reason: Reason;
+  remark: Remark | null;
+  noticed_at: string;
+}
+export interface OtherConversation {
+  ref: string;
+  started_at: string;
+  ended_at: string | null;
+  lifecycle: Lifecycle;
+  timeline: TimelineItem[];
+}
+/** What happened to the parcel outside of this conversation, and who of the team did what in it. */
+export interface Story {
+  attempts: FailedAttempt[];
+  others: OtherConversation[];
+  people: { seq: number; login: string }[];
+}
+
 /** `id` and `name` may go along, but only unchanged. */
 export type BrandSettings = Omit<Brand, "id" | "name"> & { id?: string | null; name?: string | null };
 export interface NewChat {

@@ -7,6 +7,7 @@ import {
   mayReturn,
   newer,
   problemText,
+  saidByCustomer,
   turnOf,
   unfinished,
   wantedText,
@@ -24,6 +25,7 @@ const RECEIPT: Receipt = {
   error_code: null,
   confirmation: null,
   understood_by: "rule",
+  staff: null,
   customer_words: "haan",
   spoken: false,
   customer_confirmed_at: "2026-12-24T09:00:00Z",
@@ -203,4 +205,55 @@ it("shows what is newer than this page in words and without a colour", () => {
   expect(writeState("put_on_hold")).toEqual({ label: "Put on hold", tone: "neutral", open: false });
   expect(eventLabel({ kind: "message_sent", actor: "bot" }).title).toBe("Assistant wrote");
   expect(eventLabel({ kind: "message_sent", actor: "human" }).title).toBe("Your team wrote");
+});
+
+describe("decisions of the team", () => {
+  const staff = { login: "asha", basis: "our_mistake", at: "" } as const;
+  const theirs = { ...RECEIPT, state: "settled" } as const;
+  const ours = { ...theirs, idempotency_key: "k2", staff, customer_words: null } as const;
+  const facts = {
+    on_date: "2026-12-26",
+    slot: "evening",
+    line1: "12 Test Street",
+    landmark: null,
+    pincode: "600001",
+    prepaid: true,
+    cancel: true,
+    attempt_disputed: true,
+  };
+
+  it("are not shown as words of the customer", () => {
+    const wanted = { line1: "12 Test Street", landmark: null, pincode: "600001" };
+    const receipts = [
+      ours,
+      { ...ours, op: "address", wanted } as const,
+      { ...ours, op: "payment-mode" } as const,
+      { ...ours, op: "rto" } as const,
+    ];
+    expect(saidByCustomer({ facts, receipts })).toEqual({
+      on_date: null,
+      slot: null,
+      line1: null,
+      landmark: null,
+      pincode: null,
+      prepaid: false,
+      cancel: false,
+      attempt_disputed: true,
+    });
+  });
+
+  it("hide nothing that the customer said before or after", () => {
+    expect(saidByCustomer({ facts, receipts: [theirs] })).toEqual(facts);
+    expect(saidByCustomer({ facts, receipts: [{ ...ours, state: "rejected" }] })).toEqual(facts);
+    const later = { ...facts, on_date: "2026-12-28" };
+    expect(saidByCustomer({ facts: later, receipts: [ours] })).toEqual(later);
+  });
+
+  it("end an unclear change of the same kind, once the courier has confirmed them", () => {
+    const unclear = { ...RECEIPT, state: "handed_over" } as const;
+    expect(unfinished([unclear, ours])).toEqual([]);
+    expect(unfinished([unclear, { ...ours, state: "rejected" }])).toEqual([unclear]);
+    expect(unfinished([unclear, { ...ours, op: "address" }])).toEqual([unclear]);
+    expect(unfinished([ours, unclear])).toEqual([unclear]);
+  });
 });

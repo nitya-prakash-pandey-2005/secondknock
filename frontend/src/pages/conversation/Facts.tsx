@@ -5,6 +5,7 @@ import { deliveryDay, exactRupees } from "../../lib/format";
 import { paymentLabel, shipmentStatus } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { Badge, Card } from "../../ui";
+import { saidByCustomer } from "./caseState";
 
 type Row = [label: string, value: ReactNode];
 
@@ -25,7 +26,7 @@ const Words = ({ children }: { children: string }) => <span lang={langOf(childre
 
 /** What the customer has told us. It becomes true for the courier after a yes and a write. */
 export function CustomerFacts({ detail, masked }: { detail: Detail; masked: boolean }) {
-  const { facts } = detail;
+  const facts = saidByCustomer(detail);
   const rows: Row[] = [];
   const day = deliveryDay(facts.on_date, facts.slot) ?? facts.slot;
   if (day) rows.push(["Wants it on", day]);

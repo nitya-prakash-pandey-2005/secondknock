@@ -320,7 +320,8 @@ test.describe("a conversation", () => {
     await expect(page.getByText("New attempt booked")).toBeVisible();
     await expect(page.getByText("₹649.50")).toBeVisible();
     const timeline = page.getByRole("list", { name: "Timeline" });
-    await expect(timeline.getByRole("listitem").first()).toContainText("Conversation started");
+    await expect(timeline.getByRole("listitem").nth(0)).toContainText("Delivery attempt 1 failed");
+    await expect(timeline.getByRole("listitem").nth(1)).toContainText("Conversation started");
     await expect(timeline).toContainText("Understood by: Our fixed rules");
     await expect(page.getByRole("main")).not.toContainText(/delivered/i);
     await expectNoSidewaysScroll(page);

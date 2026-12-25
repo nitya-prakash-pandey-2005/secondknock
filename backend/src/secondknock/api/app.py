@@ -19,7 +19,17 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from secondknock.api import auth, calls, chat, console, desk_actions, events, telegram, webhooks
+from secondknock.api import (
+    auth,
+    calls,
+    chat,
+    console,
+    desk_actions,
+    desk_story,
+    events,
+    telegram,
+    webhooks,
+)
 from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
 from secondknock.channels.telegram_bot import open_bot
@@ -74,6 +84,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(console.router)
     app.include_router(desk_actions.router)
+    app.include_router(desk_story.router)
     app.include_router(events.router)
 
     if settings.eval_enabled:

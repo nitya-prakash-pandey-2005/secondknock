@@ -79,6 +79,45 @@ test("pictures of a busy desk", async ({ page, mock }, info) => {
   await save("busy-quality-tables", true);
 });
 
+test("pictures of acting for a customer", async ({ page, mock }, info) => {
+  const save = camera(page, info);
+  await signIn(page, "asha");
+  await openCase(page, "Arjun Verma");
+  await page.getByRole("button", { name: "Take over" }).click();
+  await save("act-chat");
+  if (sizeOf(info) === 390) await page.getByRole("button", { name: "Act for the customer" }).click();
+  await save("act-choose", true);
+  await page.getByRole("button", { name: "Show number" }).click();
+  await page.getByRole("link", { name: /90000/ }).waitFor();
+  await save("act-number");
+  await page.getByRole("button", { name: "Book a delivery day" }).click();
+  await page.getByRole("group", { name: "Day" }).waitFor();
+  await save("act-day-empty");
+  await page.getByRole("group", { name: "Day" }).locator("label").last().click();
+  await page.getByRole("group", { name: "Time" }).locator("label").last().click();
+  await page.getByLabel("Reason for this change").selectOption("asked_by_phone");
+  await save("act-day", true);
+  mock.hold();
+  await page.getByRole("button", { name: /^Book / }).click();
+  await save("act-waiting");
+  mock.release();
+  await page.getByText("The courier has confirmed it").waitFor();
+  await save("act-done", true);
+  await page.getByText("What happened in it").click();
+  await save("act-story", true);
+  await page.getByRole("button", { name: "All actions" }).click();
+  await page.getByRole("button", { name: "Correct the address" }).click();
+  await page.getByLabel("Pincode").fill("999999");
+  await page.getByLabel("Reason for this change").selectOption("asked_in_chat");
+  await page.getByRole("button", { name: "Send the new address" }).click();
+  await page.getByRole("alert").waitFor();
+  await save("act-address", true);
+  await page.getByRole("button", { name: "All actions" }).click();
+  await page.getByRole("button", { name: "Send the parcel back" }).click();
+  await page.getByLabel("Reason for this change").selectOption("brand_decided");
+  await save("act-return", true);
+});
+
 test("pictures", async ({ page, mock }, info) => {
   test.setTimeout(240_000);
   const size = sizeOf(info);

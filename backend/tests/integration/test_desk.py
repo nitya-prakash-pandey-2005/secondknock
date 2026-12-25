@@ -68,6 +68,7 @@ BODIES: dict[tuple[str, str], Any] = {
     },
     ("GET", "/overview"): None,
     ("GET", "/conversations/{ref}/choices"): None,
+    ("GET", "/conversations/{ref}/story"): None,
     ("POST", "/conversations/{ref}/actions"): {
         "action_id": "1b0b5a0c-6f6e-4f0e-8f43-8c1c5f0a7a11",
         "version": 1,

@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Detail, Me, Message } from "../../lib/contract";
 import { fullTime } from "../../lib/format";
-import { AUTHORS, eventLabel, languageLabel, lifecycleLabel, reasonLabel } from "../../lib/labels";
+import { AUTHORS, languageLabel, lifecycleLabel, reasonLabel } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { notYetShown, type Outgoing, queueFor } from "../../lib/sendQueue";
 import { loginAddress, mayAct } from "../../lib/session";
@@ -15,20 +15,19 @@ import {
   AsyncView,
   Badge,
   Button,
-  Card,
   type ChatMessage,
   Composer,
   EmptyState,
   LiveChat,
   Segmented,
-  ready,
-  Timeline,
   useToast,
 } from "../../ui";
-import { eventDetail, mayReturn, newer, saidStop, turnOf, whatChanged } from "./caseState";
+import { ActPanel, ToActPanel } from "./ActPanel";
+import { mayReturn, newer, saidStop, turnOf, whatChanged } from "./caseState";
 import { CourierRecord, CustomerFacts } from "./Facts";
 import { HolderBand } from "./HolderBand";
 import { Receipts } from "./Receipts";
+import { Story } from "./Story";
 import "./conversation.css";
 
 interface ConversationProps {
@@ -273,7 +272,19 @@ function OpenCase({ detail, me, backTo, stale, refresh, put }: OpenCaseProps) {
           </div>
         )}
 
-        <HolderBand detail={detail} action={action} />
+        <HolderBand
+          detail={detail}
+          action={
+            canWrite ? (
+              <>
+                <ToActPanel onOpen={() => setView("case")} />
+                {action}
+              </>
+            ) : (
+              action
+            )
+          }
+        />
         {draft && canAct && !canWrite && (
           <div className="notice">
             <div>
@@ -364,22 +375,11 @@ function OpenCase({ detail, me, backTo, stale, refresh, put }: OpenCaseProps) {
 
       {/* It scrolls by itself, so the keyboard has to reach it even when nothing inside can be pressed. */}
       <div className="case-side" role="region" aria-label="Case and receipts" tabIndex={0}>
+        {canAct && turn === "mine" && <ActPanel key={detail.ref} detail={detail} put={put} />}
         <CourierRecord shipment={detail.shipment} />
         <CustomerFacts detail={detail} masked={!canAct} />
         <Receipts receipts={detail.receipts} />
-        <Card title="Timeline">
-          <Timeline
-            label="Timeline"
-            events={ready(
-              detail.timeline.map((e) => ({
-                id: String(e.seq),
-                time: fullTime(e.at),
-                detail: eventDetail(e.data),
-                ...eventLabel(e),
-              })),
-            )}
-          />
-        </Card>
+        <Story detail={detail} />
       </div>
     </div>
   );
