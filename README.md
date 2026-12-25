@@ -18,7 +18,7 @@ Friday, 4:10 pm. A cash-on-delivery parcel is at the door of flat 302, and nobod
 SecondKnock writes to the customer at once, in English, Hindi, Hinglish or Tamil. It agrees a new time, a corrected address or online payment, says it back, and waits for a yes. Then it records the change with the courier, and checks that it is really there. When it is not sure, a person takes over with the whole story on one page.
 
 > [!NOTE]
-> **Real:** the website, the server, the conversations you start, and every write to the client's courier sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty. It is a web chat in WhatsApp's style and not WhatsApp itself: that needs the client's business account.
+> **Real:** the website, the server, the conversations you start, and every write to the client's courier sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty. It is a web chat in WhatsApp's style, and the same conversation can go on in Telegram on your phone. WhatsApp itself needs the client's business account.
 
 ## One yes, five bad moments
 
@@ -145,6 +145,23 @@ Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approve
 | Bonus: Hindi and Tamil script | Done | Write in either script |
 | Bonus: voice call | Live, in the browser, with 320 recorded sentences in English, Hindi and Tamil. 23 of 23 invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me" |
 
+## Beyond the brief
+
+The brief asks for a bot that agrees a new delivery and books it. A pilot also has to survive bad networks, angry customers and a desk with a phone in its hand. So these came on top:
+
+| What | Why the client needs it | Try or read it |
+|---|---|---|
+| **Proof, and not only a retry** | An answer from the courier can be lost, or wrong. Each change is read back and gets a receipt: whose word, which key, what the courier now shows | Desk, one conversation, "Receipts" |
+| **The desk acts, with the same guarantee** | Customers also phone. Staff book, correct an address, switch to online payment, return or stop messages, and note why. It goes through the same key and the same read-back, and the receipt names the person | Desk, one conversation, as `agent` |
+| **It asks for the missing part of an address** | "House number missing", "landmark needed" and "wrong pincode" are three questions, not one long form. The rest comes from the courier's record, and the chat never shows that record | "The address was unclear" |
+| **It says whose parcel it is** | People ignore messages from strangers. The first line names the shop and the cash to pay. It never says what is inside | Any first message |
+| **It hears the other stories** | "I already have it", "I have paid" and "wrong number" must not become a booking. A person gets the case, with that reason on top | Write `mujhe mil gaya hai` |
+| **A real messenger** | The same conversation goes on in Telegram, on your own phone. Web page, desk and Telegram stay in step | "Continue in Telegram" |
+| **A late "no" gets the truth** | "Ruko, mat bhejo" after the yes: not sent yet means dropped. Already booked means that we say so, and a person takes over | Write it right after `haan` |
+| **No LLM needed** | Rules alone run the live demo, so a message costs nothing to understand and no text leaves the server. A model can be switched on, sees masked text only, and can never say yes for a customer | [The measurement](#how-well-does-it-work) |
+| **Customer data has an end date** | India's data protection act (DPDP, 2023) asks for deletion once the purpose is over. After 90 quiet days, or when a customer asks, texts, name and address are overwritten in every table. A STOP still holds afterwards | [SECURITY.md](SECURITY.md) |
+| **It can be yours** | Another courier is one class with five methods, another channel one file. Tone, languages, limits and allowed actions are settings for each brand | [docs/adopt.md](docs/adopt.md) |
+
 ## AI usage log
 
 **Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side.
@@ -174,7 +191,7 @@ Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approve
 - An unusual sentence often needs a second question. See the numbers above.
 - Hindi and Tamil sentences were not yet approved by a native speaker.
 - A voice call rings in the browser page. There is no phone line. How well it understands real callers and street noise has not been measured yet.
-- No two-factor login and no automatic deletion of old customer data yet.
+- No two-factor login yet.
 - The cost for each rescue uses an assumed price for hosting. The Metrics page shows the formula.
 
 ## Licence

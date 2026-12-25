@@ -3,6 +3,7 @@
     python -m secondknock.admin ensure-demo
     python -m secondknock.admin create-shop --tenant acme --brand "Acme Shoes"
     python -m secondknock.admin create-user --tenant demo --login agent --role agent
+    python -m secondknock.admin forget --tenant acme --awb AWB123
 
 A server is for the demo or for one shop, because all of them would share TMS_API_KEY. Set
 DEMO=false in the settings file before the first release of a shop's own server.
@@ -34,6 +35,7 @@ from secondknock.api.auth import (
 from secondknock.clock import SystemClock
 from secondknock.config import Settings
 from secondknock.contracts import BrandPolicy
+from secondknock.conversation.forget import NotFinished, forget_parcel
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.db.models import Brand, OptOutScope, Role, Session, Tenant, TenantKind, User
 from secondknock.safety.logging import configure_logging
@@ -135,16 +137,7 @@ async def create_user(
         raise AdminError(f"The password needs {_MIN_PASSWORD} to {MAX_PASSWORD} characters.")
     async with sessions.begin() as db:
         await db.execute(select(func.pg_advisory_xact_lock(_LOCK)))
-        tenants = (
-            await db.scalars(
-                select(Tenant).where(
-                    Tenant.name == tenant_name, Tenant.kind != TenantKind.EVALUATION
-                )
-            )
-        ).all()
-        if len(tenants) != 1:
-            raise AdminError(f"{len(tenants)} tenants have this name. It must be exactly one.")
-        tenant = tenants[0]
+        tenant = await _tenant_named(db, tenant_name)
         user = await db.scalar(select(User).where(User.login == login))
         if user is None:
             db.add(
@@ -177,6 +170,30 @@ async def create_user(
         return "User changed and signed out everywhere."
 
 
+async def _tenant_named(db: AsyncSession, name: str) -> Tenant:
+    query = select(Tenant).where(Tenant.name == name, Tenant.kind != TenantKind.EVALUATION)
+    tenants = (await db.scalars(query)).all()
+    if len(tenants) != 1:
+        raise AdminError(f"{len(tenants)} tenants have this name. It must be exactly one.")
+    return tenants[0]
+
+
+async def forget(sessions: Sessions, tenant_name: str, awb: str, now: datetime) -> str:
+    """A customer has asked us to delete what we know about them. Return what happened."""
+    async with sessions() as db:
+        tenant = await _tenant_named(db, tenant_name)
+    try:
+        count = await forget_parcel(sessions, tenant.id, awb, now)
+    except NotFinished:
+        raise AdminError(
+            "The courier has not confirmed a change of this parcel yet. Nothing was deleted. "
+            "Try again in some minutes."
+        ) from None
+    if count is None:
+        raise AdminError("This tenant has no parcel with this number.")
+    return f"Deleted: the name, the address and every text. Conversations: {count}."
+
+
 def _read_password() -> str:
     if sys.stdin.isatty():
         return getpass.getpass()
@@ -194,6 +211,9 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     user.add_argument("--tenant", required=True)
     user.add_argument("--login", required=True)
     user.add_argument("--role", required=True, type=Role, choices=list(Role))
+    parcel = commands.add_parser("forget", help="delete what a customer told us, for good")
+    parcel.add_argument("--tenant", required=True)
+    parcel.add_argument("--awb", required=True, help="the parcel's number at the courier")
     return parser.parse_args(argv)
 
 
@@ -206,6 +226,8 @@ async def _run(arguments: argparse.Namespace, settings: Settings) -> str:
             return "The demo is ready."
         if arguments.command == "create-shop":
             return await create_shop(sessions, arguments.tenant, arguments.brand)
+        if arguments.command == "forget":
+            return await forget(sessions, arguments.tenant, arguments.awb, SystemClock().now())
         return await create_user(
             sessions,
             arguments.tenant,

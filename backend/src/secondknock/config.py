@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     reminder_after_minutes: int = Field(default=30, ge=1)
     handover_after_minutes: int = Field(default=30, ge=1)
 
+    # Texts, names and addresses are deleted after so many days without anything new.
+    keep_customer_data_days: int = Field(default=90, ge=1, le=3650)
+
     # Scripted customers in the demo, always labelled as simulated.
     simulate_customers: bool = False
     simulated_per_day: int = Field(default=40, ge=0, le=200)

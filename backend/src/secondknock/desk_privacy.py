@@ -16,7 +16,7 @@ from string import Formatter
 from typing import Any
 
 from secondknock.contracts import AddressPart, Language
-from secondknock.db.models import Author, Role
+from secondknock.db.models import DELETED_TEXT, Author, Role
 from secondknock.ingest.intake import MADE_UP_NAMES
 from secondknock.replies.render import catalogue
 from secondknock.safety.masking import KnownValues, mask
@@ -106,7 +106,7 @@ class View:
     ) -> str:
         """`may_be_address`: the message before it asked for one, or we do not know."""
         text = without_secrets(text)
-        if self._sees_all:
+        if self._sees_all or text == DELETED_TEXT:
             return text
         if author == Author.BOT:
             return _without_params(text, template_key)

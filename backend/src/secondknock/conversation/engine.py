@@ -57,7 +57,8 @@ is talking again. So the desk needs everything that has a reason, not only `hand
 
 In the database: `conversations.pending` is {"decision_id", "writes"}, where the ID is null for a
 proposal. `decisions.replies["withdrawn"]` names the message that took the decision back.
-`conversations.closed_at` means that a newer conversation has replaced this one.
+`conversations.closed_at` means that a newer conversation has replaced this one, or that its texts
+were deleted (see forget.py).
 Timeline kinds from here: conversation_started, message_received, message_read, message_sent,
 opted_out, handed_over, person_promised, handover_resolved, taken_over, given_back,
 person_acted, conversation_replaced. And from calls.py: call_ringing, call_answered, call_ended.

@@ -436,6 +436,12 @@ class Conversation(_Tenant, _Created, Base):
     version: Mapped[int] = mapped_column(server_default=text("1"))
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
     closed_at: Mapped[datetime | None]
+    # When its texts and the address were deleted: see conversation/forget.py.
+    forgotten_at: Mapped[datetime | None]
+
+
+# In place of a text that was deleted: see conversation/forget.py.
+DELETED_TEXT = "[deleted]"
 
 
 class Message(_Id, _Tenant, _Created, Base):

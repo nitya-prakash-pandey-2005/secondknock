@@ -9,6 +9,8 @@
     simulated    every minute       the demo's scripted customers, if they are switched on
     old keys     every hour         forget the evaluators' courier keys after a day
     old sessions every hour         delete the desk's logins after a day
+    old texts    every hour         delete what customers wrote, and their names and addresses,
+                                    after KEEP_CUSTOMER_DATA_DAYS
     telegram     all the time       what customers write there, and what we have to say, if
                                     there is a bot
     beat         every 10 seconds   the sign of life for Docker
@@ -40,6 +42,7 @@ from secondknock.channels.telegram_bot import Bot, make_bot
 from secondknock.config import Settings
 from secondknock.conversation.couriers import Couriers, Times
 from secondknock.conversation.engine import Engine
+from secondknock.conversation.forget import forget_old
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.db.models import Session
 from secondknock.ingest.background import (
@@ -74,6 +77,7 @@ class WorkerEvent(StrEnum):
     NO_DATABASE = "worker_no_database"
     TENANT_FAILED = "worker_tenant_failed"
     APPLY_FAILED = "worker_apply_failed"
+    TEXTS_DELETED = "worker_texts_deleted"
 
 
 class JobName(StrEnum):
@@ -84,6 +88,7 @@ class JobName(StrEnum):
     SIMULATED = "simulated"
     OLD_KEYS = "old_keys"
     OLD_SESSIONS = "old_sessions"
+    OLD_TEXTS = "old_texts"
     TELEGRAM_IN = "telegram_in"
     TELEGRAM_OUT = "telegram_out"
     OLD_TELEGRAM = "old_telegram"
@@ -101,6 +106,7 @@ class Worker:
         bot: Bot | None = None,
     ) -> None:
         self._db = db
+        self._texts_kept = timedelta(days=settings.keep_customer_data_days)
         self.engine = background_engine(settings, db, http, provider, times)
         self.intake = Intake(db, self.engine, timedelta(hours=settings.new_failure_hours))
         self.timers = Timers(
@@ -134,6 +140,7 @@ class Worker:
             Job(JobName.TIMERS, self.timers.run, every=60, longest=600),
             Job(JobName.OLD_KEYS, self.forget_old_keys, every=3600, longest=60),
             Job(JobName.OLD_SESSIONS, self.delete_old_sessions, every=3600, longest=60),
+            Job(JobName.OLD_TEXTS, self.delete_old_texts, every=3600, longest=600),
             Job(JobName.BEAT, self.beat, every=health.BEAT_SECONDS, longest=5),
         ]
         if self.simulated:
@@ -184,6 +191,11 @@ class Worker:
         before = self.engine.couriers.times.clock.now() - SESSIONS_KEPT
         async with session_factory(self._db).begin() as session:
             await session.execute(delete(Session).where(Session.created_at < before))
+
+    async def delete_old_texts(self) -> None:
+        now = self.engine.couriers.times.clock.now()
+        if count := await forget_old(session_factory(self._db), now - self._texts_kept, now):
+            _log.info(WorkerEvent.TEXTS_DELETED, extra={"count": count})
 
     async def beat(self) -> None:
         health.beat()

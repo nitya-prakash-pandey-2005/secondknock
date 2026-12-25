@@ -31,6 +31,7 @@ Test files are in `backend/tests/` unless a path is given.
 | Forged webhooks | A webhook can only make us read a shipment again. Nothing in it is believed | `integration/test_ingest.py` |
 | Somebody else gets into a chat through Telegram | The link holds a random code, good for one use and 15 minutes, and stored as a hash. It is not the ID of the conversation | `integration/test_telegram.py` |
 | Telegram chats are used for something else | The chat's number is encrypted, and deleted after a STOP or 30 quiet days. No name or username is read. The bot's key is in no error and no log | `integration/test_telegram.py`, `unit/test_telegram_bot.py` |
+| Customer data is kept for ever | Texts, names and addresses are overwritten after 90 quiet days (`KEEP_CUSTOMER_DATA_DAYS`), or at once when a customer asks (see [docs/deploy.md](docs/deploy.md)). Kept on purpose: the keyed hash of the phone number, so that a STOP holds for the next parcel too, and the timeline, which holds no personal text | `integration/test_forget.py` |
 | Rewriting history | The app's database role cannot change or delete the timeline, and a trigger refuses it too | `integration/test_database_roles.py`, `deploy/stack-test.sh` |
 | Private data in this repository | A test fails on data files, key files and phone numbers outside a reserved test range | `repo/test_no_private_data.py` |
 
@@ -52,4 +53,4 @@ We would rather say it here than have you find it.
 - No outside penetration test.
 - **Voice calls send sound to Sarvam AI.** Sound cannot be masked as text can. We keep no sound, but Sarvam may: its documentation describes a "No retention (0 days)" setting for its APIs, and on 25 December 2026 our account did not offer it. So the page tells the visitor before the call, a call never asks for an address, and a real client needs a written agreement with the service before calls are switched on (see [docs/deploy.md](docs/deploy.md)).
 - **Telegram carries what is written there**, also an address. It is off without a bot's key, nobody is taken there without pressing the button, and the page says it.
-- A tenant's customer data has no automatic deletion date yet. A real rollout needs one, together with a data processing agreement.
+- A real client needs a data processing agreement. This project has no template for one.

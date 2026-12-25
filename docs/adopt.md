@@ -73,5 +73,5 @@ Then measure it against the rules alone: `python -m evals.compare` with a sample
 
 - Turn `EVAL_ENABLED` and `SIMULATE_CUSTOMERS` off, and do not use the demo logins.
 - Copy backups to another place, and restore one to prove it.
-- Agree with the client: who may be contacted and when, how long data is kept, and what STOP covers.
+- Agree with the client: who may be contacted and when, how long data is kept (`KEEP_CUSTOMER_DATA_DAYS`), and what STOP covers.
 - Start with one brand and leave a random tenth of the cases with today's process. Without that group you cannot say what you caused.

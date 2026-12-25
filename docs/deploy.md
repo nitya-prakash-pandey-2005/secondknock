@@ -124,6 +124,19 @@ A customer can take a conversation from the website to Telegram, on their own ph
 
 One bot belongs to one server: two that ask with the same token take messages away from each other. Telegram carries the text of the messages, and also an address that a customer writes there. Tell your customers, as the page does.
 
+## Delete customer data
+
+Once an hour the worker looks for conversations without anything new for `KEEP_CUSTOMER_DATA_DAYS` (90 by default). It overwrites their texts, deletes the name and the address, and closes the case. What was agreed and what the courier confirmed stays, so old bookings still count on the desk. [SECURITY.md](../SECURITY.md) lists what is kept and why.
+
+If a customer asks earlier, delete one parcel at once:
+
+```bash
+sudo /opt/secondknock/current/deploy/stack.sh exec api \
+  python -m secondknock.admin forget --tenant acme --awb AWB123
+```
+
+It cannot be undone. A nightly backup still holds the data until it is deleted too, after 7 days. After a restore, the next run of the worker deletes again what is too old, but repeat a deletion that a customer had asked for.
+
 ## Go back
 
 ```bash

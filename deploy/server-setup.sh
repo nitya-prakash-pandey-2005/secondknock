@@ -44,6 +44,9 @@ CLOUDFLARE_API_TOKEN=
 # Without a bot nobody is offered Telegram: see docs/deploy.md.
 TELEGRAM_BOT_TOKEN=
 
+# What customers wrote, their names and addresses are deleted after so many quiet days.
+KEEP_CUSTOMER_DATA_DAYS=90
+
 # false for a server that belongs to a shop: see docs/adopt.md.
 DEMO=true
 # true lets scripted customers answer some deliveries of the demo. They are labelled as simulated.
