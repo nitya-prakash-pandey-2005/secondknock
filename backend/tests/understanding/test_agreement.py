@@ -306,10 +306,17 @@ async def test_another_time_is_never_booked_as_the_shown_one() -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["yes but", "haan lekin", "yes tomorrow evening but", "yes, 6 pm", "haan 6 baje"]
+    "text", ["yes but", "haan lekin", "yes tomorrow evening but", "yes at night", "yes, 11 am"]
 )
-async def test_an_open_but_or_an_exact_hour_is_asked_again(text: str) -> None:
+async def test_an_open_but_or_another_time_is_asked_again(text: str) -> None:
     assert await written(text, Model()) == ()
+
+
+@pytest.mark.parametrize("text", ["yes, 6 pm", "haan 6 baje", "ஆமா 7 மணிக்கு"])
+async def test_an_hour_in_the_shown_evening_books_it_and_promises_no_hour(text: str) -> None:
+    decision = await decided(text, Model(), ASKED, BOOKING)
+    assert decision.writes == (BOOKING,)
+    assert TemplateRef("no_exact_hour") in decision.on_settled
 
 
 async def test_send_it_does_not_agree_to_a_return() -> None:

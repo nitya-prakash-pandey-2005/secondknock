@@ -130,12 +130,14 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
     # 2. The one yes that starts a write.
     plan = make_plan(state, u, ctx)
     if state.pending and _is_yes(state, u, plan, ctx.policy):
-        return _write(plan.state, state.pending.writes, ctx)
+        return _with_the_hour(_write(plan.state, state.pending.writes, ctx), u)
 
     # 3. Cancelling.
     lead = (*_answer(state, u, ctx), *_lead(u, ctx.policy))
     if WriteOp.RTO in asked:
         if u.needs_clarification or len(asked) > 1:
+            # What was proposed before no longer counts, so a "yes" to this is no yes to that.
+            state = replace(state, pending=None)
             return _ask(state, (*lead, _offer("ask_deliver_or_return", ctx.policy)))
         return _propose(state, (_RETURN,), lead)
 
@@ -146,6 +148,8 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _hand_over(plan.state, HandoverReason.TOO_MANY_CHANGES)
 
     # 5. A request, even inside an angry message.
+    if _was_refused(state) and _names_nothing_new(u, asked, plan):
+        return _ask(state, (*lead, _offer("ask_day_slot", ctx.policy)))
     if asked:
         return _continue(plan, u, ctx, lead)
 
@@ -250,6 +254,22 @@ _ONLY_ABUSE = frozenset({Intent.ABUSE, Intent.OFF_TOPIC, Intent.UNKNOWN})
 _NOT_A_YES = frozenset({Intent.DENY, Intent.DISCOUNT_DEMAND, Intent.HUMAN, Intent.UNKNOWN})
 
 
+_NEEDS_AN_ANSWER = frozenset({Intent.UNKNOWN, Intent.ABUSE, Intent.OFF_TOPIC, Intent.DENY})
+
+
+def _was_refused(state: ConversationState) -> bool:
+    """They said no to the day that we showed. "OK" to "Which day?" does not bring it back."""
+    return state.lifecycle is Lifecycle.AWAITING_CUSTOMER and pending_ops(state) == {
+        WriteOp.REATTEMPT
+    }
+
+
+def _names_nothing_new(u: Understanding, asked: frozenset[WriteOp], plan: Plan) -> bool:
+    if has_time(u) or plan.question or not asked <= {WriteOp.REATTEMPT}:
+        return False
+    return not (u.needs_clarification or u.intents & _NEEDS_AN_ANSWER)
+
+
 def _asked_actions(u: Understanding) -> frozenset[WriteOp]:
     asks = {
         WriteOp.ADDRESS: has_address(u) or Intent.ADDRESS in u.intents,
@@ -310,6 +330,8 @@ def _lead(u: Understanding, policy: BrandPolicy) -> Replies:
         lines.append(TemplateRef("decline_discount"))
     if Intent.PREPAID in u.intents and WriteOp.PREPAID not in policy.allowed_ops:
         lines.append(TemplateRef("prepaid_not_available"))
+    if u.names_an_hour and has_time(u) and u.question is None:
+        lines.append(TemplateRef("no_exact_hour"))
     return tuple(lines)
 
 
@@ -481,6 +503,13 @@ def _hand_over(state: ConversationState, reason: HandoverReason, lead: Replies =
 
 
 # --- writing --------------------------------------------------------------------------
+
+
+def _with_the_hour(done: Decision, u: Understanding) -> Decision:
+    """ "Yes, 6 pm" books the evening that we showed, and hears that no hour is promised."""
+    if not (u.names_an_hour and any(write.op is WriteOp.REATTEMPT for write in done.writes)):
+        return done
+    return replace(done, on_settled=(*done.on_settled, TemplateRef("no_exact_hour")))
 
 
 def _write(

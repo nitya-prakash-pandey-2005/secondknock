@@ -131,6 +131,9 @@ _DAYS = {
 }
 _SLOTS = {
     "tonight": Slot.EVENING,
+    # We do not come at night. The evening is the nearest that we can offer, and the customer
+    # sees it before anything is booked.
+    "night": Slot.EVENING,
     **{slot.value: slot for slot in Slot},
     **{f"hour_{slot.value}": slot for slot in Slot},
 }
@@ -143,6 +146,8 @@ PAST = word_set(
     "tha came did kiya was said yesterday nocome nocall refused paid nodo cancelled old"
 )
 _AWAY = word_set("unavailable nocash")
+# "Kal shaam ko main ghar par tha" is about yesterday.
+_WAS = word_set("tha was")
 _LIMITS_BEFORE = word_set("after before until since")
 _LATER = word_set("after baad later")
 _LIMITS_AFTER = word_set("baad after pehle before")
@@ -183,8 +188,6 @@ class _Findings:
     days_with_declined_slot: list[DayWord | date] = field(default_factory=list)
     any_time: bool = False
     any_day: bool = False
-    # "Tomorrow night" is a clear day, but we have no slot at night.
-    at_night: bool = False
     unclear: bool = False
     # After "sorry" or "no", the next day or slot replaces the earlier one.
     replace_days: bool = False
@@ -249,7 +252,6 @@ def _read_clause(clause: Clause, before: Clause | None, found: _Findings) -> Non
     words = clause.words
     if not _UNCLEAR.isdisjoint(words):
         found.unclear = True
-    found.at_night = found.at_night or "night" in words
     beside = {word for word in words if not is_calendar(word)}
     if beside & _ANY_TIME and beside <= _WITH_ANY_TIME and not clause.question:
         found.any_time = found.any_time or "anytime" in words
@@ -301,7 +303,7 @@ def _verdict(
         return "unclear"
     if "yesterday" in words or "ordered" in (*left[-1:], *right[:1]):
         return "past"
-    if right and right[0] in _AGREES and (NEGATIVE_AFTER | _AWAY).isdisjoint(right):
+    if right and right[0] in _AGREES and (NEGATIVE_AFTER | _AWAY | _WAS).isdisjoint(right):
         return "yes"
     if not _UNCLEAR.isdisjoint(words):
         return "unclear"
@@ -418,11 +420,13 @@ def _settle(found: _Findings) -> When:
     if day is None and found.any_day and not found.declined_days:
         day = DayWord.TOMORROW
     nothing = day is None and slot is None
+    # "Tomorrow, but not in the morning": the slot from before no longer counts.
+    lost_slot = slot is None and day is not None and bool(found.declined_slots)
     refused = found.declined_days or found.declined_slots or found.days_with_declined_slot
     return When(
         day=day if isinstance(day, DayWord) else None,
         on_date=None if isinstance(day, DayWord) else day,
         slot=slot,
-        unclear=two_slots or (nothing and found.unclear) or (slot is None and found.at_night),
+        unclear=two_slots or lost_slot or (nothing and found.unclear),
         declined=nothing and bool(refused),
     )

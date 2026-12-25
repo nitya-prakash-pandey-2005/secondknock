@@ -95,5 +95,6 @@ answer_contents = "We do not know what is in the parcel. The seller can tell you
 answer_needs_yes = "It is not confirmed yet. We need your Yes first."
 answer_not_booked = "No delivery is booked at the moment."
 answer_exact_time = "We cannot tell you an exact time. You can choose morning, afternoon or evening."
+no_exact_hour = "We come some time in that part of the day. We cannot promise an exact hour."
 answer_call = "We cannot promise that anyone will call you before the delivery."
 answer_thanks = "You are welcome."

@@ -95,5 +95,6 @@ answer_contents = "Humein nahi pata ki parcel mein kya hai. Yeh seller bata sakt
 answer_needs_yes = "Yeh abhi confirm nahi hua hai. Pehle aapka Haan chahiye."
 answer_not_booked = "Abhi koi delivery book nahi hai."
 answer_exact_time = "Hum exact time nahi bata sakte. Aap subah, dopahar ya shaam chun sakte hain."
+no_exact_hour = "Hum din ke us hisse mein kabhi bhi aa sakte hain. Exact time ka vaada nahi kar sakte."
 answer_call = "Delivery se pehle call aayega, yeh vaada hum nahi kar sakte."
 answer_thanks = "Aapka bhi dhanyavaad."

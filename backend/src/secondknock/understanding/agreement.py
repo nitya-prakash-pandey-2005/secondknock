@@ -283,8 +283,16 @@ def is_our_booking_question(question: Sequence[TemplateRef]) -> bool:
     return "confirm" in keys and "detail_return" not in keys
 
 
+# "Good evening" greets us, and neither its "good" nor its "evening" answers the question.
+_GREETING = re.compile(
+    r"(?<!\w)(?:very )?(?:good|gud|gd|shubh|शुभ|गुड) ?"
+    r"(?:morning|mrng|afternoon|evening|evng|night|nite|प्रभात|prabhat|रात्रि|ratri|मॉर्निंग|इवनिंग|ईवनिंग|नाइट)(?!\w)"
+)
+
+
 def agreement(text: str, understood: Understanding) -> Agreement:
     """How clearly `text` says yes to "Shall I book this?"."""
+    text = _GREETING.sub(" ", fold(text))
     if not _agrees(text, understood):
         return Agreement.NONE
     parts = [part.words for part in without_stop(typed_sentences(text))]
@@ -302,6 +310,7 @@ def _is_known(words: tuple[str, ...]) -> bool:
 
 def time_words(text: str) -> str:
     """Only the day and the slot of a message, to read them without the words around them."""
+    text = _GREETING.sub(" ", fold(text))
     parts = [part.words for part in without_stop(typed_sentences(text))]
     return " ".join(word for words in parts for word in words if _times((word,)))
 
@@ -336,9 +345,9 @@ def _has_an_open_but(text: str) -> bool:
 
 
 def _names_an_hour(text: str) -> bool:
-    """We book a part of the day. Who says "yes, 6 pm" may expect the van at six."""
+    """We book a part of the day, and "yes, at night" wants one that we do not have."""
     words = (word for part in typed_sentences(text) for word in part.words)
-    return any((meaning_of(word) or "").startswith("hour_") for word in words)
+    return any((meaning_of(word) or "").startswith(("hour_", "night")) for word in words)
 
 
 def _times(words: tuple[str, ...]) -> list[str]:

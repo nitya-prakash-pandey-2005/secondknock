@@ -11,10 +11,12 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from secondknock.understanding import vocabulary
+from secondknock.understanding.phrasing import plainer
 from secondknock.understanding.spoken import dates_in_digits, hours_in_digits
 from secondknock.understanding.times import (
     MONTHS,
     dates_as_words,
+    days_in_words,
     hours_as_slots,
     is_calendar,
     without_hours,
@@ -257,7 +259,7 @@ _ENGLISH_REQUESTS = word_set("come bring")
 _ENGLISH_NEGATIONS = word_set("no not dont didnt cant")
 _FINISHED = word_set("unavailable nocash came was didnt dont cant not yesterday")
 TIME_WORDS = word_set(
-    """today tomorrow kal parso day_after three_days monday tuesday wednesday thursday friday
+    """today tomorrow kal parso day_after three_days monday tuesday wednesday thursday friday night
     saturday sunday morning afternoon evening tonight hour_morning hour_afternoon
     hour_evening"""
 )
@@ -306,7 +308,11 @@ def _cut_points(words: list[str]) -> list[int]:
         )
         # "cash ready hai | aa jao" is two sentences, "bhejna hai" is one.
         fresh_verb = last in ("hai", "tha") and word in ("aana", "send", "dena")
-        if (verb_ended and (fresh_verb or word not in _AFTER_VERB)) or new_request:
+        if verb_ended and last in ("nahi", "mat") and word in ("want", "take"):
+            # "Order nahi kiya, mujhe nahi chahiye": this "nahi" opens the second half.
+            cuts.append(i - 1)
+            start = i - 1
+        elif (verb_ended and (fresh_verb or word not in _AFTER_VERB)) or new_request:
             cuts.append(i)
             start = i
     return cuts
@@ -350,12 +356,21 @@ def _weekend(match: re.Match[str]) -> str:
     return match[0]
 
 
+# "மான்" is "Mon" in Tamil letters, and also a deer. Before a part of the day it is Monday.
+_TAMIL_MON = re.compile(r"(?<!\S)(?:மான்|மன்)(?= (?:\d|காலை|மதிய|சாய|மாலை|ஈவ்னிங்|மார்னிங்))")
+
 # In "budh ko" and "बुध शाम" the "var" is left out. Alone they are a name or a part of a street.
 _SHORT_WEEKDAY = re.compile(
-    r"(?<![\w\u0900-\u097f])(budh|mangal|shukra|shani|बुध|मंगल|शुक्र|शनि)"
+    r"(?<![\w\u0900-\u097f])(budh|mangal|shukra|shani|guru|som|बुध|मंगल|शुक्र|शनि)"
     r"(?= (?:ko|ki|के|को|की|subah|dopahar|shaam|sham|सुबह|दोपहर|शाम)(?![\w\u0900-\u097f]))"
 )
-_WEEKDAYS_IN_SHORT = dict(budh="wednesday", mangal="tuesday", shukra="friday", shani="saturday") | {
+_WEEKDAYS_IN_SHORT = {
+    "budh": "wednesday",
+    "mangal": "tuesday",
+    "shukra": "friday",
+    "shani": "saturday",
+    "guru": "thursday",
+    "som": "monday",
     "बुध": "wednesday",
     "मंगल": "tuesday",
     "शुक्र": "friday",
@@ -363,12 +378,16 @@ _WEEKDAYS_IN_SHORT = dict(budh="wednesday", mangal="tuesday", shukra="friday", s
 }
 
 
-def _pieces(text: str) -> list[tuple[str, bool]]:
+def _pieces(text: str, *, for_a_wish: bool = False) -> list[tuple[str, bool]]:
     """Cut at punctuation marks. The second value is True for a question."""
-    folded = hours_in_digits(dates_in_digits(_LEFT_OUT.sub("missed", fold(text))))
+    folded = _LEFT_OUT.sub("missed", fold(text))
+    if for_a_wish:
+        folded = plainer(folded)
+    folded = hours_in_digits(dates_in_digits(folded))
     folded = _SHORT_WEEKEND.sub(_weekend, folded)
+    folded = _TAMIL_MON.sub("monday", folded)
     folded = _SHORT_WEEKDAY.sub(lambda match: _WEEKDAYS_IN_SHORT[match[1]], folded)
-    folded = dates_as_words(folded, _spells_a_time)
+    folded = dates_as_words(days_in_words(folded), _spells_a_time)
     folded = hours_as_slots(folded, _spells_a_time)
     pieces: list[tuple[str, bool]] = []
     start = 0
@@ -383,7 +402,7 @@ def _pieces(text: str) -> list[tuple[str, bool]]:
 def sentences(text: str) -> tuple[Sentence, ...]:
     """Split a message into sentences and clauses made of meanings, not spellings."""
     result: list[Sentence] = []
-    for piece, question in _pieces(text):
+    for piece, question in _pieces(text, for_a_wish=True):
         for words in _split_at_conjunctions(meanings(split_words(piece))):
             sentence = _sentence(words, question)
             if sentence.words:

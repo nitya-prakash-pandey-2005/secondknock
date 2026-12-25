@@ -358,10 +358,11 @@ def test_other_ways_to_name_a_slot(text: str, slot: Slot) -> None:
     assert read(text).slot is slot
 
 
-def test_a_night_keeps_the_day_and_asks_for_the_slot() -> None:
+def test_for_a_night_we_offer_the_evening_and_promise_no_hour() -> None:
     found = read("tomorrow night")
-    assert (found.day, found.slot) == (DayWord.TOMORROW, None)
-    assert found.needs_clarification
+    assert (found.day, found.slot) == (DayWord.TOMORROW, Slot.EVENING)
+    assert found.names_an_hour
+    assert not found.needs_clarification
 
 
 @pytest.mark.parametrize(

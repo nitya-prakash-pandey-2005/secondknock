@@ -134,6 +134,8 @@ class Understanding:
     needs_clarification: bool = False
     # Alone it comes with UNKNOWN, but it was understood, so it needs no clarification.
     question: Question | None = None
+    # "Tomorrow at 7 pm" or "at night". We book a part of the day and promise no hour.
+    names_an_hour: bool = False
     # The LLM's opinion, set only by `to_understanding`. It never starts a write: it can only
     # confirm a yes that our own rules have found. See `understanding/agreement.py`.
     llm_calls_it_a_yes: bool = False
