@@ -88,19 +88,26 @@ _FRONT_MARKERS = (
 _BACK_MARKERS = (
     *_phrases("ke k के", "- thik theek bilkul just ठीक बिल्कुल", _HINDI_SIDES, "- me mein में hi ही"),
     *_phrases("- ku kku", _TAMIL_SIDES),
-    ("kitta",),
+    *_phrase_list("kitta|kitte|கிட்ட|கிட்டே"),
 )
 # Before the name, in "saamne Durga mandir hai" and "பக்கத்துல சிவன் கோவில் இருக்கு".
 _SIDES_FIRST = (*_phrases(_HINDI_SIDES, "- me mein mai में hi ही"), *_phrases(_TAMIL_SIDES))
 # "SBI ATM opposite", at the end of a piece.
-_SIDES_LAST = (*_phrase_list("opposite|opp|nearby|near|behind|back side|backside|beside"),)
+_SIDES_LAST = (
+    *_phrase_list("opposite|opp|nearby|near|behind|back side|backside|beside"),
+    *_phrases("paas pass pas पास", "- me mein में hi ही", "hai h है"),
+)
 # "After SBI ATM". Only inside an address, because "after school" is a time.
 _BEFORE_AND_AFTER = (*_phrase_list("just before|just after|before|after"),)
 _LONGEST_MARKER = max(map(len, (*_FRONT_MARKERS, *_BACK_MARKERS)))
 # Between the words of one name, in "Paud wali road" and "पानी की टंकी".
 _OF = _folded("ka ki ke wala wali wale waali waale of का की के वाला वाली वाले")
+# "This is near the bank" and "from here the tank is near": these point and name nothing.
+_POINTERS = _folded("ye yeh yehi yahi wahi yahan yahaan se idhu ithu ये यह यही वही यहां यहाँ से இது")
+# "Beside Nehru Street there is a school": the street is the address, the school the landmark.
+_THERE_IS = _folded("hai h है iruku irukku irukkuthu irukkudhu இருக்கு இருக்குது இருக்கிறது உள்ளது")
 _PIN_WORDS = _folded("pin pincode pinkod pinkode zip zipcode postal पिन पिनकोड பின் பின்கோடு")
-_PIN_EXTRAS = _folded("code कोड கோடு no number is hai है का ka ye नंबर எண்") | {"was"}
+_PIN_EXTRAS = _folded("code कोड கோடு கோட் no number is hai है का ka ye नंबर எண்") | {"was"}
 _PLACES = _folded(
     """mandir temple masjid mosque church gurudwara school college hospital station atm bank
     market metro mall chemist petrol pump thana chauraha kovil dargah hotel theatre
@@ -193,6 +200,10 @@ _NOT_IN_LANDMARKS = word_set("order parcel return")
 _BREAKS = re.compile(r"[,;\n|।॥:]|[.!?]+(?=\s|$)")
 _SHORT_FORMS = _folded("no opp nr st rd dr apt bldg flr ext h sec mr mrs smt ft nagar") | {"h.no"}
 _WORD = re.compile(r"\S+")
+# "V.O.C." and "வ.உ.சி.": one letter with its vowel sign before each full stop.
+_INITIALS = re.compile(
+    r"(?:[a-z]|[\u0900-\u097f]{1,2}|[\u0b80-\u0bff]{1,2})(?:\.(?:[a-z]|[\u0900-\u097f]{1,2}|[\u0b80-\u0bff]{1,2}))+"
+)
 _DIVIDED = re.compile(r"\d+/\d+[a-z]?")
 _ORDINAL_OR_NUMBER = re.compile(r"\d+(?:st|nd|rd|th|%)?")
 
@@ -255,7 +266,8 @@ def _pieces(text: str) -> list[tuple[int, int]]:
     for match in _BREAKS.finditer(text):
         before = fold(text[max(start, match.start() - 20) : match.start()]).split()
         last = before[-1] if before else ""
-        if text[match.start()] == "." and (last in _SHORT_FORMS or len(last) == 1):
+        is_short = last in _SHORT_FORMS or len(last) == 1 or _INITIALS.fullmatch(last)
+        if text[match.start()] == "." and is_short:
             continue
         if text[match.start()] == ":" and last in _LANDMARK_LABELS | _PIN_WORDS | _PIN_EXTRAS:
             continue
@@ -530,7 +542,7 @@ def _landmark_before(words: list[_Word], *, inside: bool = False) -> tuple[int, 
     end = start = len(words)
     while start and _is_in_landmark(words, start - 1):
         start -= 1
-    while start < end and words[start].key in _OF:
+    while start < end and words[start].key in _OF | _POINTERS:
         start += 1
     if start == end:
         return None
@@ -544,7 +556,10 @@ def _landmark_before(words: list[_Word], *, inside: bool = False) -> tuple[int, 
         if is_saint or (words[i].key, words[i + 1].key) in _NUMBERS_IN_NAMES:
             continue
         if words[i].key in _AREAS or words[i].key[:1].isdigit():
-            return i + 1, end
+            after = i + 1
+            while after < end - 1 and words[after].key in _POINTERS:
+                after += 1
+            return after, end
     # Without a comma or street word, a house number means we cannot see the border.
     return None if _is_certain(words[start:end]) and _mixed(words[start].key) else (start, end)
 
@@ -575,6 +590,11 @@ def _is_in_landmark(words: list[_Word], i: int) -> bool:
     return named and (word.key in _OF | _NAME_STARTS or word.meaning in _AGES)
 
 
+def _is_a_wrong_pincode(word: _Word) -> bool:
+    """ "Near the temple 64012": one digit is missing, and it is no part of the temple."""
+    return word.is_number and len(word.key) in (5, 7)
+
+
 def _landmark_after(words: list[_Word]) -> tuple[int, int] | None:
     """In "near | SBI ATM please come" find "SBI ATM"."""
     start = 0
@@ -583,9 +603,9 @@ def _landmark_after(words: list[_Word]) -> tuple[int, int] | None:
     end = start
     while end < len(words) and _starts_a_landmark(words, end):
         end += 1
-    while end < len(words) and (
-        _is_place_word(words, end) or (end > start and _is_in_landmark(words, end))
-    ):
+    while end < len(words) and not (end > start and _is_a_wrong_pincode(words[end])):
+        if not (_is_place_word(words, end) or (end > start and _is_in_landmark(words, end))):
+            break
         end += 1
     if start == end and end + 1 < len(words) and words[end + 1].key in _PLACES:
         # "Near Dena bank": the name of a place may be a word that we know. A small word is none.
@@ -618,11 +638,55 @@ def _without_wrong_house_number(shown: str) -> str:
     return _WRONG_HOUSE_NUMBER.sub(lambda match: " " * len(match[0]), shown)
 
 
+# "I wrote 560999 by mistake, the right pincode is 560038"
+_MISTAKE = r"(?:galti se|galati se|by mistake|mistakenly|गलती से|தவறுதலா|தப்பா|thappa|thavarudhala)"
+_TYPED = r"(?:likha|likh diya|likhi|diya|bheja|typed|wrote|gave|लिखा|लिख दिया|दिया)"
+_MISTYPED_PINCODE = re.compile(
+    rf"(?:pin ?code )?{_MISTAKE} (?:maine )?\d{{6}}(?: {_TYPED})?|\d{{6}} {_MISTAKE}(?: {_TYPED})?",
+    re.IGNORECASE,
+)
+_QUOTES = re.compile('["\u201c\u201d\u201e]')
+_PINCODES = re.compile(r"(?<!\d)\d{6}(?!\d)")
+
+
+def _without_mistyped_pincode(shown: str) -> str:
+    """Only if another pincode is left. The text keeps its length."""
+    rest = _MISTYPED_PINCODE.sub(lambda match: "," + " " * (len(match.group()) - 1), shown)
+    return rest if _PINCODES.search(rest) else shown
+
+
+# "Lane 6, Model Town its near the petrol pump": the area ends before "its".
+_ITS_NEAR = re.compile(
+    r" (?=(?:it'?s|it is|which is|that'?s|that is) (?:right |just |very )?"
+    r"(?:near|opp|opposite|behind|beside|next to|close to|in front of)\b)",
+    re.IGNORECASE,
+)
+# In "Landmark: near post office" the label already says it.
+_LANDMARK_NEAR = re.compile(
+    r"\b(landmark *[:-]? *)((?:near|nr)(?: to)?(?: the)? )(?=\w)", re.IGNORECASE
+)
+# "I am on the road" names no road.
+_ON_THE_ROAD = re.compile(
+    r"(?:(?<=^)|(?<=[.,;!?\n])|(?<=\bmain)|(?<=\babhi)) *(?:road|raste|highway) "
+    r"(?:pe|par|mein|me) (?:hi )?(?:hoon|hun|hu|tha|thi)\b",
+    re.IGNORECASE,
+)
+
+
+def _with_clear_places(shown: str) -> str:
+    """The text keeps its length."""
+    shown = _ITS_NEAR.sub(",", shown)
+    shown = _LANDMARK_NEAR.sub(lambda match: match[1] + " " * len(match[2]), shown)
+    return _ON_THE_ROAD.sub(lambda match: " " * len(match[0]), shown)
+
+
 def split_address(text: str, expecting: bool) -> tuple[AddressDraft | None, str]:
     """Return the address and the message without it, so its words cannot be misread."""
     text = digits_in_figures(clean(text))
     shown = _PHONE.sub(lambda match: " " * len(match.group()), text)
+    shown = _QUOTES.sub(" ", shown)
     shown = _without_wrong_house_number(shown)
+    shown = _with_clear_places(_without_mistyped_pincode(shown))
     landmarks: list[tuple[int, int]] = []
     markers: list[tuple[int, int]] = []
 
@@ -689,7 +753,7 @@ def _read_piece(
     inside: bool,
 ) -> list[_Part]:
     def around(a: int, b: int) -> list[_Part]:
-        before = _line_parts(words[:a], number, inside=inside)
+        before = _line_parts(_without_pointers(words[:a]), number, inside=inside)
         return before + _line_parts(words[b:], number, inside=inside or bool(before))
 
     for i in range(len(words)):
@@ -701,6 +765,11 @@ def _read_piece(
             if found and not (is_whole or _is_a_place(words[found[0] : found[1]])):
                 found = None
             size = last
+        if found and words[i - 1].key in _AREAS and (there := _what_is_there(words, i + size)):
+            a, b = there
+            landmarks.append((words[a].start, words[b - 1].end))
+            markers.append((words[i].start, words[i + size - 1].end))
+            return _line_parts(_without_pointers(words[:i]), number, inside=inside)
         if found:
             a, b = found
             landmarks.append((words[a].start, words[b - 1].end))
@@ -737,6 +806,22 @@ def _read_piece(
             markers.append((words[i].start, words[i + size - 1].end))
             return around(i, b)
     return _line_parts(words, number, inside=inside)
+
+
+def _without_pointers(words: list[_Word]) -> list[_Word]:
+    """In "VOC Street, this is near State Bank" the "this is" is no part of the street."""
+    end = len(words)
+    while end and words[end - 1].key in _POINTERS:
+        end -= 1
+    return words[:end]
+
+
+def _what_is_there(words: list[_Word], start: int) -> tuple[int, int] | None:
+    """ "Nehru Street pakkathula | ration kadai irukku": find "ration kadai"."""
+    end = next((i for i in range(start, len(words)) if words[i].key in _THERE_IS), None)
+    if end is None or end == start or words[end + 1 :]:
+        return None
+    return (start, end) if all(_is_place_word(words, i) for i in range(start, end)) else None
 
 
 def _is_a_place(words: list[_Word]) -> bool:

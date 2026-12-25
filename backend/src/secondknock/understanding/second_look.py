@@ -48,6 +48,7 @@ from secondknock.understanding.families import (
     NO_USE,
     NOT,
     NOT_YET_PAID,
+    OCCASIONS,
     OFFER,
     ONLINE,
     ONLY,
@@ -70,10 +71,13 @@ from secondknock.understanding.families import (
     Family,
     time_by_sound,
 )
+from secondknock.understanding.phrasing import talk_on_the_phone
+from secondknock.understanding.rules import wants_it_after_all
 from secondknock.understanding.words import (
     TIME_WORDS,
     Clause,
     Typed,
+    fold,
     is_time_word,
     sentences,
     typed_sentences,
@@ -94,6 +98,9 @@ def look_again(
     if read.address is not None:
         # A street can be called "Sunday Market Road".
         text = split_address(text, expecting_address)[1]
+    if _ANOTHER_COMPANY.search(fold(text)):
+        # "When do I get the refund for my train ticket" cancels nothing here.
+        return Understanding(frozenset({Intent.OFF_TOPIC}), read.source, language=read.language)
     asked = {ref.key for ref in question}
     if ("ask_deliver_or_return" in asked and _chooses_the_return(text)) or (
         read.intents == {Intent.DENY} and _sends_it_back(text)
@@ -106,6 +113,9 @@ def look_again(
         return replace(read, intents=read.intents - {Intent.PREPAID} | {Intent.HUMAN})
     if not _has_a_gap(read):
         return _with_online_payment(text, read)
+    if read.intents <= _NOT_NEEDED and _asks_for_another_thing(text):
+        # "Is it very hot today?" names a day and asks for no delivery.
+        return Understanding(frozenset({Intent.OFF_TOPIC}), read.source, language=read.language)
     wishes = _wishes(text, read)
     talks_of_paying = not asked.isdisjoint(("open_cod", "ask_payment_or_day"))
     time = _wished_time(text, today, talks_of_paying)
@@ -128,17 +138,26 @@ def look_again(
         return read
     if Intent.ABUSE in found:
         found.discard(Intent.OFF_TOPIC)
+    if found >= {Intent.CANCEL, Intent.RESCHEDULE} and wants_it_after_all(text):
+        found = found - {Intent.CANCEL} | {Intent.DENY}
     both_ways = Intent.CANCEL in found and bool(
         found & {Intent.RESCHEDULE, Intent.PREPAID, Intent.ADDRESS}
     )
     return replace(read, intents=frozenset(found), needs_clarification=both_ways)
 
 
+# "Kahin aur se le liya". The "aur" in the middle also means "and".
+_FROM_ELSEWHERE = re.compile(
+    r"(?:kahi[n]?|कहीं|dusri jagah|दूसरी जगह) (?:aur |और )?(?:se |से )"
+    r"(?:le|khareed|kharid|mangwa|ले|खरीद|मंगवा) ?(?:liya|li|लिया|ली)(?!\w)"
+)
 _NOT_NEEDED = frozenset({Intent.DENY, Intent.RESCHEDULE, Intent.UNKNOWN})
 
 
 def _has_another(text: str) -> bool:
     """ "I bought one from the shop": the rules may see only the "bought" and a "no"."""
+    if _FROM_ELSEWHERE.search(fold(text)):
+        return True
     words = [word for part in typed_sentences(text) for word in part.words]
     if SEND.is_in(words) or WHERE_THEY_LIVE.is_in(words):
         return False
@@ -157,7 +176,11 @@ def _with_online_payment(text: str, read: Understanding) -> Understanding:
 def _has_a_gap(read: Understanding) -> bool:
     has_day, has_slot = bool(read.day or read.on_date), bool(read.slot)
     # Without a day and a slot, "bring" and "come" may be only a part of what was said.
-    vague = read.intents == {Intent.RESCHEDULE} and read.address is None and not has_slot
+    vague = (
+        read.intents in ({Intent.RESCHEDULE}, {Intent.ATTEMPT_DISPUTED})
+        and read.address is None
+        and not has_slot
+    )
     return (
         read.needs_clarification or Intent.UNKNOWN in read.intents or has_day != has_slot or vague
     )
@@ -189,15 +212,23 @@ _REFUSED_AFTER = word_set("nahi na mat illa venam maaten nosend notdo nocome noc
 _REFUSED_BEFORE = word_set("not dont didnt cant never insteadof no")
 _AWAY = word_set("unavailable closed band")
 _PAST = word_set("tha came did kiya was said yesterday nocome nocall refused paid nodo cancelled")
-_REQUEST = word_set("bring send come aana dena karo want take delivered")
+_REQUEST = word_set("bring send come aana dena karo want take delivered chuno")
 _SUITS = word_set("fine good correct available home hoga")
+# "Will the same person come?" asks about the driver. It sounds like "ravivaar".
+_WILL_THEY_COME = re.compile(r"\?(?:varuva+r?a+|வருவா(?:ரா|ங்களா|னா))$")
 _ARRIVES = re.compile(r"\?(?:aaung|aung|laut|loat|varuv|pahunch)|\?(?:आऊं|लौट|पहुंच|வருவ|திரும்ப)")
 _LIMITS_BEFORE = word_set("after before since")
 _LIMITS_AFTER = word_set("baad pehle after before")
 _CORRECTS = word_set("sorry nahi no illa instead not")
+# "Saayangaalam podhum": the evening is fine.
+_IS_ENOUGH = word_set(
+    """podhum pothum podum poothum nallarukkum nallaarukkum nallarkum போதும் போதுங்க
+    நல்லாருக்கும் நல்லாயிருக்கும் நல்லது"""
+)
+_IF_THEY_COME = word_set("vandha vandhaa vantha வந்தா வந்தால் வந்தாலே")
 _MONEY_COMES = Family("salary cash money", "paise paisa pagaar tankhwah", "sambalam panam kaasu")
 _CONSIDERED, _LIKELY, _ASKED = 1, 2, 3
-_SLOTS = {slot.value: slot for slot in Slot}
+_SLOTS = {slot.value: slot for slot in Slot} | {"night": Slot.EVENING}
 
 
 def _wished_time(text: str, today: date, talks_of_paying: bool) -> _Time | None:
@@ -241,12 +272,16 @@ def _plainly(clause: Clause, tamil: bool) -> list[str]:
     """The meanings of a clause. An unknown word gets the meaning of a word that sounds alike."""
     plain = []
     for word in clause.words:
-        if not word.startswith("?") or _ARRIVES.match(word):
+        if not word.startswith("?") or _ARRIVES.match(word) or _WILL_THEY_COME.match(word):
             plain.append(word)
             continue
         said = word[1:]
+        if said in _IS_ENOUGH or said in _IF_THEY_COME:
+            plain.append("fine" if said in _IS_ENOUGH else "come")
+            continue
         tag = everyday_tag(said, tamil)
         tags = {"bring": "send", "be": "available", "take": "take", "fine": "fine", "not": "nahi"}
+        tags["go"] = "karo"
         plain.append(time_by_sound(said, tamil) or tags.get(tag or "", word))
     return plain
 
@@ -332,7 +367,7 @@ def _settle[Value: (date, Slot)](
 
 def _wishes(text: str, read: Understanding) -> set[Intent]:
     found: set[Intent] = set()
-    parts = typed_sentences(text)
+    parts = typed_sentences(talk_on_the_phone(fold(text)))
     whole = Typed(tuple(word for part in parts for word in part.words))
     talks_of_cash = CASH.is_in(whole.words)
     for part in parts:
@@ -423,6 +458,9 @@ def _wants_it_cheaper(part: Typed) -> bool:
         return True
     if OFFER.is_in(words) and not NOT.is_in(words):
         return True
+    if WANT.is_in(words) and _FOR_ME.intersection(words) and MONEY.is_in(words):
+        # "For this trouble I want money"
+        return not (part.question or NOT.is_in(words) or ONLINE.is_in(words))
     if HALF.is_in(words) and (MONEY.is_in(words) or PAYING.is_in(words)):
         return True
     if FOR_THIS_MUCH.is_in(words) and any(map(_is_an_amount, words)):
@@ -431,6 +469,7 @@ def _wants_it_cheaper(part: Typed) -> bool:
     return CHEAPER.is_in(words) and (has_amount or ACT.is_in(words))
 
 
+_FOR_ME = word_set("mujhe mujhko muje मुझे मुझको enakku enaku எனக்கு")
 # Below are hours and house numbers, and above are pincodes.
 _AMOUNTS = range(50, 100_000)
 
@@ -480,11 +519,28 @@ def _wants_it_sent_again(text: str) -> bool:
     )
 
 
+_BY_MISTAKE = re.compile(
+    r"(?:galti se|galati se|गलती से|by mistake|by accident|accidentally|தப்பா|தவறுதலா"
+    r"|thappa|thavarudhala)"
+)
+_DONT_SEND = re.compile(
+    r"(?:mat|na|मत|न) (?:bhej|भेज|laa|la|ला)|dont (?:send|bring|deliver)|அனுப்பாதீங்க|anuppadhinga"
+)
+
+
 def _gives_it_up(text: str) -> bool:
+    if _BY_MISTAKE.search(fold(text)) and _DONT_SEND.search(fold(text)):
+        # "It was ordered by mistake, don't send it"
+        return True
     return any(LEAVE_IT.is_in(part.words) for part in typed_sentences(text))
 
 
 # --- something else entirely -----------------------------------------------------------
+
+_ANOTHER_COMPANY = re.compile(
+    r"(?<!\w)(?:train|flight|bus|movie|cinema|railway|metro|plane|ट्रेन|फ्लाइट|बस|मूवी|रेल|டிரெயின்|ட்ரெயின்|ரயில்"
+    r"|பஸ்|படம்) (?:ka |ki |का |की )?(?:ticket|tickets|tikat|booking|टिकट|டிக்கெட்)(?!\w)"
+)
 
 
 def _is_about_something_else(text: str) -> bool:
@@ -494,11 +550,23 @@ def _is_about_something_else(text: str) -> bool:
     asks = any(part.question for part in parts) or ASKS.is_in(words) or TELL_ME.is_in(words)
     if TALK.is_in(words) or HUMAN.is_in(words):
         return False
+    if OCCASIONS.is_in(words) and _asks_in_tamil(words[-1]):
+        return not OUR_BUSINESS.is_in(words)
     if OTHER_THINGS.is_in(words) and not OUR_PARCEL.is_in(words):
         # "Mujhe loan chahiye" and "book me a cab" ask for it without a question.
         asks = asks or _asks_in_tamil(words[-1])
-        return asks or WANT.is_in(words) or ACT.is_in(words) or words[0] in _ASKS_FOR_IT
+        asks = asks or WANT.is_in(words) or ACT.is_in(words) or SEND.is_in(words)
+        return asks or words[0] in _ASKS_FOR_IT
     return asks and len(words) > 2 and not OUR_BUSINESS.is_in(words)
+
+
+def _asks_for_another_thing(text: str) -> bool:
+    parts = typed_sentences(text)
+    words = [word for part in parts for word in part.words]
+    if SEND.is_in(words) and any(is_time_word(word) for part in parts for word in part.meanings):
+        # "I was at a wedding, send it the day after tomorrow"
+        return False
+    return OTHER_THINGS.is_in(words) and _is_about_something_else(text)
 
 
 def _asks_in_tamil(last: str) -> bool:

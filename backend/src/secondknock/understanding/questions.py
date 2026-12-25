@@ -53,7 +53,8 @@ _COMING = folded_set(
     வரும் வருவாங்க வருவார்கள் வருவீங்க வருவார் கிடைக்கும் வருது"""
 )
 _PEOPLE = folded_set(
-    """he she they driver boy guy agent man someone anyone anybody partner koi wale wala
+    """he she they driver boy guy agent man person executive fellow someone anyone
+    anybody partner koi wale wala
     वाला वाले कोई ड्राइवर avar avanga yaaravadhu அவர் அவங்க யாராவது டிரைவர்"""
 )
 _CALL = folded_set("call calls phone ring कॉल फोन கால் போன்")

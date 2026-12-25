@@ -4,12 +4,14 @@ Each check looks at meanings, not spellings, and is strict on purpose: a wrong "
 a van on the wrong day, while "unknown" only costs one more question.
 """
 
+import re
 from collections.abc import Iterable, Sequence
 from datetime import date
 from itertools import pairwise
 
 from secondknock.contracts import AddressDraft, Intent, Language, Question, Understanding
 from secondknock.understanding.address import split_address
+from secondknock.understanding.answers import everyday_tag
 from secondknock.understanding.dates import (
     NEGATIVE_AFTER,
     NEGATIVE_BEFORE,
@@ -24,6 +26,7 @@ from secondknock.understanding.words import (
     TIME_WORDS,
     Clause,
     Sentence,
+    fold,
     is_time_word,
     is_unknown,
     sentences,
@@ -36,7 +39,7 @@ _QUESTION_WORDS = word_set("why who kyu")
 _WEAK_YES = word_set("correct fine good sure")
 _NO = word_set("no nahi illa not na mat")
 _YES_THEN_STOP = word_set("yes correct fine stop")
-_COMING_DAYS = TIME_WORDS - {"kal", "parso", "today", "morning", "afternoon", "evening"}
+_COMING_DAYS = TIME_WORDS - {"kal", "parso", "today", "morning", "afternoon", "evening", "night"}
 _DELIVER = word_set("bring send come aana dena")
 # "Send the link" and "when will it come?" do not ask us to bring the parcel.
 _OTHER_WISHES = _QUESTION_WORDS | word_set("what kab link upi message call discount")
@@ -59,10 +62,10 @@ def understand_by_rules(
 
     # Opt-out reads the whole message: an address must never hide a STOP.
     opt_out = is_opt_out(rest) or is_opt_out(text)
-    found = _find_intents(on_topic, when)
+    found = _find_intents(rest, on_topic, when)
     if len(message) == 1:
         # "Are you a human?" does not ask for one, and "did you book it?" books nothing.
-        if question is Question.WHO:
+        if question in (Question.WHO, Question.CALL):
             found.discard(Intent.HUMAN)
         elif question is Question.STATUS and not (when.day or when.on_date or when.slot):
             found.discard(Intent.RESCHEDULE)
@@ -74,7 +77,10 @@ def understand_by_rules(
         found.add(Intent.RESCHEDULE)
     if is_short_yes(rest):
         found.add(Intent.CONFIRM)
-    elif Intent.CONFIRM in found and not _counts_as_yes(rest, found, when, question):
+    elif Intent.CONFIRM in found and (
+        any("night" in s.words for s in message) or not _counts_as_yes(rest, found, when, question)
+    ):
+        # "Yes, at night" wants a time that we do not have, so we show the evening once more.
         found.discard(Intent.CONFIRM)
     if len(on_topic) < len(message) and not found and question is None:
         found.add(Intent.OFF_TOPIC)
@@ -96,6 +102,7 @@ def understand_by_rules(
         needs_clarification=not opt_out
         and (when.unclear or unread or _is_conflict(found, on_topic)),
         question=question,
+        names_an_hour=any(w.startswith(("hour_", "night")) for s in message for w in s.words),
     )
 
 
@@ -124,7 +131,7 @@ def _language(text: str, rest: str) -> Language | None:
     return detect_language(rest) or (None if rest != text else detect_language(text))
 
 
-def _find_intents(message: Sequence[Sentence], when: When) -> set[Intent]:
+def _find_intents(text: str, message: Sequence[Sentence], when: When) -> set[Intent]:
     checks = {
         Intent.CONFIRM: _is_yes,
         Intent.DENY: _is_no,
@@ -141,7 +148,50 @@ def _find_intents(message: Sequence[Sentence], when: When) -> set[Intent]:
         found.add(Intent.RESCHEDULE)
     if when.declined:
         found.add(Intent.DENY)
+    has_a_time = bool(when.day or when.on_date or when.slot)
+    if not has_a_time and any(_has(sentence.words, "neverordered") for sentence in message):
+        found.discard(Intent.RESCHEDULE)
+    if has_a_time and Intent.CANCEL in found and _only_bare_noes(message):
+        # "Vendaam, Monday evening": the word that refuses a parcel also refuses a day.
+        found = found - {Intent.CANCEL} | {Intent.DENY}
+    elif found >= {Intent.CANCEL, Intent.RESCHEDULE} and wants_it_after_all(text):
+        found = found - {Intent.CANCEL} | {Intent.DENY}
     return found
+
+
+def wants_it_after_all(text: str) -> bool:
+    """ "No, leave it, I want it. Bring it tomorrow morning": the last word is a delivery.
+
+    It is only proposed, so whoever meant the opposite can still say no.
+    """
+    words = [word for sentence in sentences(text) for word in sentence.words]
+    if _has(words, "if", "else", "maybe") or _EITHER_WAY.search(fold(text)):
+        return False
+    last_no = max((i for i, word in enumerate(words) if word in _REFUSES), default=-1)
+    after = words[last_no + 1 :]
+    return any(map(is_time_word, after)) and any(map(_asks_to_bring, after))
+
+
+# "Cancel it or else come at 5 pm" leaves the choice to us.
+_EITHER_WAY = re.compile(
+    r"(?<!\w)(?:or|otherwise|warna|varna|nahi to|nahin to|ya|illana|illati|या|वरना|नहीं तो"
+    r"|இல்லனா|அல்லது)(?!\w)"
+)
+_REFUSES = _NEGATIVE | word_set("no illa cancel sendback return refuse unavailable cant kept")
+_BRINGS = word_set("bring send come aana dena want take delivered home")
+
+
+def _asks_to_bring(word: str) -> bool:
+    return word in _BRINGS or (is_unknown(word) and everyday_tag(word[1:], True) == "bring")
+
+
+def _only_bare_noes(message: Sequence[Sentence]) -> bool:
+    return all(_is_a_bare_no(sentence) for sentence in message if _cancels(sentence))
+
+
+def _is_a_bare_no(sentence: Sentence) -> bool:
+    words = {word for word in sentence.words if not is_time_word(word)}
+    return words <= {"venam", "no", "illa", "sorry"}
 
 
 def _has(words: Iterable[str], *meanings: str) -> bool:

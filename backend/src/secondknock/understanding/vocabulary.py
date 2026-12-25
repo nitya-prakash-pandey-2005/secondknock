@@ -27,7 +27,7 @@ yes: yes yep yeah yup yea yess yas yess affirmative absolutely definitely 👍 �
 correct: correct corect right done confirm confirmed confirmd agreed true accurate proceed
 sure: sure
 fine: ok okay okey okie oke kk fine great perfect works suitable convenient suits
-fine: better best alright cool possible preferable
+fine: better best alright cool possible preferable preferred
 no: no nope nah 👎 ❌
 not: not isnt arent doesnt wouldnt aint shouldnt
 dont: dont donot dnt
@@ -37,7 +37,7 @@ cant: cant cannot wont unable couldnt
 why: why
 who: who whom
 what: what which when where how
-take: lunga lungi lenge loonga lena lelo लूंगा लूंगी लेंगे लेना
+take: lunga lungi lenge loonga lena lelo lijiye lijiyega लीजिए लीजिये लूंगा लूंगी लेंगे लेना
 good: good gud
 take: take taking accept accepting
 bring: bring try trying attempt
@@ -58,11 +58,11 @@ sunday: sunday sundays
 yesterday: yesterday yday ystrday yesterdays
 morning: morning mrng mrning mornin mornings
 hour_morning: slotmorning
-afternoon: afternoon aftrnoon noon afternoons
+afternoon: afternoon aftrnoon noon afternoons aftn aftnoon
 hour_afternoon: slotafternoon
 evening: evening eve shm evng evning evenings evenin
 hour_evening: slotevening
-night: night nights midnight
+night: night nights midnight nite
 tonight: tonight tonite 2nite
 now: now immediately
 later: later
@@ -230,7 +230,8 @@ did: गया गई गयी गए दिया दिये बोला �
 kiya: kiya kiye किया किये किए
 send: bhej bhejo bhejna bhejiye bhejiyega bhejdo bhejdena bhejen bhejwa bhejwao bhejwado bhijwa
 send: भेज भेजो भेजना भेजिए भेजिये भेजिएगा भेजें भेजदो भिजवा भिजवाओ
-aana: aana ana aao aaiye aiye aaiyega ajao aajao aajana aajaiye ajana aajaana aa आना आओ आइए आइये
+aana: aana ana aao aaiye aiye aaiyega ajao aajao aaja
+aana: aajaa aajana aajaiye ajana aajaana aa आना आओ आइए आइये
 aana: आइएगा आएं आ
 jao: jao jana jaiye jaana jaiyega जाओ जाना जाइए जाइये जाइएगा
 karo: karo karna karni karao karwao karwana kardo kardena kijiye kariye kariyega krdo kro krna kr
@@ -343,8 +344,8 @@ afternoon: ஆஃப்டர்நூன்* ஆப்டர்நூன்* �
 evening: ஈவ்னிங்* ஈவினிங்* saayandram saayandhram
 evening: sayn* saayn* saind* saaind* sayin* saayin*
 evening: maalai* malaila malaiyil saayang* sayang* saayand* sayand* saayanth* sayanth* மாலை*
-evening: சாயங்கால* சாயந்திர* சாயந்தர*
-night: iravu raathiri rathiri இரவு* ராத்திரி*
+evening: சாயங்கால* சாயந்திர* சாயந்தர* சாயங்கர* சாயங்கற* சாய்ந்தர* சாயிந்தர* சாயுங்கால*
+night: iravu raathiri rathiri nait இரவு* ராத்திரி* நைட்* நைட்டு*
 now: ippo ippodhu இப்போ இப்போது இப்ப
 later: appuram அப்புறம் பிறகு
 baad: kazhichu kazhithu கழித்து கழிச்சு
@@ -393,7 +394,7 @@ stop: நிறுத்துங்கள்
 stop: நிறுத்துங்க நிறுத்தவும் நிறுத்திடு நிறுத்திடுங்க நிறுத்திவிடுங்கள் ஸ்டாப்
 parcel: பார்சல்* டெலிவரி* பொருள்*
 cancel: raththu rathu ரத்து* கேன்சல்* கான்சல்* கேன்சல
-back: thiruppi திருப்பி
+back: thiruppi thirupi tirupi tiruppi thiruppii thirippi திருப்பி திரும்பி
 backagain: திரும்ப*
 order: ஆர்டர்*
 cash: panam kaasu பணம் காசு கேஷ் பணத்தை
@@ -423,8 +424,8 @@ tell: sollunga சொல்லுங்கள் சொல்லுங்க
 
 # The number of each month, in letters that `fold` leaves unchanged.
 MONTHS = """
-1: january jan janvari janwari जनवरी ஜனவரி
-2: february feb farvari farwari फरवरी பிப்ரவரி
+1: january jan januray janurary janaury januarry janury janvari janwari जनवरी ஜனவரி
+2: february feb febuary feburary febraury farvari farwari फरवरी பிப்ரவரி
 3: march mar मार्च மார்ச்
 4: april apr aprail अप्रैल ஏப்ரல்
 5: may मई மே
@@ -434,7 +435,7 @@ MONTHS = """
 9: september sept sep sitambar सितंबर सितम्बर செப்டம்பர்
 10: october oct aktubar अक्टूबर अक्तूबर அக்டோபர்
 11: november nov navambar नवंबर नवम्बर நவம்பர்
-12: december dec decem disambar दिसंबर दिसम्बर டிசம்பர்
+12: december dec decmber decembar decem disambar दिसंबर दिसम्बर டிசம்பர்
 """
 
 # Word groups that mean something the single words do not. Longest match wins.
@@ -485,7 +486,12 @@ anytime: எப்போ வேணாலும் | எந்த நேரமு
 anytime: எந்த நேரம் வேண்டுமானாலும்
 anyday: any day | koi bhi din | कोई भी दिन | entha naal venalum | எந்த நாளும்
 anyday: எந்த நாள் வேண்டுமானாலும்
-morning: before lunch
+afternoon: lunch ke baad | lunch baad | after noon | lunch के baad | लंच के baad | लंच baad
+morning: before lunch | lunch se pehle | lunch ke pehle | लंच से pehle | லஞ்ச் before
+morning: before noon | by noon | until noon | before the noon | dopahar se pehle | dopahar ke pehle
+morning: दोपहर से pehle | दोपहर के pehle | madhiyam before
+afternoon: before evening | shaam se pehle | shaam ke pehle | शाम से pehle | शाम के pehle
+afternoon: evening before
 instead: shift to | shift it to | make it | make that | make this
 busstop: bus stop | बस स्टॉप | बस स्टाप | tram stop | metro stop | next stop | last stop
 nocome: aana illa

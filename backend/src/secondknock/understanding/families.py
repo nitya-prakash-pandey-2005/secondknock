@@ -74,16 +74,18 @@ ASKS = Family(
     mudiyumaa irukkumaa irukkaa theriyumaa kidaikkumaa eppavum""",
 )
 TELL_ME = Family(
-    "tell_me suggest recommend", "batao bataiye bata_do sunao sunaiye suna_do", "sollunga sollungal"
+    "tell_me let_me_know suggest recommend looking_for",
+    "batao bataiye bata_do sunao sunaiye suna_do",
+    "sollunga sollungal",
 )
 
 HUMAN = Family(
     """human person manager executive supervisor representative operator staff senior officer agent
     customer_care customer_support customer_service support_team helpline""",
-    """insaan aadmi adhikari afsar manager malik vyakti staff senior customer_care helpline
-    helplain""",
+    """insaan adhikari afsar manager malik vyakti staff senior customer_care helpline
+    helplain aadmi_se""",
     """manushan manushanga manidhan adhikaari officer manager customer_care customer_carela
-    helpline aal aalu
+    helpline aal aalu aala aale
     yaaraavadhu yaaravadhu yaaraiyaavadhu yaarayavadhu yaaraiyavadhu yaarkittayaavadhu""",
 )
 SOMEONE = Family("someone somebody anyone team", "kisi koi", "yaaraavadhu yaaraachum")
@@ -100,7 +102,7 @@ DRIVER = Family(
 # "Call me before you come" is a word for the driver.
 BEFORE = Family("before when once", "pehle jab", "munnadi munnaadi varumbodhu")
 MACHINE = Family(
-    "machine robot bot computer ai automated", "machine robot bot", "machine robot bot"
+    "machine robot bot computer ai automated", "machine robot bot", "machine* robot bot"
 )
 TALK = Family(
     "talk speak chat connect discuss talking speaking",
@@ -139,9 +141,9 @@ PAYING = Family(
 ALREADY = Family("already", "pehle_hi pahle_hi already", "erkanave munnadiye already")
 ONLINE = Family(
     """online upi gpay googlepay google_pay phonepe phone_pe paytm card netbanking net_banking
-    prepaid""",
-    "online upi gpay google_pay gugal_pe phonepe fonpe paytm card prepaid",
-    "online* aanlain* upi gpay phonepe paytm card kaard*",
+    prepaid paylink pay_link payment_link""",
+    "online upi gpay google_pay gugal_pe phonepe phone_pe fonpe paytm card prepaid",
+    "online* aanlain* upi* yupiai* upiai* gpay* phonepe* paytm card kaard*",
 )
 # What people do with an online payment. "I ordered it online" is something else.
 PAY_THAT_WAY = Family(
@@ -219,9 +221,9 @@ ACT = Family(
 WAIVED = Family("waive waived", "maaf muft", "ilavasam")
 # "I am free tomorrow" is about their time.
 FOR_FREE = Family(
-    "for_free free_of make_it_free do_it_free",
-    "free_kar free_karo free_kardo free_me free_mein",
-    "free_ah free_a free_la",
+    "for_free free_of make_it_free do_it_free free_delivery",
+    "free_kar free_karo free_kardo free_me free_mein free_delivery",
+    "free_ah free_a free_la free_delivery free_telivari",
 )
 AT_LEAST = Family("at_least more_or_less", "kam_se_kam")
 
@@ -266,13 +268,16 @@ PLACES = Family("office shop gate home house", "office dukaan ghar gate", "offic
 ABUSE = Family(
     """idiot idiots stupid stupids useless fraudsters cheaters cheats thieves thief liars moron
     morons bloody fools rubbish nonsense pathetic shameless crooks scammers losers dumb clown
-    clowns joker jokers fraud frauds disgusting go_to_hell get_lost shut_up""",
+    incompetent clowns joker jokers fraud frauds disgusting go_to_hell get_lost shut_up""",
     """nikamma nikamme nikammi nalayak nalaayak bakwas bakwaas chor choron faltu ghatiya kamina
     kamine gadhe gadha ullu bewakoof badtameez haramkhor harami kutte kutta saale besharam
     dhokebaaz lootere dimag_mat dimaag_mat sar_mat bhaad_mein bhaad_me""",
     """thirudan* thiruttu thirutu muttaal muttaal* loosu naaye naayinga porukki
     porukkinga pongadaa pongada podaa poda daridram kevalam kevalamaana urupada* uruppada*""",
 )
+
+# "Shaadi mein tha" is why nobody was at home. Only a question about it is something else.
+OCCASIONS = Family("marriage married wedding", "shaadi", "kalyaanam")
 
 # A question with one of these may be about the parcel, so it is not "something else".
 OUR_BUSINESS = Family(
@@ -296,11 +301,12 @@ OTHER_THINGS = Family(
     """camera cab taxi train bus flight ticket tickets hotel loan insurance joke movie film song
     match cricket ipl football score weather temperature rain gold silver petrol diesel recipe
     news election president minister capital homework exam game games horoscope stock shares
-    girlfriend boyfriend married marriage shoes laptop iphone sell""",
+    girlfriend boyfriend shoes laptop iphone sell job jobs vacancy vacancies
+    openings hiring resume""",
     """cab train ticket loan shayari chutkula joke film gaana match cricket score mausam barish
-    sona sone petrol recipe khabar chunav shaadi bimari dawai pakwaan""",
+    sona sone petrol recipe resipi naukri garmi dhoop khabar chunav dawai pakwaan""",
     """cab train ticket loan kavidhai joke padam paattu match cricket score vaanilai mazhai
-    thangam petrol samayal seidhi therdhal kalyaanam jothidam""",
+    thangam petrol samayal veyil lone resipi velaivaaippu seidhi therdhal jothidam""",
 )
 
 
@@ -309,7 +315,8 @@ OTHER_THINGS = Family(
 _SHORTEST_KEY = 4
 _LONG_KEY = 6
 # Rain sounds like evening: "mazhai" and "maalai".
-_RAIN = frozenset(fold("mazhai mazha malai மழை மழையா மழைக்கு").split())
+# "Person" sounds like "parso".
+_RAIN = frozenset(fold("mazhai mazha malai மழை மழையா மழைக்கு person parson பர்சன் பெர்சன் पर्सन").split())
 
 
 def _time_keys(key: Callable[[str], str]) -> dict[str, str | None]:

@@ -121,7 +121,9 @@ def test_a_yes_with_a_longer_stop_is_both(text: str) -> None:
         ("Give me 10% off and come tomorrow", DISCOUNT, DayWord.TOMORROW),
         ("discount do, parso bhej do", DISCOUNT, DayWord.DAY_AFTER),
         ("Cancel it. Or come on Friday", CANCEL, DayWord.FRIDAY),
-        ("cancel karo, kal aana", CANCEL, DayWord.TOMORROW),
+        ("cancel karo ya kal aana", CANCEL, DayWord.TOMORROW),
+        # The last word is a delivery. It is only proposed.
+        ("cancel karo, kal aana", DENY, DayWord.TOMORROW),
         ("bekaar service, kal shaam ko bhej do", ABUSE, DayWord.TOMORROW),
         ("kal koi nahi aaya, aaj bhej do", DISPUTED, DayWord.TODAY),
         ("nobody came yesterday, please come tomorrow", DISPUTED, DayWord.TOMORROW),
@@ -135,7 +137,8 @@ def test_several_facts_at_once(text: str, intent: Intent, day: DayWord) -> None:
 
 
 def test_cancel_plus_a_day_is_a_conflict_to_ask_about() -> None:
-    assert read("cancel karo, kal aana").needs_clarification
+    assert read("cancel karo ya kal aana").needs_clarification
+    assert read("cancel it or else come tomorrow").needs_clarification
     assert not read("cancel karo").needs_clarification
 
 
