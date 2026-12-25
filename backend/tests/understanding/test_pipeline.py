@@ -8,7 +8,7 @@ from datetime import date
 
 import httpx
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from secondknock.config import Settings
@@ -428,8 +428,8 @@ def over_http(
     async def play() -> list[Understanding]:
         readings = []
         async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
-            settings = SETTINGS.model_copy(update={"llm_provider": provider})
-            llm = make_provider(settings, client, LlmLimits(retry_wait_seconds=0))
+            chosen = SETTINGS.model_copy(update={"llm_provider": provider})
+            llm = make_provider(chosen, client, LlmLimits(retry_wait_seconds=0))
             for n, text in enumerate(messages):
                 context = MessageContext(RAVI, Language.HINGLISH, False, messages[:n])
                 readings.append(await understand(text, context, llm, ledger))
@@ -471,6 +471,8 @@ def test_no_personal_value_is_in_any_request(provider: str) -> None:
     assert "nine" not in sent
 
 
+# No time limit: a busy computer is not a leak.
+@settings(deadline=None)
 @given(st.integers(1, 9), st.sampled_from(["", "dabba ", "torn box, "]), st.booleans())
 def test_a_phone_split_over_two_messages_never_leaves(cut: int, lead: str, spoken: bool) -> None:
     number = "9000000012"
