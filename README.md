@@ -26,13 +26,13 @@ Understanding "kal subah bhej do" is the easy half. The hard half comes after th
 
 <p align="center"><img src="docs/media/one-booking.gif" width="860" alt="Left: the answer got lost, a simple retry books twice. Right: the retry repeats the same key, the courier's record is read back, and there is one booking with proof."></p>
 
-| The customer said yes once, and then | A simple client | SecondKnock | The test that proves it |
+| The customer said yes once, and then | A simple client | SecondKnock | Proof |
 |---|---|---|---|
-| The courier booked, but its answer got lost | Books twice | Repeats the same key, then reads the record back | `test_a_read_settles_it_when_every_answer_is_lost` |
-| Our server dies in the middle of the call | Forgets it, or books twice | The yes was saved first. The worker finishes it | `test_a_process_killed_during_the_call` |
-| Two processes pick up the same booking | Books twice | The database lets one through | `test_two_processes_drain_the_same_conversation` |
-| The courier says no, and its record says yes | Tells the customer "failed" | Believes the record, not the answer | `test_a_refusal_after_a_crash_is_checked_with_a_read` |
-| The customer writes "wait, don't book it" | Too late | Not sent yet: dropped. Already booked: the customer hears the truth, and a person takes over | `test_a_no_that_came_too_late_goes_to_a_person_with_the_truth` |
+| The courier booked, but its answer got lost | Books twice | Repeats the same key, then reads the record back | [test](backend/tests/integration/test_outbox.py "test_a_read_settles_it_when_every_answer_is_lost") |
+| Our server dies in the middle of the call | Forgets it, or books twice | The yes was saved first. The worker finishes it | [test](backend/tests/integration/test_outbox_crashes.py "test_a_process_killed_during_the_call") |
+| Two processes pick up the same booking | Books twice | The database lets one through | [test](backend/tests/integration/test_outbox_crashes.py "test_two_processes_drain_the_same_conversation") |
+| The courier says no, and its record says yes | Tells the customer "failed" | Believes the record, not the answer | [test](backend/tests/integration/test_outbox_crashes.py "test_a_refusal_after_a_crash_is_checked_with_a_read") |
+| The customer writes "wait, don't book it" | Too late | Not sent yet: dropped. Already booked: the customer hears the truth, and a person takes over | [test](backend/tests/integration/test_engine_withdrawal.py "test_a_no_that_came_too_late_goes_to_a_person_with_the_truth") |
 
 <details>
 <summary><b>The same thing step by step</b></summary>
