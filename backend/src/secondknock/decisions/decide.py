@@ -30,6 +30,7 @@ from secondknock.contracts import (
     Reason,
     Slot,
     TemplateRef,
+    Told,
     Understanding,
     WriteIntent,
     WriteOp,
@@ -83,6 +84,12 @@ _OFFERS = {
 # The reason is stored in the courier's timeline, so it is never the customer's own words.
 _RETURN = WriteIntent(WriteOp.RTO, {"reason": "Customer does not want the parcel"})
 _STOP = WriteIntent(WriteOp.OPT_OUT)
+_TOLD: dict[Told | None, HandoverReason] = {
+    Told.HAS_IT: HandoverReason.SAYS_THEY_HAVE_IT,
+    Told.HAS_PAID: HandoverReason.SAYS_THEY_PAID,
+    Told.WRONG_NUMBER: HandoverReason.WRONG_NUMBER,
+    Told.NEEDS_HELP: HandoverReason.NEEDS_HELP,
+}
 _MOST_NOT_UNDERSTOOD = 3
 _DATE_CODES = frozenset({"SUNDAY", "BAD_DATE", "BAD_SLOT"})
 _PINCODE_CODES = {"BAD_PINCODE": "pincode_bad_format", "NOT_SERVICEABLE": "pincode_not_served"}
@@ -124,7 +131,8 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
     if state.lifecycle is Lifecycle.HANDED_OVER:
         return Decision(state)
     if Intent.HUMAN in u.intents:
-        return _hand_over(state, HandoverReason.ASKED_FOR_HUMAN)
+        why = _TOLD.get(u.told, HandoverReason.ASKED_FOR_HUMAN)
+        return _hand_over(state, why)
     asked = _asked_actions(u)
     if state.lifecycle is Lifecycle.WRITING:
         if not asked and Intent.DENY not in u.intents:

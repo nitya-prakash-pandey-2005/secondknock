@@ -75,6 +75,25 @@ export const HANDOVERS: Record<string, { title: string; advice: string; urgent?:
     advice: "They expect an answer from your team, not from the assistant.",
     urgent: true,
   },
+  says_they_have_it: {
+    title: "The customer says they have the parcel",
+    advice: "The courier recorded a failed delivery. Check its record before anyone comes again.",
+    urgent: true,
+  },
+  says_they_paid: {
+    title: "The customer says they have paid",
+    advice: "Check the payment with the seller before the driver asks for money.",
+    urgent: true,
+  },
+  wrong_number: {
+    title: "This number belongs to someone else",
+    advice: "Write nothing about the parcel here. Ask the seller for the customer's number.",
+    urgent: true,
+  },
+  needs_help: {
+    title: "They need something the assistant cannot do",
+    advice: "For example a new phone number, a damaged item, a complaint or a neighbor who takes it.",
+  },
   not_understood: {
     title: "The assistant did not understand the customer",
     advice: "Read their last messages and answer them yourself.",

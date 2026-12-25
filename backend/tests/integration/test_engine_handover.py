@@ -78,6 +78,25 @@ async def test_who_asked_for_a_person_can_still_book_and_still_gets_the_person(s
     assert (await shop.row(conversation)).handover_reason == "asked_for_human"
 
 
+async def test_a_stranger_never_brings_the_bot_back(shop: Shop) -> None:
+    conversation = await shop.start()
+    assert await shop.say(conversation, "wrong number") == [HANDOVER]
+    assert await shop.say(conversation, "tomorrow evening") == [HANDOVER]
+    for words in ("tomorrow evening please", "yes", "cancel it", "yes"):
+        assert await shop.say(conversation, words) == []
+    row = await shop.row(conversation)
+    assert (row.lifecycle, row.handover_reason) == ("handed_over", "wrong_number")
+    assert shop.done == []
+
+
+async def test_who_has_the_parcel_is_checked_even_after_a_new_booking(shop: Shop) -> None:
+    conversation = await shop.start()
+    assert await shop.say(conversation, "I already received it") == [HANDOVER]
+    assert await shop.say(conversation, "sorry, please deliver tomorrow evening") == [ASK_TOMORROW]
+    assert await shop.say(conversation, "yes") == [BOOKED]
+    assert (await shop.row(conversation)).handover_reason == "says_they_have_it"
+
+
 async def test_anything_else_is_acknowledged_once_for_each_handover(shop: Shop) -> None:
     conversation = await not_understood(shop)
     assert await shop.say(conversation, "hello?") == [HANDOVER]

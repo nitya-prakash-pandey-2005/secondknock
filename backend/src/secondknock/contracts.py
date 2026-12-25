@@ -127,6 +127,16 @@ class AddressPart(StrEnum):
     PINCODE = "pincode"
 
 
+class Told(StrEnum):
+    """Why a person is needed although the customer did not ask for one."""
+
+    HAS_IT = "has_it"
+    HAS_PAID = "has_paid"
+    WRONG_NUMBER = "wrong_number"
+    # A new phone number, a damaged item, a complaint, a neighbour who shall take the parcel.
+    NEEDS_HELP = "needs_help"
+
+
 @dataclass(frozen=True, slots=True)
 class Understanding:
     """What one customer message means. It never contains a reply or a TMS call."""
@@ -153,6 +163,8 @@ class Understanding:
     declines_a_time: bool = False
     # "Deliver it to my office": nothing of the address that the courier has fits any more.
     another_place: bool = False
+    # Only beside HUMAN. It tells the desk what to look at first.
+    told: Told | None = None
     # The LLM's opinion, set only by `to_understanding`. It never starts a write: it can only
     # confirm a yes that our own rules have found. See `understanding/agreement.py`.
     llm_calls_it_a_yes: bool = False
