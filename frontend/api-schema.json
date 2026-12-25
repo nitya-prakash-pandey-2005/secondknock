@@ -1875,11 +1875,15 @@
       "courier_says_opted_out",
       "courier_unclear",
       "fix_saved_no_slot",
+      "needs_help",
       "no_reply",
       "not_understood",
       "pincode_failures",
+      "says_they_have_it",
+      "says_they_paid",
       "too_many_changes",
-      "withdrawn_too_late"
+      "withdrawn_too_late",
+      "wrong_number"
     ],
     "call_outcomes": [
       "address_in_chat",

@@ -25,6 +25,7 @@ from secondknock.contracts import (
     WriteOp,
 )
 from secondknock.decisions.decide import decide, open_conversation
+from secondknock.decisions.state import HandoverReason as Why
 from secondknock.decisions.state import expects_address, settled
 from secondknock.understanding.pipeline import read_with_rules
 from secondknock.understanding.stories import Story, far_day, leaves_us_the_choice, what_they_tell
@@ -41,6 +42,7 @@ class Chat:
     reason: Reason = Reason.NOT_REACHABLE
     said: list[tuple[TemplateRef, ...]] = field(default_factory=list)
     writes: list[WriteIntent] = field(default_factory=list)
+    why: str | None = None
 
     def __post_init__(self) -> None:
         opening = open_conversation(self.reason, Language.EN, BrandPolicy())
@@ -52,6 +54,7 @@ class Chat:
             read = read_with_rules(text, expects_address(self.state), TUESDAY.date(), self.said[-1])
             decision = decide(self.state, read, DecisionContext(TUESDAY, "Pune"))
             self.state = decision.state
+            self.why = decision.handover_reason
             self.writes += decision.writes
             if decision.writes:
                 self.state = settled(self.state)
@@ -78,6 +81,38 @@ def test_a_person_takes_over(text: str) -> None:
     assert chat.keys == ["handover"]
     assert chat.state.lifecycle is Lifecycle.HANDED_OVER
     assert not chat.writes
+    # Nobody of them asked for a person, so the desk must not say so.
+    assert chat.why in {Why.SAYS_THEY_HAVE_IT, Why.WRONG_NUMBER, Why.NEEDS_HELP}
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("talk to agent", Why.ASKED_FOR_HUMAN),
+        ("manager se baat karni hai", Why.ASKED_FOR_HUMAN),
+        ("mujhe insaan se baat karni hai", Why.ASKED_FOR_HUMAN),
+        ("I already received the parcel", Why.SAYS_THEY_HAVE_IT),
+        ("parcel mil gaya, agent se baat karao", Why.SAYS_THEY_HAVE_IT),
+        ("பார்சல் கிடைச்சிடுச்சு", Why.SAYS_THEY_HAVE_IT),
+        ("I have already paid", Why.SAYS_THEY_PAID),
+        ("maine online pay kar diya hai", Why.SAYS_THEY_PAID),
+        ("पैसे दे दिए थे", Why.SAYS_THEY_PAID),
+        ("ஏற்கனவே பணம் கட்டிட்டேன்", Why.SAYS_THEY_PAID),
+        ("wrong number", Why.WRONG_NUMBER),
+        ("गलत नंबर है", Why.WRONG_NUMBER),
+        ("the parcel is damaged", Why.NEEDS_HELP),
+        ("my number has changed", Why.NEEDS_HELP),
+        ("give it to my neighbour", Why.NEEDS_HELP),
+        ("गार्ड को दे देना", Why.NEEDS_HELP),
+    ],
+)
+def test_the_desk_learns_why_a_person_is_needed(text: str, why: Why) -> None:
+    assert Chat().say(text).why == why
+
+
+def test_no_other_message_carries_such_a_reason() -> None:
+    read = read_with_rules("tomorrow evening", False, TUESDAY.date(), ())
+    assert read.told is None
 
 
 @pytest.mark.parametrize("text", STORIES["another address"])

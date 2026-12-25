@@ -46,6 +46,11 @@ class HandoverReason(StrEnum):
     """Why a person has to look at the conversation. Shown in the console."""
 
     ASKED_FOR_HUMAN = "asked_for_human"
+    # The courier has recorded a failed delivery, and the customer says otherwise.
+    SAYS_THEY_HAVE_IT = "says_they_have_it"
+    SAYS_THEY_PAID = "says_they_paid"
+    WRONG_NUMBER = "wrong_number"
+    NEEDS_HELP = "needs_help"
     NO_REPLY = "no_reply"
     FIX_SAVED_NO_SLOT = "fix_saved_no_slot"
     PINCODE_FAILURES = "pincode_failures"

@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
-from secondknock.contracts import Intent, Slot, TemplateRef, Understanding
+from secondknock.contracts import Intent, Slot, TemplateRef, Told, Understanding
 from secondknock.understanding.address import split_address
 from secondknock.understanding.answers import date_of, everyday_tag, speaks_tamil
 from secondknock.understanding.families import (
@@ -100,6 +100,37 @@ def look_again(
     expecting_address: bool,
 ) -> Understanding:
     """`read` is what the rules made of `text`."""
+    read = _look(text, read, today, question, expecting_address)
+    return replace(read, told=_told(text)) if Intent.HUMAN in read.intents else read
+
+
+def _told(text: str) -> Told | None:
+    """What a person has to look at. None: they only want to talk to somebody."""
+    if told := _TOLD.get(what_they_tell(text)):
+        return told
+    parts = typed_sentences(text)
+    if any(map(_has_paid, parts)):
+        return Told.HAS_PAID
+    next_door = any(map(_names_next_door, parts)) or any(
+        "neighbour" in sentence.words for sentence in sentences(text)
+    )
+    return Told.NEEDS_HELP if next_door else None
+
+
+_TOLD: dict[Story | None, Told] = {
+    Story.HAS_IT: Told.HAS_IT,
+    Story.WRONG_NUMBER: Told.WRONG_NUMBER,
+    Story.FOR_A_PERSON: Told.NEEDS_HELP,
+}
+
+
+def _look(
+    text: str,
+    read: Understanding,
+    today: date,
+    question: Sequence[TemplateRef],
+    expecting_address: bool,
+) -> Understanding:
     if Intent.OPT_OUT in read.intents or read.question is not None:
         return read
     if read.address is not None:
