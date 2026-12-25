@@ -1,0 +1,13 @@
+# The whole product on your own computer, with a simulated courier. No account, no key.
+#
+#   docker compose -f compose.demo.yaml up --build --detach --wait
+#   docker compose -f compose.demo.yaml down --volumes
+#
+# After the first command open http://localhost:8080. The logins are in the README.
+# If port 8080 is taken: HTTP_PORT=127.0.0.1:9000 docker compose -f compose.demo.yaml up ...
+#
+# It is the production stack from deploy/compose.yaml with the few changes in deploy/demo.yaml.
+name: secondknock-demo
+include:
+  - path: [deploy/compose.yaml, deploy/demo.yaml]
+    env_file: deploy/demo.settings

@@ -86,3 +86,5 @@ jobs:
       - run: shellcheck deploy/*.sh
       # Builds the images and starts the production stack once, with throwaway values.
       - run: deploy/stack-test.sh
+      # The one command of the README for a visitor's own computer: starts it, uses it, removes it.
+      - run: deploy/demo-test.sh

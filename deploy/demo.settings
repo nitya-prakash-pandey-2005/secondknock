@@ -1,0 +1,10 @@
+# Values for compose.demo.yaml, for your own computer only. They are no secrets: a server gets
+# random ones from server-setup.sh.
+RELEASE=demo
+SITE_ADDRESS=http://localhost
+HTTP_PORT=127.0.0.1:8080
+HTTPS_PORT=127.0.0.1:8443
+SECRET_KEY=only-for-the-demo-on-your-own-computer
+DB_OWNER_PASSWORD=only-for-the-demo-owner
+DB_APP_PASSWORD=only-for-the-demo-app
+TMS_BASE_URL=http://courier:8000

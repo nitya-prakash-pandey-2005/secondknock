@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from dataclasses import dataclass, field
 
 from fastapi import FastAPI, Request, Response
@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request, Response
 from secondknock.clock import Clock
 from tms_simulator import wire
 from tms_simulator.courier import (
+    SERVED_PINCODES,
     WRITES,
     Address,
     Body,
@@ -41,6 +42,10 @@ class Tenant:
 class SimulatorApp(FastAPI):
     """The API, plus what tests need: keys, shipments and the real effects."""
 
+    served: Container[str] = SERVED_PINCODES
+    # A parcel that the product asks for, as the button "Try as customer" does.
+    new_brand = "Test Brand"
+
     def __init__(self, faults: FaultPlan, clock: Clock) -> None:
         super().__init__(title="TMS simulator", docs_url=None, redoc_url=None, openapi_url=None)
         self._faults = faults
@@ -66,7 +71,7 @@ class SimulatorApp(FastAPI):
         phone: str = "9000000001",
         courier_remark: str = "No answer on phone",
         city: str = "Bengaluru",
-        brand: str = "Test Brand",
+        brand: str | None = None,
     ) -> str:
         """Add a shipment with an open NDR and return its AWB."""
         tenant = self._tenants[api_key]
@@ -76,7 +81,7 @@ class SimulatorApp(FastAPI):
         ndr = Ndr(
             ndr_id=f"NDR{tenant.code}{number:05d}",
             awb=f"DLV{tenant.code}{100000 + number}",
-            brand=brand,
+            brand=brand or self.new_brand,
             reason_code=reason_code,
             courier_remark=courier_remark,
             attempted_at=now,
@@ -86,7 +91,7 @@ class SimulatorApp(FastAPI):
             address=address,
         )
         failed = TimelineEntry(now, "DELIVERY_FAILED", reason_code)
-        tenant.shipments[ndr.awb] = Shipment(ndr, address, timeline=[failed])
+        tenant.shipments[ndr.awb] = Shipment(ndr, address, served=self.served, timeline=[failed])
         return ndr.awb
 
     def effects(self, awb: str) -> list[Effect]:
@@ -142,7 +147,7 @@ class SimulatorApp(FastAPI):
         @self.get("/v1/pincodes/{pincode}")
         async def check_pincode(request: Request, pincode: str) -> Response:
             def act(tenant: Tenant) -> Response:
-                return _reply(200, wire.pincode(pincode))
+                return _reply(200, wire.pincode(pincode, self.served))
 
             return await self._answer(request, Operation.PINCODE, act)
 

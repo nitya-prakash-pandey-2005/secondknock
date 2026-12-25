@@ -7,6 +7,10 @@
 
 What you change, from the easiest to the most work. Commercial use needs the author's permission: see [LICENSE.md](../LICENSE.md).
 
+## First, on your own computer
+
+`docker compose -f compose.demo.yaml up --build --detach --wait`, then http://localhost:8080. It is the same stack as on a server, with a stand-in for the courier and three invented brands, so you can try each change below before a customer sees it. The logins are in the [README](../README.md#try-it-in-three-minutes).
+
 ## Your own server
 
 A server is for the demo **or** for one shop, because everything on it uses one courier key.

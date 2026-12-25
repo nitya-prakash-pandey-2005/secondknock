@@ -63,11 +63,11 @@ class _DroppableProtocol(H11Protocol):
 
 
 @contextmanager
-def serve(app: ASGIApp, port: int = 0) -> Iterator[str]:
+def serve(app: ASGIApp, port: int = 0, host: str = "127.0.0.1") -> Iterator[str]:
     """Serve the app and yield its base URL. Port 0 picks a free port."""
     config = uvicorn.Config(
         app,
-        host="127.0.0.1",
+        host=host,
         port=port,
         http=_DroppableProtocol,
         loop="asyncio",

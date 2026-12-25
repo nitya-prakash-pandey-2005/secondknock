@@ -5,10 +5,10 @@ that `ndr_events` is a count, that `per_page` is the number of rows only when fi
 by AWB, and the 404 and 500 messages.
 """
 
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 from datetime import UTC, datetime
 
-from tms_simulator.courier import SERVED_PINCODES, Address, Ndr, Shipment, is_pincode
+from tms_simulator.courier import Address, Ndr, Shipment, is_pincode
 
 type Json = dict[str, object]
 
@@ -21,11 +21,11 @@ def tenant(tenant_id: str, api_key: str, ndr_events: int) -> Json:
     return {"tenant_id": tenant_id, "api_key": api_key, "ndr_events": ndr_events}
 
 
-def pincode(value: str) -> Json:
+def pincode(value: str, served: Container[str]) -> Json:
     return {
         "pincode": value,
         "valid": is_pincode(value),
-        "serviceable": value in SERVED_PINCODES,
+        "serviceable": is_pincode(value) and value in served,
     }
 
 

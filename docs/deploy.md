@@ -190,4 +190,4 @@ sudo journalctl -u secondknock-backup                                  # past ba
 
 ## Try it on your own computer
 
-`deploy/stack-test.sh` does a full release with throwaway values, checks it and removes it. It needs Linux with Docker. CI runs it for every pull request and every push to `main`.
+`deploy/stack-test.sh` does a full release with throwaway values, checks it and removes it. It needs Linux with Docker. `deploy/demo-test.sh` does the same with the demo for your own computer (`compose.demo.yaml`), which runs on Windows and macOS too. CI runs both for every pull request and every push to `main`.

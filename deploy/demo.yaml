@@ -1,0 +1,81 @@
+# What compose.demo.yaml changes in the production stack: a courier of our own, the demo's users,
+# and nothing that stays on the computer.
+x-small: &small
+  image: secondknock-backend:${RELEASE:-local}
+  restart: "no"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  mem_limit: 256m
+
+# Fixed here, so that no key from your own shell gets into the demo. It talks to nobody outside.
+x-settings: &settings
+  SECRET_KEY: only-for-the-demo-on-your-own-computer
+  TMS_BASE_URL: http://courier:8000
+  TMS_API_KEY: key-SIM0001
+  LLM_PROVIDER: none
+  SARVAM_API_KEY: ""
+  GROQ_API_KEY: ""
+  CLOUDFLARE_ACCOUNT_ID: ""
+  CLOUDFLARE_API_TOKEN: ""
+  TELEGRAM_BOT_TOKEN: ""
+  EVAL_ENABLED: "true"
+  SIMULATE_CUSTOMERS: "true"
+  SIMULATED_PER_DAY: "200"
+
+services:
+  # Every fifth write is done, but its answer gets lost: see backend/tms_simulator/__main__.py.
+  courier:
+    <<: *small
+    command: [python, -m, tms_simulator]
+    init: true
+    volumes: ["../backend/tms_simulator:/app/tms_simulator:ro"]
+    networks: [web]
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 1s
+
+  # Runs once: the brands, the two logins of the README, and the report for the page Quality.
+  setup:
+    <<: *small
+    command:
+      - sh
+      - -ec
+      - |
+        python -m secondknock.admin ensure-demo
+        echo second-knock-desk | python -m secondknock.admin create-user --tenant demo --login agent --role agent
+        echo second-knock-admin | python -m secondknock.admin create-user --tenant demo --login admin --role admin
+        python -m evals.save evals/reports/rules.json
+    environment:
+      <<: *settings
+      DATABASE_URL: postgresql+asyncpg://secondknock_app:${DB_APP_PASSWORD:?}@db:5432/secondknock
+    volumes: ["../backend/evals:/app/evals:ro"]
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    restart: "no"
+    environment: *settings
+    depends_on:
+      courier: { condition: service_healthy }
+      setup: { condition: service_completed_successfully }
+  worker:
+    restart: "no"
+    environment: *settings
+    depends_on:
+      courier: { condition: service_healthy }
+      setup: { condition: service_completed_successfully }
+  proxy:
+    restart: "no"
+    depends_on:
+      api: { condition: service_healthy }
+  # The courier forgets everything when it stops, so the database does too.
+  db:
+    restart: "no"
+    volumes: !reset []
+    tmpfs: ["/var/lib/postgresql:uid=70,gid=70,mode=0700"]

@@ -5,7 +5,7 @@ Points marked "guess" are neither documented nor observed.
 """
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -86,6 +86,7 @@ class Shipment:
     next_attempt: dict[str, str] | None = None
     ndr_open: bool = True
     opted_out: bool = False
+    served: Container[str] = SERVED_PINCODES
     timeline: list[TimelineEntry] = field(default_factory=list)
     effects: list[Effect] = field(default_factory=list)
 
@@ -121,7 +122,7 @@ def _update_address(shipment: Shipment, body: Body, today: date) -> tuple[str, s
         raise Refused(422, "BAD_ADDRESS", "line1 is required")
     if not is_pincode(pincode):
         raise Refused(422, "BAD_PINCODE", "pincode must be 6 digits")
-    if pincode not in SERVED_PINCODES:
+    if pincode not in shipment.served:
         raise Refused(422, "NOT_SERVICEABLE", "We do not deliver to this pincode")
     shipment.address = Address(
         line1=line1,
