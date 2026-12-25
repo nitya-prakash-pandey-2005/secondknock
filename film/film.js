@@ -403,7 +403,7 @@ $("#doors .grid").innerHTML = "<i><b></b></i>".repeat(100);
 $("#na .cells").innerHTML = "<i></i>".repeat(279);
 $("#nb .cells").innerHTML = "<i></i>".repeat(296);
 $("#pincode .flaps").innerHTML = '<div class="flap"></div>'.repeat(6);
-$("#crash .steps").innerHTML = ["Save the yes", "Send it to the courier", "Read the record back", "Save the proof", "Tell the customer"]
+$("#crash .steps").innerHTML = ["Save the yes", "Send it to the courier", "Check its answer", "Save the proof", "Tell the customer"]
   .map((name) => `<div class="step">${name}<svg viewBox="0 0 60 50"><path d="M6 26 L22 42 L54 8" fill="none" stroke="#fff" stroke-width="11"/></svg></div>`)
   .join("");
 

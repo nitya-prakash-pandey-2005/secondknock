@@ -114,7 +114,7 @@ flowchart LR
     Decide --> Speak["Approved sentences speak"] --> Customer
     Decide -- "after the yes" --> Save[("Saved first:<br/>words, key, request")]
     Save --> Courier[("Courier")]
-    Courier -- "read back" --> Proof["Receipt"] --> Desk((Desk))
+    Courier -- "its answer, or its record" --> Proof["Receipt"] --> Desk((Desk))
 ```
 
 Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approved templates **speak**. The LLM sees masked text only, and only when our rules cannot read a message. It cannot book, promise or write to a customer. It cannot make a yes on its own either: if our rules see a yes beside words that they do not know, we book only if the LLM also calls it a yes. Without an LLM we ask again.
