@@ -286,3 +286,11 @@ export const ERROR_CODES: Record<string, string> = {
   WRONG_SHIPMENT: "The courier answered about another shipment",
 };
 export const errorLabel = (code: string) => ERROR_CODES[code] ?? inWords(code);
+
+/** What the server writes in the place of a customer's words: they may hold an address, or they are deleted. */
+const NO_WORDS = new Map([
+  ["•••", "hidden here"],
+  ["[deleted]", "deleted"],
+]);
+/** Why there are no words to show. `undefined`: these are the customer's own. */
+export const noWords = (text: string) => NO_WORDS.get(text);

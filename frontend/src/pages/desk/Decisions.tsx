@@ -2,37 +2,28 @@ import { ArrowUpRight, Check, MessageSquareText } from "lucide-react";
 import { Link } from "wouter";
 import type { LatestDecision, Receipt } from "../../lib/contract";
 import { shortTime } from "../../lib/format";
-import { languageLabel, opLabel } from "../../lib/labels";
+import { languageLabel, noWords, opLabel } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { courierText, wantedText } from "../conversation/caseState";
-
-/** What the server writes instead of words that may hold an address or a name. */
-const HIDDEN = "•••";
 
 const Words = ({ text }: { text: string }) => <q lang={langOf(text)}>{text}</q>;
 
 function Said({ decision }: { decision: LatestDecision }) {
   const yes = decision.receipts[0];
+  const words = yes?.customer_words;
   const { asked } = decision;
-  const wish = asked && asked !== HIDDEN ? asked : null;
+  const wish = asked ?? words;
+  const missing = wish && noWords(wish);
   return (
     <div className="proof-step">
-      <p className="proof-words">
-        {wish ? (
-          <Words text={wish} />
-        ) : asked ? (
-          "Private words, hidden here"
-        ) : (
-          yes && <Words text={yes.customer_words} />
-        )}
-      </p>
+      <p className="proof-words">{missing ? `Private words, ${missing}` : wish && <Words text={wish} />}</p>
       <p className="proof-small">
-        {asked && yes && yes.customer_words !== HIDDEN && (
+        {asked && words && !noWords(words) && (
           <>
-            then <Words text={yes.customer_words} />,{" "}
+            then <Words text={words} />,{" "}
           </>
         )}
-        {yes && shortTime(yes.customer_confirmed_at)}
+        {yes?.customer_confirmed_at && shortTime(yes.customer_confirmed_at)}
         {yes?.spoken && ", in a call"}
       </p>
     </div>
@@ -43,7 +34,7 @@ const joined = (parts: (string | null)[]) => parts.filter(Boolean).join("; ");
 
 /** "3 sec after the yes". Nothing if a clock was wrong. */
 function delay({ customer_confirmed_at, courier_confirmed_at }: Receipt): string | null {
-  if (!courier_confirmed_at) return null;
+  if (!courier_confirmed_at || !customer_confirmed_at) return null;
   const seconds = Math.round((Date.parse(courier_confirmed_at) - Date.parse(customer_confirmed_at)) / 1000);
   if (seconds < 0) return null;
   if (seconds < 1) return "at once";

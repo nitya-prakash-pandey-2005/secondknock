@@ -65,7 +65,7 @@ export function wantedText({ op, wanted }: Pick<Receipt, "op" | "wanted">): stri
     case "reattempt":
       return deliveryDay(text(wanted.date), text(wanted.slot)) ?? "No day given";
     case "address":
-      return join([wanted.line1, wanted.landmark, wanted.pincode]) || "Hidden in this view";
+      return join([wanted.line1, wanted.landmark, wanted.pincode]) || "An address, not shown here";
     case "payment-mode":
       return "Pay online";
     case "rto":

@@ -176,7 +176,9 @@ async def _overwrite(session: AsyncSession, ids: Sequence[str], now: datetime) -
             held_by=None,
             handover_reason=None,
             closed_at=func.coalesce(Conversation.closed_at, now),
-            forgotten_at=now,
+            # Our clock and the one of the database differ a little. Never before the last change:
+            # then the case would count as not deleted yet, again and again.
+            forgotten_at=func.greatest(now, Conversation.updated_at),
             version=Conversation.version + 1,
             updated_at=Conversation.updated_at,
         )

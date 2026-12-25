@@ -113,9 +113,12 @@ async def test_the_worker_deletes_it_after_the_days_in_the_settings(offices: Ope
 
         await office.wait(30 * A_DAY - 5)
         await worker.delete_old_texts()
-        assert left(await rows_of(office.db, office.tenant_id)) == list(PRIVATE)
+        # The courier has the new address, so ours is that one too.
+        told = [word for word in PRIVATE if word not in ("Example Street", "560038")]
+        assert left(await rows_of(office.db, office.tenant_id)) == told
 
-        await office.wait(10)
+        # Not `wait`, which would make the case new again.
+        office.set_clock(office.now + timedelta(minutes=10))
         await worker.delete_old_texts()
         assert left(await rows_of(office.db, office.tenant_id)) == []
 
@@ -209,6 +212,8 @@ async def test_a_new_failure_of_the_same_parcel_starts_afresh(offices: OpenOffic
         [old] = await office.conversations(office.shop.awb)
         await office.shop.chat(old.id, "wait, says quuxley")
         await office.wait(91 * A_DAY)
+        await office.worker.delete_old_texts()
+        assert left(await rows_of(office.db, office.tenant_id)) == []
         again = event.model_copy(update={"ndr_id": "NDRAGAIN", "attempted_at": office.now})
         await take([again])
         await office.worker.delete_old_texts()
@@ -317,6 +322,7 @@ async def awb_of(site: Any, row: Conversation) -> str:
 
 async def test_one_customer_asks_and_the_others_stay(shop: Shop) -> None:
     tenant, name = await shop.our_tenant(), f"shop-{uuid.uuid4().hex[:8]}"
+    # Before anything happens: a server whose clock is behind the one of the database.
     sessions, now = session_factory(shop.db), datetime.now(UTC)
     async with sessions.begin() as session:
         await session.execute(update(Tenant).where(Tenant.id == tenant).values(name=name))

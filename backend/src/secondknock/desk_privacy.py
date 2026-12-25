@@ -130,6 +130,8 @@ def without_secrets(text: str) -> str:
 
 def masked_words(text: str, known: KnownValues, *, may_be_address: bool) -> str:
     """The words of a customer for a reader who may not know who that is."""
+    if text == DELETED_TEXT:
+        return text
     if len(text) > _LONGEST_READ or must_stay_local(text, expecting=False):
         return HIDDEN
     text = _PLACEHOLDER.sub(HIDDEN, mask(text, known))

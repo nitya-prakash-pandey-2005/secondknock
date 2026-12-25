@@ -1,15 +1,12 @@
 import { ReceiptText } from "lucide-react";
 import type { Receipt } from "../../lib/contract";
 import { fullTime } from "../../lib/format";
-import { opLabel, UNDERSTOOD, writeState } from "../../lib/labels";
+import { noWords, opLabel, UNDERSTOOD, writeState } from "../../lib/labels";
 import { langOf } from "../../lib/script";
 import { Badge, Card } from "../../ui";
 import { courierText, problemText, wantedText } from "./caseState";
 import { Pairs } from "./Facts";
 import { basisLabel } from "./staffWords";
-
-/** What the server writes instead of words that may hold an address or a name. */
-const HIDDEN = "•••";
 
 const PROOF: Record<string, string> = {
   answer: "Its answer to our request",
@@ -33,8 +30,8 @@ function Decided({ receipt }: { receipt: Receipt }) {
       )}
       {customer_words !== null && (
         <dd className="receipt-words">
-          {customer_words === HIDDEN ? (
-            `With ${spoken ? "spoken " : ""}words that are hidden here`
+          {noWords(customer_words) ? (
+            `With ${spoken ? "spoken " : ""}words that are ${noWords(customer_words)}`
           ) : (
             <>
               {spoken ? "Said in the call:" : "With the words"} <q lang={langOf(customer_words)}>{customer_words}</q>
