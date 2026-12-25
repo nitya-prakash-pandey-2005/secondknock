@@ -38,7 +38,7 @@ Customers with the label "simulated" are scripted, so that the demo is never emp
 
 ## How well does it work?
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `305d336`, 4 runs with the same result:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `5e91d8a`, 4 runs with the same result:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|

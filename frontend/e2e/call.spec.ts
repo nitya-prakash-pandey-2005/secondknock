@@ -227,6 +227,20 @@ test.describe("the automated call", () => {
     });
   });
 
+  test("the recorded sentences play, and the browser's voice stays quiet", async ({ page, context, mock }) => {
+    mock.isRecorded = true;
+    await plugIn(context);
+    const files: string[] = [];
+    page.on("response", (answer) => {
+      if (answer.url().endsWith(".mp3")) files.push(`${answer.status()} ${answer.headers()["content-type"]}`);
+    });
+    await answered(page);
+    // Two sentences with the same file: it is loaded once. If the browser could not play it, its
+    // own voice would have spoken instead.
+    expect(files).toEqual(["200 audio/mpeg"]);
+    expect(await page.evaluate(() => window.said)).toEqual([]);
+  });
+
   test("the desk shows that there was a call and what was said in it", async ({ page, mock }) => {
     const found = mock.find("Sunita Devi");
     for (const message of found.messages.slice(2)) message.spoken = true;

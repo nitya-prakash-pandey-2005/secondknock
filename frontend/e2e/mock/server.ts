@@ -95,6 +95,7 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
   ".wasm": "application/wasm",
 };
 /** The sentences of a call that are not in the chat. */
@@ -107,6 +108,8 @@ const CALL_LINES = {
   goodbye: "Thank you. Goodbye!",
 };
 const spoken = (text: string): Spoken => ({ text, aloud: text, voice: "en", parts: [], is_private: false });
+/** A sentence of which we have a sound file: always the same short one. */
+const recorded = (text: string): Spoken => ({ ...spoken(text), parts: ["Thank you. Goodbye!"] });
 const COOKIE = "__Host-secondknock";
 const PASSWORDS: Record<string, { password: string; role: Role }> = {
   asha: { password: "desk-password", role: "agent" },
@@ -138,6 +141,8 @@ export class MockServer {
   pageSize = 50;
   /** The server has a key for the speech service. */
   hasCalls = false;
+  /** The sentences of a call come from our sound files, and not from the browser's voice. */
+  isRecorded = false;
   /** What the speech service understands, one entry for each turn. An empty one is noise. */
   hears: string[] = [];
   private callDevice: unknown = null;
@@ -595,7 +600,7 @@ export class MockServer {
       chat: structuredClone(chat),
       language: "en",
       heard,
-      say: say.map(spoken),
+      say: say.map(this.isRecorded ? recorded : spoken),
       is_over: chat.call?.state === "ended",
       prompts: {
         say_again: spoken(say_again),
