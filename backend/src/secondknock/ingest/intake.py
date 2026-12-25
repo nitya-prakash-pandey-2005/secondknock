@@ -6,6 +6,7 @@ engine makes sure of that even when two of them come at the same moment. What is
 the courier call that a needless start would cost.
 """
 
+import hashlib
 import logging
 import random
 import uuid
@@ -30,13 +31,31 @@ type Hours = tuple[time | None, time | None]
 # The demo makes failed deliveries on the sandbox for its visitors and its scripted customers.
 # Whoever made one starts it. If the answer of the courier got lost, nobody knows about it, and
 # a message about it would only wait for a customer who does not exist. The name travels with
-# the shipment, so every process can tell.
-VISITOR_NAME = "Demo Customer"
-SIMULATED_NAME = "Simulated Customer"
+# the shipment, so every process can tell. No name here is also a common landmark or
+# a time of day, because the name of the customer is hidden wherever it stands in a message.
+VISITOR_NAMES = tuple(
+    f"{name} (demo)"
+    for name in (
+        *("Asha", "Kabir", "Tanvi", "Farhan", "Meenakshi", "Joseph"),
+        *("Gurpreet", "Ayesha", "Vikram", "Karthika", "Harleen", "Devika"),
+    )
+)
+SIMULATED_NAMES = tuple(
+    f"{name} (demo)"
+    for name in (
+        *("Imran", "Divya", "Suresh", "Zainab", "Revathi", "Deepak"),
+        *("Anjali", "Rohit", "Kavitha", "Nikhil", "Shabana", "Thomas"),
+    )
+)
+# What all of them were called before. The courier still has shipments with these two names.
+OLD_VISITOR_NAME = "Demo Customer"
+OLD_SIMULATED_NAME = "Simulated Customer"
 # `deploy/live-check.py` plays its own customers after a release.
 LIVE_CHECK_NAME = "Live Check"
 # Nobody has one of these names, so there is nothing to hide in them.
-MADE_UP_NAMES = frozenset({VISITOR_NAME, SIMULATED_NAME, LIVE_CHECK_NAME})
+MADE_UP_NAMES = frozenset(
+    {*VISITOR_NAMES, *SIMULATED_NAMES, OLD_VISITOR_NAME, OLD_SIMULATED_NAME, LIVE_CHECK_NAME}
+)
 # A start costs one courier call. The rest of a long list waits for the next pass.
 MOST_STARTS = 10
 START_SECONDS = 20.0
@@ -123,6 +142,21 @@ class Intake:
 
 def made_by_us(event: NdrEvent) -> bool:
     return event.customer.name in MADE_UP_NAMES
+
+
+def one_of(names: Sequence[str], seed: str) -> str:
+    """The same name for the same seed, in every process."""
+    return names[int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8]) % len(names)]
+
+
+def shown_name(name: str | None, awb: str) -> str | None:
+    """A list full of "Demo Customer" helps nobody, so the desk gives each of those old cases one
+    of the new names."""
+    if name == OLD_VISITOR_NAME:
+        return one_of(VISITOR_NAMES, awb)
+    if name == OLD_SIMULATED_NAME:
+        return one_of(SIMULATED_NAMES, awb)
+    return name
 
 
 def _open_since(events: Iterable[NdrEvent], since: datetime | None) -> list[NdrEvent]:

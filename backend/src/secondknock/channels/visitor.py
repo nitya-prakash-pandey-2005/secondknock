@@ -19,7 +19,7 @@ from secondknock.conversation.engine import Engine
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Channel, Conversation, NdrSource, Shipment, TenantKind
 from secondknock.ingest.background import own_tenants
-from secondknock.ingest.intake import VISITOR_NAME
+from secondknock.ingest.intake import VISITOR_NAMES, one_of
 from secondknock.tms.port import PracticeCourier
 
 
@@ -81,7 +81,8 @@ class Visitors:
             # The last try made the shipment and then failed.
             event = await client.get_ndr(awb, deadline=end)
         else:
-            event = await client.create_ndr(reason, language, VISITOR_NAME, deadline=end)
+            name = one_of(VISITOR_NAMES, str(request_id))
+            event = await client.create_ndr(reason, language, name, deadline=end)
             await self._save(tenant_id, event.awb, request_id, times.clock.now())
         started = await engine.start(
             tenant_id,
