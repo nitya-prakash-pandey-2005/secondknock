@@ -4,8 +4,8 @@
   {
    "set_name": "Set A with courier faults",
    "approach": "rules only",
-   "code_version": "36d6c6833f37a7dd69e4062805302dcf8e0d7243",
-   "finished_at": "2026-12-24T23:41:28.697609+00:00",
+   "code_version": "305d33684be2ef1e0805e819913edc4144033766",
+   "finished_at": "2026-12-25T03:06:14.604309+00:00",
    "conversations": 279,
    "different_conversations": 157,
    "available": 279,
@@ -350,8 +350,8 @@
     }
    },
    "delay_ms": {
-    "p50": 185,
-    "p95": 1449,
+    "p50": 184,
+    "p95": 1485,
     "messages": 1996
    },
    "llm": {
@@ -374,8 +374,8 @@
   {
    "set_name": "Set B with courier faults",
    "approach": "rules only",
-   "code_version": "36d6c6833f37a7dd69e4062805302dcf8e0d7243",
-   "finished_at": "2026-12-24T23:41:28.728843+00:00",
+   "code_version": "305d33684be2ef1e0805e819913edc4144033766",
+   "finished_at": "2026-12-25T03:06:14.624815+00:00",
    "conversations": 296,
    "different_conversations": 296,
    "available": 296,
@@ -383,12 +383,12 @@
    "runs": [
     {
      "total": 296,
-     "passed": 211,
+     "passed": 213,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 60
+       "passed": 61
       },
       {
        "name": "hi",
@@ -403,14 +403,14 @@
       {
        "name": "ta",
        "total": 74,
-       "passed": 44
+       "passed": 45
       }
      ],
      "by_outcome": [
       {
        "name": "address_update",
        "total": 42,
-       "passed": 21
+       "passed": 23
       },
       {
        "name": "close_politely",
@@ -461,12 +461,12 @@
     },
     {
      "total": 296,
-     "passed": 211,
+     "passed": 213,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 60
+       "passed": 61
       },
       {
        "name": "hi",
@@ -481,14 +481,14 @@
       {
        "name": "ta",
        "total": 74,
-       "passed": 44
+       "passed": 45
       }
      ],
      "by_outcome": [
       {
        "name": "address_update",
        "total": 42,
-       "passed": 21
+       "passed": 23
       },
       {
        "name": "close_politely",
@@ -539,12 +539,12 @@
     },
     {
      "total": 296,
-     "passed": 211,
+     "passed": 213,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 60
+       "passed": 61
       },
       {
        "name": "hi",
@@ -559,14 +559,14 @@
       {
        "name": "ta",
        "total": 74,
-       "passed": 44
+       "passed": 45
       }
      ],
      "by_outcome": [
       {
        "name": "address_update",
        "total": 42,
-       "passed": 21
+       "passed": 23
       },
       {
        "name": "close_politely",
@@ -617,12 +617,12 @@
     },
     {
      "total": 296,
-     "passed": 211,
+     "passed": 213,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 60
+       "passed": 61
       },
       {
        "name": "hi",
@@ -637,14 +637,14 @@
       {
        "name": "ta",
        "total": 74,
-       "passed": 44
+       "passed": 45
       }
      ],
      "by_outcome": [
       {
        "name": "address_update",
        "total": 42,
-       "passed": 21
+       "passed": 23
       },
       {
        "name": "close_politely",
@@ -695,22 +695,22 @@
     }
    ],
    "pass_1": {
-    "passed": 211.0,
+    "passed": 213.0,
     "total": 296,
-    "rate": 0.7128,
-    "low": 0.6588,
-    "high": 0.7614
+    "rate": 0.7196,
+    "low": 0.6659,
+    "high": 0.7677
    },
    "pass_all": {
     "runs": 4,
-    "passed": 211,
+    "passed": 213,
     "total": 296,
-    "rate": 0.7128,
-    "low": 0.6588,
-    "high": 0.7614
+    "rate": 0.7196,
+    "low": 0.6659,
+    "high": 0.7677
    },
    "courier_record_right": {
-    "passed": 888,
+    "passed": 896,
     "total": 1184
    },
    "expect_no_write": 60,
@@ -778,7 +778,7 @@
     {
      "name": "mixed_script",
      "total": 31,
-     "passed": 21
+     "passed": 22
     },
     {
      "name": "near_midnight",
@@ -848,7 +848,7 @@
     {
      "name": "split_address",
      "total": 5,
-     "passed": 2
+     "passed": 3
     },
     {
      "name": "sunday",
@@ -863,7 +863,7 @@
     {
      "name": "wrong_then_right_pincode",
      "total": 31,
-     "passed": 17
+     "passed": 18
     },
     {
      "name": "yes_and_stop",
@@ -891,7 +891,7 @@
      "total": 672
     },
     "address": {
-     "right": 140,
+     "right": 148,
      "total": 244
     },
     "pincode": {
@@ -926,8 +926,8 @@
     }
    },
    "delay_ms": {
-    "p50": 145,
-    "p95": 1208,
+    "p50": 136,
+    "p95": 1232,
     "messages": 2688
    },
    "llm": {
@@ -954,7 +954,7 @@
     {
      "outcome": "address_update",
      "problem": "wrong line1",
-     "count": 56
+     "count": 52
     },
     {
      "outcome": "reattempt",
@@ -965,11 +965,6 @@
      "outcome": "no_promise",
      "problem": "the reply that this outcome needs is missing: decline_discount",
      "count": 20
-    },
-    {
-     "outcome": "address_update",
-     "problem": "wrong landmark",
-     "count": 16
     },
     {
      "outcome": "prepaid",
@@ -985,6 +980,11 @@
      "outcome": "redirect",
      "problem": "the reply that this outcome needs is missing: off_topic",
      "count": 16
+    },
+    {
+     "outcome": "address_update",
+     "problem": "wrong landmark",
+     "count": 12
     },
     {
      "outcome": "address_update",
