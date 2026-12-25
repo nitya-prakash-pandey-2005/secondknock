@@ -152,6 +152,7 @@ export const UNDERSTOOD: Record<string, string> = {
   rule: "Our fixed rules",
   llm: "The language model, from masked text",
   local_address: "The address reader on our own server",
+  person: "Decided by a person",
 };
 
 const STATUSES: Record<string, { label: string; tone: Tone }> = {
@@ -181,6 +182,8 @@ export const EVENTS: Record<string, { title: string; tone?: Tone }> = {
   handover_resolved: { title: "Solved, no person needed any more", tone: "good" },
   taken_over: { title: "A person took over", tone: "info" },
   given_back: { title: "Returned to the assistant" },
+  person_acted: { title: "Your team decided for the customer", tone: "info" },
+  number_viewed: { title: "Phone number looked up" },
   opted_out: { title: "Customer said STOP", tone: "watch" },
   write_queued: { title: "Change ready for the courier" },
   write_sent: { title: "Change sent to the courier" },

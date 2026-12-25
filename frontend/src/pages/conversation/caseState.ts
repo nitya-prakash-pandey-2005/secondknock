@@ -13,6 +13,7 @@ import {
   UNDERSTOOD,
   writeState,
 } from "../../lib/labels";
+import { basisLabel } from "./staffWords";
 
 /**
  * Whose turn it is. `mine` and `colleague`: a person has taken it over. `flagged`: the assistant
@@ -107,7 +108,32 @@ export function problemText({ state, error_code }: Pick<Receipt, "state" | "erro
   return errorLabel(error_code);
 }
 
-export const unfinished = (receipts: readonly Receipt[]) => receipts.filter((r) => writeState(r.state).open);
+/** What still has no result. An unclear change does not matter any more once the courier has
+ * confirmed another one of the same kind after it. */
+export const unfinished = (receipts: readonly Receipt[]) =>
+  receipts.filter((r, i) => {
+    const isOvertaken = receipts
+      .slice(i + 1)
+      .some((x) => x.op === r.op && x.idempotency_key !== r.idempotency_key && x.state === "settled");
+    return writeState(r.state).open && !(r.state === "handed_over" && isOvertaken);
+  });
+
+/** The facts without those that somebody of the team has decided. The customer did not say them. */
+export function saidByCustomer({ facts, receipts }: Pick<Detail, "facts" | "receipts">): Detail["facts"] {
+  const said = { ...facts };
+  const decided = (op: Receipt["op"]) => {
+    const latest = receipts.findLast((r) => r.op === op && r.state === "settled");
+    return latest?.staff ? latest.wanted : null;
+  };
+  const day = decided("reattempt");
+  if (day && day.date === facts.on_date && day.slot === facts.slot) said.on_date = said.slot = null;
+  const address = decided("address");
+  if (address && address.line1 === facts.line1 && address.pincode === facts.pincode)
+    said.line1 = said.landmark = said.pincode = null;
+  if (decided("payment-mode")) said.prepaid = false;
+  if (decided("rto")) said.cancel = false;
+  return said;
+}
 
 /** What happened to the conversation while somebody was about to act on an older state. */
 export function whatChanged(before: Detail, after: Detail): string[] {
@@ -147,6 +173,12 @@ export function whatChanged(before: Detail, after: Detail): string[] {
 
 const record = (value: unknown) => (value && typeof value === "object" ? (value as Record<string, unknown>) : null);
 
+/** What came of looking up the phone number. */
+const LOOKUPS: Record<string, string> = {
+  shown: "Read from the courier and shown once",
+  none: "The courier has no number for this parcel",
+};
+
 /** The part of a timeline entry's data that means something to a person. */
 export function eventDetail(data: Record<string, unknown>): string | undefined {
   const parts: string[] = [];
@@ -165,7 +197,9 @@ export function eventDetail(data: Record<string, unknown>): string | undefined {
   if (reader) parts.push(`Understood by: ${UNDERSTOOD[reader] ?? inWords(reader)}`);
   if (data.asked_by === "visitor") parts.push("The visitor did not want to wait for it");
   const outcome = text(data.outcome);
-  if (outcome) parts.push(callOutcome(outcome));
+  if (outcome) parts.push(LOOKUPS[outcome] ?? callOutcome(outcome));
+  const basis = text(data.basis);
+  if (basis) parts.push(`Because: ${basisLabel(basis)}`);
   if (typeof data.seconds === "number") parts.push(`After ${data.seconds} seconds`);
   if (data.may_have_happened === true) parts.push("The courier may have done it");
   if (data.late === true) parts.push("After a late answer from the courier");

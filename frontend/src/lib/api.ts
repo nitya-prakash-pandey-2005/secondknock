@@ -5,6 +5,7 @@ import type {
   BrandSettings,
   CallStep,
   Chat,
+  Choices,
   ConversationPage,
   Credentials,
   Detail,
@@ -13,9 +14,12 @@ import type {
   Metrics,
   NewChat,
   NewMessage,
+  PersonAction,
   PersonMessage,
+  PhoneNumber,
   Quality,
   Seen,
+  Story,
 } from "./contract";
 
 const READ_MS = 20_000;
@@ -178,6 +182,11 @@ export const api = {
   takeOver: (ref: string, seen: Seen) => post<Detail>(`${conversation(ref)}/takeover`, seen),
   giveBack: (ref: string, seen: Seen) => post<Detail>(`${conversation(ref)}/return`, seen),
   reply: (ref: string, message: PersonMessage) => post<Detail>(`${conversation(ref)}/messages`, message),
+  choices: (ref: string, signal?: AbortSignal) => call<Choices>(`${conversation(ref)}/choices`, { signal }),
+  act: (ref: string, action: PersonAction) => post<Detail>(`${conversation(ref)}/actions`, action),
+  /** Read from the courier at this moment. Keep it on the screen only. */
+  phoneNumber: (ref: string) => post<PhoneNumber>(`${conversation(ref)}/number`),
+  story: (ref: string, signal?: AbortSignal) => call<Story>(`${conversation(ref)}/story`, { signal }),
   /** The browser does not say why it could not open the stream of events. This call fails with the reason. */
   tryEvents: () => call<void>(EVENTS_URL, { take: "nothing" }),
 
