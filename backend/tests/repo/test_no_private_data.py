@@ -6,8 +6,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 MOBILE = re.compile(r"(?<!\d)[6-9]\d{9}(?!\d)")
-# Git and SHA-256 hashes can contain ten digits in a row by chance.
-HASH = re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b")
+# Git and SHA-256 hashes can contain ten digits in a row by chance. So can the names of our sound
+# files, which are the first 16 characters of one.
+HASH = re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64}|[0-9a-f]{16}(?=\.mp3\b))\b")
 TEST_RANGE = range(9_000_000_000, 9_000_000_100)
 PACK_FILES = {"ndr_events.jsonl", "sample_conversations.jsonl"}
 SECRET_SUFFIXES = {".env", ".pem", ".key"}
@@ -35,6 +36,10 @@ def test_the_detectors_work() -> None:
     inside_a_hash = f"ab{outside_the_range}".ljust(64, "c")
     assert real_looking_mobiles(f"sha256 {inside_a_hash}") == []
     assert real_looking_mobiles(inside_a_hash[:-1]) == [outside_the_range]
+    sound_file = f"ab{outside_the_range}cdef"
+    assert real_looking_mobiles(f"{sound_file}.mp3") == []
+    assert real_looking_mobiles(sound_file) == [outside_the_range]
+    assert real_looking_mobiles(f"{outside_the_range}.mp3") == [outside_the_range]
     assert is_private(Path("keys.env"))
     assert is_private(Path("ndr_events.jsonl"))
     assert not is_private(Path("README.md"))
