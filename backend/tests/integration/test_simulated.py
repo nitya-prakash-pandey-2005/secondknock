@@ -8,13 +8,16 @@ from functools import partial
 from itertools import pairwise
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.outbox_support import always, failing
 from integration.worker_support import Office, open_office
 from secondknock.clock import IST
 from secondknock.contracts import Language, Reason
-from secondknock.db.models import Conversation, NdrEvent
+from secondknock.conversation import store
+from secondknock.db.engine import session_factory
+from secondknock.db.models import Channel, Conversation, NdrEvent, NdrSource, Tenant
 from secondknock.ingest.intake import SIMULATED_NAME, VISITOR_NAME
 from secondknock.tms.errors import TmsUnavailable
 from secondknock.workers.main import JobName
@@ -136,7 +139,76 @@ async def test_the_switch_is_off_unless_it_is_turned_on(offices: OpenOffice) -> 
         assert JobName.SIMULATED in {job.name for job in office.worker.jobs()}
 
 
-async def test_they_never_touch_a_real_conversation(offices: OpenOffice) -> None:
+async def test_they_play_what_polling_finds(offices: OpenOffice) -> None:
+    """The sandbox has failures of its own from the last day, and nobody real behind them."""
+    assert () not in _SCRIPTS[Reason.REFUSED]
+    async with offices(reason_code=Reason.REFUSED.value) as office:
+        simulated = customers(office)
+        await office.worker.newest()
+        (row,) = await office.conversations()
+        assert not row.simulated
+        # Longer than the reminder and the hand-over together.
+        for _ in range(8):
+            await office.wait(12)
+            await simulated.run()
+            await office.worker.timers.run()
+        (row,) = await office.conversations(office.shop.awb)
+        assert row.simulated
+        said = [m.author for m in await office.messages(row.id)]
+        assert said.count("customer") >= 1
+        assert (row.holder, row.lifecycle) == ("bot", "done")
+
+
+@pytest.mark.parametrize("reminded", [False, True])
+async def test_they_leave_a_conversation_in_which_somebody_wrote(
+    offices: OpenOffice, reminded: bool
+) -> None:
+    async with offices(reason_code=Reason.REFUSED.value) as office:
+        simulated = customers(office)
+        await office.worker.newest()
+        if reminded:
+            await office.wait(31)
+            await office.worker.timers.run()
+        (row,) = await office.conversations()
+        await office.shop.chat(row.id, "who is this?")
+        for _ in range(4):
+            await office.wait(2)
+            await simulated.run()
+        (row,) = await office.conversations(office.shop.awb)
+        assert not row.simulated
+        assert [m.author for m in await office.messages(row.id)].count("customer") == 1
+
+
+async def test_they_leave_a_conversation_that_a_person_holds(offices: OpenOffice) -> None:
+    async with offices(reason_code=Reason.REFUSED.value) as office:
+        simulated = customers(office)
+        await office.worker.newest()
+        (row,) = await office.conversations()
+        user = await office.shop.add_user(office.tenant_id)
+        assert await office.worker.engine.take_over(row.id, user, row.version)
+        await office.wait(5)
+        await simulated.run()
+        (row,) = await office.conversations(office.shop.awb)
+        assert not row.simulated
+        assert len(await office.messages(row.id)) == 1
+
+
+async def test_they_do_not_step_in_while_a_message_is_being_saved(offices: OpenOffice) -> None:
+    async with offices(reason_code=Reason.REFUSED.value) as office:
+        simulated = customers(office)
+        await office.worker.newest()
+        (row,) = await office.conversations()
+        async with session_factory(office.db).begin() as session:
+            await store.lock(session, row.id)
+            async with asyncio.timeout(5):
+                await simulated.adopt(office.tenant_id)
+            assert not (await office.shop.row(row.id)).simulated
+        await simulated.adopt(office.tenant_id)
+        assert (await office.shop.row(row.id)).simulated
+
+
+@pytest.mark.parametrize("source", [NdrSource.SANDBOX, NdrSource.WEBHOOK, NdrSource.CSV])
+async def test_they_never_touch_a_real_conversation(offices: OpenOffice, source: NdrSource) -> None:
     # For this reason every script says something, so silence proves that nobody plays it.
     assert () not in _SCRIPTS[Reason.REFUSED]
     async with offices(reason_code=Reason.REFUSED.value) as office:
@@ -145,7 +217,10 @@ async def test_they_never_touch_a_real_conversation(offices: OpenOffice) -> None
         await simulated.run()
         assert await office.conversations() == []
 
-        await office.worker.newest()
+        event = await office.event(office.shop.awb)
+        await office.worker.engine.start(
+            office.tenant_id, event, channel=Channel.WEB_CHAT, source=source
+        )
         for _ in range(4):
             await office.wait(12)
             await simulated.run()
@@ -171,6 +246,18 @@ async def test_only_the_demo_has_them(offices: OpenOffice) -> None:
         await customers(office).run()
         assert await office.shop.count(Conversation, Conversation.tenant_id == pilot) == 0
         assert len(await office.conversations()) == 1
+        # What polling finds for a shop belongs to a real customer.
+        async with session_factory(office.db).begin() as session:
+            await session.execute(
+                update(Tenant)
+                .where(Tenant.id == pilot)
+                .values(created_at=office.now - timedelta(days=2))
+            )
+        await office.worker.newest()
+        await customers(office).run()
+        theirs = Conversation.tenant_id == pilot
+        assert await office.shop.count(Conversation, theirs) == 1
+        assert await office.shop.count(Conversation, theirs, Conversation.simulated) == 0
 
 
 async def test_a_fresh_one_whose_answer_was_lost_leaves_nobody_waiting(

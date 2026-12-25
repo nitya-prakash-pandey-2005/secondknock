@@ -25,7 +25,10 @@ import "./metrics.css";
 /** `null` stays `null`, so the tile says that there is no data instead of showing a zero. */
 const show = (value: number | null, format: (n: number) => string) => (value === null ? null : format(value));
 
-const TILES: { label: string; hint: string; value: (m: Numbers) => string | null }[] = [
+/** Said next to the two times when simulated customers are among the cases. */
+const SEEDED = "Failures that came with the courier's sandbox are left out, because their times are made up.";
+
+const TILES: { label: string; hint: string; time?: true; value: (m: Numbers) => string | null }[] = [
   {
     label: "Cases resolved",
     hint: "The courier confirmed a new attempt, a return or a stop to messages.",
@@ -44,11 +47,13 @@ const TILES: { label: string; hint: string; value: (m: Numbers) => string | null
   {
     label: "Time until contacted",
     hint: "From the failed delivery to our message. Half of the cases were faster.",
+    time: true,
     value: (m) => show(m.median_minutes_to_first_message, duration),
   },
   {
     label: "Time to resolve",
     hint: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
+    time: true,
     value: (m) => show(m.median_minutes_to_resolve, duration),
   },
 ];
@@ -251,7 +256,12 @@ export default function Metrics({ me }: { me: Me }) {
               <div className="metrics-tiles">
                 {TILES.map((t) => (
                   <Card key={t.label}>
-                    <StatTile label={t.label} hint={t.hint} value={tile(t.value)} simulated={simulated} />
+                    <StatTile
+                      label={t.label}
+                      hint={simulated && t.time ? `${t.hint} ${SEEDED}` : t.hint}
+                      value={tile(t.value)}
+                      simulated={simulated}
+                    />
                   </Card>
                 ))}
                 <Card>

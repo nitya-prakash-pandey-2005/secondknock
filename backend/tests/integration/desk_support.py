@@ -95,6 +95,7 @@ class Team:
         shipment: dict[str, Any] | None = None,
         attempted_at: datetime | None = None,
         event_reason: str | None = None,
+        source: str = "poll",
         after: Conversation | None = None,
         **values: Any,
     ) -> Conversation:
@@ -122,7 +123,7 @@ class Team:
             reason=event_reason or values.get("reason", "OTHER"),
             attempted_at=attempted_at,
             is_open=True,
-            source="poll",
+            source=source,
         )
         row = Conversation(
             tenant_id=self.tenant_id,
