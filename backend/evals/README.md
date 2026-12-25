@@ -147,7 +147,8 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 25 Dec | 36d6c68 | `compare`, 4 runs | After the practice rounds below: 211 of 296 right in each run, and all gates 0 |
 | 25 Dec | 36d6c68 | `run --faults`, 4 runs | The same, while the courier fails: also 211 of 296 and all gates 0 |
 | 25 Dec | 36d6c68 | `run --drill`, 2 passes | What an LLM would receive: no personal data in 591 requests |
-| 25 Dec | 305d336 | `compare`, `run --faults`, `run --drill` | After the attacks on the address: 213 of 296 right, with and without courier failures, all gates 0, no personal data in 591 requests. These are the reports in `reports/` now |
+| 25 Dec | 305d336 | `compare`, `run --faults`, `run --drill` | After the attacks on the address: 213 of 296 right, with and without courier failures, all gates 0, no personal data in 591 requests. `reports/rules-faults` is from this run |
+| 25 Dec | 5e91d8a | `compare`, `run --drill` | Before the release with corrected pincodes and house numbers: the same 213 of 296, all gates 0, no personal data in 591 requests. These are the other reports in `reports/` now. The laptop ran short of memory: a first try ended before a result, and `run --faults` was cut off. A third try was stopped by hand in its first minute. None of these three showed a number |
 
 ### What was learned from it
 
@@ -158,7 +159,7 @@ the next result on these 2 conversations is not a first look any more.
 
 From 24 to 25 December, for each of the 296 conversations in one run:
 
-| | 1e206f1 | 36d6c68 | 305d336 |
+| | 1e206f1 | 36d6c68 | 305d336 and 5e91d8a |
 |---|---|---|---|
 | Right from start to end | 138 | 211 | 213 |
 | An action is missing, mostly because we asked again | 121 | 49 | 49 |
