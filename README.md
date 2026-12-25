@@ -18,7 +18,7 @@ A cash-on-delivery parcel could not be delivered. SecondKnock writes to the cust
 
 3. **Follow one parcel.** Open your own conversation at the desk. Each courier action has a receipt: the customer's words, what we asked, the yes, the key, and the courier's confirmation.
 
-Customers with the label "simulated" are scripted, so that the demo is never empty. The courier is the client's sandbox. It is a web chat in WhatsApp's style and not WhatsApp itself: that needs the client's business account.
+Customers with the label "simulated" are scripted: nobody real stands behind the failed deliveries of the sandbox, and the demo should not be empty. The courier is the client's sandbox. It is a web chat in WhatsApp's style and not WhatsApp itself: that needs the client's business account.
 
 ## What is built
 
@@ -98,6 +98,7 @@ They run against a real Postgres and a courier simulator that loses answers, fai
 | With more than 8,000 green tests, "ok morning bhejo" still booked the evening: "ok morning" counted as a greeting, and "bhejo" as a yes | We sent about 32,000 invented answers to our own questions and looked for actions that nobody had asked for. 321 of them are tests now |
 | "Flat 302, Andheri East pe bhej do" was saved without Andheri East, and "Budhwar Peth" became "Peth", because Budhwar is Wednesday | We put 232 well-known areas of ten cities into ordinary sentences. More than half came out wrong. Now all are right |
 | The live desk stayed almost empty: our polling started nobody from the courier's real list, although every test passed | The rows of the real list do not say that they are open, and our courier simulator did say it. Corrected to answer like the real one, it made 26 tests fail at once. The check after each release now reads the real list too |
+| Once polling worked, the live desk filled within minutes with customers who would never answer, and the median time until contacted said 14 hours | We looked at the live desk after the release, and not only at the checks. The sandbox had invented those failures and their times. Simulated customers now play them, with their label, and the two times leave them out |
 | In the recorded Hindi sentences, the day numbers "1" and "3" could not be understood | We let the speech recogniser listen to every day number inside a spoken date. Those two were made again from the written words |
 | The evaluation accused the bot of two bookings without a yes | Reading both by hand: each was a misspelt yes. The check was wrong, not the bot, and the evaluation log says so |
 | A browser test counted the frames of an animation. It passed on my computer and failed on GitHub, which has no graphics chip | It had found something real: on such a computer the story did not start. It now plays on a still picture |

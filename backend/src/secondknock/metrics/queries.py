@@ -15,6 +15,9 @@ part of the same group and can never pass 1.
     first message        minutes from the failed attempt to our first message
     time to resolve      minutes from the failed attempt to the first confirmation that resolves
 
+The two times leave out the demo's simulated customers whose failure came with the courier's
+sandbox: the sandbox made its time up, so the time since then says nothing about us.
+
 The reason is the one of the failed attempt: the customer may change the topic, the event stays.
 """
 
@@ -37,6 +40,7 @@ from secondknock.db.models import (
     LlmCall,
     Message,
     NdrEvent,
+    NdrSource,
     OutboxState,
     OutboxWrite,
     Shipment,
@@ -181,12 +185,13 @@ def _contacted(
         .group_by(Message.conversation_id)
         .subquery()
     )
+    made_up = and_(Conversation.simulated, NdrEvent.source == NdrSource.POLL)
     query = (
         select(
             Conversation.id.label("conversation_id"),
             Conversation.simulated,
             func.coalesce(NdrEvent.reason, Conversation.reason).label("reason"),
-            NdrEvent.attempted_at,
+            case((made_up, None), else_=NdrEvent.attempted_at).label("attempted_at"),
             ours.c.contacted_at,
             ours.c.sent,
         )

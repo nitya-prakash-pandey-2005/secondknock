@@ -1,11 +1,12 @@
 """Simulated customers, so that the demo is never empty.
 
-They answer a slow drip of the sandbox's own failed deliveries, and of a few fresh ones each
-day. Everything goes through the real engine and the real sandbox. Each conversation is marked
-as simulated, and only those are ever answered here.
+They answer every failed delivery that polling finds in the demo, a slow drip of the sandbox's
+older ones, and a few fresh ones each day. Everything goes through the real engine and the real
+sandbox. Each conversation is marked as simulated, and only those are ever answered here.
 
 Cost, when nothing fails: starting one takes up to 3 courier calls, and what it asks for up to 3
-more. With 40 a day that is one call in 6 minutes, always at background priority.
+more. With 40 a day that is one call in 6 minutes, always at background priority. What polling
+finds counts towards the 40, but is never turned away.
 """
 
 import logging
@@ -13,7 +14,7 @@ import uuid
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from secondknock.clock import IST
@@ -29,6 +30,7 @@ from secondknock.db.models import (
     NdrSource,
     TenantKind,
 )
+from secondknock.db.models import NdrEvent as NdrEventRow
 from secondknock.ingest.background import own_tenants
 from secondknock.ingest.intake import SIMULATED_NAME, made_by_us, unknown
 from secondknock.ingest.poller import pages_in
@@ -71,8 +73,50 @@ class SimulatedCustomers:
 
     async def run(self) -> None:
         for tenant_id in await own_tenants(self._db, TenantKind.DEMO):
+            await self.adopt(tenant_id)
             await self.answer(tenant_id)
             await self.start_one(tenant_id)
+
+    # --- taking over what polling found ----------------------------------------------------
+
+    async def adopt(self, tenant_id: uuid.UUID) -> None:
+        """Play the customers of the failures that polling found. The sandbox made those up, so
+        nobody would ever answer, and each one would end on the desk of a person.
+
+        A conversation in which somebody has written, or that a person holds, stays theirs. So
+        does one from a webhook or a CSV file: whoever sent it wants to play the customer.
+        """
+        found = (
+            select(Conversation.id)
+            .join(NdrEventRow, NdrEventRow.id == Conversation.ndr_event_id)
+            .where(
+                Conversation.tenant_id == tenant_id,
+                NdrEventRow.tenant_id == tenant_id,
+                NdrEventRow.source == NdrSource.POLL,
+                Conversation.simulated.is_(False),
+                Conversation.channel == Channel.WEB_CHAT,
+                Conversation.holder == Holder.BOT,
+                Conversation.closed_at.is_(None),
+                Conversation.lifecycle.in_(WAITING_FOR_THE_CUSTOMER),
+            )
+            # The engine locks a conversation before it saves a message in it.
+            .with_for_update(of=Conversation, key_share=True, skip_locked=True)
+        )
+        somebody_wrote = exists().where(
+            Message.tenant_id == Conversation.tenant_id,
+            Message.conversation_id == Conversation.id,
+            Message.author == Author.CUSTOMER,
+        )
+        async with self._sessions.begin() as session:
+            ids = list(await session.scalars(found))
+            if ids:
+                # Asked now, with the lock in hand: the search above may have seen an older state.
+                await session.execute(
+                    update(Conversation)
+                    .where(Conversation.id.in_(ids), ~somebody_wrote)
+                    .values(simulated=True)
+                    .execution_options(synchronize_session=False)
+                )
 
     # --- answering -----------------------------------------------------------------------
 

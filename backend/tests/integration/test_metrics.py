@@ -11,7 +11,8 @@ opened on the 20th. First messages in that period:
     E    other          10:00    09:59          1        nothing: reattempt unknown    -
     I    cash           23:20    00:00          1        payment and reattempt, 00:20  -
 
-E is a scripted customer. The courier's clock was a minute ahead there, which counts as 0.
+E is a scripted customer whose failure we made ourselves, so its time is real. The courier's
+clock was a minute ahead there, which counts as 0.
 D belongs to a second brand. Its last message was written by a person.
 
     contacted            6: all of them
@@ -134,7 +135,7 @@ async def fill(team: Team) -> uuid.UUID:
     )
     await settled(team, d, WriteOp.OPT_OUT, at(20, "11:05"))
 
-    e = await contact(team, at(20, "09:59"), failed=failed, simulated=True)
+    e = await contact(team, at(20, "09:59"), failed=failed, simulated=True, source="sandbox")
     await team.write(e, WriteOp.REATTEMPT, state="unknown")
 
     i = await contact(team, at(19, "00:00"), failed=at(18, "23:20"), reason="COD_NOT_READY")
@@ -266,6 +267,24 @@ async def test_only_the_scripted_customers(team: Team) -> None:
         "by_reason": [{"reason": "OTHER", "contacted": 1, "rescue_booked": 0}],
         "includes_simulated": True,
     }
+
+
+async def test_a_time_that_the_sandbox_made_up_is_not_measured(team: Team) -> None:
+    """A scripted customer plays a failure that came with the sandbox, two days old. It counts as
+    contacted and rescued, but not in the times. A real one found by polling counts everywhere."""
+    old = await contact(team, at(20, "10:00"), failed=at(18, "10:00"), simulated=True)
+    await settled(team, old, WriteOp.REATTEMPT, at(20, "10:10"))
+    numbers = await ask(team)
+    assert (numbers["contacted"], numbers["resolved"], numbers["rescue_booked"]) == (1, 1, 1)
+    assert numbers["median_minutes_to_first_message"] is None
+    assert numbers["median_minutes_to_resolve"] is None
+
+    real = await contact(team, at(20, "10:02"), failed=at(20, "10:00"))
+    await settled(team, real, WriteOp.REATTEMPT, at(20, "10:12"))
+    numbers = await ask(team)
+    assert (numbers["contacted"], numbers["rescue_booked"]) == (2, 2)
+    assert numbers["median_minutes_to_first_message"] == 2
+    assert numbers["median_minutes_to_resolve"] == 12
 
 
 async def test_one_brand(team: Team) -> None:
