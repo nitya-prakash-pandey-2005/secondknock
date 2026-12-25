@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import func, select, update
 
 from integration.signing_in import PASSWORD, Site, open_site, sign_in
+from integration.support import new_login
 from secondknock.admin import AdminError, create_shop, create_user, ensure_demo
 from secondknock.contracts import Language, WriteOp
 from secondknock.db.engine import create_engine, session_factory
@@ -25,10 +26,6 @@ async def site(database_url: str) -> AsyncIterator[Site]:
     async with open_site(database_url) as site:
         await ensure_demo(site.sessions)
         yield site
-
-
-def new_login() -> str:
-    return f"agent-{uuid.uuid4().hex}"
 
 
 async def create(

@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from integration.support import MONDAY
+from integration.support import MONDAY, new_login
 from secondknock.api.access import CSRF_HEADER, system_clock
 from secondknock.api.app import create_app
 from secondknock.api.auth import hash_password
@@ -60,7 +60,7 @@ class Site:
                 tenant_id = tenant.id
             user = User(
                 tenant_id=tenant_id,
-                login=f"user-{uuid.uuid4().hex}",
+                login=new_login(),
                 password_hash=_PASSWORD_HASH,
                 role=role,
                 disabled_at=disabled_at,

@@ -16,7 +16,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.outbox_support import Road, forget_other_tests
-from integration.support import STAGE, FakeTime
+from integration.support import STAGE, FakeTime, new_login
 from secondknock.api.app import create_app as create_api
 from secondknock.clock import SystemClock
 from secondknock.config import Settings
@@ -207,7 +207,7 @@ class Shop:
             user = User(
                 id=uuid.uuid4(),
                 tenant_id=tenant_id,
-                login=uuid.uuid4().hex,
+                login=new_login(),
                 password_hash="-",
                 role="agent",
             )

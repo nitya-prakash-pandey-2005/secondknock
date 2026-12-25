@@ -60,6 +60,12 @@ def new_fingerprint() -> str:
     return uuid.uuid4().hex * 2
 
 
+def new_login(role: str = "user") -> str:
+    """Letters only: ten digits in a row are a phone number for the desk, and it hides them."""
+    letters = str.maketrans("0123456789", "ghijklmnop")
+    return f"{role}-{uuid.uuid4().hex.translate(letters)}"
+
+
 @dataclass
 class FakeTime:
     """Moves only when someone sleeps, so a minute of waiting takes no time."""
