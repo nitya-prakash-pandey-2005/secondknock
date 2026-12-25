@@ -692,11 +692,16 @@ class Engine:
         see that "yes, 46-A is right" only repeats what we showed."""
         told = known_address(state)
         address = ", ".join(part for part in (told.line1, told.landmark, told.pincode) if part)
+        refs = await store.last_question(session, row.id)
+        if state.lifecycle is not Lifecycle.AWAITING_CONFIRMATION:
+            # A person had the chat meanwhile, so what we proposed before is void. "Tomorrow
+            # evening" is then a new wish, and no yes to that proposal.
+            refs = tuple(ref for ref in refs if ref.key != "confirm")
         return tuple(
             replace(ref, params={**ref.params, "address": address})
             if ref.key in ("detail_address", "detail_address_part")
             else ref
-            for ref in await store.last_question(session, row.id)
+            for ref in refs
         )
 
     async def _check_pincode(

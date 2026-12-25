@@ -213,7 +213,8 @@ async def test_a_yes_that_crosses_with_a_new_question_books_nothing(shops: OpenS
         await started.wait()
         # They agree to the evening, but by the time we read it we have asked about the morning.
         yes = await shop.say(conversation, "yes")
-        assert yes == await change
+        # On a Saturday the first of the two answers also says that nobody comes on a Sunday.
+        assert (await change)[0].endswith(yes[0])
         assert "morning" in yes[0]
         assert shop.done == []
 
