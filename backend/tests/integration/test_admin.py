@@ -43,39 +43,49 @@ def test_repeating_ensure_demo_even_at_once_makes_one_demo(
     empty_database: Callable[[], AbstractContextManager[str]],
     migrate: Callable[[str, str], None],
 ) -> None:
-    async def run(url: str) -> tuple[Tenant, Brand, User]:
+    async def run(url: str) -> tuple[Tenant, list[Brand], User]:
         engine = create_engine(url)
         sessions = session_factory(engine)
         await asyncio.gather(*(ensure_demo(sessions) for _ in range(4)))
         await ensure_demo(sessions)
         async with sessions() as db:
             tenant = (await db.scalars(select(Tenant))).one()
-            brand = (await db.scalars(select(Brand))).one()
+            brands = list(await db.scalars(select(Brand).order_by(Brand.name.collate("C"))))
             guest = (await db.scalars(select(User))).one()
         await engine.dispose()
-        return tenant, brand, guest
+        return tenant, brands, guest
 
     with empty_database() as url:
         migrate(url, "head")
-        tenant, brand, guest = asyncio.run(run(url))
+        tenant, brands, guest = asyncio.run(run(url))
     assert (tenant.kind, tenant.name) == (TenantKind.DEMO, "demo")
     assert tenant.opt_out_scope == OptOutScope.SHIPMENT
-    assert brand.tenant_id == guest.tenant_id == tenant.id
-    assert set(brand.allowed_ops) == set(WriteOp)
-    assert set(brand.languages) == set(Language)
-    assert (brand.max_reschedules, brand.max_pincode_failures) == (2, 3)
+    assert {guest.tenant_id, *(brand.tenant_id for brand in brands)} == {tenant.id}
+    # Each with rules of its own, so that the page Settings has something to compare.
+    assert [brand.name for brand in brands] == ["Mamaearth", "Wakefit", "boAt"]
+    assert set(brands[1].allowed_ops) == set(WriteOp)
+    assert set(brands[1].languages) == set(Language)
+    assert (brands[1].max_reschedules, brands[1].max_pincode_failures) == (2, 3)
+    assert (brands[0].tone, brands[0].max_reschedules) == ("warm", 1)
+    assert set(WriteOp) - set(brands[2].allowed_ops) == {WriteOp.RTO}
+    assert set(Language) - set(brands[2].languages) == {Language.TA}
     assert (guest.login, guest.role) == ("guest", "viewer")
 
 
 async def test_ensure_demo_keeps_what_an_admin_changed(site: Site) -> None:
     async with site.sessions.begin() as db:
         demo = select(Tenant.id).where(Tenant.kind == TenantKind.DEMO).scalar_subquery()
-        brand = (await db.scalars(select(Brand).where(Brand.tenant_id == demo))).one()
+        first = select(Brand).where(Brand.tenant_id == demo, Brand.name == "Wakefit")
+        brand = (await db.scalars(first)).one()
         brand.max_reschedules = 7
+        # So it was called on the servers that ran before December's last release.
+        brand.name = "Demo Store"
     await ensure_demo(site.sessions)
     async with site.sessions() as db:
-        after = (await db.scalars(select(Brand).where(Brand.id == brand.id))).one()
-    assert after.max_reschedules == 7
+        after = await db.get_one(Brand, brand.id)
+        names = await db.scalars(select(Brand.name).where(Brand.tenant_id == demo))
+        assert sorted(names) == ["Mamaearth", "Wakefit", "boAt"]
+    assert (after.name, after.max_reschedules) == ("Wakefit", 7)
 
 
 def test_a_server_belongs_to_one_shop(

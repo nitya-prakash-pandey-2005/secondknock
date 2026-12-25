@@ -34,14 +34,26 @@ from secondknock.api.auth import (
 )
 from secondknock.clock import SystemClock
 from secondknock.config import Settings
-from secondknock.contracts import BrandPolicy
+from secondknock.contracts import BrandPolicy, Language, WriteOp
 from secondknock.conversation.forget import NotFinished, forget_parcel
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.db.models import Brand, OptOutScope, Role, Session, Tenant, TenantKind, User
 from secondknock.safety.logging import configure_logging
 
 DEMO = "demo"
-_DEMO_BRAND = "Demo Store"
+# As the courier's sandbox writes them, and each with rules of its own. Whoever tries the demo gets
+# a parcel of the first one. A brand that is not here follows the rules of `BrandPolicy()`.
+_DEMO_BRANDS = {
+    "Wakefit": BrandPolicy(),
+    "Mamaearth": BrandPolicy(tone="warm", max_reschedules=1),
+    # A return is decided by a person, and nobody here answers in Tamil.
+    "boAt": BrandPolicy(
+        allowed_ops=frozenset(WriteOp) - {WriteOp.RTO},
+        languages=frozenset(Language) - {Language.TA},
+    ),
+}
+# What the first one was called until December 2026.
+_OLD_DEMO_BRAND = "Demo Store"
 _MIN_PASSWORD = 12
 _MAX_NAME = 200
 # Not a hash, so no password fits it.
@@ -69,8 +81,15 @@ async def ensure_demo(sessions: Sessions) -> None:
             tenant = Tenant(kind=TenantKind.DEMO, name=DEMO, opt_out_scope=OptOutScope.SHIPMENT)
             db.add(tenant)
             await db.flush()
-        if not await db.scalar(select(Brand.id).where(Brand.tenant_id == tenant.id).limit(1)):
-            db.add(_new_brand(tenant.id, _DEMO_BRAND))
+        ours = await db.scalars(select(Brand).where(Brand.tenant_id == tenant.id))
+        brands = {brand.name: brand for brand in ours}
+        first = next(iter(_DEMO_BRANDS))
+        if first not in brands and (old := brands.get(_OLD_DEMO_BRAND)):
+            old.name = first
+            brands[first] = old
+        for name, policy in _DEMO_BRANDS.items():
+            if name not in brands:
+                db.add(_new_brand(tenant.id, name, policy))
         if not await db.scalar(select(User.id).where(User.login == GUEST_LOGIN)):
             db.add(
                 User(
@@ -113,8 +132,8 @@ async def create_shop(sessions: Sessions, tenant_name: str, brand_name: str) -> 
         return "Brand created."
 
 
-def _new_brand(tenant_id: uuid.UUID, name: str) -> Brand:
-    policy = BrandPolicy()
+def _new_brand(tenant_id: uuid.UUID, name: str, policy: BrandPolicy | None = None) -> Brand:
+    policy = policy or BrandPolicy()
     return Brand(
         tenant_id=tenant_id,
         name=name,
