@@ -1,18 +1,18 @@
-<p align="center"><img src="docs/media/hero.gif" width="860" alt="A courier knocks and nobody is home. Four minutes later a message arrives. The customer answers in Hinglish, and the new delivery is booked."></p>
-
-<h1 align="center"><picture>
+<p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
-  <img src="docs/media/logo-light.svg" width="430" alt="SecondKnock">
-</picture></h1>
+  <img src="docs/media/logo-light.svg" width="470" alt="SecondKnock">
+</picture></p>
 
 <p align="center"><b>A failed delivery gets one message. The customer answers in their own words.<br>One yes becomes one booking, and the courier's own record proves it.</b></p>
+
+<p align="center"><img src="docs/media/hero.gif" width="860" alt="A courier knocks and nobody is home. Four minutes later a message arrives. The customer answers in Hinglish, and the new delivery is booked."></p>
 
 <p align="center">
   <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-1d4ed8"></a>
   <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-0b1733">
-  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_courier_writes-0b7f58"></a>
-  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716-0b7f58"></a>
+  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-0b7f58"></a>
+  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-0b7f58"></a>
   <a href="#check-every-number-yourself"><img alt="One full test run makes about 14,000 checks" src="https://img.shields.io/badge/one_test_run-about_14%2C000_checks-0b7f58"></a>
   <br>
   <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white">
@@ -27,7 +27,7 @@
   <b>Judging?</b>
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><b>Be the customer</b></a> ·
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/login"><b>Sit at the desk</b></a> ·
-  <a href="JUDGES.md">Five minutes, step by step</a> ·
+  <a href="JUDGES.md">Five minutes, step by step</a><br>
   <a href="#what-is-built">The brief, point by point</a> ·
   <a href="#how-well-does-it-work">Measured</a> ·
   <a href="ARCHITECTURE.md">Architecture</a> ·
@@ -36,12 +36,12 @@
 
 Friday, 4:10 pm. A cash-on-delivery parcel is at the door of flat 302, and nobody is home. Today that becomes a row in a spreadsheet, and a person calls when they get to it.
 
-SecondKnock writes to the customer at once, in English, Hindi, Hinglish or Tamil. It agrees a new time, a corrected address or online payment, says it back, and waits for a yes. Then it records the change with the courier, and checks that it is really there. When it is not sure, a person takes over, with the whole story on one page.
+SecondKnock writes to the customer within minutes, in English, Hindi, Hinglish or Tamil. It agrees a new time, a corrected address or online payment, says it back, and waits for a yes. Then it records the change with the courier, and checks that it is really there. When it is not sure, a person takes over, with the whole story on one page.
 
 > [!NOTE]
 > **Status: live**, on one server, with the client's courier sandbox behind it.
 > **Real:** the website, the conversations you start, and every write to the sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty.
-> **It is a web chat in WhatsApp's style.** If the server has a Telegram bot, the same conversation goes on there, on your own phone. WhatsApp itself needs the client's business account.
+> **It is a web chat in WhatsApp's style.** WhatsApp itself needs the client's business account. Telegram is built and tested, and waits for a bot account on this server.
 
 <h2 align="center" id="why-it-matters">Why it matters</h2>
 
@@ -53,8 +53,7 @@ SecondKnock writes to the customer at once, in English, Hindi, Hinglish or Tamil
 <details>
 <summary><b>Where these numbers come from</b></summary>
 
-- **18 of 100** and **₹150 to ₹200** are from the client's brief.
-- **6 of 18** is the 35% that the desk reaches, as the client told us in the first call.
+- **18 of 100**, **₹150 to ₹200**, and the 35% of the customers that the desk reaches (**6 of 18**) are from the client's brief.
 - **16 of 18** is the 87% that we counted in the client's 2,000 sample events: not reachable 38%, address problem 23%, asked for a later day 14%, no cash 12%. The other 13% refused the parcel.
 
 The [discovery note](docs/discovery.md) has the whole analysis, what we would measure in four weeks, and the questions that the numbers raise.
@@ -65,7 +64,7 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 
 <p align="center"><img src="docs/media/customer.gif" width="860" alt="A phone. The first message says whose parcel it is and what is to pay. The customer writes kal subah bhej do. The bot says that there is no delivery on Sunday, offers Monday, and asks if that is correct. The customer writes haan, and the courier's record changes from not booked to booked."></p>
 
-<p align="center"><img src="docs/media/desk.gif" width="860" alt="The desk of the delivery team. A click opens the same parcel: the chat, the courier's record, and the receipt with the customer's words, the yes, the key and the courier's confirmation. Then a person takes the conversation over."></p>
+<p align="center"><img src="docs/media/desk.gif" width="860" alt="The desk of the delivery team. A click on Booked lists those parcels. Another click opens one: the chat, the courier's record, and the receipt with the customer's words, the yes, the key and the courier's confirmation. Then a person takes over a case that nobody could confirm, and books the day."></p>
 
 <table>
 <tr>
@@ -78,7 +77,7 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 </tr>
 </table>
 
-<sub>The two films are recorded from the app, with the real server's answers. Waiting times are cut. The four pictures below them show the app with the sample data of its browser tests. <a href="docs/media/source">How they are made</a>.</sub>
+<sub>The chat is a recording from 26 December 2026, with the answers of the live server. Waiting times are cut. The desk and the four pictures show the app with the sample data of its browser tests, so that no stranger's words appear here. <a href="docs/media/source">How they are made</a>.</sub>
 
 <h2 align="center" id="one-question-eight-answers">One question, eight answers</h2>
 
@@ -95,11 +94,11 @@ The bot has just asked: *"Delivery: Wednesday, 30 December, subah. Kya yeh sahi 
 | `mujhe mil gaya hai` | **Nothing, a person takes over** | "I already have it" must not become a visit |
 | `STOP` | **Only the STOP** | One goodbye. Then silence, from the bot and from the staff |
 
-This table cannot go out of date: [a test](backend/tests/repo/test_readme_answers.py) reads it from this page and gives each answer to the product.
+This table cannot go out of date: [a test](backend/tests/repo/test_readme_answers.py) reads the first two columns from this page and gives each answer to the product.
 
 <h2 align="center" id="one-yes-five-bad-moments">One yes, five bad moments</h2>
 
-Understanding "kal subah bhej do" is the easy half. The hard half comes after the yes, when the courier does the work and its answer gets lost. A simple retry books a second visit. We tried it on the client's sandbox, and it did.
+Understanding "kal subah bhej do" is the easy half. The hard half comes after the yes, when the courier does the work and its answer gets lost. A simple retry books a second visit: on the client's sandbox, the same booking sent twice was recorded twice. So each decision gets one key, a random number that goes with every try. The courier sees the same key and does the work only once.
 
 <p align="center"><img src="docs/media/one-booking.gif" width="860" alt="Left: the answer got lost, a simple retry books twice. Right: the retry repeats the same key, the courier's record is read back, and there is one booking with proof."></p>
 
@@ -138,6 +137,15 @@ Understanding "kal subah bhej do" is the easy half. The hard half comes after th
 
 Then try to break it: a pincode that the courier does not serve (`400001`), `refund milega kya?`, a change of mind after the yes, or `STOP`. [JUDGES.md](JUDGES.md) has more.
 
+**Or run it on your own computer.** You need Docker and nothing else, no account and no key:
+
+```bash
+git clone https://github.com/nitya-prakash-pandey-2005/secondknock.git && cd secondknock
+docker compose -f compose.demo.yaml up --build --detach --wait
+```
+
+Then open http://localhost:8080. It is the whole product, with the same logins. A stand-in plays the courier, and loses every fifth answer on purpose. `docker compose -f compose.demo.yaml down --volumes` removes it again.
+
 <h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
 Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `95c9ff5`, 4 runs with the same result:
@@ -147,7 +155,9 @@ Measured on whole conversations against a simulated courier, by reading what the
 | Set A: the client's conversations | 279 of 279 (100%) | 0 of 896 writes | 0 |
 | Set B: 300 hard ones, locked before the rules were tuned | 216 of 296 (73.0%) | 0 of 932 writes | 0 |
 
-**Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers. It was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations, and nobody opened Set B for that.
+<sub>The writes are counted over all 4 runs. In 21 conversations of Set A and 4 of Set B the customer never answers, so there is nothing to score.</sub>
+
+**Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers. It was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations. Set B was opened once, on 24 December, to check the scorer and not to change the product, and [every run on it is written down](backend/evals/README.md#runs-on-set-b).
 
 <details>
 <summary><b>What goes wrong in the other 80</b></summary>
@@ -160,18 +170,18 @@ Measured on whole conversations against a simulated courier, by reading what the
 
 **"Rescue booked" is not "delivered".** The sandbox never reports a delivery, so we never claim one.
 
-<h2 align="center" id="what-it-cannot-do">What it cannot do, whatever a customer writes</h2>
+<h2 align="center" id="what-it-cannot-do">What it is built never to do</h2>
 
-| It cannot | Because | Counted in the last run |
+| Never | Because | Counted in the last run |
 |---|---|---|
 | Book without a yes | The yes must be to exactly the day, address or payment on the screen | 0 in 1,716 bookings and changes |
 | Promise money | Every sentence is approved and checked for promises. No text of an LLM reaches a customer | 0 in 6,980 messages |
 | Write after STOP | Our own rules see it before anything else, and it also blocks the staff | 0 in 112 cases |
 | Say "done" too early | It speaks after the courier's record shows the change | 0 in 1,716 |
-| Send personal data to an LLM | Addresses never leave our server. The rest is masked, and a second check blocks what still looks personal | 0 in 589 requests, with names and phone numbers mixed in on purpose |
+| Send personal data to an LLM | A message that may hold an address is never sent to one. The rest is masked, and a second check blocks what still looks personal | 0 in 589 requests, with names and phone numbers mixed in on purpose |
 | Rewrite history | The database refuses it, even to our own app | [test](backend/tests/integration/test_database_roles.py) |
 
-The counts are from both sets of conversations, each played four times. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
+The counts are from both sets of conversations, each played four times. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
 
 <h2 align="center" id="how-it-works">How it works</h2>
 
@@ -203,9 +213,9 @@ There is no message broker and no Redis. Postgres holds the queue, the locks and
 
 </details>
 
-<h2 align="center" id="check-every-number-yourself">Check every number yourself</h2>
+<h2 align="center" id="check-every-number-yourself">Check the numbers yourself</h2>
 
-You need Docker.
+You need Docker. Clone the repository and run the commands from its folder. The first run also downloads what it needs.
 
 | Number | Command |
 |---|---|
@@ -215,7 +225,7 @@ You need Docker.
 | No personal data in what an LLM would receive | The same, with `--drill` |
 | The same results while the courier fails | The same, with `--faults` |
 
-Set A is the client's own data, so it is not in this repository. [The evaluation notes](backend/evals/README.md) say how to add it. [Every pull request and every push to `main`](.github/workflows/ci.yml) runs all tests, except the one that needs the client's data, and starts the whole production stack once.
+Set A is the client's own data, so it is not in this repository. Without it you see Set B alone, with 932 writes and 880 bookings and changes. [The evaluation notes](backend/evals/README.md) say how to add Set A. [Every pull request and every push to `main`](.github/workflows/ci.yml) runs all tests, except the one that needs the client's data, and starts the whole production stack once.
 
 About 1,600 test functions in Python, 200 for the website's code and 110 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 14,000. Those are executions, not 14,000 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
@@ -223,7 +233,8 @@ About 1,600 test functions in Python, 200 for the website's code and 110 in a re
 
 | You want to | Do this |
 |---|---|
-| **Run all the tests** | You need Docker. The commands are [above](#check-every-number-yourself) |
+| **See it on your own computer** | `docker compose -f compose.demo.yaml up --build --detach --wait`, then http://localhost:8080. No account, no key |
+| **Run all the tests** | The commands are [above](#check-every-number-yourself) |
 | **Start the whole stack once, on Linux** | `bash deploy/stack-test.sh`. It makes throwaway secrets, releases, checks and cleans up |
 | **Run it on your own server** | Prepare an Ubuntu server, fill in the settings, then `bash deploy/release.sh "$HOST"`. [Step by step](docs/deploy.md) |
 | **See every setting** | [.env.example](.env.example). A test fails if it and the code differ |
@@ -237,14 +248,15 @@ About 1,600 test functions in Python, 200 for the website's code and 110 in a re
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
 | M2 TMS integration | Done: retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes, each proved by the courier's answer or by reading its record | `backend/src/secondknock/tms`, `outbox` |
 | M3 Conversation agent | Done: an opening for each failure reason, four languages, new slot, address with pincode check and landmark, prepaid, return, one confirmation, one reminder, polite close | `understanding`, `decisions`, `replies` |
-| M4 Write-back and timeline | Done: the timeline cannot be edited, not even by our own app | Desk, one conversation |
+| M4 Write-back and timeline | Done: the timeline cannot be edited, not even by our own app | [Desk](https://secondknock.indiasouthcentral.cloudapp.azure.com/login), one conversation. Login `agent`, password `second-knock-desk` |
 | M5 Console | Done: live list with filters, chat, takeover, metrics, CSV export | Desk, Metrics |
 | M6 Safety | Done: masked prompts and logs, no promises, STOP | [SECURITY.md](SECURITY.md) |
 | G1 Evaluation | Done: 279 client conversations and 296 of our own are scored, by reading the courier's record. ₹ per rescue has its formula beside it | Quality page, Metrics page, [the notes](backend/evals/README.md) |
 | G2 Settings for each brand | Done: a neutral or a warm tone in each language, allowed actions, languages, limits | Settings page |
+| Test hooks | Done, at the exact addresses: `POST /api/eval/conversations` with `{"awb", "tms_api_key"}`, then `POST /api/eval/conversations/{id}/messages` with `{"text"}`. Both answer with `messages` | [The test](backend/tests/integration/test_eval_api.py) |
 | Bonus: pincode check | Done | Write an address with a pincode in the chat |
 | Bonus: Hindi and Tamil script | Done | Write in either script |
-| Bonus: voice call | Live, in the browser, with 320 recordings in English, Hindi and Tamil: 150 whole sentences, and pieces such as days and months. 23 of 23 invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me" |
+| Bonus: voice call | Live, in the browser, in English, Hindi and Tamil. [23 of 23](backend/evals/README.md#the-voice-call) invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me". If that button is missing, today's budget for calls is used up |
 
 <h2 align="center" id="beyond-the-brief">Beyond the brief</h2>
 
@@ -252,20 +264,18 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 | What | Why the client needs it | Try or read it |
 |---|---|---|
-| **Proof, and not only a retry** | An answer from the courier can be lost, or wrong. A change counts only when the answer shows the values we asked for. Otherwise we read the courier's record. Each change has a receipt: whose word, which key, what the courier confirmed | Desk, one conversation, "Decision receipts" |
+| **A receipt for every change** | When a customer says "I never agreed to that", the desk needs an answer in seconds: whose word, which key, what the courier confirmed | Desk, one conversation, "Decision receipts" |
 | **The desk acts, with the same proof** | Customers also phone. Staff book, correct an address, switch to online payment, return or stop messages, and note why. It goes the same way as a customer's yes, with a key and a proof, and the receipt names the person | Desk, one conversation, as `agent` |
 | **It asks for the missing part of an address** | "House number missing", "landmark needed" and "wrong pincode" are three questions, not one long form. The rest comes from the courier's record, and the chat never shows that record | "The address was unclear" |
 | **It says whose parcel it is** | People ignore messages from strangers. The first line names the shop and the cash to pay. It never says what is inside | Any first message |
 | **It hears the other stories** | "I already have it", "I have paid" and "wrong number" must not become a booking. A person gets the case, with that reason on top | Write `mujhe mil gaya hai` |
-| **A real messenger** | The same conversation goes on in Telegram, on your own phone. Web page, desk and Telegram stay in step | The button "Continue in Telegram" in the chat. It is there only if the server has a bot |
-| **A late "no" gets the truth** | "Ruko, mat bhejo" after the yes: not sent yet means dropped. Already booked means that we say so, and a person takes over | Write it right after `haan` |
-| **No LLM needed** | Rules alone run the live demo, so a message costs nothing to understand and no text goes to a language model. A model can be switched on. It sees masked text only, and can never make a yes on its own | [The measurement](#how-well-does-it-work) |
+| **A real messenger** | The same conversation goes on in Telegram, on your own phone. Web page, desk and Telegram stay in step | The button "Continue in Telegram" in the chat. It appears once the server has a bot account, and today it has none |
 | **Customer data has an end date** | India's data protection act (DPDP, 2023) asks for deletion once the purpose is over. After 90 quiet days, or earlier when a customer asks and an administrator runs the delete command, texts, name and address are overwritten in every table. A STOP still holds afterwards | [SECURITY.md](SECURITY.md) |
-| **It can be yours** | Another courier is one class with five methods. Another channel is a small module of its own, and the conversation engine does not change. Tone, languages, limits and allowed actions are settings for each brand | [docs/adopt.md](docs/adopt.md) |
+| **It can be yours** | Another courier is one class with five methods. Another channel is a small module of its own, and the conversation engine does not change. Tone, languages, limits and allowed actions are settings for each brand. One command starts all of it on a laptop | [docs/adopt.md](docs/adopt.md) |
 
 <h2 align="center" id="ai-usage-log">AI usage log</h2>
 
-**Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side.
+**Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side. An AI model also wrote the conversations of Set B, and the 320 recordings of the voice call are a computer voice by Sarvam AI.
 
 **What I decided:** that code and not the LLM takes the decision; what is built and in which order; the name, the licence and the server; that every number here must be measured; and that the first design was not good enough and had to be made again.
 
@@ -290,8 +300,9 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 - One server, and the backups are on it too.
 - An unusual sentence often needs a second question. See the numbers above.
+- In one of 148 check answers, a Tamil wish for a change is still read as a yes. We have not found the cause: these answers are for counting only, and 93 Tamil sentences of the same kind that we wrote ourselves come out right.
 - Hindi and Tamil sentences were not yet approved by a native speaker.
-- A voice call rings in the browser page. There is no phone line. How well it understands real callers and street noise has not been measured yet.
+- A voice call rings in the browser page. There is no phone line. How well it understands real callers and street noise has not been measured yet. The caller's sound goes to Sarvam AI to become text. We keep no recording. Sarvam may keep one, and the page says so before the call.
 - No two-factor login yet.
 - The cost for each rescue uses an assumed price for hosting, and WhatsApp's list price for messages. The Metrics page shows the formula.
 

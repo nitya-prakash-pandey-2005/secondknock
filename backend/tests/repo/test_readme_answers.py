@@ -30,7 +30,7 @@ def rows() -> list[tuple[str, str]]:
 
 
 def answer(text: str) -> Decision:
-    """The parcel failed, the customer wished for tomorrow morning, and we asked: is this correct?"""
+    """The parcel failed, the customer wished for tomorrow morning, and we asked if it is right."""
     context = DecisionContext(
         now=NOW, city="Mumbai", policy=BrandPolicy(), cod_amount=Decimal(1299), payment_mode="COD"
     )

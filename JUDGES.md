@@ -26,16 +26,16 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 - No answer at all: press "Do not reply, and let it call me".
 - `mujhe mil gaya hai` or `wrong number`. Nothing may be booked, and a person gets the case with that reason.
 - The page Settings, as `admin` with `second-knock-admin`: three brands with different rules. `boAt` lets no return happen without a person.
-- If the chat shows the button "Continue in Telegram": go on there, and say the yes there. The desk and the page follow. The button is there only if the server has a bot.
+- If the chat shows the button "Continue in Telegram": go on there, and say the yes there. The desk and the page follow. The button appears once the server has a bot account.
 
 If something comes out wrong, the desk shows why: open the conversation. The timeline says who read each message, our rules or the LLM, and what happened next.
 
 ## Where each point of the brief is
 
-[README, What is built](README.md#what-is-built) has the list with links. The test hooks are `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, exactly as in the brief, and `backend/tests/integration/test_eval_api.py` tests them.
+[The brief, point by point](README.md#what-is-built) has the list with links. The test hooks are `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, exactly as in the brief, and `backend/tests/integration/test_eval_api.py` tests them.
 
 ## What we do not claim
 
 - A delivery. The sandbox never reports one, so we count "rescue booked".
 - WhatsApp or a telephone line. It is a web chat, which can go on in Telegram if the server has a bot. The call rings in the browser.
-- 100%. On conversations it had never seen, 216 of 296 ended right. The misses are in [the evaluation notes](backend/evals/README.md).
+- 100%. On the locked set of hard conversations, 216 of 296 ended right. The misses are in [the evaluation notes](backend/evals/README.md).

@@ -10,20 +10,20 @@ mkdir -p "$media"
 at() { node -e 'globalThis.window={};require("vm").runInThisContext(require("fs").readFileSync("build/timing.js","utf8"));
   const [scene,cue,add]=process.argv.slice(1);const s=window.TIMING.scenes.find((x)=>x.id===scene);
   console.log((s.at+(cue==="end"?s.length:cue==="0"?0:s.cues[cue])+Number(add)).toFixed(3))' "$@"; }
-gif() { # out, pictures a second, width, then from-to pairs
-  local out=$1 fps=$2 width=$3 filter="" n=0; shift 3
+gif() { # out, pictures a second, colours, then from-to pairs
+  local out=$1 fps=$2 colours=$3 filter="" n=0; shift 3
   while (($#)); do filter+="[0:v]trim=$1:$2,setpts=PTS-STARTPTS[p$n];"; n=$((n + 1)); shift 2; done
   local all=""; for ((k = 0; k < n; k++)); do all+="[p$k]"; done
-  filter+="${all}concat=n=$n,fps=$fps,scale=$width:-1:flags=lanczos"
+  filter+="${all}concat=n=$n,fps=$fps,scale=860:-1:flags=lanczos"
   # The colours first and the pictures after them, or ffmpeg keeps every picture in memory.
-  "$FFMPEG" -v error -y -i "$film" -filter_complex "$filter,palettegen=max_colors=96:stats_mode=diff" build/palette.png
+  "$FFMPEG" -v error -y -i "$film" -filter_complex "$filter,palettegen=max_colors=$colours:stats_mode=diff" build/palette.png
   "$FFMPEG" -v error -y -i "$film" -i build/palette.png -filter_complex "$filter[v];[v][1:v]paletteuse=dither=none:diff_mode=rectangle" "$out"
   ls -la "$out"
 }
-gif "$media/hero.gif" 12 860 \
+gif "$media/hero.gif" 10 56 \
   "$(at door 0 0.3)" "$(at door k2 0.7)"  "$(at door no -0.1)" "$(at door end -0.1)" \
   "$(at second k1 -0.1)" "$(at second note 1.2)"  "$(at chat me -0.3)" "$(at chat me 1.1)" \
   "$(at chat echo -0.3)" "$(at chat echo 1.5)"  "$(at chat yes -0.2)" "$(at chat end -0.1)" \
   "$(at home k3 -0.1)" "$(at home end -0.1)"
-gif "$media/one-booking.gif" 12 860 "$(at one 0 0.1)" "$(at one end -0.1)"
+gif "$media/one-booking.gif" 12 96 "$(at one 0 0.1)" "$(at one end -0.1)"
 "$FFMPEG" -v error -y -ss "$(at door end -0.3)" -i "$film" -frames:v 1 -q:v 2 build/thumbnail.jpg

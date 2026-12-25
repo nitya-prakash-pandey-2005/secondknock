@@ -98,7 +98,7 @@ To connect another courier, write one class with five methods: see [docs/adopt.m
 
 ## Never twice, never lost
 
-A courier may do the work and then lose its answer. A simple retry would book a second visit. So:
+A courier may do the work and then lose its answer. A simple retry would book a second visit: on 24 December we sent the same booking twice to the sandbox without a key, and its timeline showed two. So:
 
 1. **A yes becomes a row before it becomes a request.** One transaction saves the new state, the timeline entry and an outbox row with a random key and the exact request body. Both are frozen.
 2. **Every retry sends the same key and the same body.** A new decision always gets a new key. We found on the sandbox that a reused key returns the *old* answer with status 200, even for a different body or shipment.
