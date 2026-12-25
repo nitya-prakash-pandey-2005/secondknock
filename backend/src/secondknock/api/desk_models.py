@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from secondknock.contracts import Language, Lifecycle, Reason, WriteOp
+from secondknock.contracts import Language, Lifecycle, Reason, StaffBasis, WriteOp
 from secondknock.db.models import Actor, Author, Holder, OutboxState, Tone, Understood
 from secondknock.metrics.flow import Flow
 from secondknock.metrics.groups import Outcome
@@ -100,7 +100,18 @@ class TimelineItem(BaseModel):
     data: dict[str, Any]
 
 
+class StaffDecision(BaseModel):
+    """Who of our team has decided a courier action, and on what ground."""
+
+    login: str
+    basis: StaffBasis
+    at: datetime
+
+
 class Receipt(BaseModel):
+    """Either the customer has said yes, in their own words, or `staff` has decided it. Never
+    both, and the words are null then."""
+
     decision_id: UUID
     op: WriteOp
     wanted: dict[str, str | None]
@@ -111,10 +122,11 @@ class Receipt(BaseModel):
     error_code: str | None
     confirmation: dict[str, Any] | None
     understood_by: Understood
-    customer_words: str
+    staff: StaffDecision | None
+    customer_words: str | None
     # They said it in the voice call, so these are the words that the speech service heard.
     spoken: bool
-    customer_confirmed_at: datetime
+    customer_confirmed_at: datetime | None
     # Null until the courier's own state has proved the write.
     courier_confirmed_at: datetime | None
 

@@ -35,7 +35,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
 
-from secondknock.contracts import Language, Lifecycle, Reason, WriteOp
+from secondknock.contracts import Language, Lifecycle, Reason, StaffBasis, WriteOp
 
 
 class TenantKind(StrEnum):
@@ -110,11 +110,13 @@ class TimerKind(StrEnum):
 
 
 class Understood(StrEnum):
-    """Who read the message: the values of `Understanding.source`."""
+    """Who read the message: the values of `Understanding.source`. Or, where there is no message
+    that says yes, a person of our team."""
 
     RULE = "rule"
     LLM = "llm"
     LOCAL_ADDRESS = "local_address"
+    PERSON = "person"
 
 
 class LlmOutcome(StrEnum):
@@ -510,7 +512,8 @@ class SpeechCall(_Id, _Tenant, _Created, Base):
 
 
 class ConfirmedDecision(_Tenant, _Created, Base):
-    """What the customer agreed to in one message, and what they hear when it is settled.
+    """What the customer agreed to in one message, and what they hear when it is settled. Or what
+    a person of our team has done for them: then it has a user and a basis, and no message.
 
     Saved together with its outbox rows, so that a worker can finish it after a crash.
     """
@@ -519,7 +522,18 @@ class ConfirmedDecision(_Tenant, _Created, Base):
     __table_args__ = (
         _own("conversation_id", "conversations"),
         _own("message_id", "messages"),
+        _own("user_id", "users"),
         _one_of("understood_by", Understood),
+        _one_of("basis", StaffBasis),
+        # Never both, and never neither: a yes of the customer is not the word of our team.
+        CheckConstraint(
+            "(message_id IS NULL) = (understood_by = 'person')"
+            " AND (user_id IS NOT NULL) = (understood_by = 'person')"
+            " AND (basis IS NOT NULL) = (understood_by = 'person')"
+            " AND (action_id IS NOT NULL) = (understood_by = 'person')",
+            name="one_source",
+        ),
+        UniqueConstraint("conversation_id", "action_id"),
         Index("ix_decisions_conversation", "tenant_id", "conversation_id"),
         Index("ix_decisions_message", "tenant_id", "message_id"),
     )
@@ -527,8 +541,12 @@ class ConfirmedDecision(_Tenant, _Created, Base):
     # The `decision_id` of its outbox rows.
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     conversation_id: Mapped[str]
-    message_id: Mapped[uuid.UUID]
+    message_id: Mapped[uuid.UUID | None]
     understood_by: Mapped[str]
+    user_id: Mapped[uuid.UUID | None]
+    basis: Mapped[str | None]
+    # From the browser: one press of the button. Pressed twice, it is still one decision.
+    action_id: Mapped[uuid.UUID | None]
     # {"on_settled": [...], "on_unresolved": [...]}: names of approved replies.
     replies: Mapped[dict[str, Any]]
     # When we said that the courier has not confirmed it yet. A result after that is news.

@@ -56,6 +56,16 @@ class DayWord(StrEnum):
     SUNDAY = "sunday"
 
 
+class StaffBasis(StrEnum):
+    """Why a person of our team may act for the customer. A list and no free text, because the
+    timeline is kept for ever, and people type names and phone numbers."""
+
+    ASKED_BY_PHONE = "asked_by_phone"
+    ASKED_IN_CHAT = "asked_in_chat"
+    OUR_MISTAKE = "our_mistake"
+    BRAND_DECIDED = "brand_decided"
+
+
 class Intent(StrEnum):
     CONFIRM = "confirm"
     DENY = "deny"

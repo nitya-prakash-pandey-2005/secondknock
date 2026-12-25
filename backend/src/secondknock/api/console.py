@@ -40,6 +40,7 @@ from secondknock.api.desk_models import (
     Quality,
     Receipt,
     ShipmentView,
+    StaffDecision,
     Summary,
     TimelineItem,
     Waiting,
@@ -87,7 +88,7 @@ _ADDRESS_PARTS = ("line1", "landmark", "pincode")
 _EVENT_DATA = frozenset(
     {"op", "code", "reason", "attempt", "attempts", "may_have_happened", "confirmation"}
     | {"courier", "understood_by", "intents", "late"}
-    | {"asked_by", "outcome", "seconds", "turns"}
+    | {"asked_by", "outcome", "seconds", "turns", "basis"}
 )
 
 _log = logging.getLogger(__name__)
@@ -238,7 +239,7 @@ async def _detail(request: Request, who: SignedIn, ref: uuid.UUID) -> Detail:
         line = (await store.lines(db, who.tenant_id, [case])).get(case.row.id)
     if line is None:
         raise _not_found()
-    known = _known(case, (write.payload for write, _, _ in writes))
+    known = _known(case, (write.payload for write, *_ in writes))
     view = View(who.role, known)
     summary = _summary(case, line, who)
     shown = _messages(messages, view)
@@ -320,8 +321,17 @@ def _timeline_item(event: TimelineEvent) -> TimelineItem:
 
 
 def _receipt(
-    write: OutboxWrite, decision: ConfirmedDecision, yes: Message, view: View, known: KnownValues
+    write: OutboxWrite,
+    decision: ConfirmedDecision,
+    yes: Message | None,
+    login: str | None,
+    view: View,
+    known: KnownValues,
 ) -> Receipt:
+    staff = None
+    if decision.basis:
+        by = view.name(login) or ""
+        staff = StaffDecision(login=by, basis=decision.basis, at=decision.created_at)
     return Receipt(
         decision_id=write.decision_id,
         op=WriteOp(write.op),
@@ -333,10 +343,11 @@ def _receipt(
         error_code=write.error_code,
         confirmation=write.confirmation,
         understood_by=decision.understood_by,
+        staff=staff,
         # Masked for everybody: a receipt is made to be shown to others.
-        customer_words=masked_words(yes.text, known, may_be_address=True),
-        spoken=yes.call_id is not None,
-        customer_confirmed_at=yes.created_at,
+        customer_words=masked_words(yes.text, known, may_be_address=True) if yes else None,
+        spoken=yes is not None and yes.call_id is not None,
+        customer_confirmed_at=yes.created_at if yes else None,
         courier_confirmed_at=write.finished_at if write.state == OutboxState.SETTLED else None,
     )
 
@@ -432,8 +443,10 @@ async def overview(request: Request, who: Viewer, clock: RouteClock) -> Overview
         counted = await store.count(db, who.tenant_id, Filters())
         since = await store.waiting_since(db, who.tenant_id)
         decisions = [
-            _latest(case, writes, await store.messages_before(db, writes[0][2], 6), who)
-            for case, writes in await store.latest_decisions(db, who.tenant_id, _LATEST_DECISIONS)
+            _latest(case, yes, writes, await store.messages_before(db, yes, 6), who)
+            for case, yes, writes in await store.latest_decisions(
+                db, who.tenant_id, _LATEST_DECISIONS
+            )
         ]
     return Overview(
         first=period.first,
@@ -447,13 +460,14 @@ async def overview(request: Request, who: Viewer, clock: RouteClock) -> Overview
 
 def _latest(
     case: Case,
-    writes: list[tuple[OutboxWrite, ConfirmedDecision, Message]],
+    yes: Message,
+    writes: list[tuple[OutboxWrite, ConfirmedDecision]],
     before: list[Message],
     who: SignedIn,
 ) -> LatestDecision:
-    known = _known(case, (write.payload for write, _, _ in writes))
+    known = _known(case, (write.payload for write, _ in writes))
     view = View(who.role, known)
-    is_stop = all(write.op == WriteOp.OPT_OUT for write, _, _ in writes)
+    is_stop = all(write.op == WriteOp.OPT_OUT for write, _ in writes)
     return LatestDecision(
         ref=case.row.ref,
         awb=case.shipment.awb,
@@ -461,7 +475,9 @@ def _latest(
         language=Language(case.row.language),
         simulated=case.row.simulated,
         asked=None if is_stop else _asked(before, view),
-        receipts=[_receipt(*found, view, known) for found in writes],
+        receipts=[
+            _receipt(write, decision, yes, None, view, known) for write, decision in writes
+        ],
     )
 
 

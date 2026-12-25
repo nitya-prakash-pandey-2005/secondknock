@@ -290,15 +290,23 @@ async def waiting_since(
 
 async def latest_decisions(
     db: AsyncSession, tenant_id: uuid.UUID, size: int
-) -> list[tuple[Case, list[tuple[OutboxWrite, ConfirmedDecision, Message]]]]:
+) -> list[tuple[Case, Message, list[tuple[OutboxWrite, ConfirmedDecision]]]]:
     """
-    The newest decisions of customers of which the courier has confirmed every part. What the
-    customer took back too late is confirmed as well, but it is no longer their decision.
+    The newest decisions of customers of which the courier has confirmed every part, each with
+    the message that said yes. What our team decided is not here. What the customer took back too
+    late is confirmed as well, but it is no longer their decision.
     """
     confirmed_at = func.max(OutboxWrite.finished_at)
     newest = (
         select(OutboxWrite.decision_id, OutboxWrite.conversation_id)
-        .where(OutboxWrite.tenant_id == tenant_id)
+        .join(
+            ConfirmedDecision,
+            and_(
+                ConfirmedDecision.tenant_id == OutboxWrite.tenant_id,
+                ConfirmedDecision.id == OutboxWrite.decision_id,
+            ),
+        )
+        .where(OutboxWrite.tenant_id == tenant_id, ConfirmedDecision.message_id.is_not(None))
         .group_by(OutboxWrite.decision_id, OutboxWrite.conversation_id)
         .having(
             func.bool_and(OutboxWrite.state == OutboxState.SETTLED),
@@ -314,8 +322,9 @@ async def latest_decisions(
     for decision_id, conversation_id in order:
         case = cases[conversation_id]
         writes = [w for w in await writes_of(db, case.row) if w[1].id == decision_id]
-        if writes:
-            found.append((case, writes))
+        yes = writes[0][2] if writes else None
+        if yes:
+            found.append((case, yes, [(write, decision) for write, decision, *_ in writes]))
     return found
 
 
@@ -361,10 +370,11 @@ async def timeline_of(db: AsyncSession, row: Conversation) -> list[TimelineEvent
 
 async def writes_of(
     db: AsyncSession, row: Conversation
-) -> list[tuple[OutboxWrite, ConfirmedDecision, Message]]:
-    """Each courier action with the decision it belongs to and the message that confirmed it."""
+) -> list[tuple[OutboxWrite, ConfirmedDecision, Message | None, str | None]]:
+    """Each courier action with the decision it belongs to, and the message that confirmed it or
+    the login of the person who decided it."""
     query = (
-        select(OutboxWrite, ConfirmedDecision, Message)
+        select(OutboxWrite, ConfirmedDecision, Message, User.login)
         .join(
             ConfirmedDecision,
             and_(
@@ -372,11 +382,18 @@ async def writes_of(
                 ConfirmedDecision.id == OutboxWrite.decision_id,
             ),
         )
-        .join(
+        .outerjoin(
             Message,
             and_(
                 Message.tenant_id == ConfirmedDecision.tenant_id,
                 Message.id == ConfirmedDecision.message_id,
+            ),
+        )
+        .outerjoin(
+            User,
+            and_(
+                User.tenant_id == ConfirmedDecision.tenant_id,
+                User.id == ConfirmedDecision.user_id,
             ),
         )
         # The index of this table starts with the shipment.
@@ -387,7 +404,10 @@ async def writes_of(
         )
         .order_by(OutboxWrite.seq)
     )
-    return [(write, decision, message) for write, decision, message in await db.execute(query)]
+    return [
+        (write, decision, message, login)
+        for write, decision, message, login in await db.execute(query)
+    ]
 
 
 def _cases(tenant_id: uuid.UUID) -> Any:

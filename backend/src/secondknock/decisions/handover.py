@@ -104,11 +104,25 @@ def reopened(
     return replace(state, lifecycle=lifecycle, not_understood=0)
 
 
+def left_for_the_bot(u: Understanding) -> Understanding | None:
+    """What the bot may answer of a message that was written to a person, who has not answered it
+    and has given the conversation back. None if there is nothing clear in it.
+
+    A yes or a no may be about something that the person had asked, so neither counts. With the
+    rest the bot can at most propose something, and the customer still has to say yes to that.
+    """
+    if u.needs_clarification or u.intents & {Intent.HUMAN, Intent.OPT_OUT}:
+        return None
+    if not _asked_actions(u) and u.question is None:
+        return None
+    return replace(u, intents=u.intents - {Intent.CONFIRM, Intent.DENY})
+
+
 def ask_again(
     state: ConversationState, ctx: DecisionContext, *, owes_result: bool = False
 ) -> Decision:
-    """A person has given the conversation back without answering the customer. Say how things
-    stand, or ask what we still need to know.
+    """A person has given the conversation back without answering the customer, and we cannot
+    answer either. Say how things stand, or ask what we still need to know.
 
     `owes_result`: we said "we will confirm it here", and it was not done.
     """

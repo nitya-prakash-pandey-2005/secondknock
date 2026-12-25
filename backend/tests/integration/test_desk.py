@@ -67,6 +67,14 @@ BODIES: dict[tuple[str, str], Any] = {
         "client_message_id": "7d1f9f0e-34a5-4c4e-9b3f-2f0a5c7c1a11",
     },
     ("GET", "/overview"): None,
+    ("GET", "/conversations/{ref}/choices"): None,
+    ("POST", "/conversations/{ref}/actions"): {
+        "action_id": "1b0b5a0c-6f6e-4f0e-8f43-8c1c5f0a7a11",
+        "version": 1,
+        "op": "opt-out",
+        "basis": "asked_by_phone",
+    },
+    ("POST", "/conversations/{ref}/number"): None,
     ("GET", "/metrics"): None,
     ("GET", "/export.csv"): None,
     ("GET", "/quality"): None,
@@ -79,6 +87,9 @@ NEEDS = {
     "takeover": Role.AGENT,
     "return": Role.AGENT,
     "messages": Role.AGENT,
+    "choices": Role.AGENT,
+    "actions": Role.AGENT,
+    "number": Role.AGENT,
     "export.csv": Role.AGENT,
 }
 
@@ -116,7 +127,7 @@ async def test_every_route_by_role_and_tenant(
             continue
         body = BODIES[method, path]
         # Held by the caller where that is possible, so that only the role or tenant can refuse.
-        held = path.endswith(("/return", "/messages"))
+        held = path.endswith(("/return", "/messages", "/actions", "/number"))
         holder = user if held and ours else None
         row = await owner.conversation(
             holder="human" if holder else "bot", held_by=holder.id if holder else None
@@ -132,7 +143,9 @@ async def test_every_route_by_role_and_tenant(
         elif not ours and "{" in path:
             assert code(answer) == (404, "not_found"), path
         else:
-            assert answer.status_code == 200, (path, answer.text)
+            # There is no courier in this test, and only the number is read from there.
+            expected = 503 if path.endswith("/number") else 200
+            assert answer.status_code == expected, (path, answer.text)
             if not ours:
                 # A list of ours has nothing of theirs in it.
                 assert str(row.ref) not in answer.text
@@ -447,6 +460,7 @@ async def test_a_conversation_with_facts_timeline_and_receipt(team: Team) -> Non
         "error_code": None,
         "confirmation": {"proof": "answer", "date": "2026-12-22", "slot": "evening"},
         "understood_by": "rule",
+        "staff": None,
         "customer_words": "Yes",
         "spoken": False,
         "customer_confirmed_at": said_at,
