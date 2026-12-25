@@ -124,6 +124,7 @@ export function receipt(change: Partial<Receipt> = {}): Receipt {
     error_code: null,
     confirmation: { proof: "answer", status: "REATTEMPT_SCHEDULED", date: day, slot: "evening" },
     understood_by: "rule",
+    staff: null,
     customer_words: "haan",
     spoken: false,
     customer_confirmed_at: ago(4),

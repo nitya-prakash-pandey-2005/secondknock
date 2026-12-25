@@ -14,9 +14,11 @@ import type {
   Me,
   Message,
   Metrics,
+  PersonAction,
   Role,
   Spoken,
 } from "../../src/lib/contract";
+import { carryOut, choices, type Courier, story, whyNot } from "./acting";
 import { brands, conversations, metrics, nextDay, nextSeq, runs, summaryOf } from "./data";
 import { type Part, SCHEMA, shapeProblems } from "./shape";
 
@@ -45,6 +47,10 @@ const ROUTES: [method: string, path: RegExp, part: Part, takes: string | null, g
   ["GET", /^\/api\/console\/conversations\/[^/]+$/, "desk", null, "Detail"],
   ["POST", /^\/api\/console\/conversations\/[^/]+\/(takeover|return)$/, "desk", "Seen", "Detail"],
   ["POST", /^\/api\/console\/conversations\/[^/]+\/messages$/, "desk", "PersonMessage", "Detail"],
+  ["GET", /^\/api\/console\/conversations\/[^/]+\/choices$/, "desk", null, "Choices"],
+  ["GET", /^\/api\/console\/conversations\/[^/]+\/story$/, "desk", null, "Story"],
+  ["POST", /^\/api\/console\/conversations\/[^/]+\/actions$/, "desk", "PersonAction", "Detail"],
+  ["POST", /^\/api\/console\/conversations\/[^/]+\/number$/, "desk", null, "PhoneNumber"],
   ["GET", /^\/api\/console\/metrics$/, "desk", null, "Metrics"],
   ["GET", /^\/api\/console\/export\.csv$/, "desk", null, null],
   ["GET", /^\/api\/console\/events$/, "desk", null, null],
@@ -135,6 +141,9 @@ export class MockServer {
   brands: Brand[] = brands();
   metrics: Metrics = metrics();
   runs: EvalRun[] = runs();
+  /** What the courier does when a person acts for a customer, and the number that it has. */
+  courier: Courier = "confirms";
+  phone: string | null = "+91 90000 00042";
   chat: Chat | null = null;
   /** The request that made the chat. */
   private chatRequest: unknown = null;
@@ -393,9 +402,16 @@ export class MockServer {
 
     const found = this.conversations.find((c) => c.ref === id);
     if (!found) throw new Refusal(404, "not_found", "This was not found.");
+    if (action === "story") return story(found, me);
+    if (action && !isAgent) throw new Refusal(403, "not_allowed");
+    if (action === "choices") return choices();
+    if (action === "number") {
+      this.happen(found, "number_viewed", () => {});
+      return { phone: this.phone };
+    }
     if (method === "POST") {
-      if (!isAgent) throw new Refusal(403, "not_allowed");
-      if (action === "messages") this.reply(found, body, me);
+      if (action === "actions") this.act(found, body as unknown as PersonAction, me);
+      else if (action === "messages") this.reply(found, body, me);
       else this.changeHolder(found, action === "takeover", body.version, me);
     }
     return this.seenBy(found, me);
@@ -417,6 +433,16 @@ export class MockServer {
       c.handover_reason = c.suggested_reply = null;
       if (!ended(c)) c.lifecycle = "awaiting_customer";
     });
+  }
+
+  private act(found: Detail, action: PersonAction, me: Me) {
+    if (this.known.has(action.action_id)) return;
+    const refusal = whyNot(found, action, me);
+    if (refusal) throw new Refusal(...refusal);
+    this.known.add(action.action_id);
+    const news = carryOut(found, action, me, this.courier);
+    if (news) this.write(found, "bot", news);
+    else this.happen(found, "write_sent", () => {});
   }
 
   private reply(found: Detail, body: Record<string, unknown>, me: Me) {
