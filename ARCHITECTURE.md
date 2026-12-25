@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" width="190" alt="SecondKnock">
+</picture>
+
 # Architecture
 
 SecondKnock talks to customers whose cash-on-delivery parcel could not be delivered, agrees a fix, and records it with the courier.

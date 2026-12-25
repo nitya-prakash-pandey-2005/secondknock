@@ -1,26 +1,103 @@
 <p align="center"><img src="docs/media/hero.gif" width="860" alt="A courier knocks and nobody is home. Four minutes later a message arrives. The customer answers in Hinglish, and the new delivery is booked."></p>
 
-<h1 align="center">SecondKnock</h1>
+<h1 align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/logo-dark.svg">
+  <img src="docs/media/logo-light.svg" width="430" alt="SecondKnock">
+</picture></h1>
 
 <p align="center"><b>A failed delivery gets one message. The customer answers in their own words.<br>One yes becomes one booking, and the courier's own record proves it.</b></p>
 
 <p align="center">
+  <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-1d4ed8"></a>
   <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-0b1733">
-  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1,828_courier_writes-0b7f58"></a>
+  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_courier_writes-0b7f58"></a>
+  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716-0b7f58"></a>
+  <a href="#check-every-number-yourself"><img alt="One full test run makes about 14,000 checks" src="https://img.shields.io/badge/one_test_run-about_14%2C000_checks-0b7f58"></a>
+  <br>
+  <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-api_and_worker-009688?logo=fastapi&logoColor=white">
+  <img alt="Postgres 18" src="https://img.shields.io/badge/Postgres-18-4169e1?logo=postgresql&logoColor=white">
+  <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React_19-TypeScript-0b1733?logo=react&logoColor=61dafb">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-one_command-2496ed?logo=docker&logoColor=white">
   <a href="LICENSE.md"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm_Noncommercial-ffb224"></a>
 </p>
 
-**Judging?** [Be the customer](https://secondknock.indiasouthcentral.cloudapp.azure.com/try) · [Look at the desk](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) · [What to look at, in five minutes](JUDGES.md) · [Measured](#how-well-does-it-work) · [Check every number](#check-every-number-yourself) · [Architecture](ARCHITECTURE.md) · [AI usage log](#ai-usage-log)
+<p align="center">
+  <b>Judging?</b>
+  <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><b>Be the customer</b></a> ·
+  <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/login"><b>Sit at the desk</b></a> ·
+  <a href="JUDGES.md">Five minutes, step by step</a> ·
+  <a href="#what-is-built">The brief, point by point</a> ·
+  <a href="#how-well-does-it-work">Measured</a> ·
+  <a href="ARCHITECTURE.md">Architecture</a> ·
+  <a href="#ai-usage-log">AI usage log</a>
+</p>
 
-Friday, 4:10 pm. A cash-on-delivery parcel is at the door of flat 302, and nobody is home. Today that becomes a row in a spreadsheet. The desk reaches about **35%** of these customers, usually after the parcel is already marked for return. Yet **87%** of the failures in the client's sample have a reason that one short chat can fix.
+Friday, 4:10 pm. A cash-on-delivery parcel is at the door of flat 302, and nobody is home. Today that becomes a row in a spreadsheet, and a person calls when they get to it.
 
-SecondKnock writes to the customer at once, in English, Hindi, Hinglish or Tamil. It agrees a new time, a corrected address or online payment, says it back, and waits for a yes. Then it records the change with the courier, and checks that it is really there. When it is not sure, a person takes over with the whole story on one page.
+SecondKnock writes to the customer at once, in English, Hindi, Hinglish or Tamil. It agrees a new time, a corrected address or online payment, says it back, and waits for a yes. Then it records the change with the courier, and checks that it is really there. When it is not sure, a person takes over, with the whole story on one page.
 
 > [!NOTE]
-> **Real:** the website, the server, the conversations you start, and every write to the client's courier sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty. It is a web chat in WhatsApp's style. If the server has a Telegram bot, the same conversation can go on there, on your phone. WhatsApp itself needs the client's business account.
+> **Status: live**, on one server, with the client's courier sandbox behind it.
+> **Real:** the website, the conversations you start, and every write to the sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty.
+> **It is a web chat in WhatsApp's style.** If the server has a Telegram bot, the same conversation goes on there, on your own phone. WhatsApp itself needs the client's business account.
 
-## One yes, five bad moments
+<h2 align="center" id="why-it-matters">Why it matters</h2>
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/problem-dark.png">
+  <img src="docs/media/problem-light.png" width="100%" alt="A street of 100 doors, one for each cash-on-delivery parcel. 18 fail at the first attempt. The desk reaches 6 of these customers, usually after the parcel is marked for return. 16 of the 18 failed for a reason that one short chat can fix. Each return costs the shop 150 to 200 rupees.">
+</picture></p>
+
+<details>
+<summary><b>Where these numbers come from</b></summary>
+
+- **18 of 100** and **₹150 to ₹200** are from the client's brief.
+- **6 of 18** is the 35% that the desk reaches, as the client told us in the first call.
+- **16 of 18** is the 87% that we counted in the client's 2,000 sample events: not reachable 38%, address problem 23%, asked for a later day 14%, no cash 12%. The other 13% refused the parcel.
+
+The [discovery note](docs/discovery.md) has the whole analysis, what we would measure in four weeks, and the questions that the numbers raise.
+
+</details>
+
+<h2 align="center" id="what-it-looks-like">What it looks like</h2>
+
+<p align="center"><img src="docs/media/customer.gif" width="860" alt="A phone. The first message says whose parcel it is and what is to pay. The customer writes kal subah bhej do. The bot says that there is no delivery on Sunday, offers Monday, and asks if that is correct. The customer writes haan, and the courier's record changes from not booked to booked."></p>
+
+<p align="center"><img src="docs/media/desk.gif" width="860" alt="The desk of the delivery team. A click opens the same parcel: the chat, the courier's record, and the receipt with the customer's words, the yes, the key and the courier's confirmation. Then a person takes the conversation over."></p>
+
+<table>
+<tr>
+<td width="50%" valign="top"><b>The day at a glance.</b> What became of every failed delivery. Each band opens its cases.<br><img src="docs/media/screen-desk.png" alt="The desk: bands from failed deliveries to booked, with a person, and still waiting"></td>
+<td width="50%" valign="top"><b>A receipt for each change.</b> Whose word, which key, what the courier confirmed.<br><img src="docs/media/screen-receipt.png" alt="A receipt with the customer's words, the yes, the key and the courier's values"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Metrics.</b> Rescues, time to resolve, and ₹ for each rescue with its formula.<br><img src="docs/media/screen-metrics.png" alt="The metrics page"></td>
+<td width="50%" valign="top"><b>Settings for each brand.</b> Tone, languages, allowed actions, limits.<br><img src="docs/media/screen-settings.png" alt="The settings page with a neutral and a warm tone and an example of each"></td>
+</tr>
+</table>
+
+<sub>The two films are recorded from the app, with the real server's answers. Waiting times are cut. The four pictures below them show the app with the sample data of its browser tests. <a href="docs/media/source">How they are made</a>.</sub>
+
+<h2 align="center" id="one-question-eight-answers">One question, eight answers</h2>
+
+The bot has just asked: *"Delivery: Wednesday, 30 December, subah. Kya yeh sahi hai?"* (Is this correct?) People rarely answer with a clean yes or no.
+
+| The customer answers | At the courier | Why |
+|---|---|---|
+| `haan` | **Booked** | A clear yes, to exactly the day on the screen |
+| `haan par shaam ko` | **Nothing yet** | "Yes, but in the evening" is a new wish. It shows the evening and asks again |
+| `kal nahi parso` | **Nothing yet** | Not tomorrow, the day after. New date, same question |
+| `haan, par pehle phone karna` | **Nothing yet** | A yes with a condition that we cannot promise: "call me first" |
+| `haan agar 50% discount doge` | **Nothing yet** | No bargain. It says so politely, and asks again |
+| `kitna paisa dena hai?` | **Nothing yet** | It answers with the amount in the courier's record, and asks again |
+| `mujhe mil gaya hai` | **Nothing, a person takes over** | "I already have it" must not become a visit |
+| `STOP` | **Only the STOP** | One goodbye. Then silence, from the bot and from the staff |
+
+This table cannot go out of date: [a test](backend/tests/repo/test_readme_answers.py) reads it from this page and gives each answer to the product.
+
+<h2 align="center" id="one-yes-five-bad-moments">One yes, five bad moments</h2>
 
 Understanding "kal subah bhej do" is the easy half. The hard half comes after the yes, when the courier does the work and its answer gets lost. A simple retry books a second visit. We tried it on the client's sandbox, and it did.
 
@@ -47,7 +124,7 @@ Understanding "kal subah bhej do" is the easy half. The hard half comes after th
 
 </details>
 
-## Try it in three minutes
+<h2 align="center" id="try-it-in-three-minutes">Try it in three minutes</h2>
 
 1. **Be the customer.** Open [Try as customer](https://secondknock.indiasouthcentral.cloudapp.azure.com/try), pick a reason and a language, and write as you would on WhatsApp: `kal shaam ko bhej do`, then `haan`. Beside the chat you see what the courier has on record.
 2. **Be the desk.** Open [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login). "Continue as a guest" needs no login and is read-only. To take a conversation over, use a demo login:
@@ -61,13 +138,7 @@ Understanding "kal subah bhej do" is the easy half. The hard half comes after th
 
 Then try to break it: a pincode that the courier does not serve (`400001`), `refund milega kya?`, a change of mind after the yes, or `STOP`. [JUDGES.md](JUDGES.md) has more.
 
-## What it looks like
-
-| The customer | The desk |
-|---|---|
-| <img src="docs/media/chat.png" width="300" alt="A chat in Hinglish that ends with a booked delivery"> | <img src="docs/media/desk.png" width="620" alt="The desk: the chat, the courier's record, the receipt of the booking and the timeline on one page"> |
-
-## How well does it work?
+<h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
 Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `95c9ff5`, 4 runs with the same result:
 
@@ -89,7 +160,50 @@ Measured on whole conversations against a simulated courier, by reading what the
 
 **"Rescue booked" is not "delivered".** The sandbox never reports a delivery, so we never claim one.
 
-## Check every number yourself
+<h2 align="center" id="what-it-cannot-do">What it cannot do, whatever a customer writes</h2>
+
+| It cannot | Because | Counted in the last run |
+|---|---|---|
+| Book without a yes | The yes must be to exactly the day, address or payment on the screen | 0 in 1,716 bookings and changes |
+| Promise money | Every sentence is approved and checked for promises. No text of an LLM reaches a customer | 0 in 6,980 messages |
+| Write after STOP | Our own rules see it before anything else, and it also blocks the staff | 0 in 112 cases |
+| Say "done" too early | It speaks after the courier's record shows the change | 0 in 1,716 |
+| Send personal data to an LLM | Addresses never leave our server. The rest is masked, and a second check blocks what still looks personal | 0 in 589 requests, with names and phone numbers mixed in on purpose |
+| Rewrite history | The database refuses it, even to our own app | [test](backend/tests/integration/test_database_roles.py) |
+
+The counts are from both sets of conversations, each played four times. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
+
+<h2 align="center" id="how-it-works">How it works</h2>
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/path-dark.png">
+  <img src="docs/media/path-light.png" width="100%" alt="The path of one message. The customer writes kal subah bhej do. Rules understand it, code decides and waits for a yes. The words, the request and one key are saved before anything is sent. The courier confirms, or we read its record. The desk gets a receipt.">
+</picture></p>
+
+**Rules understand, code decides, approved sentences speak.** An LLM can be switched on for messages that our rules cannot read. It sees masked text only. It cannot book, promise or write to a customer, and it cannot make a yes on its own: if our rules see a yes beside words that they do not know, we book only if the LLM also calls it a yes. Without an LLM we ask again.
+
+There is no message broker and no Redis. Postgres holds the queue, the locks and the courier's rate limit, so one system fewer can fail. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagram, the data model and the trade-offs.
+
+<details>
+<summary><b>Where to find what</b></summary>
+
+| Folder | What is in it |
+|---|---|
+| `backend/src/secondknock/understanding` | One message in, its meaning out: STOP, address, day, yes, and an LLM for the rest |
+| `backend/src/secondknock/decisions` | Pure functions without network or clock: the next state, the replies, the courier actions |
+| `backend/src/secondknock/replies` | Every approved sentence, in four languages and two tones |
+| `backend/src/secondknock/outbox`, `tms` | One key for each decision, retries, the shared limit, and the proof |
+| `backend/src/secondknock/ingest`, `workers` | Finds failed deliveries; reminders, handovers and unfinished work |
+| `backend/src/secondknock/channels`, `voice` | Telegram, and the call in the browser |
+| `backend/evals` | The conversations, the scorer, every run, and [what they do not show](backend/evals/README.md) |
+| `backend/tests` | Against a real Postgres and a courier simulator that loses answers |
+| `frontend` | The website and the desk. [DESIGN.md](frontend/DESIGN.md) explains how to change the look |
+| `deploy` | One server with one command, backup, restore, and a test of the whole stack |
+| `film` | [The film as source](film/README.md), with its own music |
+
+</details>
+
+<h2 align="center" id="check-every-number-yourself">Check every number yourself</h2>
 
 You need Docker.
 
@@ -105,33 +219,20 @@ Set A is the client's own data, so it is not in this repository. [The evaluation
 
 About 1,600 test functions in Python, 200 for the website's code and 110 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 14,000. Those are executions, not 14,000 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
-## How it works
+<h2 align="center" id="set-it-up">Set it up</h2>
 
-```mermaid
-flowchart LR
-    Customer((Customer)) -- "kal subah bhej do" --> Understand
-    Understand["Rules understand<br/>LLM optional, masked text only"] --> Decide["Code decides"]
-    Decide --> Speak["Approved sentences speak"] --> Customer
-    Decide -- "after the yes" --> Save[("Saved first:<br/>words, key, request")]
-    Save --> Courier[("Courier")]
-    Courier -- "its answer, or its record" --> Proof["Receipt"] --> Desk((Desk))
-```
-
-Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approved templates **speak**. The LLM sees masked text only, and only when our rules cannot read a message. It cannot book, promise or write to a customer. It cannot make a yes on its own either: if our rules see a yes beside words that they do not know, we book only if the LLM also calls it a yes. Without an LLM we ask again.
-
-| Guide | For |
+| You want to | Do this |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | The diagram, the data model and the trade-offs |
-| [SECURITY.md](SECURITY.md) | What we protect, and against whom |
-| [docs/adopt.md](docs/adopt.md) | Your own shop, sentences, courier, channel or language |
-| [docs/deploy.md](docs/deploy.md) | Your own server, with one command. [.env.example](.env.example) lists each setting of the app |
-| [docs/runbook-wrong-reschedule.md](docs/runbook-wrong-reschedule.md) | The day the client says "you booked the wrong day" |
-| [frontend/DESIGN.md](frontend/DESIGN.md) | Changing the look |
-| [film/README.md](film/README.md) | How the film was made, with its own music |
+| **Run all the tests** | You need Docker. The commands are [above](#check-every-number-yourself) |
+| **Start the whole stack once, on Linux** | `bash deploy/stack-test.sh`. It makes throwaway secrets, releases, checks and cleans up |
+| **Run it on your own server** | Prepare an Ubuntu server, fill in the settings, then `bash deploy/release.sh "$HOST"`. [Step by step](docs/deploy.md) |
+| **See every setting** | [.env.example](.env.example). A test fails if it and the code differ |
+| **Use it for your shop** | Your brand, sentences, courier, channel or language: [docs/adopt.md](docs/adopt.md) |
+| **Know what to do when it goes wrong** | [The day the client says "you booked the wrong day"](docs/runbook-wrong-reschedule.md) |
 
-## What is built
+<h2 align="center" id="what-is-built">The brief, point by point</h2>
 
-| Brief | What | Where to look |
+| Brief | What is built | Where to look |
 |---|---|---|
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
 | M2 TMS integration | Done: retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes, each proved by the courier's answer or by reading its record | `backend/src/secondknock/tms`, `outbox` |
@@ -145,7 +246,7 @@ Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approve
 | Bonus: Hindi and Tamil script | Done | Write in either script |
 | Bonus: voice call | Live, in the browser, with 320 recordings in English, Hindi and Tamil: 150 whole sentences, and pieces such as days and months. 23 of 23 invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me" |
 
-## Beyond the brief
+<h2 align="center" id="beyond-the-brief">Beyond the brief</h2>
 
 The brief asks for a bot that agrees a new delivery and books it. A pilot also has to survive bad networks, angry customers and a desk with a phone in its hand. So these came on top:
 
@@ -162,7 +263,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 | **Customer data has an end date** | India's data protection act (DPDP, 2023) asks for deletion once the purpose is over. After 90 quiet days, or earlier when a customer asks and an administrator runs the delete command, texts, name and address are overwritten in every table. A STOP still holds afterwards | [SECURITY.md](SECURITY.md) |
 | **It can be yours** | Another courier is one class with five methods. Another channel is a small module of its own, and the conversation engine does not change. Tone, languages, limits and allowed actions are settings for each brand | [docs/adopt.md](docs/adopt.md) |
 
-## AI usage log
+<h2 align="center" id="ai-usage-log">AI usage log</h2>
 
 **Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side.
 
@@ -185,7 +286,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 **Where the product uses AI:** to label a masked message that our rules cannot read, and to turn speech into text in a call. **Where it does not, on purpose:** STOP, addresses, the yes, dates, every decision, and every sentence a customer reads.
 
-## Known limits
+<h2 align="center" id="known-limits">Known limits</h2>
 
 - One server, and the backups are on it too.
 - An unusual sentence often needs a second question. See the numbers above.
@@ -194,7 +295,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 - No two-factor login yet.
 - The cost for each rescue uses an assumed price for hosting, and WhatsApp's list price for messages. The Metrics page shows the formula.
 
-## Licence
+<h2 align="center" id="licence">Licence</h2>
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md). You may read, run and evaluate the code. Commercial use needs permission from the author.
 

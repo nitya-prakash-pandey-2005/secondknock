@@ -185,6 +185,9 @@
     border-bottom: 1px solid var(--line);
     background: var(--surface);
   }
+  .phone-top > .btn {
+    flex: none;
+  }
   .phone-top .account {
     display: flex;
     align-items: center;
@@ -254,5 +257,12 @@
   }
   .tabbar a[aria-current] svg {
     color: var(--accent);
+  }
+}
+
+/* A narrow phone has room for the logo and the words of one button, not for its icon too. */
+@media (max-width: 400px) {
+  .phone-top > .btn svg {
+    display: none;
   }
 }

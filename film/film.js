@@ -322,7 +322,7 @@ const DRAW = {
       put($(".what", box), { x: -40 * (1 - go(t, at + 0.55)), o: go(t, at + 0.55) });
     };
     count(a, c.a, 279);
-    count(b, c.b, 213);
+    count(b, c.b, 216);
     const fill = (box, at, all, right, colour) => {
       const share = go(t, at, 1.3, line) * all;
       $$(".cells i", box).forEach((cell, n) => {
@@ -331,7 +331,7 @@ const DRAW = {
       });
     };
     fill(a, c.a, 279, 279, "#fff");
-    fill(b, c.b, 296, 213, "#ffb224");
+    fill(b, c.b, 296, 216, "#ffb224");
     $("#both", el).style.opacity = go(t, c.both, 0.2, line);
     rise($("h1", z), t, c.c);
     slam($("#zero", el), t, c.zero, 6);

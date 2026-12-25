@@ -11,10 +11,13 @@ import { fileURLToPath } from "node:url";
 const { chromium } = createRequire(fileURLToPath(new URL("../../../frontend/package.json", import.meta.url)))("@playwright/test");
 const { SITE, DIST, FRAMES } = process.env;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
-const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 
-async function open(name, width, height, scale, options = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, ...options });
+// The window itself has the size and the sharpness. An emulated screen would be filmed at half of it.
+async function open(name, width, height, scale) {
+  const browser = await chromium.launch({
+    args: [`--window-size=${width},${height}`, `--force-device-scale-factor=${scale}`, "--use-gl=swiftshader", "--enable-unsafe-swiftshader"],
+  });
+  const context = await browser.newContext({ viewport: null });
   if (DIST) {
     await context.route((url) => url.origin === SITE && !url.pathname.startsWith("/api"), async (route) => {
       const path = join(DIST, new URL(route.request().url()).pathname);
@@ -28,8 +31,9 @@ async function open(name, width, height, scale, options = {}) {
   const cdp = await context.newCDPSession(page);
   const frames = [];
   let step = 0;
+  let pictures = 0;
   cdp.on("Page.screencastFrame", async ({ data, metadata, sessionId }) => {
-    const file = `${String(frames.length).padStart(4, "0")}.png`;
+    const file = `${String(pictures++).padStart(4, "0")}.png`;
     frames.push({ file, at: metadata.timestamp, step });
     writeFileSync(`${folder}/${file}`, Buffer.from(data, "base64"));
     await cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
@@ -37,13 +41,14 @@ async function open(name, width, height, scale, options = {}) {
   return {
     page,
     film: () => cdp.send("Page.startScreencast", { format: "png", maxWidth: width * scale, maxHeight: height * scale }),
-    next: () => (step += 1),
+    // The same picture counts for the next step too, until something changes on the screen.
+    next: () => frames.push({ ...frames.at(-1), at: Date.now() / 1000, step: (step += 1) }),
     async done() {
       await page.waitForTimeout(700);
       await cdp.send("Page.stopScreencast");
       writeFileSync(`${folder}/frames.json`, JSON.stringify(frames));
       console.log(name, frames.length, "pictures");
-      await context.close();
+      await browser.close();
     },
   };
 }
@@ -54,7 +59,7 @@ const type = async (page, text) => {
 };
 
 // 1. The customer
-const phone = await open("customer", 360, 640, 2, { isMobile: true, hasTouch: true });
+const phone = await open("customer", 360, 740, 2);
 await phone.page.goto(`${SITE}/try`, { waitUntil: "networkidle" });
 await phone.page.getByRole("radio", { name: "Hinglish" }).check();
 await phone.film();
@@ -73,15 +78,13 @@ await log.getByText(/book ho/i).last().waitFor({ timeout: 90000 });
 phone.next();
 await phone.page.waitForTimeout(2200);
 const link = phone.page.getByRole("link", { name: "Watch it on the desk" });
-const awb = new URL(await link.getAttribute("href"), SITE).searchParams.get("awb") ?? decodeURIComponent(await link.getAttribute("href")).match(/awb=([\w-]+)/)[1];
-await phone.page.getByRole("region", { name: "What the courier sees" }).evaluate((node) => node.scrollIntoView({ behavior: "smooth", block: "start" }));
-await phone.page.waitForTimeout(2600);
+const awb = decodeURIComponent(await link.getAttribute("href")).match(/awb=([\w-]+)/)[1];
 await phone.done();
 
 // 2. The desk
 const desk = await open("desk", 1240, 760, 1);
 await desk.page.goto(`${SITE}/login`, { waitUntil: "networkidle" });
-await desk.page.getByLabel("User name").fill("agent");
+await desk.page.getByLabel("Name", { exact: true }).fill("agent");
 await desk.page.getByLabel("Password", { exact: true }).fill("second-knock-desk");
 await desk.page.keyboard.press("Enter");
 await desk.page.waitForURL(/desk/);
@@ -124,4 +127,3 @@ await desk.page.getByText("Act for the customer").first().waitFor();
 await desk.page.waitForTimeout(2600);
 await desk.done();
 console.log("shipment", awb);
-await browser.close();

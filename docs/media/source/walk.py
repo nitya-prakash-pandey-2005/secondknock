@@ -1,0 +1,137 @@
+"""Makes the two moving pictures of the README from the recordings of walk.mjs.
+
+    pip install pillow fonttools brotli
+    python docs/media/source/walk.py <folder of the recordings>
+
+Nothing in the recordings is changed. Pauses longer than PAUSE seconds are cut, because waiting for
+a server is not interesting to look at.
+"""
+
+import json
+import sys
+from io import BytesIO
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[3]
+FONT = ROOT / "film" / "fonts" / "hanken-grotesk-latin-wght-normal.woff2"
+INK, WHITE, SOFT, AMBER, LINE = "#0b1733", "#ffffff", "#8d9cc0", "#ffb224", "#2b3a63"
+PAUSE, SHORTEST, LAST = 1.3, 0.08, 2.6
+SHARP = 3  # drawn larger and made smaller again, for smooth edges
+
+CUSTOMER = [
+    ("Nobody was home.", "One message goes out, in the customer's language."),
+    ("They answer as they talk.", "“Send it tomorrow morning”, in Hinglish."),
+    ("It checks, and waits for a yes.", "Tomorrow is a Sunday without deliveries, so it offers Monday."),
+    ("One yes, one booking.", "And the courier's record shows it."),
+]
+DESK = [
+    "The desk: every failed delivery, and what became of it",
+    "One click: the whole conversation beside the courier's record",
+    "The receipt: whose words, which yes, what the courier confirmed",
+    "Not sure? A person takes over, and acts with the same proof",
+]
+
+
+def font(size: float, weight: int) -> ImageFont.FreeTypeFont:
+    file = BytesIO()
+    instancer.instantiateVariableFont(TTFont(FONT), {"wght": weight}).save(file)
+    file.seek(0)
+    return ImageFont.truetype(file, round(size * SHARP))
+
+
+def moments(folder: Path) -> list[tuple[Path, int, float]]:
+    """Each picture with its step and how long to show it, in seconds."""
+    frames = json.loads((folder / "frames.json").read_text("utf-8"))
+    kept: list[tuple[Path, int, float]] = []
+    for frame, after in zip(frames, [*frames[1:], None], strict=True):
+        lasts = min(after["at"] - frame["at"], PAUSE) if after else LAST
+        if kept and kept[-1][2] < SHORTEST and kept[-1][1] == frame["step"]:
+            lasts += kept.pop()[2]
+        kept.append((folder / frame["file"], frame["step"], lasts))
+    return kept
+
+
+def rounded(size: tuple[int, int], radius: int) -> Image.Image:
+    mask = Image.new("L", (size[0] * SHARP, size[1] * SHARP), 0)
+    box = (0, 0, size[0] * SHARP - 1, size[1] * SHARP - 1)
+    ImageDraw.Draw(mask).rounded_rectangle(box, radius * SHARP, fill=255)
+    return mask.resize(size, Image.Resampling.LANCZOS)
+
+
+def wrapped(draw: ImageDraw.ImageDraw, text: str, face: ImageFont.FreeTypeFont, width: int) -> str:
+    lines = [""]
+    for word in text.split():
+        longer = f"{lines[-1]} {word}".strip()
+        if draw.textlength(longer, font=face) <= width * SHARP:
+            lines[-1] = longer
+        else:
+            lines.append(word)
+    return "\n".join(lines)
+
+
+def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Image.Image:
+    big, small = faces
+    stage = Image.new("RGB", (860 * SHARP, 680 * SHARP), INK)
+    draw = ImageDraw.Draw(stage)
+    y = 92
+    for number, (title, text) in enumerate(CUSTOMER):
+        now = number == step
+        colour = WHITE if now else SOFT if number < step else "#5d6c93"
+        draw.rounded_rectangle(
+            [v * SHARP for v in (48, y + 4, 53, y + 96)], 3 * SHARP, fill=AMBER if now else LINE
+        )
+        draw.text((76 * SHARP, y * SHARP), title, font=big, fill=colour)
+        body = wrapped(draw, text, small, 350)
+        place = (76 * SHARP, (y + 42) * SHARP)
+        draw.multiline_text(place, body, font=small, fill=colour, spacing=5 * SHARP)
+        y += 124
+    draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, fill="#04091a")
+    draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, outline="#41527f", width=2 * SHARP)
+    return stage.resize((860, 680), Image.Resampling.LANCZOS)
+
+
+def desk_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Image.Image:
+    stage = Image.new("RGB", (860 * SHARP, 590 * SHARP), INK)
+    draw = ImageDraw.Draw(stage)
+    draw.text((28 * SHARP, 19 * SHARP), DESK[step], font=faces[0], fill=WHITE)
+    for number in range(len(DESK)):
+        x = 760 + number * 20
+        colour = AMBER if number == step else LINE
+        draw.ellipse([v * SHARP for v in (x, 29, x + 9, 38)], fill=colour)
+    return stage.resize((860, 590), Image.Resampling.LANCZOS)
+
+
+def make(folder: Path, out: Path, stage, faces, size: tuple[int, int], at: tuple[int, int], radius: int) -> None:  # noqa: ANN001
+    mask, stages, pictures, times = rounded(size, radius), {}, [], []
+    for file, step, lasts in moments(folder):
+        if step not in stages:
+            stages[step] = stage(step, faces)
+        with Image.open(file) as screen:
+            picture = stages[step].copy()
+            picture.paste(screen.convert("RGB").resize(size, Image.Resampling.LANCZOS), at, mask)
+        if pictures and picture.tobytes() == pictures[-1].tobytes():
+            times[-1] += lasts
+            continue
+        pictures.append(picture)
+        times.append(lasts)
+    # One set of colours for the whole film, taken from a few pictures of every step.
+    few = [pictures[round(n * (len(pictures) - 1) / 11)] for n in range(12)]
+    sheet = Image.new("RGB", (few[0].width, few[0].height * len(few)))
+    for number, picture in enumerate(few):
+        sheet.paste(picture, (0, number * picture.height))
+    colours = sheet.quantize(160, Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    flat = [picture.quantize(palette=colours, dither=Image.Dither.NONE) for picture in pictures]
+    ends = [round(sum(times[: n + 1]) * 100) * 10 for n in range(len(times))]
+    lengths = [max(20, end - start) for start, end in zip([0, *ends], ends, strict=False)]
+    flat[0].save(out, save_all=True, append_images=flat[1:], duration=lengths, loop=0, optimize=False)
+    print(out.name, len(flat), "pictures", f"{sum(lengths) / 1000:.1f} s", f"{out.stat().st_size / 1e6:.2f} MB")
+
+
+if __name__ == "__main__":
+    source, media = Path(sys.argv[1]), ROOT / "docs" / "media"
+    make(source / "customer", media / "customer.gif", customer_stage, (font(26, 750), font(18, 500)), (306, 629), (497, 25), 32)
+    make(source / "desk", media / "desk.gif", desk_stage, (font(20, 650),), (836, 512), (12, 66), 12)

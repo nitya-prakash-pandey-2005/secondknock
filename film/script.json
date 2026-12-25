@@ -73,7 +73,7 @@
       "cues": {"a": "num1-0.1", "b": "num2-0.1", "both": "num2$-1.0", "c": "num3-0.1", "zero": "num3+0.8"},
       "lines": [
         {"id": "num1", "say": "On the client's own conversations: 279 of 279 ended right.", "tts": "On the client's own conversations: two hundred seventy nine, of two hundred seventy nine, ended right."},
-        {"id": "num2", "say": "On hard ones it had never practised on: 213 of 296. We publish both.", "tts": "On hard ones it had never practised on: two hundred thirteen, of two hundred ninety six. We publish both.", "gap": 0.5},
+        {"id": "num2", "say": "On hard ones it had never practised on: 216 of 296. We publish both.", "tts": "On hard ones it had never practised on: two hundred sixteen, of two hundred ninety six. We publish both.", "gap": 0.5},
         {"id": "num3", "say": "Double bookings: zero.", "gap": 0.5}
       ] },
     {"id": "crash", "lead": 0.4, "tail": 0.8, "mood": "cut",

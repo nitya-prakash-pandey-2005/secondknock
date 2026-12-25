@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
+  <img src="media/logo-light.svg" width="190" alt="SecondKnock">
+</picture>
+
 # Deploy SecondKnock
 
 One Ubuntu 24.04 server runs everything in Docker. You work from Git Bash on your own computer.

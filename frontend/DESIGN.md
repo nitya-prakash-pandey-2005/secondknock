@@ -8,6 +8,7 @@ The look is meant to be changed often, so each decision lives in one place.
 | Buttons, labels, cards, fields, chat bubbles         | `src/ui/ui.css`. See them all at `/dev/components` on the dev server.                      |
 | The dark panel, strips of numbers, bars              | `src/ui/charts.css`, on the same page. One dark panel per page: it holds the main picture. |
 | What becomes of the failed deliveries (Live desk)    | `src/pages/desk/flowShape.ts` (sizes), `FlowPicture.tsx` and `overview.css` (look)         |
+| The logo                                             | `public/favicon.svg` is the one source: the browser tab and every page use it              |
 | Menu and page frame                                  | `src/app/shell.css`                                                                        |
 | One part of the home page                            | Its own component in `src/pages/landing/`, and the block with its name in `landing.css`    |
 | The map and its example chat                         | `journey/scene.ts` (3D), `journey/story.ts` (texts and timing)                             |

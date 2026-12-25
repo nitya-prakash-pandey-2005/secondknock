@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
+  <img src="media/logo-light.svg" width="190" alt="SecondKnock">
+</picture>
+
 # Use SecondKnock for your company
 
 What you change, from the easiest to the most work. Commercial use needs the author's permission: see [LICENSE.md](../LICENSE.md).

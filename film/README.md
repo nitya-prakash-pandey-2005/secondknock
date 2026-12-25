@@ -30,7 +30,7 @@ scenes, open `film/film.html` in a browser after the first run. A click starts i
   were not shortened, but the lock screen cuts off the end, as a phone does. In the scene with the
   pincode, the last message leaves out "Kripya Haan likhein".
 - **The desk** is a picture of the live site, of the same conversation.
-- **The numbers** are from `backend/evals/reports`, commit `5e91d8a`. "35 of 100" is from the client's brief.
+- **The numbers** are from `backend/evals/reports`, commit `95c9ff5`. "35 of 100" is from the client's brief.
 - **Invented:** Meera, the agent, the address, and the times in the old way. The narrator and the
   customer in the call are computer voices.
 
