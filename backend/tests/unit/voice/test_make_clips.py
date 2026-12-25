@@ -91,6 +91,18 @@ def test_each_sentence_is_made_once(folder: Path) -> None:
     assert {(folder / clip.file).read_bytes() for clip in entries(folder)} == {SOUND}
 
 
+def test_a_number_that_the_voice_cannot_say_is_sent_as_a_word(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    said = {Language.HI: ("1", "2", "3"), Language.TA: ("1",)}
+    monkeypatch.setattr(make_clips, "every_part", lambda language: said.get(language, ()))
+    server = FakeBulbul()
+    run(folder, server)
+    assert [body["text"] for body in server.bodies] == ["एक", "2", "तीन", "1"]
+    # The page looks for the number, so that is what the list says.
+    assert [clip.text for clip in entries(folder)] == ["1", "2", "3", "1"]
+
+
 def test_a_changed_sentence_is_made_again_and_its_old_file_goes(
     folder: Path, few: Callable[..., None]
 ) -> None:

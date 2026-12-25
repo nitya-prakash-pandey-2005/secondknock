@@ -44,6 +44,8 @@ FOLDER = Path(__file__).parents[4] / "frontend" / "src" / "voice" / "clips"
 VOICES = tuple(dict.fromkeys(voice_of(language) for language in Language))
 
 _CODES = {Language.EN: "en-IN", Language.HI: "hi-IN", Language.TA: "ta-IN"}
+# As a bare digit, nobody could understand these two (heard on 25 Dec 2026).
+_SPELLED = {("hi", "1"): "एक", ("hi", "3"): "तीन"}
 _LIST = "clips.json"
 _TRIES = 4
 _WAIT_SECONDS = 15
@@ -106,7 +108,7 @@ def _clip(voice: Language, text: str) -> Clip:
 
 def _speak(clip: Clip, key: str, client: httpx.Client, wait: Callable[[float], object]) -> bytes:
     body = {
-        "text": clip.text,
+        "text": _SPELLED.get((clip.language, clip.text), clip.text),
         "language_code": _CODES[Language(clip.language)],
         "model": clip.model,
         "speaker": clip.speaker,

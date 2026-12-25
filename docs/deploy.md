@@ -77,7 +77,7 @@ sudo deploy/stack.sh run --rm --no-deps -v "$PWD/backend/evals:/app/evals:ro" ap
   python -m evals.save evals/reports/rules.json
 ```
 
-To check a release from end to end, play five customers against the real courier sandbox. It needs `EVAL_ENABLED=true` and `TMS_API_KEY`:
+To check a release from end to end, play five customers against the real courier sandbox and read its list as polling does. It needs `EVAL_ENABLED=true` and `TMS_API_KEY`:
 
 ```bash
 ssh -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stack.sh \
@@ -100,6 +100,13 @@ A customer who does not answer the reminder gets one automated call, which rings
    read -rs SARVAM_API_KEY && export SARVAM_API_KEY
    docker compose -f compose.dev.yaml run --rm --no-deps -e SARVAM_API_KEY dev \
      uv run python -m secondknock.voice.make_clips --yes
+   ```
+
+   Sarvam sends 128 kbit/s, far more than speech needs. Make them smaller, or a call starts to speak late on a slow phone:
+
+   ```bash
+   cd frontend/src/voice/clips
+   for f in *.mp3; do ffmpeg -v error -i "$f" -ac 1 -b:a 48k -y /tmp/clip.mp3 && mv /tmp/clip.mp3 "$f"; done
    ```
 
    Listen to some of them, then commit `frontend/src/voice/clips`. After a sentence has changed, a test fails until you run this again; it only makes what is new.

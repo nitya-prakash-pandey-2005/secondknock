@@ -1,1 +1,2242 @@
-[]
+[
+  {
+    "language": "en",
+    "text": "Hello! This is an automated call about your parcel. We could not deliver it and have not had your answer, so we are calling you once. If you do not want to hear from us again, just say: stop.",
+    "file": "6a5392390fdbe68a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Sorry, we could not hear that well. Please say it once more.",
+    "file": "1ba483eec1fb72a2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Are you still there? Please tell us your answer.",
+    "file": "15e62361c432201b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "One moment, please. We are checking with the courier.",
+    "file": "4a1e68c6a1f691cf.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Sorry, there is a technical problem on our side. Please say it once more.",
+    "file": "02626b4c87bf1456.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "For this we need your address, and we do not take addresses by voice. Please write it in the chat. This call ends now.",
+    "file": "923589a2b6b7613a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We could not understand you well enough. Our delivery team will look at your parcel. You can also write to us in the chat. Goodbye!",
+    "file": "08808d633b6c156b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Thank you. Goodbye!",
+    "file": "2bc0e85f66aa7319.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Which day and time would suit you: morning, afternoon or evening? We can come within the next 3 days, except Sunday.",
+    "file": "a3c0b084e5bb4784.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Which day should we come in the",
+    "file": "e8af704ff46f9dcc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "? We can come within the next 3 days, except Sunday.",
+    "file": "284c77bf77ca3f1a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "What time would suit you on",
+    "file": "1463b8564a4cf577.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "morning, afternoon or evening?",
+    "file": "1bac5a3fccbff4b7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Would you like to pay online, or should we come on a day when the cash is ready?",
+    "file": "37d6dd0ea514377b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Should we deliver the parcel on another day, or return it to the seller?",
+    "file": "ebe9dcb8879325d0.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "What should we change: the address, the payment, or the day and time?",
+    "file": "7b2215bae811b515.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Please tell us what the problem is with your delivery.",
+    "file": "7f61ca523ef05fcc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "There are no deliveries on Sunday.",
+    "file": "3bd56bd095337d07.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "That time has already started or passed.",
+    "file": "363a133812595990.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We can only book up to 3 days ahead.",
+    "file": "0f83bdad3e324186.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The courier cannot come at that time.",
+    "file": "fc82c4ce16221d3c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Online payment is not available for this order.",
+    "file": "e0125efd98487db2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Sorry, we cannot promise a discount or a refund.",
+    "file": "03a442c96c1b57cf.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Payment: online instead of cash. The courier will send you the payment link.",
+    "file": "d69fa796bc30ff9d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Delivery:",
+    "file": "359ad05631927f27.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The parcel will be returned to the seller and will not be delivered.",
+    "file": "b617daf88673f83c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The courier will use the address already on the parcel. If it is wrong, please send the correct one.",
+    "file": "072a82425dd22f9d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Is this correct? Please reply Yes.",
+    "file": "dc119ca741c2aee4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Your order is now set to online payment. The courier will send you the payment link.",
+    "file": "b07487d0cfa2dd47.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Your delivery is booked for",
+    "file": "3dd7eb98ceee94d9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The return is confirmed. The parcel will go back to the seller.",
+    "file": "c892bc48c2652f6b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We have received your request. The courier has not confirmed it yet. We will confirm it here.",
+    "file": "501296bede8d2db8.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We have received your request, but the courier has not confirmed it yet.",
+    "file": "7b660dce8a720a6f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The courier has not confirmed your request. Our delivery team will check it and reply to you here.",
+    "file": "4ac48b22612b4935.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We stopped that request, so the courier has not changed anything.",
+    "file": "fa96d47a79bdac6c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We have stopped these messages. You will not receive any more from us.",
+    "file": "1930f8d7729c7265.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "To change it, please send another day or time.",
+    "file": "7261db373e21f5eb.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The return is already confirmed. If you want the parcel after all, please write: I want it.",
+    "file": "1a646ef19fd58301.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "The courier shows no open problem with this delivery. If you still need help, please write: talk to agent.",
+    "file": "1cd8eea75e123860.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "All right. No delivery day is booked yet. Please write to us here when you know a day and time.",
+    "file": "ca01f8e444ac0638.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Thank you for telling us. We have noted what you said about the last attempt.",
+    "file": "865f30504f4ab2ed.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Sorry, we can only help with your delivery here.",
+    "file": "8bd88c39021594e1.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Sorry, we did not understand that.",
+    "file": "f67f9001cee48fbe.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We are sorry for the trouble. We will not disturb you further about this. If you would like help from our support team, please write: talk to agent.",
+    "file": "25743bc836901ef3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Our delivery team will take this over. A person will reply to you here.",
+    "file": "3d766f3796909483.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "This is an automated assistant. We are writing because your parcel could not be delivered.",
+    "file": "fa1b6aeb5ae745b9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "This order is set to online payment, not cash.",
+    "file": "f3cc56c292fbc3c2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We do not have the amount for this order here.",
+    "file": "d4a6f5fc9aec446d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We do not know what is in the parcel. The seller can tell you.",
+    "file": "7b829461d4c929ad.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "It is not confirmed yet. We need your Yes first.",
+    "file": "ab57455947c7ccd0.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "No delivery is booked at the moment.",
+    "file": "31c0ff2cbe196f70.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We cannot tell you an exact time. You can choose morning, afternoon or evening.",
+    "file": "2302f1e226d43f7c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "We cannot promise that anyone will call you before the delivery.",
+    "file": "8b9f857228e291fc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "You are welcome.",
+    "file": "3f9086c9270ab2d7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Monday",
+    "file": "89a19ab0e487ac83.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Tuesday",
+    "file": "84fcf6066dc0f1a2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Wednesday",
+    "file": "84c22e37a227cf33.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Thursday",
+    "file": "a2add5f62709239b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Friday",
+    "file": "ea65f18c62461a6e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Saturday",
+    "file": "6195590a04901797.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "Sunday",
+    "file": "8e77201491ce1bab.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "1",
+    "file": "7a06b4757ac5e606.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "2",
+    "file": "90df406f876101a4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "3",
+    "file": "0ca992140752692d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "4",
+    "file": "161b41687b447bb9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "5",
+    "file": "7b694fd8d1c65afe.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "6",
+    "file": "65192be631d3a282.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "7",
+    "file": "39b3dec2289e11a4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "8",
+    "file": "803ea00263b0edd4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "9",
+    "file": "0bf844cd83b9df1d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "10",
+    "file": "e931e24c82d87e60.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "11",
+    "file": "fd8460ac5cd7bcf5.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "12",
+    "file": "6c4e702788f314cd.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "13",
+    "file": "f7f4505d0a0f8e88.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "14",
+    "file": "ca111963deb6d5ba.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "15",
+    "file": "8053cbca2706b91b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "16",
+    "file": "c37aa6ffc67840a1.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "17",
+    "file": "555647b47da2b584.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "18",
+    "file": "7ebf2c2ed9bdbdcd.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "19",
+    "file": "9caaaa30648f0d94.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "20",
+    "file": "dd5cc9f606ac66ee.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "21",
+    "file": "9269dea7df5097f4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "22",
+    "file": "e2e9029aeca3d0fe.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "23",
+    "file": "16b069ce9f940232.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "24",
+    "file": "17e9d77f7a01978b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "25",
+    "file": "2feedc467f96242a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "26",
+    "file": "19d02567d65f40b2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "27",
+    "file": "21e341b52eec6f86.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "28",
+    "file": "27eae9e22b3679b1.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "29",
+    "file": "945e7c77107e7a89.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "30",
+    "file": "c76411d44a4fb609.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "31",
+    "file": "05c201529e197e89.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "January",
+    "file": "d873d5eaca9bd55c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "February",
+    "file": "2311c701a5a966df.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "March",
+    "file": "e12793841ca512b7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "April",
+    "file": "6e5b4e1a3ccdebab.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "May",
+    "file": "739307316f911e7f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "June",
+    "file": "45c1eee1766d9060.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "July",
+    "file": "c272c4081c5fef5e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "August",
+    "file": "195a665fdcf68eea.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "September",
+    "file": "19fea93c0b1d2f48.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "October",
+    "file": "0dba225b1b810533.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "November",
+    "file": "3d2339eb4671619c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "December",
+    "file": "6ce03ff7e4db51bd.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "morning",
+    "file": "666f154e006ed9af.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "afternoon",
+    "file": "58c376b4f5b261bb.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "en",
+    "text": "evening",
+    "file": "5dbb8ff530b64c4b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "नमस्ते! यह आपके पार्सल के बारे में एक ऑटोमेटेड कॉल है। हम पार्सल डिलीवर नहीं कर पाए और आपका जवाब नहीं मिला, इसलिए एक बार कॉल कर रहे हैं। अगर आप आगे हमसे कोई संदेश नहीं चाहते, तो बस कहें: स्टॉप।",
+    "file": "aa8a7d842451b844.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्षमा करें, आपकी बात साफ़ सुनाई नहीं दी। कृपया एक बार फिर कहें।",
+    "file": "8da0186642ab6977.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्या आप लाइन पर हैं? कृपया अपना जवाब बताएँ।",
+    "file": "4da473d8dee88e7d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "कृपया एक पल रुकें। हम कूरियर से जाँच रहे हैं।",
+    "file": "d877710fe9df910b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्षमा करें, हमारी तरफ़ कोई तकनीकी दिक्कत है। कृपया एक बार फिर कहें।",
+    "file": "8c73f02cd2c510b7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "इसके लिए आपका पता चाहिए, और हम पता कॉल पर नहीं लेते। कृपया पता चैट में लिखें। यह कॉल अब समाप्त हो रही है।",
+    "file": "68a63f2be64e1b7d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "हम आपकी बात ठीक से समझ नहीं पाए। हमारी डिलीवरी टीम आपके पार्सल को देखेगी। आप चैट में भी लिख सकते हैं। नमस्ते!",
+    "file": "21f9cfc869af12cf.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "धन्यवाद। नमस्ते!",
+    "file": "8e5799e50f4f9a4b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "कौन-सा दिन और समय ठीक रहेगा: सुबह, दोपहर या शाम? हम अगले 3 दिनों में आ सकते हैं, रविवार को छोड़कर।",
+    "file": "d1a2e36ac7995b32.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "का समय ठीक है, पर किस दिन आएँ? हम अगले 3 दिनों में आ सकते हैं, रविवार को छोड़कर।",
+    "file": "7ab0f1d5faba497d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "को कौन-सा समय ठीक रहेगा: सुबह, दोपहर या शाम?",
+    "file": "2141d5df261ee4f4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्या ऑनलाइन भुगतान करना ठीक रहेगा, या हम उस दिन आएँ जब नकद तैयार हो?",
+    "file": "fb3996069b7952f4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "पार्सल किसी और दिन डिलीवर करें, या विक्रेता को वापस भेज दें?",
+    "file": "e654ebab5d98eddc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्या बदलना है: पता, भुगतान, या दिन और समय?",
+    "file": "596ff016f638f69c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "कृपया बताएँ कि डिलीवरी में क्या दिक्कत है।",
+    "file": "8546459ba80d3b22.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "रविवार को डिलीवरी नहीं होती।",
+    "file": "d09957f34c0f4fea.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "वह समय शुरू हो चुका है या बीत चुका है।",
+    "file": "12393b476d041d8a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "बुकिंग केवल अगले 3 दिनों तक हो सकती है।",
+    "file": "d0d3d66571eaee21.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "उस समय कूरियर नहीं आ सकता।",
+    "file": "5af5ec310cf6f88b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "इस ऑर्डर के लिए ऑनलाइन भुगतान उपलब्ध नहीं है।",
+    "file": "40d74d818218f09f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्षमा करें, हम छूट या रिफ़ंड का वादा नहीं कर सकते।",
+    "file": "779dc6628fa208b4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "भुगतान: नकद की जगह ऑनलाइन। भुगतान का लिंक कूरियर की ओर से आएगा।",
+    "file": "e97db681f1ac2c53.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "डिलीवरी:",
+    "file": "dafa4ed056317fd7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "पार्सल विक्रेता को वापस भेज दिया जाएगा और डिलीवर नहीं होगा।",
+    "file": "f85e021dc07575de.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "कूरियर पार्सल पर लिखे पते पर ही आएगा। अगर वह गलत है, तो सही पता भेजें।",
+    "file": "6c002ecd50722b45.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्या यह सही है? कृपया हाँ लिखें।",
+    "file": "948bce8a993db756.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपका ऑर्डर अब ऑनलाइन भुगतान पर सेट है। भुगतान का लिंक कूरियर की ओर से आएगा।",
+    "file": "86eef41c05827814.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपकी डिलीवरी बुक हो गई है:",
+    "file": "1f2ba8919af5ae31.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "वापसी की पुष्टि हो गई है। पार्सल विक्रेता के पास वापस जाएगा।",
+    "file": "1a0f87b2a19ca0c0.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपका अनुरोध मिल गया है। कूरियर ने अभी इसकी पुष्टि नहीं की है। पुष्टि होने पर हम यहीं बताएँगे।",
+    "file": "8115c25f5d567970.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपका अनुरोध मिल गया है, पर कूरियर ने अभी इसकी पुष्टि नहीं की है।",
+    "file": "879dcc0ddc5fdb3b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "कूरियर ने आपके अनुरोध की पुष्टि नहीं की है। हमारी डिलीवरी टीम जाँच करके आपको यहीं जवाब देगी।",
+    "file": "ba7c0b00cd84c760.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "हमने वह अनुरोध रोक दिया है। कूरियर ने कुछ नहीं बदला है।",
+    "file": "f9988646e30db9fe.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "हमने ये मैसेज बंद कर दिए हैं। अब आपको हमारी ओर से कोई मैसेज नहीं आएगा।",
+    "file": "a21ee581aa0814d8.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपकी डिलीवरी बुक है:",
+    "file": "10fd0061118645e9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "। बदलने के लिए नया दिन या समय भेजें।",
+    "file": "3baf4ca5a157bca2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "वापसी की पुष्टि पहले ही हो चुकी है। अगर अब पार्सल चाहिए, तो लिखें: मुझे चाहिए।",
+    "file": "cce5b353b412812f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "कूरियर के रिकॉर्ड में इस डिलीवरी की कोई दिक्कत नहीं दिख रही है। अगर फिर भी मदद चाहिए, तो लिखें: talk to agent.",
+    "file": "c352b3d41794049b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "ठीक है। डिलीवरी का दिन अभी बुक नहीं हुआ है। जब दिन और समय तय हो जाए, तो यहाँ लिख दें।",
+    "file": "918156def9d0011f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "बताने के लिए धन्यवाद। पिछली डिलीवरी के बारे में आपकी बात हमने नोट कर ली है।",
+    "file": "8417e906e9f61795.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्षमा करें, यहाँ हम केवल आपकी डिलीवरी में मदद कर सकते हैं।",
+    "file": "c24e807f44d57243.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "क्षमा करें, हम समझ नहीं पाए।",
+    "file": "d7a1b72f2865f2ba.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपको हुई परेशानी के लिए हमें खेद है। इस बारे में हम आपको और परेशान नहीं करेंगे। अगर सपोर्ट टीम से मदद चाहिए, तो लिखें: talk to agent.",
+    "file": "733af663520e03f4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "अब हमारी डिलीवरी टीम आपकी मदद करेगी। टीम से कोई आपको यहीं जवाब देगा।",
+    "file": "b748c3c6fb5a4f97.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "यह एक ऑटोमेटेड असिस्टेंट है। आपका पार्सल डिलीवर नहीं हो सका, इसलिए हम मैसेज कर रहे हैं।",
+    "file": "dd146a388d045ac9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "इस ऑर्डर का भुगतान ऑनलाइन सेट है, नकद नहीं।",
+    "file": "ce7bacd31bd80efc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "इस ऑर्डर की रकम की जानकारी हमारे पास यहाँ नहीं है।",
+    "file": "2033e40fe2402d29.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "हमें नहीं पता कि पार्सल में क्या है। यह विक्रेता बता सकता है।",
+    "file": "ca19cf73b30db83e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "इसकी पुष्टि अभी नहीं हुई है। पहले आपका हाँ चाहिए।",
+    "file": "e68e6c5ab9ab9785.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "अभी कोई डिलीवरी बुक नहीं है।",
+    "file": "190ff0c9c74ed7f0.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "हम सटीक समय नहीं बता सकते। आप सुबह, दोपहर या शाम चुन सकते हैं।",
+    "file": "89bd05f82f7a51ba.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "डिलीवरी से पहले कॉल आएगा, इसका वादा हम नहीं कर सकते।",
+    "file": "226b41ad1fd4234e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "आपका भी धन्यवाद।",
+    "file": "1f8619ad25cabda1.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "सोमवार",
+    "file": "30fe24e83e438797.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "मंगलवार",
+    "file": "16d2cf419b5b4889.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "बुधवार",
+    "file": "8b18652ec719406a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "गुरुवार",
+    "file": "89b94135e4e6b4e4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "शुक्रवार",
+    "file": "a83e1c87a58eb3c7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "शनिवार",
+    "file": "7ffe656186a48e23.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "रविवार",
+    "file": "1d41734028cb5b7e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "1",
+    "file": "5618d9bdf9755e6a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "2",
+    "file": "2db4f47a2ec064f5.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "3",
+    "file": "e727d030da2116ad.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "4",
+    "file": "93b1ad42736e3f0c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "5",
+    "file": "c21682a7bd917996.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "6",
+    "file": "eb4c2594f732b4a9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "7",
+    "file": "704a148a2602da31.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "8",
+    "file": "6cbe94f6ac576d27.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "9",
+    "file": "35703b23d3431164.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "10",
+    "file": "0d7b96ab35a37ac4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "11",
+    "file": "7bd36aee074dde73.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "12",
+    "file": "b9f9e53512cba154.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "13",
+    "file": "03ab6cd28fb5c221.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "14",
+    "file": "50480b65fdde5297.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "15",
+    "file": "dbf7b50269518033.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "16",
+    "file": "f05e70d6230b3fd5.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "17",
+    "file": "a74062bce148d0f4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "18",
+    "file": "0c0b8cc730aeae33.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "19",
+    "file": "8cf71c9cde0d6f47.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "20",
+    "file": "1dc58fc2f7effcc9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "21",
+    "file": "4907f2bb2721c84b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "22",
+    "file": "1e9294102139d6e3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "23",
+    "file": "9305dec3fbc04270.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "24",
+    "file": "ac721c1a0359761a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "25",
+    "file": "78ddd736d6d5978f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "26",
+    "file": "d0dd11012cdff61c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "27",
+    "file": "b03e3bd5d060fc98.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "28",
+    "file": "3937632f081be041.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "29",
+    "file": "86d0fac178af9e42.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "30",
+    "file": "0ccda693546cf299.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "31",
+    "file": "2faead3957261754.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "जनवरी",
+    "file": "7b4799413391883d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "फ़रवरी",
+    "file": "f9e0671b20b8985c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "मार्च",
+    "file": "bc901b89d4f95b88.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "अप्रैल",
+    "file": "9159070a1cd8bf7b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "मई",
+    "file": "9cf69d62e80750ba.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "जून",
+    "file": "a434785bc095c778.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "जुलाई",
+    "file": "7791c6e1cf25c84f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "अगस्त",
+    "file": "9e6b957435c5e40b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "सितंबर",
+    "file": "fa1cdcec87e31c92.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "अक्टूबर",
+    "file": "32210e2f629fd86e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "नवंबर",
+    "file": "fa3ed45dd438c8e2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "दिसंबर",
+    "file": "9b66d255440a871a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "सुबह",
+    "file": "0f00341bca8bc533.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "दोपहर",
+    "file": "14fc6b5375e3fbb6.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "hi",
+    "text": "शाम",
+    "file": "e5b0dc77d973865b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "வணக்கம்! இது உங்கள் பார்சல் பற்றிய ஒரு தானியங்கி அழைப்பு. பார்சலை டெலிவரி செய்ய முடியவில்லை, உங்கள் பதிலும் கிடைக்கவில்லை, அதனால் ஒரு முறை அழைக்கிறோம். இனி எங்களிடமிருந்து செய்திகள் வேண்டாம் என்றால், ஸ்டாப் என்று சொல்லுங்கள்.",
+    "file": "9949752e7215e906.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மன்னிக்கவும், நீங்கள் சொன்னது தெளிவாகக் கேட்கவில்லை. மீண்டும் ஒரு முறை சொல்லுங்கள்.",
+    "file": "bbba49fb0fbb4735.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "லைனில் இருக்கிறீர்களா? உங்கள் பதிலைச் சொல்லுங்கள்.",
+    "file": "49e8379698fb762c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஒரு நிமிடம் காத்திருங்கள். கூரியரிடம் சரிபார்க்கிறோம்.",
+    "file": "be94f470c7c2f1bf.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மன்னிக்கவும், எங்கள் பக்கத்தில் ஒரு தொழில்நுட்பச் சிக்கல் உள்ளது. மீண்டும் ஒரு முறை சொல்லுங்கள்.",
+    "file": "0bb2f65717329038.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இதற்கு உங்கள் முகவரி தேவை. முகவரியை நாங்கள் அழைப்பில் கேட்பதில்லை. அதைச் சாட்டில் எழுதுங்கள். இந்த அழைப்பு இப்போது முடிகிறது.",
+    "file": "dc2d52394d858083.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "நீங்கள் சொன்னது எங்களுக்குச் சரியாகப் புரியவில்லை. எங்கள் டெலிவரி குழு உங்கள் பார்சலைக் கவனிக்கும். நீங்கள் சாட்டிலும் எழுதலாம். வணக்கம்!",
+    "file": "0cd6acdb2ab50c8b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "நன்றி. வணக்கம்!",
+    "file": "edbcdd5e1bf2719e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "எந்த நாள், எந்த நேரம் வசதியாக இருக்கும்: காலை, மதியம் அல்லது மாலை? அடுத்த 3 நாட்களுக்குள் வர முடியும், ஞாயிறு தவிர.",
+    "file": "3f2e8768cb4ae3f1.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "நேரம்:",
+    "file": "be4ff788c1819537.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "எந்த நாளில் வரலாம்? அடுத்த 3 நாட்களுக்குள் வர முடியும், ஞாயிறு தவிர.",
+    "file": "03ed0861fc318f06.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "அன்று எந்த நேரம் வசதியாக இருக்கும்: காலை, மதியம் அல்லது மாலை?",
+    "file": "161ac00cf37a2036.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஆன்லைனில் பணம் செலுத்த விரும்புகிறீர்களா, அல்லது ரொக்கம் தயாராக இருக்கும் நாளில் வரலாமா?",
+    "file": "06bec0dfbe5021ba.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "பார்சலை வேறொரு நாளில் டெலிவரி செய்யலாமா, அல்லது விற்பனையாளருக்குத் திருப்பி அனுப்பலாமா?",
+    "file": "50ae6b03e4eabc5e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "எதை மாற்ற வேண்டும்: முகவரி, பணம் செலுத்தும் முறை, அல்லது நாள் மற்றும் நேரம்?",
+    "file": "127eac757dc8757c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "டெலிவரியில் என்ன சிக்கல் என்று சொல்லுங்கள்.",
+    "file": "884b042b629b828a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஞாயிற்றுக்கிழமை டெலிவரி இல்லை.",
+    "file": "560c3e312ce5ca17.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "அந்த நேரம் தொடங்கிவிட்டது அல்லது முடிந்துவிட்டது.",
+    "file": "7a1ec0cdc716deb6.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "அடுத்த 3 நாட்களுக்குள் மட்டுமே பதிவு செய்ய முடியும்.",
+    "file": "984977c289b12170.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "அந்த நேரத்தில் கூரியர் வர முடியாது.",
+    "file": "21126a16ca7ddabf.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இந்த ஆர்டருக்கு ஆன்லைனில் பணம் செலுத்தும் வசதி இல்லை.",
+    "file": "c31b41eaf1b93d06.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மன்னிக்கவும், தள்ளுபடி அல்லது பணம் திரும்பத் தருவதாக எங்களால் உறுதியளிக்க முடியாது.",
+    "file": "bf7b42fd5a23af07.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "பணம் செலுத்தும் முறை: ரொக்கத்திற்குப் பதிலாக ஆன்லைன். அதற்கான லிங்கை கூரியர் அனுப்பும்.",
+    "file": "1cc4744d0dbb7eb9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "டெலிவரி:",
+    "file": "0ae3d6e40febe03e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "பார்சல் விற்பனையாளருக்குத் திருப்பி அனுப்பப்படும், டெலிவரி செய்யப்படாது.",
+    "file": "78d50fb37ca6c14b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "பார்சலில் உள்ள முகவரிக்கே கூரியர் வரும். அது தவறாக இருந்தால், சரியான முகவரியை அனுப்புங்கள்.",
+    "file": "21a2263c27c04e5a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இது சரியா? ஆம் என்று பதில் அனுப்புங்கள்.",
+    "file": "6890bf83bdfce6a7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்கள் ஆர்டர் ஆன்லைன் கட்டணத்திற்கு மாற்றப்பட்டது. அதற்கான லிங்கை கூரியர் அனுப்பும்.",
+    "file": "aa799b14e178272b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்கள் டெலிவரி பதிவாகிவிட்டது:",
+    "file": "4a97e78a4409032f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "திருப்பி அனுப்புவது உறுதி செய்யப்பட்டது. பார்சல் விற்பனையாளருக்குத் திரும்பும்.",
+    "file": "39aa60004066fc0a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்கள் கோரிக்கை கிடைத்தது. கூரியர் இன்னும் உறுதி செய்யவில்லை. உறுதியானதும் இங்கே தெரிவிப்போம்.",
+    "file": "016d586512615cd6.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்கள் கோரிக்கை கிடைத்தது, ஆனால் கூரியர் இன்னும் உறுதி செய்யவில்லை.",
+    "file": "242d402c4d7a91c4.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்கள் கோரிக்கையை கூரியர் உறுதி செய்யவில்லை. எங்கள் டெலிவரி குழு சரிபார்த்து உங்களுக்கு இங்கேயே பதில் அளிக்கும்.",
+    "file": "31ba7c63658fee6b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "அந்தக் கோரிக்கையை நிறுத்திவிட்டோம். கூரியர் எதையும் மாற்றவில்லை.",
+    "file": "31d88f417d04aa00.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இந்தச் செய்திகளை நிறுத்திவிட்டோம். இனி எங்களிடமிருந்து உங்களுக்குச் செய்தி வராது.",
+    "file": "b56fdfa245009c01.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்கள் டெலிவரி பதிவாகியுள்ளது:",
+    "file": "f4dd75e80096fa35.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மாற்ற வேண்டுமானால், வேறு நாள் அல்லது நேரத்தை அனுப்புங்கள்.",
+    "file": "e186dae556b41b8e.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "திருப்பி அனுப்புவது ஏற்கெனவே உறுதி செய்யப்பட்டது. இப்போது பார்சல் வேண்டுமானால், இப்படி எழுதுங்கள்: எனக்கு வேண்டும்.",
+    "file": "54a1f039163e24ae.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இந்த டெலிவரியில் எந்தச் சிக்கலும் கூரியரின் பதிவில் இல்லை. இன்னும் உதவி வேண்டுமானால், இப்படி எழுதுங்கள்: talk to agent.",
+    "file": "21cb4f23ff432a10.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "சரி. டெலிவரி நாள் இன்னும் பதிவாகவில்லை. நாளும் நேரமும் முடிவானதும் இங்கே எழுதுங்கள்.",
+    "file": "4f403dfb836fdc64.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "தெரிவித்ததற்கு நன்றி. கடந்த முறை டெலிவரி பற்றி நீங்கள் சொன்னதைக் குறித்துக்கொண்டோம்.",
+    "file": "310afa61637b017d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மன்னிக்கவும், இங்கே உங்கள் டெலிவரி தொடர்பாக மட்டுமே உதவ முடியும்.",
+    "file": "b4cd63010c9d4ac6.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மன்னிக்கவும், எங்களுக்குப் புரியவில்லை.",
+    "file": "e8e6cd7b3313fbb3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "உங்களுக்கு ஏற்பட்ட சிரமத்திற்கு வருந்துகிறோம். இது பற்றி உங்களை மேலும் தொந்தரவு செய்ய மாட்டோம். எங்கள் உதவிக் குழுவின் உதவி வேண்டுமானால், இப்படி எழுதுங்கள்: talk to agent.",
+    "file": "c78c49590f8a9703.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இனி எங்கள் டெலிவரி குழு உங்களுக்கு உதவும். குழுவில் ஒருவர் இங்கேயே பதில் அளிப்பார்.",
+    "file": "112a707db6b1ad23.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இது ஒரு தானியங்கி உதவியாளர். உங்கள் பார்சலை டெலிவரி செய்ய முடியாததால் இந்தச் செய்தியை அனுப்புகிறோம்.",
+    "file": "e050705aec0e9355.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இந்த ஆர்டருக்கு ஆன்லைன் கட்டணம் பதிவாகியுள்ளது, ரொக்கம் அல்ல.",
+    "file": "14efcc7b4b78334a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இந்த ஆர்டரின் தொகை விவரம் எங்களிடம் இங்கே இல்லை.",
+    "file": "ac2f0a9152640f46.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "பார்சலில் என்ன இருக்கிறது என்று எங்களுக்குத் தெரியாது. விற்பனையாளர் சொல்ல முடியும்.",
+    "file": "7fa13cb9f9fa0b41.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இது இன்னும் உறுதியாகவில்லை. முதலில் உங்கள் ஆம் என்ற பதில் தேவை.",
+    "file": "a59b9945d69334e3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "இப்போது டெலிவரி எதுவும் பதிவாகவில்லை.",
+    "file": "58051188a06dc16a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "சரியான நேரத்தை எங்களால் சொல்ல முடியாது. காலை, மதியம் அல்லது மாலையைத் தேர்வு செய்யலாம்.",
+    "file": "1d232bf0a243dd14.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "டெலிவரிக்கு முன் அழைப்பு வரும் என்று எங்களால் உறுதியளிக்க முடியாது.",
+    "file": "530b314cb542c915.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "நன்றி.",
+    "file": "b1fd151aa23d9be3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "திங்கட்கிழமை",
+    "file": "518e65405c3c8ff7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "செவ்வாய்க்கிழமை",
+    "file": "9dc98710453d2284.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "புதன்கிழமை",
+    "file": "a5bc4a01f4896e6a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "வியாழக்கிழமை",
+    "file": "ba473fc240a631c5.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "வெள்ளிக்கிழமை",
+    "file": "1358ee0f74c20c25.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "சனிக்கிழமை",
+    "file": "fd16194f107f5328.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஞாயிற்றுக்கிழமை",
+    "file": "a114c802e8a569d3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "1",
+    "file": "3b1bd32ce02f0dde.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "2",
+    "file": "9a23b94ff7e1b7ab.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "3",
+    "file": "80e4b8d8f738b905.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "4",
+    "file": "25bf7d9cbfa8edbc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "5",
+    "file": "0ed13429544f48c3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "6",
+    "file": "fec902c464e5e884.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "7",
+    "file": "3e5a751aec9c458b.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "8",
+    "file": "f437daadb0380243.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "9",
+    "file": "35e2d3f32e3928c7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "10",
+    "file": "9c1ee7d19d1ebfce.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "11",
+    "file": "cbedfea4333cf7ea.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "12",
+    "file": "3b5d4a7e415cfee1.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "13",
+    "file": "bb3cb3ce14a99251.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "14",
+    "file": "936877e17f083a7a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "15",
+    "file": "4b1649797ddf1835.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "16",
+    "file": "bf45aa561746afcd.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "17",
+    "file": "fd730cd0ddcbcee0.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "18",
+    "file": "9f8227818b285779.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "19",
+    "file": "fe6db5e625913cab.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "20",
+    "file": "860250536422667f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "21",
+    "file": "c4ac33fb443c89c7.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "22",
+    "file": "c9ebba6f3caf0b1a.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "23",
+    "file": "32ba60b12e0e7aa2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "24",
+    "file": "10c21833b71a04fb.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "25",
+    "file": "3fa2417fb5f11c1f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "26",
+    "file": "eaf7bec2c34b17f9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "27",
+    "file": "be00cf59f00932b9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "28",
+    "file": "16927d0a8abb6232.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "29",
+    "file": "11af3818e5571e55.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "30",
+    "file": "58b1005624217b00.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "31",
+    "file": "4049ada945a53b15.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஜனவரி",
+    "file": "6bc37a3d8226db42.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "பிப்ரவரி",
+    "file": "c5dcb9bfcf2627e5.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மார்ச்",
+    "file": "7d51a2cc5b8746e2.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஏப்ரல்",
+    "file": "f611ce640ac9e42f.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மே",
+    "file": "f91eb92a3fcab6b5.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஜூன்",
+    "file": "a5bf553f56125df9.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஜூலை",
+    "file": "9e0aad22b49abe77.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "ஆகஸ்ட்",
+    "file": "55b5684dc6f3d7fc.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "செப்டம்பர்",
+    "file": "54f02c9a3f4bb132.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "அக்டோபர்",
+    "file": "42bb5af6c929822c.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "நவம்பர்",
+    "file": "0518f27d60873f9d.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "டிசம்பர்",
+    "file": "dc08cece9e307d14.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "காலை",
+    "file": "db45eec0c3557973.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மதியம்",
+    "file": "665cab7945be9e42.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  },
+  {
+    "language": "ta",
+    "text": "மாலை",
+    "file": "1076e422dada05e3.mp3",
+    "model": "bulbul:v3",
+    "speaker": "priya"
+  }
+]

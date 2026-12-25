@@ -34,7 +34,7 @@ Customers with the label "simulated" are scripted, so that the demo is never emp
 | G2 Settings for each brand | Done: tone, allowed actions, languages, limits | Settings page |
 | Bonus: pincode check | Done | Write an address with a pincode in the chat |
 | Bonus: Hindi and Tamil script | Done | Write in either script |
-| Bonus: voice call | Built, and tested against an imitation of the speech service. Off on the live site until it has a speech key | "Try as customer", then "Do not reply, and let it call me" |
+| Bonus: voice call | Live, in the browser, with 320 recorded sentences in English, Hindi and Tamil. 23 of 23 invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me" |
 
 ## How well does it work?
 
@@ -97,6 +97,8 @@ They run against a real Postgres and a courier simulator that loses answers, fai
 | The first STOP rules missed two customers of Set B, who then got one more message | The safety gate "messages after STOP" counted them. A missed STOP is a legal problem, so the rules were widened the same day, and the evaluation log says why |
 | With more than 8,000 green tests, "ok morning bhejo" still booked the evening: "ok morning" counted as a greeting, and "bhejo" as a yes | We sent about 32,000 invented answers to our own questions and looked for actions that nobody had asked for. 321 of them are tests now |
 | "Flat 302, Andheri East pe bhej do" was saved without Andheri East, and "Budhwar Peth" became "Peth", because Budhwar is Wednesday | We put 232 well-known areas of ten cities into ordinary sentences. More than half came out wrong. Now all are right |
+| The live desk stayed almost empty: our polling started nobody from the courier's real list, although every test passed | The rows of the real list do not say that they are open, and our courier simulator did say it. Corrected to answer like the real one, it made 26 tests fail at once. The check after each release now reads the real list too |
+| In the recorded Hindi sentences, the day numbers "1" and "3" could not be understood | We let the speech recogniser listen to every day number inside a spoken date. Those two were made again from the written words |
 | The evaluation accused the bot of two bookings without a yes | Reading both by hand: each was a misspelt yes. The check was wrong, not the bot, and the evaluation log says so |
 | A browser test counted the frames of an animation. It passed on my computer and failed on GitHub, which has no graphics chip | It had found something real: on such a computer the story did not start. It now plays on a still picture |
 
@@ -107,7 +109,7 @@ They run against a real Postgres and a courier simulator that loses answers, fai
 - One server, and the backups are on it too.
 - An unusual sentence often needs a second question. See the numbers above.
 - Hindi and Tamil sentences were not yet approved by a native speaker.
-- A voice call rings in the browser page. There is no phone line. It has not been tried with real speech yet.
+- A voice call rings in the browser page. There is no phone line. How well it understands real callers and street noise has not been measured yet.
 - No two-factor login and no automatic deletion of old customer data yet.
 - The cost for each rescue uses an assumed price for hosting. The Metrics page shows the formula.
 
