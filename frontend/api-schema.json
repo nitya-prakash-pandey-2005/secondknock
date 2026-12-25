@@ -1,5 +1,2103 @@
 {
-  "desk": {},
+  "desk": {
+    "models": {
+      "Actor": {
+        "enum": [
+          "customer",
+          "bot",
+          "human",
+          "courier",
+          "system"
+        ],
+        "title": "Actor",
+        "type": "string"
+      },
+      "Author": {
+        "enum": [
+          "customer",
+          "bot",
+          "human"
+        ],
+        "title": "Author",
+        "type": "string"
+      },
+      "Booking": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "slot"
+        ],
+        "title": "Booking",
+        "type": "object"
+      },
+      "BrandList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "BrandView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BrandList",
+        "type": "object"
+      },
+      "BrandSettings": {
+        "additionalProperties": false,
+        "description": "What an admin may change. `id` and `name` may be sent back, but only unchanged: new\nfailed deliveries find their brand by its name.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "tone": {
+            "$ref": "Tone"
+          },
+          "allowed_ops": {
+            "items": {
+              "$ref": "WriteOp"
+            },
+            "maxItems": 20,
+            "title": "Allowed Ops",
+            "type": "array"
+          },
+          "languages": {
+            "items": {
+              "$ref": "Language"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Languages",
+            "type": "array"
+          },
+          "max_reschedules": {
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Max Reschedules",
+            "type": "integer"
+          },
+          "max_pincode_failures": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Max Pincode Failures",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tone",
+          "allowed_ops",
+          "languages",
+          "max_reschedules",
+          "max_pincode_failures"
+        ],
+        "title": "BrandSettings",
+        "type": "object"
+      },
+      "BrandView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tone": {
+            "$ref": "Tone"
+          },
+          "allowed_ops": {
+            "items": {
+              "$ref": "WriteOp"
+            },
+            "title": "Allowed Ops",
+            "type": "array"
+          },
+          "languages": {
+            "items": {
+              "$ref": "Language"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "max_reschedules": {
+            "title": "Max Reschedules",
+            "type": "integer"
+          },
+          "max_pincode_failures": {
+            "title": "Max Pincode Failures",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tone",
+          "allowed_ops",
+          "languages",
+          "max_reschedules",
+          "max_pincode_failures"
+        ],
+        "title": "BrandView",
+        "type": "object"
+      },
+      "Choices": {
+        "description": "What the form offers. The rules are the server's, so the browser does not repeat them.",
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "DayChoice"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "address": {
+            "$ref": "CourierAddress"
+          },
+          "return_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "StaffBasis"
+            },
+            "title": "Return Reasons",
+            "type": "object"
+          }
+        },
+        "required": [
+          "days",
+          "address",
+          "return_reasons"
+        ],
+        "title": "Choices",
+        "type": "object"
+      },
+      "ConversationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "Summary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "counts": {
+            "$ref": "Counts"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "counts"
+        ],
+        "title": "ConversationPage",
+        "type": "object"
+      },
+      "CostParts": {
+        "properties": {
+          "llm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
+          },
+          "hosting": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hosting"
+          }
+        },
+        "required": [
+          "llm",
+          "messages",
+          "voice",
+          "hosting"
+        ],
+        "title": "CostParts",
+        "type": "object"
+      },
+      "Counts": {
+        "properties": {
+          "needs_human": {
+            "title": "Needs Human",
+            "type": "integer"
+          },
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "needs_human",
+          "active",
+          "done"
+        ],
+        "title": "Counts",
+        "type": "object"
+      },
+      "CourierAddress": {
+        "properties": {
+          "line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line1"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "line1",
+          "landmark",
+          "pincode"
+        ],
+        "title": "CourierAddress",
+        "type": "object"
+      },
+      "Credentials": {
+        "additionalProperties": false,
+        "properties": {
+          "login": {
+            "maxLength": 100,
+            "title": "Login",
+            "type": "string"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 128,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ],
+        "title": "Credentials",
+        "type": "object"
+      },
+      "DayChoice": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "Slot"
+            },
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "slots"
+        ],
+        "title": "DayChoice",
+        "type": "object"
+      },
+      "DayNumbers": {
+        "description": "The customers whose first message went out on this Indian day, whenever they booked.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "rescue_booked": {
+            "title": "Rescue Booked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "contacted",
+          "rescue_booked"
+        ],
+        "title": "DayNumbers",
+        "type": "object"
+      },
+      "Detail": {
+        "properties": {
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "awb": {
+            "title": "Awb",
+            "type": "string"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "reason": {
+            "$ref": "Reason"
+          },
+          "language": {
+            "$ref": "Language"
+          },
+          "lifecycle": {
+            "$ref": "Lifecycle"
+          },
+          "holder": {
+            "$ref": "Holder"
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "$ref": "HeldBy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handover_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Reason"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "outcome": {
+            "$ref": "Outcome"
+          },
+          "booking": {
+            "anyOf": [
+              {
+                "$ref": "Booking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "$ref": "LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_customer_message": {
+            "anyOf": [
+              {
+                "$ref": "LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "facts": {
+            "$ref": "Facts"
+          },
+          "shipment": {
+            "$ref": "ShipmentView"
+          },
+          "messages": {
+            "items": {
+              "$ref": "MessageView"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "has_older_messages": {
+            "title": "Has Older Messages",
+            "type": "boolean"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "TimelineItem"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "Receipt"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "suggested_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Reply"
+          }
+        },
+        "required": [
+          "ref",
+          "awb",
+          "brand",
+          "customer_name",
+          "city",
+          "reason",
+          "language",
+          "lifecycle",
+          "holder",
+          "held_by",
+          "handover_reason",
+          "simulated",
+          "outcome",
+          "booking",
+          "waiting_since",
+          "last_message",
+          "last_customer_message",
+          "started_at",
+          "updated_at",
+          "version",
+          "facts",
+          "shipment",
+          "messages",
+          "has_older_messages",
+          "timeline",
+          "receipts",
+          "suggested_reply"
+        ],
+        "title": "Detail",
+        "type": "object"
+      },
+      "EvalResults": {
+        "properties": {
+          "by_language": {
+            "default": [],
+            "items": {
+              "$ref": "Tally"
+            },
+            "title": "By Language",
+            "type": "array"
+          },
+          "by_outcome": {
+            "default": [],
+            "items": {
+              "$ref": "Tally"
+            },
+            "title": "By Outcome",
+            "type": "array"
+          }
+        },
+        "title": "EvalResults",
+        "type": "object"
+      },
+      "EvalRunView": {
+        "properties": {
+          "set_name": {
+            "title": "Set Name",
+            "type": "string"
+          },
+          "approach": {
+            "title": "Approach",
+            "type": "string"
+          },
+          "code_version": {
+            "title": "Code Version",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "results": {
+            "$ref": "EvalResults"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "required": [
+          "set_name",
+          "approach",
+          "code_version",
+          "total",
+          "passed",
+          "results",
+          "finished_at"
+        ],
+        "title": "EvalRunView",
+        "type": "object"
+      },
+      "Facts": {
+        "properties": {
+          "on_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Date"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
+          "line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line1"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pincode"
+          },
+          "prepaid": {
+            "title": "Prepaid",
+            "type": "boolean"
+          },
+          "cancel": {
+            "title": "Cancel",
+            "type": "boolean"
+          },
+          "attempt_disputed": {
+            "title": "Attempt Disputed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on_date",
+          "slot",
+          "line1",
+          "landmark",
+          "pincode",
+          "prepaid",
+          "cancel",
+          "attempt_disputed"
+        ],
+        "title": "Facts",
+        "type": "object"
+      },
+      "Flow": {
+        "properties": {
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "ends": {
+            "items": {
+              "$ref": "FlowEnd"
+            },
+            "title": "Ends",
+            "type": "array"
+          },
+          "booked_inr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booked Inr"
+          },
+          "includes_simulated": {
+            "title": "Includes Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "contacted",
+          "answered",
+          "agreed",
+          "ends",
+          "booked_inr",
+          "includes_simulated"
+        ],
+        "title": "Flow",
+        "type": "object"
+      },
+      "FlowEnd": {
+        "description": "How many are here now, and how far each of them came before that.",
+        "properties": {
+          "outcome": {
+            "$ref": "Outcome"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "silent": {
+            "title": "Silent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outcome",
+          "total",
+          "agreed",
+          "answered",
+          "silent"
+        ],
+        "title": "FlowEnd",
+        "type": "object"
+      },
+      "HeldBy": {
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "me": {
+            "title": "Me",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "login",
+          "me"
+        ],
+        "title": "HeldBy",
+        "type": "object"
+      },
+      "Holder": {
+        "enum": [
+          "bot",
+          "human"
+        ],
+        "title": "Holder",
+        "type": "string"
+      },
+      "Language": {
+        "enum": [
+          "en",
+          "hi",
+          "hinglish",
+          "ta"
+        ],
+        "title": "Language",
+        "type": "string"
+      },
+      "LanguageNumbers": {
+        "description": "The language that the customer writes in now.",
+        "properties": {
+          "language": {
+            "$ref": "Language"
+          },
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "rescue_booked": {
+            "title": "Rescue Booked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "contacted",
+          "rescue_booked"
+        ],
+        "title": "LanguageNumbers",
+        "type": "object"
+      },
+      "LastMessage": {
+        "properties": {
+          "author": {
+            "$ref": "Author"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "author",
+          "text",
+          "at"
+        ],
+        "title": "LastMessage",
+        "type": "object"
+      },
+      "LatestDecision": {
+        "description": "A decision that the courier has confirmed completely, from the wish to the proof.",
+        "properties": {
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "awb": {
+            "title": "Awb",
+            "type": "string"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "language": {
+            "$ref": "Language"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "asked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "Receipt"
+            },
+            "title": "Receipts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ref",
+          "awb",
+          "customer_name",
+          "language",
+          "simulated",
+          "asked",
+          "receipts"
+        ],
+        "title": "LatestDecision",
+        "type": "object"
+      },
+      "Lifecycle": {
+        "enum": [
+          "awaiting_customer",
+          "awaiting_confirmation",
+          "writing",
+          "done",
+          "handed_over",
+          "opted_out",
+          "closed"
+        ],
+        "title": "Lifecycle",
+        "type": "string"
+      },
+      "Me": {
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "Role"
+          },
+          "guest": {
+            "title": "Guest",
+            "type": "boolean"
+          },
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "role",
+          "guest",
+          "csrf_token"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "MessageView": {
+        "properties": {
+          "author": {
+            "$ref": "Author"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "client_message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Message Id"
+          },
+          "spoken": {
+            "title": "Spoken",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "author",
+          "text",
+          "at",
+          "seq",
+          "client_message_id",
+          "spoken"
+        ],
+        "title": "MessageView",
+        "type": "object"
+      },
+      "Metrics": {
+        "description": "None means that there is nothing to count. It is never shown as 0.",
+        "properties": {
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "rescue_booked": {
+            "title": "Rescue Booked",
+            "type": "integer"
+          },
+          "rescue_booked_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescue Booked Rate"
+          },
+          "fixed_without_slot": {
+            "title": "Fixed Without Slot",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "calls_answered": {
+            "title": "Calls Answered",
+            "type": "integer"
+          },
+          "disputed": {
+            "title": "Disputed",
+            "type": "integer"
+          },
+          "median_minutes_to_first_message": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes To First Message"
+          },
+          "median_minutes_to_resolve": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes To Resolve"
+          },
+          "cost_per_rescue_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Rescue Inr"
+          },
+          "cost_parts": {
+            "$ref": "CostParts"
+          },
+          "by_reason": {
+            "items": {
+              "$ref": "ReasonNumbers"
+            },
+            "title": "By Reason",
+            "type": "array"
+          },
+          "by_language": {
+            "items": {
+              "$ref": "LanguageNumbers"
+            },
+            "title": "By Language",
+            "type": "array"
+          },
+          "by_day": {
+            "items": {
+              "$ref": "DayNumbers"
+            },
+            "title": "By Day",
+            "type": "array"
+          },
+          "includes_simulated": {
+            "title": "Includes Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "contacted",
+          "answered",
+          "agreed",
+          "resolved",
+          "rescue_booked",
+          "rescue_booked_rate",
+          "fixed_without_slot",
+          "calls",
+          "calls_answered",
+          "disputed",
+          "median_minutes_to_first_message",
+          "median_minutes_to_resolve",
+          "cost_per_rescue_inr",
+          "cost_parts",
+          "by_reason",
+          "by_language",
+          "by_day",
+          "includes_simulated"
+        ],
+        "title": "Metrics",
+        "type": "object"
+      },
+      "OutboxState": {
+        "enum": [
+          "queued",
+          "in_flight",
+          "unknown",
+          "settled",
+          "rejected",
+          "dropped",
+          "handed_over"
+        ],
+        "title": "OutboxState",
+        "type": "string"
+      },
+      "Outcome": {
+        "description": "Where a conversation stands. Each one is in exactly one of these.\n\nWhat the courier has confirmed counts more than the state of the talk: a booked parcel stays\nbooked while a person looks at the conversation. The desk marks such a case beside it.",
+        "enum": [
+          "booked",
+          "returned",
+          "needs_person",
+          "online_payment",
+          "stopped",
+          "closed",
+          "open"
+        ],
+        "title": "Outcome",
+        "type": "string"
+      },
+      "Overview": {
+        "properties": {
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "today": {
+            "$ref": "Flow"
+          },
+          "period": {
+            "$ref": "Flow"
+          },
+          "waiting": {
+            "$ref": "Waiting"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "LatestDecision"
+            },
+            "title": "Decisions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "today",
+          "period",
+          "waiting",
+          "decisions"
+        ],
+        "title": "Overview",
+        "type": "object"
+      },
+      "PersonAction": {
+        "additionalProperties": false,
+        "description": "`action_id` stands for one press of the button: sent twice, it is done once. `version` is\nthe one that was on the screen. Of the details, each action needs its own.",
+        "properties": {
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "op": {
+            "$ref": "WriteOp"
+          },
+          "basis": {
+            "$ref": "StaffBasis"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "$ref": "Slot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "line1": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Line1"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Landmark"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "action_id",
+          "version",
+          "op",
+          "basis"
+        ],
+        "title": "PersonAction",
+        "type": "object"
+      },
+      "PersonMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "client_message_id": {
+            "format": "uuid",
+            "title": "Client Message Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "client_message_id"
+        ],
+        "title": "PersonMessage",
+        "type": "object"
+      },
+      "PhoneNumber": {
+        "description": "Null: the courier has no number for this parcel.",
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "PhoneNumber",
+        "type": "object"
+      },
+      "Quality": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "EvalRunView"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Quality",
+        "type": "object"
+      },
+      "Reason": {
+        "enum": [
+          "CUSTOMER_NOT_REACHABLE",
+          "ADDRESS_ISSUE",
+          "FUTURE_DELIVERY_REQUESTED",
+          "COD_NOT_READY",
+          "CUSTOMER_REFUSED",
+          "OTHER"
+        ],
+        "title": "Reason",
+        "type": "string"
+      },
+      "ReasonNumbers": {
+        "properties": {
+          "reason": {
+            "$ref": "Reason"
+          },
+          "contacted": {
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "rescue_booked": {
+            "title": "Rescue Booked",
+            "type": "integer"
+          },
+          "disputed": {
+            "title": "Disputed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "contacted",
+          "rescue_booked",
+          "disputed"
+        ],
+        "title": "ReasonNumbers",
+        "type": "object"
+      },
+      "Receipt": {
+        "description": "Either the customer has said yes, in their own words, or `staff` has decided it. Never\nboth, and the words are null then.",
+        "properties": {
+          "decision_id": {
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "op": {
+            "$ref": "WriteOp"
+          },
+          "wanted": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Wanted",
+            "type": "object"
+          },
+          "state": {
+            "$ref": "OutboxState"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "replayed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replayed"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation"
+          },
+          "understood_by": {
+            "$ref": "Understood"
+          },
+          "staff": {
+            "anyOf": [
+              {
+                "$ref": "StaffDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer_words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Words"
+          },
+          "spoken": {
+            "title": "Spoken",
+            "type": "boolean"
+          },
+          "customer_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Confirmed At"
+          },
+          "courier_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Confirmed At"
+          }
+        },
+        "required": [
+          "decision_id",
+          "op",
+          "wanted",
+          "state",
+          "attempts",
+          "idempotency_key",
+          "replayed",
+          "error_code",
+          "confirmation",
+          "understood_by",
+          "staff",
+          "customer_words",
+          "spoken",
+          "customer_confirmed_at",
+          "courier_confirmed_at"
+        ],
+        "title": "Receipt",
+        "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "viewer",
+          "agent",
+          "admin"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
+      "Seen": {
+        "additionalProperties": false,
+        "description": "The version that was on the screen when the button was pressed.",
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "Seen",
+        "type": "object"
+      },
+      "ShipmentView": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "payment_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Mode"
+          },
+          "cod_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cod Amount"
+          },
+          "next_attempt_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt Date"
+          },
+          "next_attempt_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt Slot"
+          },
+          "opted_out": {
+            "title": "Opted Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "payment_mode",
+          "cod_amount",
+          "next_attempt_date",
+          "next_attempt_slot",
+          "opted_out"
+        ],
+        "title": "ShipmentView",
+        "type": "object"
+      },
+      "Slot": {
+        "enum": [
+          "morning",
+          "afternoon",
+          "evening"
+        ],
+        "title": "Slot",
+        "type": "string"
+      },
+      "StaffBasis": {
+        "description": "Why a person of our team may act for the customer. A list and no free text, because the\ntimeline is kept for ever, and people type names and phone numbers.",
+        "enum": [
+          "asked_by_phone",
+          "asked_in_chat",
+          "our_mistake",
+          "brand_decided"
+        ],
+        "title": "StaffBasis",
+        "type": "string"
+      },
+      "StaffDecision": {
+        "description": "Who of our team has decided a courier action, and on what ground.",
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "basis": {
+            "$ref": "StaffBasis"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "basis",
+          "at"
+        ],
+        "title": "StaffDecision",
+        "type": "object"
+      },
+      "Summary": {
+        "properties": {
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "awb": {
+            "title": "Awb",
+            "type": "string"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "reason": {
+            "$ref": "Reason"
+          },
+          "language": {
+            "$ref": "Language"
+          },
+          "lifecycle": {
+            "$ref": "Lifecycle"
+          },
+          "holder": {
+            "$ref": "Holder"
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "$ref": "HeldBy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handover_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Reason"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "outcome": {
+            "$ref": "Outcome"
+          },
+          "booking": {
+            "anyOf": [
+              {
+                "$ref": "Booking"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "$ref": "LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_customer_message": {
+            "anyOf": [
+              {
+                "$ref": "LastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "awb",
+          "brand",
+          "customer_name",
+          "city",
+          "reason",
+          "language",
+          "lifecycle",
+          "holder",
+          "held_by",
+          "handover_reason",
+          "simulated",
+          "outcome",
+          "booking",
+          "waiting_since",
+          "last_message",
+          "last_customer_message",
+          "started_at",
+          "updated_at"
+        ],
+        "title": "Summary",
+        "type": "object"
+      },
+      "Tally": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "total",
+          "passed"
+        ],
+        "title": "Tally",
+        "type": "object"
+      },
+      "TimelineItem": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "actor": {
+            "$ref": "Actor"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          }
+        },
+        "required": [
+          "seq",
+          "actor",
+          "kind",
+          "at",
+          "data"
+        ],
+        "title": "TimelineItem",
+        "type": "object"
+      },
+      "Tone": {
+        "enum": [
+          "warm",
+          "neutral"
+        ],
+        "title": "Tone",
+        "type": "string"
+      },
+      "Understood": {
+        "description": "Who read the message: the values of `Understanding.source`. Or, where there is no message\nthat says yes, a person of our team.",
+        "enum": [
+          "rule",
+          "llm",
+          "local_address",
+          "person"
+        ],
+        "title": "Understood",
+        "type": "string"
+      },
+      "Waiting": {
+        "description": "Who needs a person now, from any time.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "longest_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Since"
+          }
+        },
+        "required": [
+          "count",
+          "longest_since"
+        ],
+        "title": "Waiting",
+        "type": "object"
+      },
+      "WriteOp": {
+        "description": "Courier actions. Each value is the last path segment of the TMS endpoint.",
+        "enum": [
+          "address",
+          "payment-mode",
+          "reattempt",
+          "rto",
+          "opt-out"
+        ],
+        "title": "WriteOp",
+        "type": "string"
+      }
+    },
+    "errors": {
+      "already_done": 409,
+      "bad_address": 422,
+      "bad_cursor": 422,
+      "bad_period": 422,
+      "bad_pincode": 422,
+      "changed": 409,
+      "courier_busy": 503,
+      "csrf": 403,
+      "day_closed": 422,
+      "day_past": 422,
+      "day_too_far": 422,
+      "empty_message": 422,
+      "fixed_field": 422,
+      "guest_unavailable": 503,
+      "incomplete": 422,
+      "internal_error": 500,
+      "invalid_request": 422,
+      "not_allowed": 403,
+      "not_found": 404,
+      "not_signed_in": 401,
+      "not_yours": 409,
+      "opted_out": 409,
+      "pincode_not_served": 422,
+      "promise": 422,
+      "replaced": 409,
+      "restarting": 503,
+      "returning": 409,
+      "slot_begun": 422,
+      "slow_down": 429,
+      "somebody_else": 409,
+      "still_writing": 409,
+      "too_many_streams": 429,
+      "wrong_login": 401
+    }
+  },
   "chat": {
     "models": {
       "AnswerCall": {
@@ -164,6 +2262,9 @@
           "can_call": {
             "title": "Can Call",
             "type": "boolean"
+          },
+          "telegram": {
+            "$ref": "TelegramState"
           }
         },
         "required": [
@@ -173,7 +2274,8 @@
           "messages",
           "courier",
           "call",
-          "can_call"
+          "can_call",
+          "telegram"
         ],
         "title": "Chat",
         "type": "object"
@@ -425,6 +2527,29 @@
         ],
         "title": "SpokenView",
         "type": "object"
+      },
+      "TelegramDoor": {
+        "description": "Whoever opens this address first goes on with the conversation in Telegram.",
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "TelegramDoor",
+        "type": "object"
+      },
+      "TelegramState": {
+        "enum": [
+          "off",
+          "offered",
+          "connected"
+        ],
+        "title": "TelegramState",
+        "type": "string"
       }
     },
     "errors": {
@@ -437,8 +2562,10 @@
       "courier_unavailable": 503,
       "cross_site": 403,
       "json_only": 415,
+      "no_telegram": 404,
       "other_window": 409,
       "slow_down": 429,
+      "telegram_unavailable": 503,
       "too_much_audio": 413,
       "unknown_conversation": 404
     }
@@ -461,6 +2588,7 @@
       "person_acted",
       "person_promised",
       "taken_over",
+      "telegram_connected",
       "write_delayed",
       "write_dropped",
       "write_handed_over",

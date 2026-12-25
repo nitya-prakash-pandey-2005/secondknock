@@ -28,6 +28,7 @@ from integration.worker_support import Office, open_office
 from secondknock.channels import telegram as channel
 from secondknock.channels.telegram import MOST_TRIES, NOT_OPEN, Telegram
 from secondknock.channels.telegram_bot import Bot
+from secondknock.contracts import Language
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Conversation, TelegramLink
 from secondknock.workers.main import JobName
@@ -49,9 +50,9 @@ class FakeTelegram:
     trouble: list[Callable[[], httpx.Response | None]] = field(default_factory=list)
     last_id: int = 500
 
-    def write(self, chat: int, text: str | None, **more: Any) -> int:
+    def write(self, chat_id: int, text: str | None, kind: str = "private", **more: Any) -> int:
         self.last_id += 1
-        message = {"chat": {"id": chat, "type": "private"}, "text": text} | more
+        message = {"chat": {"id": chat_id, "type": kind}, "text": text} | more
         self.waiting.append({"update_id": self.last_id, "message": message})
         return self.last_id
 
@@ -221,8 +222,7 @@ async def test_the_reminder_and_the_words_of_a_person_arrive(post: Post) -> None
 async def test_a_picture_is_answered_with_a_question(post: Post) -> None:
     await post.connect()
     (answer,) = await post.write(None, photo=[{"file_id": "x"}])
-    assert answer.startswith(said("not_understood"))
-    assert answer.endswith("?")
+    assert answer == said("not_understood", "ask_day_slot")
     # The words below a picture count.
     assert await post.write(None, caption="tomorrow evening") == [PROPOSAL]
 
@@ -230,10 +230,19 @@ async def test_a_picture_is_answered_with_a_question(post: Post) -> None:
 # --- STOP -------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("words", ["STOP", "/stop", "band karo ye messages"])
-async def test_after_stop_we_cannot_even_write_there(post: Post, words: str) -> None:
+@pytest.mark.parametrize(
+    ("words", "language"),
+    [
+        ("STOP", Language.EN),
+        ("/stop", Language.EN),
+        ("band karo ye messages", Language.HINGLISH),
+    ],
+)
+async def test_after_stop_we_cannot_even_write_there(
+    post: Post, words: str, language: Language
+) -> None:
     await post.connect()
-    assert await post.write(words) == [STOPPED]
+    assert await post.write(words) == [said("opted_out", language=language)]
     await post.telegram.deliver()
     (link,) = await post.links()
     assert link.chat_box is None
@@ -305,8 +314,7 @@ async def test_strangers_get_a_few_explanations_and_groups_get_nothing(post: Pos
     for _ in range(8):
         await post.write("hello", SOMEBODY)
     assert post.outside.seen_by(SOMEBODY) == [NOT_OPEN] * 5
-    group = {"id": -100, "type": "supergroup"}
-    assert await post.write("/start", -100, chat=group) == []
+    assert await post.write("/start", -100, kind="supergroup") == []
     assert not await post.links()
 
 
