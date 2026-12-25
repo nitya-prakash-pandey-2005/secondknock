@@ -145,6 +145,7 @@ _ENGLISH = _any(
     """stop|stop sending|quit|quit sending|cease|cease sending|dont send|never send
     i dont want|enough"""
 )
+_WRITING_TO_ME = r"(?:quit|cease|no more) (?:messaging|texting|spamming|contacting|writing)"
 
 _NUMBER = (
     _any("my|mera|mere|mra|is|en|ennoda|मेरा|मेरे|इस|என்|என்னோட|என்னுடைய")
@@ -196,6 +197,7 @@ _STOPS = re.compile(
             rf"(?:{_ON_THIS_NUMBER})?{_MESSAGES} (?:{_REFUSAL})",
             rf"(?:{_REFUSAL}) {_MESSAGES}",
             rf"{_ENGLISH} {_MESSAGES}",
+            _WRITING_TO_ME,
             rf"{_CONTACT} (?:{_HINDI_DONT}|{_HINDI_STOP}|{_HINDI_NO_NEED}|{_TAMIL_NO_CONTACT})",
             rf"(?:{_LIST} )?{_NUMBER}(?: {_LIST})? (?:{_DELETE}|{_DELETE_WITH_ENGLISH})"
             rf"(?: {_LIST})?",
@@ -211,6 +213,33 @@ _STOPS = re.compile(
         )
     )
 )
+# "Don't bother me", also "by sending messages again and again".
+_BOTHER = _any(
+    """pareshan|paresan|preshan|pareshaan|tang|disturb|distrub|disturbance|dikkat|परेशान|तंग|डिस्टर्ब
+    thollai|tholla|thontharavu|thondharavu|thondaravu|thonthiravu|தொந்தரவு|தொல்லை|டிஸ்டர்ப்"""
+)
+_BY_WRITING = rf"(?:(?:baar baar|bar bar|बार बार) )?{_MESSAGES} " + _any(
+    "karke|kar ke|kar kar ke|bhej ke|bhejke|bhej kar|bhejkar|करके|कर के|भेज के|भेजकर|भेज कर"
+)
+_TAMIL_DONT_GIVE = r"(?:(?:கொடு|குடு)(?:க்)?கா(?:தீங்க|தீர்கள்|தே)|ku?o?dukk?a(?:dh|th)(?:ee|i)nga)"
+_PEACE = re.compile(
+    "|".join(
+        f"(?:{whole})"
+        for whole in (
+            rf"(?:{_BY_WRITING} )?{_BOTHER} (?:{_HINDI_DONT}|{_HINDI_STOP})",
+            rf"{_BOTHER} (?:{_TAMIL_DONT}|{_ROMAN_TAMIL_DONT}|{_TAMIL_DONT_GIVE})",
+            r"(?:dont|never|stop) (?:bother|disturb|trouble|pester|harass|irritate|annoy)(?:ing)?",
+            r"leave alone",
+        )
+    )
+)
+
+
+def wants_peace(words: tuple[str, ...]) -> bool:
+    """ "Leave me alone" and nothing else. Alone it is anger, and after a yes it is a STOP."""
+    return _PEACE.fullmatch(" ".join(word for word in words if word not in _SMALL)) is not None
+
+
 # "Me" is small beside "don't message", but it is what "remove me" is about.
 _SMALL_BESIDE_ME = _SMALL - {"me"}
 

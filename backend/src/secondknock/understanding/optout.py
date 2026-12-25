@@ -6,13 +6,15 @@ request without treating "bus stop" or "you can stop trying" as one.
 
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 from itertools import pairwise
 
-from secondknock.understanding.stop_sentences import is_a_stop
+from secondknock.understanding.stop_sentences import is_a_stop, wants_peace
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
     FILLER,
     Typed,
+    agrees,
     is_unknown,
     meaning_of,
     meanings,
@@ -89,7 +91,33 @@ def is_opt_out(text: str) -> bool:
 
 
 def asks_to_stop(part: Typed) -> bool:
-    return _asks_to_stop(_joined(part)) or _where_a_stop_follows(part.words) is not None
+    return (
+        _asks_to_stop(_joined(part))
+        or _where_a_stop_follows(part) is not None
+        or _is_a_stop_after_a_yes(part)
+    )
+
+
+# "Koi msg nahi" alone says that none came. "Iske baad koi msg nahi" is about what comes.
+_NONE_AFTER_THIS = re.compile(
+    r"(?:koi |कोई )?(?:message|messages|msg|msgs|sms|call|मैसेज|मेसेज|संदेश|कॉल)"
+    r"(?: (?:ya |aur |or |या |और )?(?:message|msg|sms|call|मैसेज|मेसेज|कॉल))?"
+    r" (?:nahi|nahin|nhi|नहीं|नही)"
+)
+
+
+def _is_a_stop_after_a_yes(part: Typed) -> bool:
+    """ "Haan, ab pareshan mat karna": the yes stands, and we stay silent.
+
+    Without a yes the client counts "leave me alone" as anger, which ends the chat politely and
+    writes nothing to the courier.
+    """
+    said = f" {' '.join(part.words)} "
+    later = _FROM_NOW_ON.search(said) is not None
+    words = _joined(part)
+    if later and _NONE_AFTER_THIS.fullmatch(" ".join(words)):
+        return True
+    return (part.after_yes or later) and wants_peace(words)
 
 
 def without_stop(parts: Sequence[Typed]) -> list[Typed]:
@@ -97,7 +125,7 @@ def without_stop(parts: Sequence[Typed]) -> list[Typed]:
     kept: list[Typed] = []
     for part, following in pairwise([*parts, Typed(())]):
         stops = asks_to_stop(part)
-        at = (_where_a_stop_follows(part.words) or 0) if stops else len(part.words)
+        at = (_where_a_stop_follows(part) or 0) if stops else len(part.words)
         if stops or asks_to_stop(following):
             while at and part.words[at - 1] in _JOINS:
                 at -= 1
@@ -106,10 +134,15 @@ def without_stop(parts: Sequence[Typed]) -> list[Typed]:
     return kept
 
 
-def _where_a_stop_follows(words: tuple[str, ...]) -> int | None:
+def _where_a_stop_follows(part: Typed) -> int | None:
+    words = part.words
     for i, word in enumerate(words[:-1]):
-        before, after = words[:i], _joined(Typed(words[i + 1 :]))
-        if word not in _JOINS or not after or not _asks_to_stop(after):
+        before, rest = words[:i], Typed(words[i + 1 :])
+        rest = replace(rest, after_yes=part.after_yes or agrees(before))
+        after = _joined(rest)
+        if word not in _JOINS or not after:
+            continue
+        if not (_asks_to_stop(after) or _is_a_stop_after_a_yes(rest)):
             continue
         if _is_about_others(before) or not _CONTACT.isdisjoint(_single_meanings(before)):
             # "Call pannunga apram message venam" asks for a call instead of a message.
@@ -421,8 +454,6 @@ def _refused_after(after: list[str]) -> bool:
 
 # --- "delete my number" ---------------------------------------------------------------
 
-# "Don't bother me" and "leave me alone" are not here: the client counts them as anger, which
-# ends the chat politely and writes nothing to the courier.
 _BESIDE_NUMBER = _PLEASE | word_set("yes ok okay no now just sir madam bhai bhaiya haan ji हां जी")
 _NUMBER = r"(?:(?:phone |mobile |whatsapp )?(?:number|nambar|no)|नंबर|நம்பரை|நம்பர்|எண்ணை)"
 _DELETE_NUMBER = re.compile(
