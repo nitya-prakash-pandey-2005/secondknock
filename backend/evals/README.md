@@ -215,3 +215,28 @@ that the rules do not become deaf.
 The counts of the sets above did not change with these fixes: `check` 86 of 120 with the same 2 wrong
 addresses, `yes_or_not` check 128 of 148 with the same 1 wrong yes. So the sets did not contain these
 mistakes, and the attacks did not contain the one that is left in the set.
+
+### 25 December, attacks on the address (f9486c5)
+
+The second look at Set B counted 21 conversations with a wrong first line or landmark. Without opening
+them, we built our own: 232 well-known areas of ten cities, 123 names of streets and houses whose words
+mean something else in a chat, 22 floors and 60 landmarks, in ordinary sentences and typed without care.
+
+| Our own messages | Wrong before | Wrong after |
+|---|---|---|
+| Areas with talk around them, 6,032 | 3,298 | 0 |
+| Addresses in 54 kinds of sentences, 5,484 | 700 | 16 |
+| Names such as "Budhwar Peth", 2,952 | 1,206 | 96 |
+| Floors and parts of a house, 528 | 160 | 72 |
+| Landmarks, 2,040 | 726 | 212 |
+| Typed without commas, on several lines, with dashes, 22,880 | not measured | 968 |
+
+What was wrong: an area was lost whenever talk followed it, as in "Andheri East pe bhej do". "Budhwar
+Peth" was read as Wednesday and "Lower Parel" as a misspelt parcel. A bare house number after "my
+address is" was lost.
+
+What is left: the old number in "old no 5 new no 12" (the new one is kept), landmarks after "just before"
+and "after" whose name has no word for a place, and names that nobody uses, such as "Haan Lane".
+
+The author of the fix wrote these messages too, so 0 wrong here does not mean 0 wrong for customers.
+`check` stayed at 86 of 120 with the same 2 wrong addresses.
