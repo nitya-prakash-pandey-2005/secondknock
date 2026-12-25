@@ -63,6 +63,7 @@ const ROUTES: [method: string, path: RegExp, part: Part, takes: string | null, g
   ["POST", /^\/api\/chat$/, "chat", "NewChat", "Chat"],
   ["GET", /^\/api\/chat\/[^/]+$/, "chat", null, "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/messages$/, "chat", "NewMessage", "Chat"],
+  ["POST", /^\/api\/chat\/[^/]+\/telegram$/, "chat", null, "TelegramDoor"],
   ["POST", /^\/api\/chat\/[^/]+\/call$/, "chat", null, "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/call\/answer$/, "chat", "AnswerCall", "CallStep"],
   ["POST", /^\/api\/chat\/[^/]+\/call\/turns$/, "chat", null, "CallStep"],
