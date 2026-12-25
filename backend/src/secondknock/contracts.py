@@ -119,6 +119,14 @@ class AddressDraft:
     pincode: str | None = None
 
 
+class AddressPart(StrEnum):
+    """The one part of an address that the courier calls wrong or missing."""
+
+    HOUSE = "house"
+    LANDMARK = "landmark"
+    PINCODE = "pincode"
+
+
 @dataclass(frozen=True, slots=True)
 class Understanding:
     """What one customer message means. It never contains a reply or a TMS call."""
@@ -130,6 +138,11 @@ class Understanding:
     slot: Slot | None = None
     # An empty draft means: they say that the address we have is right.
     address: AddressDraft | None = None
+    # "Pincode galat hai" names the part, with or without the right one.
+    wrong_part: AddressPart | None = None
+    # "Baaki sab same hai"
+    rest_is_right: bool = False
+    has_no_landmark: bool = False
     language: Language | None = None
     needs_clarification: bool = False
     # Alone it comes with UNKNOWN, but it was understood, so it needs no clarification.
@@ -147,6 +160,9 @@ class WriteIntent:
 
     op: WriteOp
     payload: Mapping[str, str] = field(default_factory=dict)
+    # Only for an address that we have completed with the courier's own record: the parts that the
+    # customer gave us. The chat shows these and never the rest. It changes nothing for the courier.
+    said: Mapping[str, str] | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +177,9 @@ class Facts:
     on_date: date | None = None
     slot: Slot | None = None
     address: AddressDraft = field(default_factory=AddressDraft)
+    # What they said about the courier's address. Their word counts more than its remark.
+    wrong_part: AddressPart | None = None
+    rest_is_right: bool = False
     prepaid: bool = False
     cancel: bool = False
     attempt_disputed: bool = False
@@ -203,6 +222,10 @@ class DecisionContext:
     city: str
     policy: BrandPolicy = field(default_factory=BrandPolicy)
     pincode: PincodeStatus = PincodeStatus.UNCHECKED
+    # What the courier has now, for the parts that the customer does not correct.
+    courier_address: AddressDraft = field(default_factory=AddressDraft)
+    # From the courier's remark. None: we do not know which part, so we ask for all of it.
+    wrong_part: AddressPart | None = None
     # None: nothing to pay in cash, or not known.
     cod_amount: Decimal | None = None
     payment_mode: str | None = None

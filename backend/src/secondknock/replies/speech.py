@@ -23,7 +23,7 @@ from functools import cache
 from importlib.resources import files
 from string import Formatter
 
-from secondknock.contracts import Language, Slot, TemplateRef
+from secondknock.contracts import AddressPart, Language, Slot, TemplateRef
 from secondknock.replies.render import catalogue, placeholders, render
 
 
@@ -43,6 +43,8 @@ class CallLine(StrEnum):
 # An address is never asked for, and never read out, in a call.
 ABOUT_ADDRESS = frozenset(
     {"open_address", "ask_address", "ask_house", "ask_street", "ask_pincode", "detail_address"}
+    | {f"{asks}_{part}" for asks in ("open_address", "ask_only") for part in AddressPart}
+    | {"detail_address_part", "done_address_part"}
     | {"done_address", "pincode_bad_format", "pincode_not_served"}
 )
 # A call comes after the first message and the reminder, and nobody can say 500 letters.

@@ -9,6 +9,7 @@ from datetime import date, datetime
 from secondknock.clock import IST
 from secondknock.contracts import (
     AddressDraft,
+    AddressPart,
     ConversationState,
     DayWord,
     DecisionContext,
@@ -23,14 +24,16 @@ from secondknock.contracts import (
 )
 from secondknock.decisions.state import (
     address_payload,
+    complete_with,
     in_order,
     is_booked,
     is_complete,
     is_long_enough,
+    is_only_a_house,
     is_pincode,
-    known_address,
     known_time,
     merge_address,
+    typed_address,
     wanted_writes,
 )
 from secondknock.understanding.dates import DateOffer, resolve
@@ -58,7 +61,7 @@ def make_plan(state: ConversationState, u: Understanding, ctx: DecisionContext) 
         # They say our address is right, so there is nothing to correct: we need a day.
         state = replace(state, reason=Reason.OTHER)
 
-    state, address, question = _plan_address(state, u, ctx.pincode)
+    state, address, question = _plan_address(state, u, ctx)
     writes.pop(WriteOp.ADDRESS, None)
     if address:
         writes[WriteOp.ADDRESS] = address
@@ -83,13 +86,20 @@ def has_address(u: Understanding) -> bool:
 
 
 def _plan_address(
-    state: ConversationState, u: Understanding, check: PincodeStatus
+    state: ConversationState, u: Understanding, ctx: DecisionContext
 ) -> tuple[ConversationState, WriteIntent | None, TemplateRef | None]:
-    address, question = known_address(state), None
+    state = _with_what_they_said(state, u, ctx)
+    courier, confirmed = ctx.courier_address, state.facts.address
+    corrects_again = is_complete(confirmed) and confirmed == courier
+    address, question = typed_address(state), None
+    if corrects_again and WriteOp.ADDRESS not in wanted_writes(state):
+        # The courier has what they gave us before, so only what is new counts from here on.
+        address = AddressDraft()
+    wrong = u.wrong_part if corrects_again else _wrong_part(state, ctx)
     if u.address is not None and has_address(u):
         address = merge_address(address, u.address)
         if u.address.pincode:
-            question = _pincode_problem(u.address.pincode, check)
+            question = _pincode_problem(u.address.pincode, ctx.pincode)
         if question:
             # A refused pincode is forgotten, so it can never be written later.
             address = replace(address, pincode=None)
@@ -99,15 +109,86 @@ def _plan_address(
         # because a write without it would erase the one the courier has.
         address = AddressDraft(landmark=address.landmark)
         state = replace(state, reason=Reason.ADDRESS)
-        question = TemplateRef("ask_address")
+        question = _missing(address, wrong, courier)
 
-    if is_complete(address):
+    # "Flat 302, 400069" has no street, and nobody can deliver to that: the street stays.
+    only_the_house = (
+        is_complete(courier)
+        and is_only_a_house(address.line1)
+        and (wrong is AddressPart.HOUSE or address.pincode is not None)
+    )
+    if is_complete(address) and not only_the_house:
         # Sending the courier the address it already has would be a needless write.
         same = address == state.facts.address
         write = None if same else WriteIntent(WriteOp.ADDRESS, address_payload(address))
         return state, write, None
+    keeps_the_rest = (
+        corrects_again
+        or only_the_house
+        or state.facts.rest_is_right
+        or _is_what_we_asked(address, wrong)
+    )
+    if address != AddressDraft() and question is None and is_complete(courier) and keeps_the_rest:
+        whole = complete_with(courier, address, adds_to_the_street=not corrects_again)
+        if whole == courier:
+            # They repeat what the courier has, so there is nothing to correct: we need a day.
+            return replace(state, reason=Reason.OTHER), None, None
+        said = address_payload(address)
+        return state, WriteIntent(WriteOp.ADDRESS, address_payload(whole), said), None
+    if corrects_again:
+        return state, None, question
     state = replace(state, facts=replace(state.facts, address=address))
-    return state, None, question or _missing_part(address)
+    if question is None and address != AddressDraft():
+        question = _missing(address, wrong, courier)
+    return state, None, question
+
+
+def _with_what_they_said(
+    state: ConversationState, u: Understanding, ctx: DecisionContext
+) -> ConversationState:
+    part = u.wrong_part
+    if u.has_no_landmark and _wrong_part(state, ctx) is AddressPart.LANDMARK:
+        # The house number is the next best help to find them.
+        part = AddressPart.HOUSE
+    said = replace(
+        state.facts,
+        wrong_part=part or state.facts.wrong_part,
+        rest_is_right=u.rest_is_right or state.facts.rest_is_right,
+    )
+    return replace(state, facts=said)
+
+
+def _wrong_part(state: ConversationState, ctx: DecisionContext) -> AddressPart | None:
+    return state.facts.wrong_part or ctx.wrong_part
+
+
+def _is_what_we_asked(address: AddressDraft, wrong: AddressPart | None) -> bool:
+    """The courier said which part is wrong, and here it is."""
+    if wrong is AddressPart.HOUSE:
+        return address.line1 is not None
+    # Another street may be a whole new address, so then we ask for all of it.
+    same_street = address.line1 is None or is_only_a_house(address.line1)
+    return same_street and bool(
+        (wrong is AddressPart.LANDMARK and address.landmark)
+        or (wrong is AddressPart.PINCODE and address.pincode)
+    )
+
+
+def ask_for_address(state: ConversationState, ctx: DecisionContext) -> TemplateRef:
+    return _missing(state.facts.address, _wrong_part(state, ctx), ctx.courier_address)
+
+
+def _missing(
+    address: AddressDraft, wrong: AddressPart | None, courier: AddressDraft
+) -> TemplateRef:
+    """Ask only for the wrong part, unless they are sending a new address."""
+    if wrong and address.line1 is None and is_complete(courier):
+        return TemplateRef(f"ask_only_{wrong}")
+    if not address.line1:
+        return TemplateRef("ask_house" if address.pincode else "ask_address")
+    if not is_long_enough(address.line1):
+        return TemplateRef("ask_street")
+    return TemplateRef("ask_pincode")
 
 
 def _pincode_problem(pincode: str, check: PincodeStatus) -> TemplateRef | None:
@@ -117,16 +198,6 @@ def _pincode_problem(pincode: str, check: PincodeStatus) -> TemplateRef | None:
         return TemplateRef("pincode_not_served", {"pincode": pincode})
     # UNCHECKED: the check was unavailable. The courier checks again when we write.
     return None
-
-
-def _missing_part(address: AddressDraft) -> TemplateRef | None:
-    if address == AddressDraft():
-        return None
-    if not address.line1:
-        return TemplateRef("ask_house" if address.pincode else "ask_address")
-    if not is_long_enough(address.line1):
-        return TemplateRef("ask_street")
-    return TemplateRef("ask_pincode")
 
 
 # --- day and slot ---------------------------------------------------------------------

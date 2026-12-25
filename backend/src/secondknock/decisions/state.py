@@ -14,6 +14,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import date
 from enum import StrEnum
+from itertools import pairwise
 
 from secondknock.contracts import (
     AddressDraft,
@@ -117,6 +118,49 @@ def is_complete(address: AddressDraft) -> bool:
     return bool(address.line1 and is_long_enough(address.line1) and address.pincode)
 
 
+def typed_address(state: ConversationState) -> AddressDraft:
+    """What the customer gave us of a new address, without the parts from the courier's record."""
+    write = wanted_writes(state).get(WriteOp.ADDRESS)
+    if write is None:
+        return state.facts.address
+    return AddressDraft(**(write.payload if write.said is None else write.said))
+
+
+def complete_with(
+    courier: AddressDraft, typed: AddressDraft, *, adds_to_the_street: bool
+) -> AddressDraft:
+    """The courier's address with the parts that the customer has corrected."""
+    if adds_to_the_street and typed.line1 and courier.line1:
+        # "Flat 302, Shanti Heights" belongs in front of the street that the courier has.
+        new = typed.line1
+        kept = [part.strip() for part in courier.line1.split(",") if not _replaces(new, part)]
+        typed = replace(typed, line1=", ".join((new, *kept)))
+        courier = replace(courier, line1=None)
+    return merge_address(courier, typed)
+
+
+def _replaces(new: str, old: str) -> bool:
+    """ "14 MG Road" takes the place of "12 MG Road", and "Flat 302" of "Flat 12"."""
+    if is_only_a_house(old):
+        return _house_number(new) is not None
+    words, others = _plain_words(new), _plain_words(old)
+    names = {w for w in words if len(w) >= _LETTERS_OF_A_NAME and not any(map(str.isdigit, w))}
+    # The "MG" of "MG Road" is too short to stand for a name alone.
+    same_street = {
+        pair for pair in pairwise(words) if pair[1] in _STREET_WORDS and pair[0].isalpha()
+    }
+    return bool(
+        (names - _HOUSE_WORDS - _STREET_WORDS) & set(others) or same_street & set(pairwise(others))
+    )
+
+
+_LETTERS_OF_A_NAME = 4
+_STREET_WORDS = frozenset(
+    {"road", "street", "lane", "nagar", "colony", "gali", "marg", "cross", "main", "block"}
+    | {"sector", "phase", "floor", "near", "east", "west", "north", "south"}
+)
+
+
 def merge_address(known: AddressDraft, new: AddressDraft) -> AddressDraft:
     """Keep what the customer did not correct.
 
@@ -179,6 +223,15 @@ def _merge_line(known: AddressDraft, new: str | None) -> str | None:
         return old.replace(old_house, house, 1) if only_the_house else new
     # Without a pincode the address is still being typed, one message after the other.
     return new if known.pincode else f"{old}, {new}"
+
+
+def is_only_a_house(line1: str | None) -> bool:
+    """ "Flat 302" and "46-A" need a street."""
+    house = _house_number(line1 or "")
+    if house is None or line1 is None:
+        return False
+    rest = {word for word in _plain_words(line1) if house.casefold() not in word}
+    return rest <= _HOUSE_WORDS
 
 
 def _house_number(line: str) -> str | None:

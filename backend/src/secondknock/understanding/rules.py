@@ -22,6 +22,11 @@ from secondknock.understanding.dates import (
 from secondknock.understanding.language import detect_language
 from secondknock.understanding.optout import is_opt_out
 from secondknock.understanding.questions import find_question
+from secondknock.understanding.the_rest import (
+    has_no_landmark,
+    names_the_wrong_part,
+    says_the_rest_is_right,
+)
 from secondknock.understanding.words import (
     TIME_WORDS,
     Clause,
@@ -69,7 +74,8 @@ def understand_by_rules(
             found.discard(Intent.HUMAN)
         elif question is Question.STATUS and not (when.day or when.on_date or when.slot):
             found.discard(Intent.RESCHEDULE)
-    if address is not None:
+    wrong_part = names_the_wrong_part(text)
+    if address is not None or wrong_part:
         found.add(Intent.ADDRESS)
     elif _says_address_is_right(on_topic, found):
         # They want it at the address we have, so an empty correction and a wish.
@@ -103,6 +109,9 @@ def understand_by_rules(
         and (when.unclear or unread or _is_conflict(found, on_topic)),
         question=question,
         names_an_hour=any(w.startswith(("hour_", "night")) for s in message for w in s.words),
+        wrong_part=wrong_part,
+        rest_is_right=says_the_rest_is_right(text),
+        has_no_landmark=has_no_landmark(text),
     )
 
 

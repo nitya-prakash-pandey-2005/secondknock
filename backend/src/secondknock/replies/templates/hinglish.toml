@@ -17,6 +17,9 @@ evening = "shaam"
 # The first message
 open_not_reachable = "Namaste! Yeh ek automated delivery assistant hai. Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
 open_address = "Namaste! Yeh ek automated delivery assistant hai. Address mein kuch dikkat hone se aapka parcel deliver nahi ho saka. Kripya ghar ka number aur gali, paas ka landmark aur 6 digit ka pincode bhejein. Yeh messages band karne ke liye STOP likhein."
+open_address_house = "Namaste! Yeh ek automated delivery assistant hai. Address mein ghar ya flat ka number nahi mila, isliye aapka parcel deliver nahi ho saka. Kripya number bhejein, aur building ka naam ho to woh bhi. Yeh messages band karne ke liye STOP likhein."
+open_address_landmark = "Namaste! Yeh ek automated delivery assistant hai. Courier ko aapka address nahi mila, isliye aapka parcel deliver nahi ho saka. Kripya paas ka koi landmark bhejein, jaise mandir, school ya dukaan. Yeh messages band karne ke liye STOP likhein."
+open_address_pincode = "Namaste! Yeh ek automated delivery assistant hai. Pincode address se match nahi karta, isliye aapka parcel deliver nahi ho saka. Kripya 6 digit ka sahi pincode bhejein. Yeh messages band karne ke liye STOP likhein."
 open_future = "Namaste! Yeh ek automated delivery assistant hai. Aapne parcel kisi aur din mangwaya tha. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein."
 open_cod = "Namaste! Yeh ek automated delivery assistant hai. Cash ready nahi tha, isliye aapka parcel deliver nahi ho saka. Kya online payment karna theek rahega, ya hum us din aayein jab cash ready ho? Yeh messages band karne ke liye STOP likhein."
 open_refused = "Namaste! Yeh ek automated delivery assistant hai. Humein bataya gaya ki aapne parcel nahi liya. Kya aapko parcel chahiye, ya hum ise wapas bhej dein? Yeh messages band karne ke liye STOP likhein."
@@ -33,6 +36,9 @@ ask_address = "Kripya sahi address bhejein: ghar ka number aur gali, paas ka lan
 ask_house = "Kripya ghar ka number aur gali ya area ka naam bhi bhejein."
 ask_street = "Kripya ghar ka number aur gali ya area ka naam ek saath bhejein."
 ask_pincode = "Kripya is address ka 6 digit ka pincode bhi bhejein."
+ask_only_house = "Kripya ghar ya flat ka number bhejein, aur building ka naam ho to woh bhi."
+ask_only_landmark = "Kripya paas ka koi landmark bhejein, jaise mandir, school ya dukaan."
+ask_only_pincode = "Kripya 6 digit ka sahi pincode bhejein."
 ask_payment_or_day = "Kya online payment karna theek rahega, ya hum us din aayein jab cash ready ho?"
 ask_deliver_or_return = "Parcel kisi aur din deliver karein, ya seller ko wapas bhej dein?"
 ask_what_to_change = "Kya badalna hai: address, payment, ya din aur time?"
@@ -50,6 +56,7 @@ decline_discount = "Maaf kijiye, hum discount ya refund ka vaada nahi kar sakte.
 
 # The one confirmation: one line for each action, then the question
 detail_address = "Naya address: {address}."
+detail_address_part = "Address mein badlaav: {address}. Baaki address wahi rahega."
 detail_prepaid = "Payment: cash ki jagah online. Payment link courier ki taraf se aayega."
 detail_reattempt = "Delivery: {date}, {slot}."
 detail_return = "Parcel seller ko wapas bhej diya jayega aur deliver nahi hoga."
@@ -58,6 +65,7 @@ confirm = "Kya yeh sahi hai? Kripya Haan likhein."
 
 # After the courier has confirmed
 done_address = "Courier ko aapka naya address mil gaya hai: {address}."
+done_address_part = "Courier ko address ka yeh badlaav mil gaya hai: {address}."
 done_prepaid = "Aapka order ab online payment par set hai. Payment link courier ki taraf se aayega."
 done_reattempt = "Aapki delivery book ho gayi hai: {date}, {slot}."
 done_return = "Return confirm ho gaya hai. Parcel seller ko wapas jayega."

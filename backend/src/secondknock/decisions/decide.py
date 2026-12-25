@@ -17,6 +17,7 @@ from datetime import date
 from secondknock.clock import IST
 from secondknock.contracts import (
     AddressDraft,
+    AddressPart,
     BrandPolicy,
     ConversationState,
     Decision,
@@ -35,6 +36,7 @@ from secondknock.contracts import (
 )
 from secondknock.decisions.plan import (
     Plan,
+    ask_for_address,
     booking_write,
     has_address,
     has_time,
@@ -71,6 +73,7 @@ _OFFERS = {
     "open_future": {WriteOp.REATTEMPT},
     "open_other": {WriteOp.REATTEMPT},
     "open_address": {WriteOp.ADDRESS},
+    **{f"open_address_{part}": {WriteOp.ADDRESS} for part in AddressPart},
     "open_cod": {WriteOp.PREPAID, WriteOp.REATTEMPT},
     "open_refused": {WriteOp.REATTEMPT, WriteOp.RTO},
     "ask_day_slot": {WriteOp.REATTEMPT},
@@ -88,9 +91,18 @@ _PINCODE_CODES = {"BAD_PINCODE": "pincode_bad_format", "NOT_SERVICEABLE": "pinco
 # --- the entry points ------------------------------------------------------------
 
 
-def open_conversation(reason: Reason, language: Language, policy: BrandPolicy) -> Decision:
+def open_conversation(
+    reason: Reason,
+    language: Language,
+    policy: BrandPolicy,
+    wrong_part: AddressPart | None = None,
+) -> Decision:
+    """`wrong_part`: the courier has said which part of the address it needs."""
     state = ConversationState(Lifecycle.AWAITING_CUSTOMER, reason, _supported(language, policy))
-    return Decision(state, replies=(_offer(_OPENINGS[reason], policy),))
+    opening = _OPENINGS[reason]
+    if reason is Reason.ADDRESS and wrong_part:
+        opening = f"{opening}_{wrong_part}"
+    return Decision(state, replies=(_offer(opening, policy),))
 
 
 def decide(state: ConversationState, u: Understanding, ctx: DecisionContext) -> Decision:
@@ -163,9 +175,7 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _close(state)
     elif Intent.OFF_TOPIC in u.intents:
         lead = (*lead, TemplateRef("off_topic"))
-    elif u.question is None and (
-        u.needs_clarification or u.intents & {Intent.UNKNOWN, Intent.DENY}
-    ):
+    elif u.question is None and _was_unclear(u):
         lead = (*lead, TemplateRef("not_understood"))
     if WriteOp.RTO in pending_ops(state):
         return _propose(state, (_RETURN,), lead)
@@ -239,7 +249,7 @@ def on_rejected(state: ConversationState, op: WriteOp, code: str, ctx: DecisionC
     if op is WriteOp.ADDRESS and code in _PINCODE_CODES:
         return _pincode_refused(state, refused, _PINCODE_CODES[code], ctx, lead)
     if op is WriteOp.ADDRESS and code == "BAD_ADDRESS":
-        draft = replace(AddressDraft(**refused.payload), line1=None)
+        draft = replace(_typed(refused), line1=None)
         state = replace(state, facts=replace(state.facts, address=draft))
         return _ask(state, (*lead, TemplateRef("ask_street")))
     if op is WriteOp.REATTEMPT and code in _DATE_CODES:
@@ -252,6 +262,12 @@ def on_rejected(state: ConversationState, op: WriteOp, code: str, ctx: DecisionC
 # Something else beside the abuse, such as a request or a yes, is worth an answer.
 _ONLY_ABUSE = frozenset({Intent.ABUSE, Intent.OFF_TOPIC, Intent.UNKNOWN})
 _NOT_A_YES = frozenset({Intent.DENY, Intent.DISCOUNT_DEMAND, Intent.HUMAN, Intent.UNKNOWN})
+
+
+def _was_unclear(u: Understanding) -> bool:
+    says_something = u.rest_is_right or u.has_no_landmark or u.wrong_part is not None
+    unclear = u.needs_clarification or bool(u.intents & {Intent.UNKNOWN, Intent.DENY})
+    return unclear and not says_something
 
 
 _NEEDS_AN_ANSWER = frozenset({Intent.UNKNOWN, Intent.ABUSE, Intent.OFF_TOPIC, Intent.DENY})
@@ -414,16 +430,16 @@ def _ask_next(
     if day and slot and day >= today:
         status = TemplateRef("already_booked", {"date": day.isoformat(), "slot": slot.value})
         return Decision(replace(state, lifecycle=Lifecycle.DONE), replies=(*lead, status))
-    return _ask(state, (*lead, _next_question(state, ctx.policy, today, wants_parcel)))
+    return _ask(state, (*lead, _next_question(state, ctx, today, wants_parcel)))
 
 
 def _next_question(
-    state: ConversationState, policy: BrandPolicy, today: date, wants_parcel: bool
+    state: ConversationState, ctx: DecisionContext, today: date, wants_parcel: bool
 ) -> TemplateRef:
-    facts = state.facts
+    facts, policy = state.facts, ctx.policy
     can_fix_address = WriteOp.ADDRESS in policy.allowed_ops
     if state.reason is Reason.ADDRESS and can_fix_address and not is_complete(facts.address):
-        return TemplateRef("ask_address")
+        return ask_for_address(state, ctx)
     if facts.on_date and not facts.slot and facts.on_date >= today:
         return TemplateRef("ask_slot", {"date": facts.on_date.isoformat()})
     if facts.slot and not facts.on_date:
@@ -584,12 +600,19 @@ def _refused_after_stop(
 def _pincode_refused(
     state: ConversationState, refused: WriteIntent, key: str, ctx: DecisionContext, lead: Replies
 ) -> Decision:
-    draft = replace(AddressDraft(**refused.payload), pincode=None)
+    draft = replace(_typed(refused), pincode=None)
     failures = state.pincode_failures + 1
     state = replace(state, facts=replace(state.facts, address=draft), pincode_failures=failures)
     if failures >= ctx.policy.max_pincode_failures:
         return _hand_over(replace(state, pending=None), HandoverReason.PINCODE_FAILURES, lead)
+    if refused.said is not None and "pincode" not in refused.said:
+        # It is the one from the courier's own record, which we never show.
+        return _ask(state, (*lead, TemplateRef("ask_pincode")))
     return _ask(state, (*lead, TemplateRef(key, {"pincode": refused.payload["pincode"]})))
+
+
+def _typed(write: WriteIntent) -> AddressDraft:
+    return AddressDraft(**(write.payload if write.said is None else write.said))
 
 
 def _day_refused(
@@ -621,7 +644,7 @@ _NAMES = {
 
 def _proposal(state: ConversationState, writes: tuple[WriteIntent, ...]) -> Replies:
     """One line for each action, then one question for all of them."""
-    lines = [TemplateRef(f"detail_{_NAMES[write.op]}", _shown(write)) for write in writes]
+    lines = [TemplateRef(f"detail_{_name(write)}", _shown(write)) for write in writes]
     ops = {write.op for write in writes}
     no_new_address = WriteOp.ADDRESS not in ops and not is_complete(state.facts.address)
     if state.reason is Reason.ADDRESS and WriteOp.REATTEMPT in ops and no_new_address:
@@ -630,13 +653,19 @@ def _proposal(state: ConversationState, writes: tuple[WriteIntent, ...]) -> Repl
 
 
 def _done(write: WriteIntent) -> TemplateRef:
-    return TemplateRef(f"done_{_NAMES[write.op]}", _shown(write))
+    return TemplateRef(f"done_{_name(write)}", _shown(write))
+
+
+def _name(write: WriteIntent) -> str:
+    return _NAMES[write.op] if write.said is None else f"{_NAMES[write.op]}_part"
 
 
 def _shown(write: WriteIntent) -> dict[str, str]:
-    """What the customer sees of a write: exactly what the courier will store."""
+    """What the customer sees of a write: exactly what the courier will store. Of an address that
+    we have completed, only what they gave us: the chat does not repeat the courier's record."""
     if write.op is WriteOp.ADDRESS:
-        parts = [write.payload.get(name) for name in ("line1", "landmark", "pincode")]
+        shown = write.payload if write.said is None else write.said
+        parts = [shown.get(name) for name in ("line1", "landmark", "pincode")]
         return {"address": ", ".join(part for part in parts if part)}
     if write.op is WriteOp.REATTEMPT:
         return dict(write.payload)

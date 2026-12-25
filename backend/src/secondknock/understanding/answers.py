@@ -35,6 +35,7 @@ from secondknock.understanding.yes import has_doubtful_sign, only_if
 
 _OPS = {
     "detail_address": WriteOp.ADDRESS,
+    "detail_address_part": WriteOp.ADDRESS,
     "detail_prepaid": WriteOp.PREPAID,
     "detail_reattempt": WriteOp.REATTEMPT,
     "detail_return": WriteOp.RTO,
@@ -59,7 +60,8 @@ def what_we_showed(question: Sequence[TemplateRef]) -> Shown | None:
     if "confirm" not in refs or not ops:
         return None
     booking = refs.get("detail_reattempt")
-    address = refs.get("detail_address", {}).get("address", "")
+    whole = refs.get("detail_address", {})
+    address = refs.get("detail_address_part", whole).get("address", "")
     return Shown(
         ops,
         day=date.fromisoformat(booking["date"]) if booking else None,

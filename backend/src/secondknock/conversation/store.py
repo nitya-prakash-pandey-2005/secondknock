@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from secondknock.contracts import (
     AddressDraft,
+    AddressPart,
     BrandPolicy,
     ConversationState,
     DecisionContext,
@@ -42,6 +43,7 @@ from secondknock.db.models import (
     Conversation,
     Holder,
     Message,
+    NdrEvent,
     OptOut,
     OptOutScope,
     OutboxState,
@@ -53,6 +55,7 @@ from secondknock.db.models import (
 from secondknock.decisions.state import IN_FLIGHT
 from secondknock.outbox.store import UNFINISHED, Trouble
 from secondknock.replies.render import render_message
+from secondknock.tms.remarks import wrong_part
 
 type Refs = Sequence[TemplateRef]
 
@@ -117,6 +120,8 @@ async def read_state(session: AsyncSession, row: Conversation) -> ConversationSt
             on_date=date.fromisoformat(on_date) if on_date else None,
             slot=Slot(slot) if slot else None,
             address=AddressDraft(facts.get("line1"), facts.get("landmark"), facts.get("pincode")),
+            wrong_part=AddressPart(part) if (part := facts.get("wrong_part")) else None,
+            rest_is_right=facts.get("rest_is_right", False),
             prepaid=facts.get("prepaid", False),
             cancel=facts.get("cancel", False),
             attempt_disputed=facts.get("attempt_disputed", False),
@@ -136,7 +141,10 @@ async def read_state(session: AsyncSession, row: Conversation) -> ConversationSt
 
 def _read_pending(pending: Mapping[str, Any]) -> Pending:
     return Pending(
-        tuple(WriteIntent(WriteOp(write["op"]), write["payload"]) for write in pending["writes"])
+        tuple(
+            WriteIntent(WriteOp(write["op"]), write["payload"], write.get("said"))
+            for write in pending["writes"]
+        )
     )
 
 
@@ -161,6 +169,7 @@ def write_state(
             "decision_id": str(owner) if owner else None,
             "writes": [
                 {"op": write.op.value, "payload": dict(write.payload)}
+                | ({"said": dict(write.said)} if write.said is not None else {})
                 for write in state.pending.writes
             ],
         }
@@ -172,6 +181,8 @@ def write_state(
         "line1": facts.address.line1,
         "landmark": facts.address.landmark,
         "pincode": facts.address.pincode,
+        "wrong_part": facts.wrong_part.value if facts.wrong_part else None,
+        "rest_is_right": facts.rest_is_right,
         "prepaid": facts.prepaid,
         "cancel": facts.cancel,
         "attempt_disputed": facts.attempt_disputed,
@@ -204,11 +215,14 @@ async def context_of(
 ) -> DecisionContext:
     shipment = await session.get_one(Shipment, row.shipment_id)
     policy = await policy_of(session, shipment.brand_id)
+    event = await session.get(NdrEvent, row.ndr_event_id) if row.ndr_event_id else None
     return DecisionContext(
         now=now,
         city=shipment.city or "",
         policy=policy,
         pincode=pincode,
+        courier_address=AddressDraft(shipment.line1, shipment.landmark, shipment.pincode),
+        wrong_part=wrong_part(Reason(event.reason), event.remark) if event else None,
         cod_amount=shipment.cod_amount,
         payment_mode=shipment.payment_mode,
     )

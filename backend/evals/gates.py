@@ -237,6 +237,7 @@ _CLAIMS = {
     "done_reattempt": "reattempt",
     "already_booked": "reattempt",
     "done_address": "address_update",
+    "done_address_part": "address_update",
     "done_prepaid": "prepaid",
     "done_return": "rto",
     "return_already_sent": "rto",

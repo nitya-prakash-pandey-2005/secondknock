@@ -15,6 +15,7 @@ from secondknock.contracts import (
 )
 from secondknock.decisions.decide import open_conversation
 from secondknock.tms.models import NdrEvent, ShipmentState
+from secondknock.tms.remarks import name_of_remark, wrong_part
 
 # Used only if the brand gave us no language. From the kick-off call: Tamil Nadu writes Tamil,
 # older customers in Uttar Pradesh and Bihar write Hindi, half of the north writes Hinglish.
@@ -42,10 +43,12 @@ def open_for(
     A failed attempt that is still open gets the question for its reason. Otherwise we say how
     the delivery stands, and the customer can still change it.
     """
+    reason = Reason.parse(event.reason_code)
     normal = open_conversation(
-        Reason.parse(event.reason_code),
+        reason,
         opening_language(event.customer.preferred_language, event.address.city),
         policy,
+        wrong_part(reason, name_of_remark(event.courier_remark)),
     )
     if shipment is None or shipment.status == "NDR":
         return normal

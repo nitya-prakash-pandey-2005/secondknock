@@ -680,6 +680,20 @@ def _with_clear_places(shown: str) -> str:
     return _ON_THE_ROAD.sub(lambda match: " " * len(match[0]), shown)
 
 
+_BARE_HOUSE = re.compile(
+    r"(?i)(?:(?:it is|it's|its|number|no|num|n[o0]\.|h\.? ?no|नंबर|नम्बर|நம்பர்|எண்)[ .:#-]*)*"
+    r"(?P<house>\d{1,4}(?:[-/ ]?[a-z])?(?:[-/]\d{1,4})?|[a-z][-/ ]?\d{1,4}(?:[-/]\d{1,4})?)"
+    r"(?:[ ,]*(?:number|hai|h|he|है|thaan|than|dhaan|தான்|நம்பர்|நம்பர்தான்|sir|ji|जी|please|pls"
+    r"|only|bas|बस|okay|ok))*[ .!]*"
+)
+
+
+def bare_house_number(text: str) -> str | None:
+    """ "302", "12/A" or "302 hai". Only for the answer to "Which house number?"."""
+    found = _BARE_HOUSE.fullmatch(digits_in_figures(clean(text)).strip())
+    return found["house"] if found else None
+
+
 def split_address(text: str, expecting: bool) -> tuple[AddressDraft | None, str]:
     """Return the address and the message without it, so its words cannot be misread."""
     text = digits_in_figures(clean(text))

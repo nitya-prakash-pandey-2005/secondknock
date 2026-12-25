@@ -14,7 +14,7 @@ from itertools import groupby
 from string import Formatter
 from typing import Any
 
-from secondknock.contracts import Language
+from secondknock.contracts import AddressPart, Language
 from secondknock.db.models import Author, Role
 from secondknock.ingest.intake import MADE_UP_NAMES
 from secondknock.replies.render import catalogue
@@ -42,6 +42,8 @@ _PUBLIC_WISHES = frozenset({"date", "slot", "mode", "reason"})
 # After one of these, the customer's next words may be a part of the address.
 _ABOUT_ADDRESS = frozenset(
     {"open_address", "ask_address", "ask_house", "ask_street", "ask_pincode", "detail_address"}
+    | {f"{asks}_{part}" for asks in ("open_address", "ask_only") for part in AddressPart}
+    | {"detail_address_part"}
     | {"pincode_bad_format", "pincode_not_served", "address_unchanged", "ask_what_to_change"}
 )
 # The checks for an address get slow for very long texts.

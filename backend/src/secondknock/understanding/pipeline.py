@@ -12,6 +12,7 @@ from datetime import date, datetime, time
 
 from secondknock.clock import IST, SystemClock
 from secondknock.contracts import (
+    AddressDraft,
     Intent,
     Language,
     Question,
@@ -23,7 +24,7 @@ from secondknock.contracts import (
 from secondknock.replies.render import render_message
 from secondknock.safety.guard import BlockRule, UnsafeOutbound, assert_safe
 from secondknock.safety.masking import KnownValues, mask
-from secondknock.understanding.address import must_stay_local
+from secondknock.understanding.address import bare_house_number, must_stay_local
 from secondknock.understanding.agreement import (
     Agreement,
     agreement,
@@ -172,6 +173,15 @@ def _look_for_a_yes(
     text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
 ) -> tuple[Understanding, Agreement]:
     rules = understand_by_rules(text, expecting_address, today)
+    if house := _only_a_house_number(text, rules, question):
+        address = AddressDraft(line1=house)
+        return replace(
+            rules,
+            intents=frozenset({Intent.ADDRESS}),
+            source="local_address",
+            address=address,
+            needs_clarification=False,
+        ), Agreement.NONE
     if _is_a_known_yes(text, rules, today, question):
         return _only_yes(rules), Agreement.PLAIN
     if shown := what_we_showed(question):
@@ -193,6 +203,20 @@ def _look_for_a_yes(
     if agreed is Agreement.PLAIN:
         read = _as_yes(read)
     return (rules if agreed is Agreement.NONE else read), agreed
+
+
+_ASKS_FOR_THE_HOUSE = frozenset({"open_address_house", "ask_only_house"})
+
+
+def _only_a_house_number(
+    text: str, rules: Understanding, question: Sequence[TemplateRef]
+) -> str | None:
+    """ "302" is a house only right after we have asked for one."""
+    if _ASKS_FOR_THE_HOUSE.isdisjoint(ref.key for ref in question):
+        return None
+    if rules.address or rules.day or rules.on_date or rules.slot or rules.question:
+        return None
+    return bare_house_number(text)
 
 
 # These say what the customer wants, and none of it fits a yes.
