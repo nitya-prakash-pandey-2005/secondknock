@@ -58,7 +58,13 @@ class Everything(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         safe = logging.getLogger().handlers[0].format(record)
-        self.lines.append(f"{safe} {record.getMessage()} {record.__dict__!r}")
+        # The digits of a clock or a thread look like a pincode now and then.
+        parts = {
+            name: value
+            for name, value in vars(record).items()
+            if not isinstance(value, float) and name != "thread"
+        }
+        self.lines.append(f"{safe} {record.getMessage()} {parts!r}")
 
 
 @pytest.fixture
