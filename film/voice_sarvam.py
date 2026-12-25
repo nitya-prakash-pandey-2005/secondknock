@@ -30,6 +30,8 @@ def ask(text: str, language: str, speaker: str, model: str, pace: float) -> byte
     request = urllib.request.Request(URL, json.dumps(body).encode(), {
         "api-subscription-key": os.environ["SARVAM_API_KEY"], "Content-Type": "application/json"})
     try:
+        # URL is the fixed https address above.
+        # nosemgrep
         with urllib.request.urlopen(request, timeout=90) as answer:
             return base64.b64decode(json.load(answer)["audios"][0])
     except urllib.error.HTTPError as error:
@@ -62,7 +64,7 @@ def main() -> None:
              "bulbul:v3" if line.get("who") == "customer" else args.model)
             for line in lines if not args.only or line["id"] in args.only.split(",")
         ]
-    marks = {job[0]: hashlib.sha1(repr((job[1:], args.pace)).encode()).hexdigest() for job in jobs}
+    marks = {job[0]: hashlib.sha256(repr((job[1:], args.pace)).encode()).hexdigest() for job in jobs}
     jobs = [job for job in jobs if args.only or done.get(job[0]) != marks[job[0]]]
 
     letters = sum(len(job[1]) for job in jobs)

@@ -21,6 +21,20 @@ jobs:
           docker run --rm -v "$PWD:/repo:ro"
           ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
           git /repo --redact --no-banner --verbose
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Searches for risky code. It runs here, and sends no code anywhere.
+      - run: >-
+          uvx semgrep@1.190.0 scan --error --metrics off --disable-version-check
+          --config p/python --config p/typescript --config p/react --config p/security-audit
+          --config p/owasp-top-ten --config p/dockerfile --config p/github-actions
+          --exclude evals/sets .
   packages:
     runs-on: ubuntu-latest
     timeout-minutes: 10
