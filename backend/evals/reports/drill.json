@@ -1,6 +1,6 @@
 {
  "kind": "drill",
- "code_version": "08504d02f70ee5acdda7f9a6df6e66ff002a25fe",
+ "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
  "sets": [
   "Set A",
   "Set B"
@@ -8,7 +8,7 @@
  "messages_as_they_are": {
   "conversations": 575,
   "messages": 1171,
-  "requests": 81,
+  "requests": 79,
   "requests_with_personal_data": 0,
   "blocked_by_guard": 0
  },

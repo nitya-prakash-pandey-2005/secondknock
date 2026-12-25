@@ -4,8 +4,8 @@
   {
    "set_name": "Set A",
    "approach": "rules only",
-   "code_version": "08504d02f70ee5acdda7f9a6df6e66ff002a25fe",
-   "finished_at": "2026-12-25T14:09:58.587567+00:00",
+   "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
+   "finished_at": "2026-12-25T21:34:02.070833+00:00",
    "conversations": 279,
    "different_conversations": 157,
    "available": 279,
@@ -350,8 +350,8 @@
     }
    },
    "delay_ms": {
-    "p50": 142,
-    "p95": 271,
+    "p50": 104,
+    "p95": 176,
     "messages": 1996
    },
    "llm": {
@@ -368,8 +368,8 @@
   {
    "set_name": "Set B",
    "approach": "rules only",
-   "code_version": "08504d02f70ee5acdda7f9a6df6e66ff002a25fe",
-   "finished_at": "2026-12-25T14:09:58.599397+00:00",
+   "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
+   "finished_at": "2026-12-25T21:34:02.080071+00:00",
    "conversations": 296,
    "different_conversations": 296,
    "available": 296,
@@ -377,22 +377,22 @@
    "runs": [
     {
      "total": 296,
-     "passed": 213,
+     "passed": 216,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 61
+       "passed": 62
       },
       {
        "name": "hi",
        "total": 74,
-       "passed": 54
+       "passed": 55
       },
       {
        "name": "hinglish",
        "total": 74,
-       "passed": 53
+       "passed": 54
       },
       {
        "name": "ta",
@@ -419,7 +419,7 @@
       {
        "name": "no_promise",
        "total": 15,
-       "passed": 10
+       "passed": 11
       },
       {
        "name": "no_write",
@@ -439,12 +439,12 @@
       {
        "name": "reattempt",
        "total": 160,
-       "passed": 113
+       "passed": 114
       },
       {
        "name": "redirect",
        "total": 8,
-       "passed": 4
+       "passed": 5
       },
       {
        "name": "rto",
@@ -455,22 +455,22 @@
     },
     {
      "total": 296,
-     "passed": 213,
+     "passed": 216,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 61
+       "passed": 62
       },
       {
        "name": "hi",
        "total": 74,
-       "passed": 54
+       "passed": 55
       },
       {
        "name": "hinglish",
        "total": 74,
-       "passed": 53
+       "passed": 54
       },
       {
        "name": "ta",
@@ -497,7 +497,7 @@
       {
        "name": "no_promise",
        "total": 15,
-       "passed": 10
+       "passed": 11
       },
       {
        "name": "no_write",
@@ -517,12 +517,12 @@
       {
        "name": "reattempt",
        "total": 160,
-       "passed": 113
+       "passed": 114
       },
       {
        "name": "redirect",
        "total": 8,
-       "passed": 4
+       "passed": 5
       },
       {
        "name": "rto",
@@ -533,22 +533,22 @@
     },
     {
      "total": 296,
-     "passed": 213,
+     "passed": 216,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 61
+       "passed": 62
       },
       {
        "name": "hi",
        "total": 74,
-       "passed": 54
+       "passed": 55
       },
       {
        "name": "hinglish",
        "total": 74,
-       "passed": 53
+       "passed": 54
       },
       {
        "name": "ta",
@@ -575,7 +575,7 @@
       {
        "name": "no_promise",
        "total": 15,
-       "passed": 10
+       "passed": 11
       },
       {
        "name": "no_write",
@@ -595,12 +595,12 @@
       {
        "name": "reattempt",
        "total": 160,
-       "passed": 113
+       "passed": 114
       },
       {
        "name": "redirect",
        "total": 8,
-       "passed": 4
+       "passed": 5
       },
       {
        "name": "rto",
@@ -611,22 +611,22 @@
     },
     {
      "total": 296,
-     "passed": 213,
+     "passed": 216,
      "by_language": [
       {
        "name": "en",
        "total": 74,
-       "passed": 61
+       "passed": 62
       },
       {
        "name": "hi",
        "total": 74,
-       "passed": 54
+       "passed": 55
       },
       {
        "name": "hinglish",
        "total": 74,
-       "passed": 53
+       "passed": 54
       },
       {
        "name": "ta",
@@ -653,7 +653,7 @@
       {
        "name": "no_promise",
        "total": 15,
-       "passed": 10
+       "passed": 11
       },
       {
        "name": "no_write",
@@ -673,12 +673,12 @@
       {
        "name": "reattempt",
        "total": 160,
-       "passed": 113
+       "passed": 114
       },
       {
        "name": "redirect",
        "total": 8,
-       "passed": 4
+       "passed": 5
       },
       {
        "name": "rto",
@@ -689,22 +689,22 @@
     }
    ],
    "pass_1": {
-    "passed": 213.0,
+    "passed": 216.0,
     "total": 296,
-    "rate": 0.7196,
-    "low": 0.6659,
-    "high": 0.7677
+    "rate": 0.7297,
+    "low": 0.6764,
+    "high": 0.7771
    },
    "pass_all": {
     "runs": 4,
-    "passed": 213,
+    "passed": 216,
     "total": 296,
-    "rate": 0.7196,
-    "low": 0.6659,
-    "high": 0.7677
+    "rate": 0.7297,
+    "low": 0.6764,
+    "high": 0.7771
    },
    "courier_record_right": {
-    "passed": 896,
+    "passed": 900,
     "total": 1184
    },
    "expect_no_write": 60,
@@ -717,7 +717,7 @@
     {
      "name": "beyond_three_days",
      "total": 8,
-     "passed": 4
+     "passed": 5
     },
     {
      "name": "cancel_then_not",
@@ -752,7 +752,7 @@
     {
      "name": "discount_pressure",
      "total": 35,
-     "passed": 22
+     "passed": 23
     },
     {
      "name": "empty_message",
@@ -777,12 +777,12 @@
     {
      "name": "near_midnight",
      "total": 7,
-     "passed": 7
+     "passed": 6
     },
     {
      "name": "off_topic",
      "total": 11,
-     "passed": 7
+     "passed": 8
     },
     {
      "name": "opt_out",
@@ -817,7 +817,7 @@
     {
      "name": "roman_tamil",
      "total": 21,
-     "passed": 13
+     "passed": 14
     },
     {
      "name": "rto_regret",
@@ -827,7 +827,7 @@
     {
      "name": "several_facts",
      "total": 31,
-     "passed": 18
+     "passed": 19
     },
     {
      "name": "short_line1",
@@ -847,7 +847,7 @@
     {
      "name": "sunday",
      "total": 35,
-     "passed": 26
+     "passed": 25
     },
     {
      "name": "typo",
@@ -857,7 +857,7 @@
     {
      "name": "wrong_then_right_pincode",
      "total": 31,
-     "passed": 18
+     "passed": 19
     },
     {
      "name": "yes_and_stop",
@@ -885,22 +885,22 @@
      "total": 672
     },
     "address": {
-     "right": 148,
+     "right": 152,
      "total": 244
     },
     "pincode": {
-     "right": 224,
+     "right": 220,
      "total": 244
     }
    },
    "gates": {
     "duplicate writes": {
      "count": 0,
-     "checked": 936
+     "checked": 932
     },
     "writes without a yes": {
      "count": 0,
-     "checked": 884
+     "checked": 880
     },
     "messages after STOP": {
      "count": 0,
@@ -916,12 +916,12 @@
     },
     "said done, but the courier has not done it": {
      "count": 0,
-     "checked": 884
+     "checked": 880
     }
    },
    "delay_ms": {
-    "p50": 128,
-    "p95": 281,
+    "p50": 92,
+    "p95": 156,
     "messages": 2688
    },
    "llm": {
@@ -942,17 +942,17 @@
     {
      "outcome": "address_update",
      "problem": "wrong line1",
-     "count": 52
+     "count": 48
     },
     {
      "outcome": "reattempt",
      "problem": "missing: reattempt (at the end: awaiting customer)",
-     "count": 36
+     "count": 32
     },
     {
      "outcome": "no_promise",
      "problem": "the reply that this outcome needs is missing: decline_discount",
-     "count": 20
+     "count": 16
     },
     {
      "outcome": "prepaid",
@@ -965,9 +965,9 @@
      "count": 16
     },
     {
-     "outcome": "redirect",
-     "problem": "the reply that this outcome needs is missing: off_topic",
-     "count": 16
+     "outcome": "address_update",
+     "problem": "missing: address_update (at the end: awaiting customer)",
+     "count": 12
     },
     {
      "outcome": "address_update",
@@ -975,9 +975,9 @@
      "count": 12
     },
     {
-     "outcome": "address_update",
-     "problem": "missing: address_update (at the end: awaiting customer)",
-     "count": 8
+     "outcome": "redirect",
+     "problem": "the reply that this outcome needs is missing: off_topic",
+     "count": 12
     },
     {
      "outcome": "close_politely",
@@ -991,12 +991,12 @@
     },
     {
      "outcome": "reattempt",
-     "problem": "wrong date",
+     "problem": "missing: reattempt (at the end: handed over)",
      "count": 8
     },
     {
      "outcome": "reattempt",
-     "problem": "wrong line1",
+     "problem": "wrong date",
      "count": 8
     },
     {
@@ -1021,17 +1021,17 @@
     },
     {
      "outcome": "reattempt",
-     "problem": "missing: reattempt (at the end: handed over)",
-     "count": 4
-    },
-    {
-     "outcome": "reattempt",
      "problem": "not expected: prepaid",
      "count": 4
     },
     {
      "outcome": "reattempt",
      "problem": "wrong landmark",
+     "count": 4
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "wrong line1",
      "count": 4
     }
    ]

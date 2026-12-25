@@ -154,7 +154,8 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 25 Dec | 5e91d8a | `compare`, `run --drill` | Before the release with corrected pincodes and house numbers: the same 213 of 296, all gates 0, no personal data in 591 requests. The laptop ran short of memory: a first try ended before a result, and `run --faults` was cut off. A third try was stopped by hand in its first minute. None of these three showed a number |
 | 25 Dec | e495bb3 | `compare --sets b --runs 1 --llm-calls 250` | Does Sarvam help where the rules cannot read a message? The limit of calls made the sample 40 conversations. Rules only: 31 of 40. Rules and Sarvam: also 31 of 40, one better and one worse, after 11 calls. All gates 0. So there is no proof that it helps, and the live server stays with the rules only |
 | 25 Dec | d042d1c | `compare` | After the fix for a no that comes after the booking: the same 213 of 296, all gates 0. The run was stopped by hand before the courier failures and the drill, because "yesterday evening" as a whole message got a better answer in the meantime |
-| 25 Dec | 08504d0 | `compare`, `run --faults`, `run --drill` | With that answer: again 213 of 296, with and without courier failures, all gates 0, no personal data in 591 requests. All reports in `reports/` are from this run |
+| 25 Dec | 08504d0 | `compare`, `run --faults`, `run --drill` | With that answer: again 213 of 296, with and without courier failures, all gates 0, no personal data in 591 requests |
+| 26 Dec | 95c9ff5 | `compare`, `run --faults`, `run --drill` | Before the release with the warm tone, Telegram's order of messages and a wider list of ways to say yes: 216 of 296, with and without courier failures, all gates 0, no personal data in 589 requests. All reports in `reports/` are from this run |
 
 ### What was learned from it
 
@@ -163,15 +164,15 @@ after STOP. A missed STOP is a legal problem, so the STOP rules were widened on 
 (95c45da). The new phrases were invented for that, and nobody opened the conversations for it. Still,
 the next result on these 2 conversations is not a first look any more.
 
-From 24 to 25 December, for each of the 296 conversations in one run:
+From 24 to 26 December, for each of the 296 conversations in one run:
 
-| | 1e206f1 | 36d6c68 | 305d336 to 08504d0 |
-|---|---|---|---|
-| Right from start to end | 138 | 211 | 213 |
-| An action is missing, mostly because we asked again | 121 | 49 | 49 |
-| A wrong detail or action reached the courier, after a yes to exactly that | 21 | 25 | 23 |
-| of these in the first line or landmark of an address | 17 | 21 | 19 |
-| The kind of reply is wrong | 16 | 11 | 11 |
+| | 1e206f1 | 36d6c68 | 305d336 to 08504d0 | 95c9ff5 |
+|---|---|---|---|---|
+| Right from start to end | 138 | 211 | 213 | 216 |
+| An action is missing, mostly because we asked again | 121 | 49 | 49 | 50 |
+| A wrong detail or action reached the courier, after a yes to exactly that | 21 | 25 | 23 | 21 |
+| of these in the first line or landmark of an address | 17 | 21 | 19 | 17 |
+| The kind of reply is wrong | 16 | 11 | 11 | 9 |
 
 So the bot now finishes many more conversations, and a few more of them with a wrong address line.
 The practice files were written without opening Set B. The delay for a message rose from 54 to 141 ms

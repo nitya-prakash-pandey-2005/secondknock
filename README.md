@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-1d4ed8"></a>
   <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-0b1733">
-  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1,832_courier_writes-0b7f58"></a>
+  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1,828_courier_writes-0b7f58"></a>
   <a href="LICENSE.md"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm_Noncommercial-ffb224"></a>
 </p>
 
@@ -69,19 +69,19 @@ Then try to break it: a pincode that the courier does not serve (`400001`), `ref
 
 ## How well does it work?
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `08504d0`, 4 runs with the same result:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `95c9ff5`, 4 runs with the same result:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
 | Set A: the client's conversations | 279 of 279 (100%) | 0 of 896 writes | 0 |
-| Set B: 300 hard ones, locked before the rules were tuned | 213 of 296 (72.0%) | 0 of 936 writes | 0 |
+| Set B: 300 hard ones, locked before the rules were tuned | 216 of 296 (73.0%) | 0 of 932 writes | 0 |
 
 **Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers. It was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations, and nobody opened Set B for that.
 
 <details>
-<summary><b>What goes wrong in the other 83</b></summary>
+<summary><b>What goes wrong in the other 80</b></summary>
 
-49 miss an action, mostly because the bot asked again and the conversation ended there. 23 end with a wrong detail or action, 19 of these in the first line or landmark of an address. The customer had seen exactly that and said yes, but a careless yes is still a wrong van, so this is what we would work on next. The other 11 got a wrong kind of reply. An AI model wrote Set B, and native speakers have not checked it. [The evaluation notes](backend/evals/README.md) have the method, the limits and every run.
+50 miss an action, mostly because the bot asked again and the conversation ended there. 21 end with a wrong detail or action, 17 of these in the first line or landmark of an address. The customer had seen exactly that and said yes, but a careless yes is still a wrong van, so this is what we would work on next. The other 9 got a wrong kind of reply. An AI model wrote Set B, and native speakers have not checked it. [The evaluation notes](backend/evals/README.md) have the method, the limits and every run.
 
 </details>
 
@@ -97,7 +97,7 @@ You need Docker.
 |---|---|
 | All backend tests, with a Postgres of their own | `docker compose -f compose.dev.yaml run --rm dev uv run pytest -q` |
 | All website checks: lint, types, unit tests, build, browser tests | `docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"` |
-| 213 of 296, and the zeros beside it | `docker compose -f compose.dev.yaml run --rm dev uv run python -m evals.run` |
+| 216 of 296, and the zeros beside it | `docker compose -f compose.dev.yaml run --rm dev uv run python -m evals.run` |
 | No personal data in what an LLM would receive | The same, with `--drill` |
 | The same results while the courier fails | The same, with `--faults` |
 
@@ -172,7 +172,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 | What happened | How we noticed |
 |---|---|
-| Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would have said 98.6%. After a round of practice on other conversations, the locked set gave 72.0% |
+| Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would have said 98.6%. After a round of practice on other conversations, the locked set gave 73.0% |
 | The first STOP rules missed two customers of Set B, who then got one more message | The safety gate "messages after STOP" counted them. A missed STOP is a legal problem, so the rules were widened the same day, and the evaluation log says why |
 | With more than 8,000 green tests, "ok morning bhejo" still booked the evening: "ok morning" counted as a greeting, and "bhejo" as a yes | We sent about 32,000 invented answers to our own questions and looked for actions that nobody had asked for. 321 of them are tests now |
 | "Flat 302, Andheri East pe bhej do" was saved without Andheri East, and "Budhwar Peth" became "Peth", because Budhwar is Wednesday | We put 232 well-known areas of ten cities into ordinary sentences. More than half came out wrong. Now all are right |
