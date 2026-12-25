@@ -143,7 +143,7 @@ NO_STOP_ALONE = """
     mera number badal do|mera number hata do aur naya number likho
     remove my number and add the new one, new number is with my wife|old number hata do
     purana number hata do|driver ka number delete karo|mera order hata do
-    parcel list se hata do|mera naam list se hata do|mera number galat hai
+    parcel list se hata do|mera number galat hai|block C, 4th floor|road block hai
     mera number le lo|message mil gaya|message nahi aana tha kya|message nahi aaya
     koi message nahi mila|message bhejo na|message karo na|message kar do|message bhejna
     whatsapp karo|whatsapp pe bhejo|raat ko message mat karna|kal message mat karna
@@ -209,3 +209,16 @@ def test_no_look_alike_blocks_a_customer(before: str) -> None:
 @pytest.mark.parametrize("text", phrases(NO_STOP) + phrases(NO_STOP_ALONE))
 def test_a_look_alike_alone_blocks_nobody(text: str) -> None:
     assert not is_opt_out(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    phrases("""
+    mera naam list se hata do|apni list se mera naam hata do|मेरा नाम लिस्ट से हटा दो
+    is number par message mat karo|mujhse contact mat karo|मुझसे संपर्क मत करो
+    என்னை தொடர்பு கொள்ள வேண்டாம்|இந்த நம்பருக்கு மெசேஜ் பண்ணாதீங்க
+    please block karo|ब्लॉक कर दो|message mat karo, dhanyawad
+    """),
+)
+def test_other_ways_to_say_leave_me_out(text: str) -> None:
+    assert is_opt_out(text)

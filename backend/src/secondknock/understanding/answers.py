@@ -167,8 +167,10 @@ def _without_ending(word: str) -> str | None:
 
 # "To the address" and "in the evening" are one word each. Only for things: "avarukku" gives the
 # parcel to somebody else.
-_CASES = ("ku", "uku", "la", "ila")
-_NAMES_OF_THINGS = "address mugavari parcel order time neram delivery number online upi gpay"
+_CASES = ("ku", "uku", "la", "ila", "ai")
+_NAMES_OF_THINGS = (
+    "address mugavari parcel order time neram delivery number online upi gpay payment"
+)
 _THINGS = frozenset(map(tamil_key, _NAMES_OF_THINGS.split()))
 
 
@@ -290,7 +292,21 @@ def _set(words: str) -> frozenset[str]:
 
 _AT = frozenset({"par", "pr", "पर"})
 _PLACES_TO_BE_AT = frozenset(
-    map(hindi_key, ("ghar", "ghr", "phone", "time", "samay", "address", "pate"))
+    map(
+        hindi_key,
+        (
+            "ghar",
+            "ghr",
+            "phone",
+            "time",
+            "samay",
+            "address",
+            "pate",
+            "payment",
+            "online",
+            "option",
+        ),
+    )
 )
 _NOT_BEFORE_CASH = frozenset(
     map(hindi_key, ("my", "mera", "mere", "hamara", "apna", "en", "ennoda"))
@@ -304,6 +320,7 @@ _ASKED_ABOUT = fold(
 _FUTURE = frozenset({"will", "ill", "shall", "can", "going", "gonna", "would"})
 _WE = frozenset({"i", "we", "maine", "मैंने", "hum", "naan", "நான்"})
 _REALLY_READY = frozenset(map(hindi_key, ("ready", "taiyar", "redi"))) | {"thayaar", "தயார்"}
+_WILL_DO_IT = frozenset(map(tamil_key, ("pannuren", "panren", "pannidren", "pannikaren")))
 _THEN = ("to", "toh", "तो")
 _ALWAYS = _set("yes fine isee go bring be take thanks oh small service aux you want kept")
 _TIME = "time"
@@ -363,7 +380,9 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
         case "reason" | "drop" | "soon" if returns:
             return True
         case "soon":
-            return WriteOp.PREPAID in shown.ops
+            # "Yes, book it now" agrees. "Yes, send it now" wants an earlier day than we showed.
+            books = "go" in tags and "bring" not in message and bool(message & {"yes", "fine"})
+            return WriteOp.PREPAID in shown.ops or books
         case "living" | "rightplace":
             # "Send it to the correct address" says that the one we have is wrong.
             return WriteOp.ADDRESS in shown.ops
@@ -406,7 +425,9 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
         case "nocash":
             return WriteOp.PREPAID in shown.ops
         case "fast":
-            return "go" in tags and "bring" not in tags
+            # "Yes, hurry" agrees. "Send it fast" alone may want an earlier day than we showed.
+            does_it = "bring" not in tags and bool(tags & {"go", "change"} or "pay" in message)
+            return bool(message & {"yes", "fine"}) or does_it
         case "keepit":
             # "Kal shaam ka rakh lo" sets the time, and "rakh lo" alone gives the parcel away.
             return _TIME in tags
@@ -418,22 +439,29 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
                 return False
             return bool(tags & {"ready", "payer"})
         case "ready" if WriteOp.PREPAID in shown.ops:
-            return "pay" in tags
+            # "Sari pannuren" is "OK, I will do it". "OK, I will give it" may be cash.
+            does_it = tamil_key(word.text) in _WILL_DO_IT and bool(message & {"yes", "fine"})
+            return "pay" in tags or does_it
         case "ready":
             return bool(tags & {"cash", "number"}) or hindi_key(word.text) in _REALLY_READY
         case "number":
             return bool(tags & {"cash", "ready"}) or word.text in shown.address
+        case "just":
+            # "Book it, that is all". "Haan bas" alone may mean "enough".
+            about_address = WriteOp.ADDRESS in shown.ops and _points_at_the_address(part)
+            return bool(message & {"fine", "go", "bring"}) or about_address
         case "hm":
             return bool(message & {"yes", "go"})
         case "now":
-            return returns or "living" in tags or ("fine" in tags and "bring" not in tags)
+            agrees = bool(tags & {"fine", "go"}) and "bring" not in tags
+            return returns or "living" in tags or agrees
         case "change":
             return _may_change(shown, part)
         case "new":
             return WriteOp.ADDRESS in shown.ops
-        case "pay":
+        case "pay" | "chalu":
             return WriteOp.PREPAID in shown.ops
-        case "turnback" | "unwanted":
+        case "turnback" | "unwanted" | "seller":
             return returns
         case "drop":
             # "Leave it, bring it tomorrow at noon": they give up the discount, not the parcel.
@@ -462,6 +490,9 @@ def _agrees(part: _Part, shown: Shown) -> bool:
     agreeing = {"yes", "fine", "go"}
     agreeing |= {"turnback", "unwanted"} if WriteOp.RTO in shown.ops else {"bring"}
     if WriteOp.ADDRESS in shown.ops and _points_at_the_address(part):
+        return True
+    if shown.ops == {WriteOp.PREPAID} and "change" in part.tags:
+        # "Switch to online please" is what we have just offered. `may_mean_cash` came before.
         return True
     return bool(part.tags & agreeing)
 
@@ -512,9 +543,16 @@ _ADDRESS_WORDS = frozenset(
 )
 
 
+# "Do it fast" orders. "Do you" and "do they" ask.
+_DO_IT = (("do", "it"), ("do", "this"), ("do", "that"))
+
+
 def _asks(part: Typed) -> bool:
     if part.question:
-        return True
+        # "Monday evening? Yes, that is fine": they only repeat the day.
+        return not all(_time_of(word) is not None for word in part.words)
+    if part.words[:2] in _DO_IT:
+        return False
     return part.words[0] in _ASKS and len(part.words) > 1 and part.words[1] in _ASKED_ABOUT
 
 
@@ -557,14 +595,30 @@ def _time_fits(parts: Sequence[_Part], shown: Shown, today: date) -> bool:
     slots = {name for name in said if name in {slot.value for slot in Slot}}
     if "tonight" in said:
         slots.add(Slot.EVENING.value)
-    if any(name and name.startswith("hour_") for name in said) or not slots <= {shown.slot.value}:
-        # We book a part of the day. Who says "yes, 6 pm" may expect the van at six.
+    # "Yes, 6 pm" fits the evening that we showed. The proposal said that no hour is promised.
+    slots |= {name.removeprefix("hour_") for name in said if name and name.startswith("hour_")}
+    if not slots <= {shown.slot.value}:
         return False
-    days = [date_of(name, today) if name else None for name in said if name not in slots]
+    not_days = {*slots, *(f"hour_{slot}" for slot in slots)}
+    days = [date_of(name, today) if name else None for name in said if name not in not_days]
     if shown.day in days:
         # "Oh, tomorrow is Sunday. OK, Monday": we never come on a Sunday.
         days = [day for day in days if day is None or day.weekday() != _SUNDAY]
     return set(days) <= {shown.day}
+
+
+def _repeats_all_of_it(parts: Sequence[_Part], shown: Shown) -> bool:
+    """ "Saturday afternoon", to "Saturday 16 January, afternoon. Is this right?".
+
+    Only the day and the slot together, because one of them alone may be the start of a change.
+    `_time_fits` has compared both with what we showed.
+    """
+    if shown.ops != {WriteOp.REATTEMPT}:
+        return False
+    words = [word for part in parts for word in part.words if _is_time(word)]
+    said = [_time_of(word.text) or word.tag for word in words]
+    slots = {slot.value for slot in Slot}
+    return any(name in slots for name in said) and any(name not in slots for name in said)
 
 
 def _is_time(word: _Word) -> bool:
@@ -620,13 +674,16 @@ def says_yes(text: str, shown: Shown, today: date) -> bool:
     tamil = speaks_tamil([word for part in before for word in part.words])
     if any(_asks(part) or _sets_a_condition(part, tamil) for part in before):
         return False
-    parts = _with_drops_joined([_read(part, tamil, shown) for part in before])
-    if not _time_fits(parts, shown, today):
+    if not _time_fits([_read(part, tamil, shown) for part in before], shown, today):
         return False
+    # "Tomorrow evening?" asks, so it agrees to nothing. What comes after it may.
+    before = tuple(part for part in before if not part.question)
+    parts = _with_drops_joined([_read(part, tamil, shown) for part in before])
     message = frozenset(tag for part in parts for tag in part.tags)
     if _is_only_yes_so(text, message):
         return False
-    return any(_agrees(part, shown) for part in parts) and all(
+    agrees = any(_agrees(part, shown) for part in parts) or _repeats_all_of_it(parts, shown)
+    return agrees and all(
         _is_harmless(part, i, shown, message) for part in parts for i in range(len(part.words))
     )
 
@@ -665,6 +722,27 @@ def wants_the_opposite(text: str, shown: Shown) -> bool:
     )
     waits = joined & {"bring", "want"} or tags & {"bring", "want", "cash"}
     return at_home or bool(waits) or _has_sound(words, _DELIVERY | _TO_TAKE)
+
+
+def sends_it_either_way(text: str) -> bool:
+    """ "Yes, send it" after "It goes back to the seller, is that right?".
+
+    To the seller or to the customer? "Bring it" and "I want it" leave no doubt.
+    """
+    words = split_words(fold(text))
+    tamil = speaks_tamil(words)
+    tags = {everyday_tag(word, tamil) for word in words}
+    brings = [word for word in words if everyday_tag(word, tamil) == "bring"]
+    return (
+        bool(brings)
+        and all(_SENDS.match(word) for word in brings)
+        and bool(tags & {"yes", "fine"})
+        and tags <= _NOTHING_BUT_SEND_IT
+    )
+
+
+_SENDS = re.compile(r"send|bhej|bhj|भेज|anup|anupp|அனுப்")
+_NOTHING_BUT_SEND_IT = frozenset({"yes", "fine", "bring", "aux", "thanks", "you", "small"})
 
 
 def may_mean_cash(text: str) -> bool:

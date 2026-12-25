@@ -36,7 +36,8 @@ pay: online upi gpay phonepe paytm card netbanking link payment prepaid qr
 new: new updated
 now: now
 hm: hmm hm mm mmm umm um haha hahaha hehe lol
-fast: quick quickly fast asap
+fast: quick quickly fast hurry asap
+soon: immediately
 say: says said saying told
 thanks: thanks thank thankyou thx ty tysm tq cheers appreciate grateful bye goodbye regards welcome
 noted: understood
@@ -58,6 +59,9 @@ turnback: reject refuse cancelling returning
 detail: landmark pincode pin
 away: outside away out office work shop village
 other: sat
+seller: seller sender
+thanks: assistance cooperation
+small: arrangement
 """
 
 HINDI = """
@@ -73,10 +77,10 @@ go: krdo krdena krdijiye krlo kr krna krden kardijiyega karwado karwao karen kar
 go: laga likho likh likhlo save sev nota
 bring: bhej bhejo bhejna bhejiye bhejiyega bhejdo bhejdena bhejen bhejwa bhijwa bhijwao bhijwana
 bring: bhjdo bhj bhjo bhijwado lao laao laana lana laiye laiyega lado aao aana aaiye aaiyega aajao
-bring: aajana aajaiye pahucha bhejne deliver
+bring: aajana aajaiye aaja aajaa pahucha bhejne deliver
 bring: pahuncha pahunchao pahunchado dena dedo dedena dijiye dijiyega
 go_on: jao jana jaiye jaiyega jaana
-aux: do de den dein lo lijiye lijiyega lena
+aux: do de den dein lo lijiye lijiyega lena len
 le: le
 la: la
 aa: aa
@@ -95,6 +99,7 @@ person: mummy mammi maa papa pita pitaji behen bahan didi bhabhi patni pati biwi
 person: husband wife beti bachche bachcha saas sasur bahu dadi dada nani nana chacha chachi mausi
 person: bua devar devrani jeth jethani dost parivar family log nanad nand jija jijaji jiju saali
 person: bhanja bhanji bhatija bhatiji pota poti damaad naukar naukrani kaamwali ammi abbu abba
+person: ladka ladki
 person: dadaji dadiji nanaji naniji chachaji chachiji mausiji buaji bhabhiji taiji taauji mama mami
 person: bete bitiya bachchi rishtedaar kirayedaar khala phupho
 you: bhai bhaiya bhaisahab sahab sar sir madam medam yaar beta baba boss mitra
@@ -105,13 +110,14 @@ pay: prepaid online onlain upi yupiai gpay jipe fonpe paytm card kard link payme
 change: update badal badlo badaldo change chenj hata hatao hatado
 new: naya nayi naye
 now: ab
-soon: abhi
+soon: abhi turant
 say: bola boli bole
 aux: raha rahi rahe
-fast: jaldi fataafat turant
+fast: jaldi fataafat
 drop: chhodo chhod rehne
-oh: oh o are arey chalo chaliye maaf maafi sorry sori
-thanks: dhanyavad shukriya thanks meherbani namaste namaskar aabhar
+fine: chalo chaliye
+oh: oh o are arey maaf maafi sorry sori
+thanks: dhanyavad shukriya thanks meherbani namaste namaskar aabhar थैंक्स थैंक्यू थैंकयू
 small: ko ka ki ke ye yeh yahi yehi isi wahi vahi usi woh wo vo jo bhi hi to toh na me mein main hum
 small: ham mujhe muje hame hamein mera meri mere hamara hamari hamare apna apni apne aap aapka
 small: aapki aapke aapne maine humne sab sabhi dono donon teeno teenon h sara sare saari se pe wala
@@ -136,13 +142,18 @@ away: bahar gaon office ofis dukaan dukan kaam shehar safar market taala
 detail: landmark laindmark pinkod pinkode pincode
 thanks: pranam salaam kripa meharbani mehrbani
 small: badi bada bade yahan yahin idhar saath likha hamko humko kripya kripaya krupya please pate
+small: ise isko
+just: bas
+chalu: chalu
+seller: vikreta selar sendar seller sender
+change: svich
 """
 
 TAMIL = """
 yes: ஆமா ஆமாம் ஆம் ஆமாங்க
 you: அம்மா அப்பா அண்ணா அக்கா
 fine: சரி சரிங்க சரிப்பா சரிமா சரிதான் sari sary seri serii
-oh: சாரி சாரிங்க saari sorry sori sry
+oh: அட சாரி சாரிங்க saari sorry sori sry
 yes: aama aamaanga aam aamaam aamaapa aamaappa es kandippa kandippaaga nichayam thaaraalama
 yes: urudhi
 fine: saringa seringa sarippa serippa sarithaan seridhaan sarithaanga oke okay karekt
@@ -184,7 +195,8 @@ person: veettukkaarar veetukaaranga pondatti ponnu paiyan payyan pasanga magan m
 person: marumagan maamiyaar maamanaar family kudumbam ellaarum ellorum naathanaar nathanaar anni
 person: machini machinichi kozhundhan kozhundhanaar peran pethi veettukkaaramma veetukaaramma
 person: periyavar periyavanga pasangal kozhandhainga velakkaari velaikkaari friend
-any: yaaraavadhu yaaraavathu yaaraachum yaaraachu edhuvum
+any: yaaraavadhu yaaraavathu yaaraachum yaaraachu edhuvum yaravudhu yaarachum yaaro yaarum
+any: oruthar oruththar oruthanga oruththanga oruvar oruththavanga aala aalu
 you: amma appa akka anna thambi aiyaa ayya saar sir sar bro boss machi machaan thala thalaiva
 cash: panam kaasu kaash kesh cash
 ready: ready redi readya rediya readiya readyaa thayaar thayaaraaga vachirukken vechirukken
@@ -193,16 +205,19 @@ ready: vechiruppen eduthu vachu kudukkuren kudukkiren kudukkaren kuduthuduven ku
 ready: kuduppen tharen tharuven
 ready: pannidren pannuren panren pannidaren pannikaren kattidren katturen kattiduren
 pay: online aanlain upi gpay jipe ponpe paytm card kaard link payment pement
+change: maathungappa maathidungappa
 change: update maathunga maathidunga maathirunga maathu maathidu change
 new: pudhu puthu pudhiya puthiya
 now: ippo ippa ippodhu
 say: sonnaanga sonnaaru solraanga solraaru sollitaanga
 hm: mm mmm hmm
-fast: seekiram seekiramaa sikkiram sikiram vegamaa odane
+fast: seekiram seekiramaa sikkiram sikiram vegamaa seekram
+soon: odane udane
 drop: vidunga vitudunga
 oh: oh o ada adada aiyo ayyo appadiyaa apdiyaa
 noted: purinjidhu purinjudhu puriyudhu
-thanks: nandri vanakkam thanks romba mannichidunga mannikkavum mannikkanum mannichirunga
+thanks: தேங்க்ஸ் தேங்ஸ் டேங்க்ஸ் தேங்க்யூ thanks nandri vanakkam thanks romba
+thanks: mannichidunga mannikkavum mannikkanum mannichirunga
 small: nga ng urgent mukkiyam avasaram avar avanga ava avaru
 small: idhudhaan idhudhaanga adhudhaan adhudhaanga idhuvedhaan
 small: naan nan naanga nga neenga nee namma en ennoda ennudaiya unga ungaloda idhu ithu idhuve
@@ -212,13 +227,13 @@ small: da di pa ma la ku kku ah aa a um nu nnu address adres attras mugavari par
 small: porul order aardar ordar neram time taim naal thethi thedhi kizhamai nambar number veetu
 small: delivery telivari booking pukking kooda
 service: olungaa ozhunga varanum vandhudanum vandhuranum anuppanum
-yes: nichayamaaga nichayamaa urudhiyaaga
+yes: nichayamaaga nichayamaa urudhiyaaga sammadhikkiren othukkiren
 fine: vasadhi vasadhiyaa vasadhiyaaga nalla nallaa suppar porutham oththukkaren othukkuren
 fine: oppukkolgiren etrukkolgiren
 fine: saripaa saridaa sarida serida seridaa okda okpa
 go: fix pannikalaam pannidalaam pannungo pannidungo seinga mudichidunga nadakkattum
 bring: anuppavum kudukkavum kodukkavum varavum varasollunga
-be: ulladhu iruppaan iruppaal irukkaan irukkaa veettukku veetukku
+be: veettila veetlayum ulladhu iruppaan iruppaal irukkaan irukkaa veettukku veetukku
 take: vaangikkolven vaangikkolvaar vaangikkolvaargal vaangikkolvom petrukkolven petrukkolvaar
 take: petrukkolvaargal petrukkolvom petrukkolgiren petrukolven petrukolvaar vaangikkuvaar
 take: vaangikuvaar eduthukkolven eduthukkolvaar
@@ -230,6 +245,7 @@ pay: prepaid prepaidaa aanlainla onlainla gpayla jipela upila yupiaila kaardla k
 ready: vaikkiren vaikkiraen kattidaren kattikkiren
 late: letta
 detail: landmark pinkod pinkodu pincode
+small: konjam adhaiye idhaiye adhai idhai அதை அத இதை இத
 small: enakku engalukku namakku engal ungal naangal neengal avargal idhai idha
 small: nerathil nerathula nerathukku taimukku marakkaama marakkaamal please dhayavuseidhu dhayavu
 small: seidhu
@@ -240,13 +256,15 @@ keepit: vachukonga vachikonga vachukkonga vachikkonga
 but: aana aanaa anaa aanaal aanal ஆனா ஆனால்
 other: podhu pothu bodhu podhula pothula போது maadham matham maasam ஏன்
 small: என்
-go: போடு
+go: போடு புக்கோ புக்க seidhuvidungal seidhuvidunga thodarunga thodarungal
+seller: sellar sellarukku virpanaiyaalar
 """
 
 # `<tag>` stands for any word with that tag, `~` for any number of small words, `?` for one word
 # that nobody knows, such as a name, and `$` for the end of the sentence. What a line says holds for
 # these words together, although alone they may say something else.
 TOGETHER = """
+thanks: थैंक यू | தேங்க் யூ | dhank yu
 fine: <trouble> ~ <unwanted> | <trouble> ~ <nahi> | <not> ~ <trouble>
 fine: <any> ~ <trouble> ~ <nahi> | <not> ~ <any> ~ <trouble> | <nahi> koi <trouble>
 small: <late> ~ <unwanted> | <not> ~ <late> | mat ~ <late> | <late> ~ <nahi> | <late> <dont>
@@ -299,6 +317,14 @@ turnback: <back> ~ <bring> | <bring> ~ <back> | take ~ back | <not> ~ <want>
 turnback: nahi chahiye | nahi hi chahiye | chahiye nahi | chahiye hi nahi | nahi lena | nahi leni
 turnback: lena nahi | leni nahi | lena hi nahi | <bring> <unwanted> | <back> eduthukonga
 turnback: <back> eduthukkonga | <turnback> to ~ seller | <turnback> to ~ shop
+turnback: <bring> ~ <seller> | <bring> <aux> ~ <seller>
+kept: <seller> ~ mat ~ <bring> | <seller> ~ mat ~ <back> ~ <bring> | <seller> ~ <nahi> ~ <bring>
+kept: <seller> ~ <dont> | <seller> ~ <back> ~ <dont> | <seller> ~ <bring> ~ <unwanted>
+kept: <seller> ~ <back> ~ <bring> ~ <unwanted> | dont ~ <bring> ~ <seller>
+kept: dont ~ <bring> ~ <back> ~ <seller> | mat ~ <bring> ~ <seller> | <bring> ~ mat ~ <seller>
+turnback: <back> ~ <seller> ~ <bring> | <seller> ~ <back> ~ <bring> | <seller> ~ <bring>
+turnback: <seller> ke paas ~ <back> ~ <bring> | <back> ~ <seller> ke paas ~ <bring>
+turnback: <back> bechne wale ko ~ <bring> | bechne wale ko ~ <back> ~ <bring>
 turnback: <turnback> to ~ company | <turnback> to ~ store | <turnback> to ~ sender
 turnback: le <go_on> | <back> le <go_on> | <back> ~ <go> | <turnback> ~ <want> | <back> <aux>
 turnback: <turnback> ~ <bring> | <turnback> ~ <go> <bring> | <turnback> ~ <go> <aux>
@@ -307,17 +333,33 @@ kept: <turnback> ~ <unwanted> | <not> ~ <turnback> | mat ~ <turnback> | <turnbac
 other: <turnback> ~ <nahi> ~ <want>
 kept: <turnback> <dont>
 bring: le <bring> | la <aux> | la <bring> | aa <go_on> | <bring> <go_on> | aa <bring>
+go: गो अहेड | गो अहेड् | கோ அஹெட் | முன்னாடி போங்க | munnaadi ponga | aage badha <aux>
+go: aage badhte hai | aage badhta hu | <chalu> <aux> | <chalu> <go> | <go> <chalu> | <fine> ponga
 go: go ahead | go for it | carry on | please do | do it | do that | do this | do so
 go: do the needful | make it
 yes: of course | why not | kyu nahi | kyun nahi | by all means | sure thing
 fine: that works | works for me | works for us | it works | sounds <fine> | looks <fine> | all set
 fine: that is it | thats it | details ~ <fine>
-be: will be there | be there | would be there | is there | are there
+be: will be here | be here | will be there | be there | would be there | is there | are there
 small: have a <fine> day | god bless | god bless you | take care | see you
 noted: i see | i understand | i understood
 small: thanks a lot | from my side | by then | as you said | as i said | my bad | my mistake
 small: good morning | good afternoon | good evening | good night
 small: no need to worry | cant wait | will wait | be waiting | waiting for you | waiting for it
+fast: do it <fast> | do it asap | hurry up | thoda <fast> ~ <go> | thoda sa <fast> ~ <go>
+other: thoda <fast> $ | thoda sa <fast> $ | konjam <fast> $
+fast: <fast> se ho jaye | <fast> ho jaye | thoda <fast> ~ baat
+go: <go> it already | <go> already | chala do | chala dena | chala dijiye | poi <go> | poyi <go>
+bring: <bring> it already | lai do | lai dena | lai dijiye
+small: meri taraf se | hamari taraf se | apni taraf se | en sidela irundhu
+small: leevunu ~ maathittu
+fine: confirm ho gaya | confirm hai | get it done
+small: they said <yes> | they said <fine> | they have said <yes> | leavunu ~ solreenga
+small: leevunu ~ solreenga | bas itna
+small: koi bhi samay | koi bhi time | koi bhi waqt | any time | anytime | eppo venaalum
+small: eppo vena | eppa venaalum | kabhi bhi | jab bhi | कभी भी
+fine: thatll work | that will work | itll work | it will work | thatll do | thatd work
+fine: neram podhum | nerame podhum | adhe podhum | adhuve podhum | idhuve podhum | idhu podhum
 small: is what i meant | thats what i meant | what i said | what i wanted | what i want
 small: thats what i want | until then | till then
 small: been waiting | was waiting | for ages | for long | so long | long time | for days | for weeks
@@ -384,7 +426,7 @@ small: romba naal | romba naala | romba naalaa | evlo naalaa | ethana naalaa | p
 small: kaathirukken | kaathirukkom | kaathuttu irukken | kaathukittu irukken | kaathittu irukken
 small: wait pannitu irukken | wait pannittu irukken | wait pannittu irukkom | wait panni irukken
 meet: milte hai | milte hain | milenge | milta hu | milti hu
-perhaps: paakkalaam | paappom | paakalaam
+perhaps: paathukkalaam | paathukalaam | paakkalaam | paappom | paakalaam
 meet: sandhippom | sandhikkalaam | meet you | meet then
 small: intezaar kar raha | intezaar kar rahi | intezaar kar rahe | intezaar ~ hai | intezaar tha
 small: wait kar raha | wait kar rahi | wait kar rahe | wait karunga | wait karenge | wait karungi
@@ -439,9 +481,10 @@ take: rakh <take>
 go: yahi ~ rakho | yahi ~ rakh <aux> | yahi ~ rakhiye | yahi ~ rakhen | wahi ~ rakho
 go: yahi ~ rakh lijiye | wahi ~ rakh <aux> | wahi ~ rakhiye | adhe ~ vachukonga | bas book
 go: adhe ~ vachikonga | bas confirm
-fine: chal jayega | chal jaega | chal jaayega | chalta hai | tay raha | tay hai
+fine: chalo ho gaya | chal jayega | chal jaega | chal jaayega | chalta hai | tay raha | tay hai
 fine: appadiye irukkattum | apdiye irukkattum | idhe irukkattum | adhe irukkattum
-bring: aane <aux> | aa jaye | aa jaaye | aa jayein | aa <able> | de <able> | de <go_on>
+bring: <bring> sollunga | <bring> sollungal | aane <aux> | aa jaye | aa jaaye
+bring: aa jayein | aa <able> | de <able> | de <go_on>
 bring: aa jayenge | aa jaenge | anuppi vainga | anuppi vaiyunga | anuppi vechidunga
 bring: kuduthuttu ponga | kondandhu kudunga | kondu vandhu kudunga | vandhu <bring>
 be: phone ~ chalu ~ <ready> | phone ~ on ~ <ready> | phone aanla ~ <ready> | phone onla ~ <ready>

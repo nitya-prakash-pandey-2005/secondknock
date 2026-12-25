@@ -22,6 +22,7 @@ _SMALL = folded_set(
     """please pls plz kindly just ok okay sir madam bro any all these those this your me again ever
     anymore now more of the further future in type kind aise ऐसे maadhiri madhiri mathiri மாதிரி
     ab aage se dobara dubara phir kripya bhai bhaiya yaar ji mujhe mujhko mereko muje hume
+    mujhse mujse humse hamse मुझसे हमसे ennai enna ennaiya engala என்னை என்ன என்னைய எங்களை
     humko ye yeh
     yaha idhar aap aapke aapka apke aapki tum log itne itna koi bhi sab saare hai h hain apni apne
     अब आगे से दोबारा दुबारा फिर कृपया प्लीज प्लीज़ भाई भैया यार जी मुझे मुझको हमें हमको ये यह
@@ -30,7 +31,8 @@ _SMALL = folded_set(
     இனிமே இனிமேல் இனி தயவுசெய்து தயவு செய்து ப்ளீஸ் இந்த எந்த உங்க உங்கள் எனக்கு சார் அண்ணா ஒரு
     கூட எல்லாம் எல்லா
     inime inimel ini indha intha endha entha unga ungal enaku enakku oru kooda anna
-    ellam ella dhayavu senju or idhoda ithoda இதோட இத்தோட இதோடு"""
+    ellam ella dhayavu senju or thanks dhanyavaad dhanyawad dhanyavad shukriya nandri thank
+    धन्यवाद शुक्रिया நன்றி idhoda ithoda இதோட இத்தோட இதோடு"""
 )
 
 _MESSAGE = (
@@ -38,7 +40,7 @@ _MESSAGE = (
     + _any(
         # Not "update" alone: "update nahi chahiye" can be about the address.
         """message|messages|msg|msgs|mesg|mssg|messege|messeges|massage|massages|sms|smses
-        text|texts|whatsapp|whatsap|watsapp|whatsapps|notification|notifications|reminder
+        text|texts|whatsapp|whatsap|watsapp|whatsapps|sandesh|notification|notifications|reminder
         reminders|updates|alerts
         मैसेज|मेसेज|मैसेजेस|मेसेजेस|मैसेजों|संदेश|संदेशे|सन्देश|एसएमएस|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप
         वॉट्सएप|वाट्सएप|नोटिफिकेशन|रिमाइंडर
@@ -53,6 +55,21 @@ _BESIDE_MESSAGE = _any(
     pe|par|पर|पे"""
 )
 _MESSAGES = rf"(?:{_BESIDE_MESSAGE} )*{_MESSAGE}(?: (?:{_BESIDE_MESSAGE}|{_MESSAGE}))*"
+
+# "Don't contact me" covers messages too.
+_CONTACT = (
+    _any(
+        """contact|contacts|contect|kontact|sampark|samparak|smpark|संपर्क|सम्पर्क|कॉन्टैक्ट|कांटेक्ट
+        कॉन्टेक्ट|कॉंटैक्ट|thodarbu|thodarpu|todarbu|thodarbhu|தொடர்பு|தொடர்பை|காண்டாக்ட்"""
+    )
+    + "(?: (?:me|करने की|karne ki))?"
+)
+_TAMIL_NO_CONTACT = (
+    r"(?:கொள்ள ?(?:வேண்டாம்|வேணாம்|வேண்டா|கூடாது)|கொள்ளக்கூடாது|கொள்ளா(?:தீர்கள்|தீங்க|தீங்கள்|தே)"
+    r"|பண்ணா(?:தீங்க|தீர்கள்|தே)|பண்ண ?(?:வேண்டாம்|வேணாம்)"
+    r"|(?:kol+a+|pan+a+)(?:dh|th|d|t)(?:(?:i+|ee|ei)nga(?:l)?|(?:ee|i)rgal|a|e|ey)"
+    r"|(?:kol+a|pan+a) ?(?:ve+n+d?a+m?(?:nga)?|kooda+(?:dh|th)u))"
+)
 
 _SEND = _any("bhejna|karna|aana|dena|भेजना|करना|आना|देना|भेजने|आने|bhejne|karne|aane")
 _HINDI_DONT = (
@@ -117,6 +134,12 @@ _REFUSAL = "|".join(
         _ROMAN_TAMIL_STOP,
     )
 )
+# "On this number" changes nothing beside "no more messages".
+_ON_THIS_NUMBER = (
+    r"(?:(?:is|mere|iss|इस|मेरे|indha|en|இந்த|என்) (?:number|nambar|नंबर|नम्बर|நம்பர்)"
+    r"(?: (?:par|pe|per|se|ko|पर|पे|से|को))?|(?:on|to|from) (?:this|my) number"
+    r"|(?:indha|இந்த) (?:numberukku|numberku|நம்பருக்கு)) "
+)
 _ENGLISH = _any(
     # Not "no": "no message" mostly means that none came.
     """stop|stop sending|quit|quit sending|cease|cease sending|dont send|never send
@@ -140,6 +163,11 @@ _LIST = _any(
     """list|list me|system|database|लिस्ट|लिस्ट में|सूची|सिस्टम|list la irundhu
         list la irundu|listla irundhu|listla irundu|listla|லிஸ்ட்ல இருந்து
         லிஸ்ட்லேர்ந்து|லிஸ்ட்ல|பட்டியலில் இருந்து|பட்டியலிலிருந்து"""
+)
+_THIS_LIST = _any("is|iss|apni|apne|इस|अपनी|indha|unga|உங்க|இந்த")
+_MY_NAME = _any(
+    """mera naam|mera nam|naam|मेरा नाम|नाम|my name|en peyar|en per|என் பேர்|என் பெயர்
+    என் பேரை|என் பெயரை"""
 )
 _DELETE = _any(
     """hata do|hatao|hata de|hata dena|hata dijiye|hataiye|hata dein|nikal do|nikaal do|nikal dena
@@ -165,14 +193,19 @@ _STOPS = re.compile(
     "|".join(
         f"(?:{whole})"
         for whole in (
-            rf"{_MESSAGES} (?:{_REFUSAL})",
+            rf"(?:{_ON_THIS_NUMBER})?{_MESSAGES} (?:{_REFUSAL})",
             rf"(?:{_REFUSAL}) {_MESSAGES}",
             rf"{_ENGLISH} {_MESSAGES}",
-            rf"(?:{_LIST} )?{_NUMBER}(?: {_LIST})? (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
+            rf"{_CONTACT} (?:{_HINDI_DONT}|{_HINDI_STOP}|{_HINDI_NO_NEED}|{_TAMIL_NO_CONTACT})",
+            rf"(?:{_LIST} )?{_NUMBER}(?: {_LIST})? (?:{_DELETE}|{_DELETE_WITH_ENGLISH})"
+            rf"(?: {_LIST})?",
             # "Take me off the list". The "me" is one of the small words.
-            rf"{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
+            rf"(?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})(?: {_MY_NAME})?",
+            rf"{_MY_NAME} (?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
             rf"(?:remove|delete|unsubscribe|block) {_MINE}{_OFF_THE_LIST}",
             rf"take {_MINE} off(?: list)?",
+            # "Block kar do". A block of flats has no verb.
+            rf"(?:block|ब्लॉक|பிளாக்) (?:{_END}|{_any('pannunga|pannidunga|பண்ணுங்க|பண்ணிடுங்க')})",
             rf"(?:i want to )?opt (?:{_MINE} )?out",
         )
     )

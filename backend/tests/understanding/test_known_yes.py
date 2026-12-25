@@ -160,10 +160,28 @@ seri veetukku anuppunga
 """
 
 # These say yes to nothing, to something else, or not yet.
+# In a hurry, or with an hour that lies in the evening that we showed. The booking then says that no
+# hour is promised, see `decide.py`.
+YES_IN_A_HURRY = """
+yes yes hurry up please|yes book it already 😤|sure, that'll work|yes that will work
+they said yes so go ahead and book it|haan thoda jaldi karo|haan jaldi se ho jaye|yep do it fast
+haan koi bhi samay|yes any time|haan confirm ho gaya|yah get it done
+ok karo, meri taraf se ready hai|haan ghar pe ladki rahegi|yes, 7 pm|haan 6 baje theek hai
+जी ठीक है, थैंक यू 🙌|हाँ बुक कर दो 🎉|சரி வீட்டுல ஒருத்தர் இருப்பாங்க 🏠|wednesday evening? yes
+yes at 6 pm|haan sham 7 baje|yes quickly send it|haan jaldi bhejo|aama seekiram anuppunga
+"""
+# "Now", "a bit earlier" and "at night" want another time. A question or an angry picture is no yes.
+NOT_IN_A_HURRY = """
+haan bas|haan abhi bhej do|haan turant bhejo|haan thoda jaldi|seri konjam seekiram
+yes send it immediately|haan karo, bas karo|bas|haan 🙄|yes 😡|tomorrow evening?|wednesday evening?
+kal shaam?
+no that will not work|yes i will work tomorrow|they said no|they said|hurry up|any time
+yes, 11 am|haan 2 baje|yes tomorrow night|good evening|haan raat ko mat aana|already
+"""
 NOT_TO_ONE = """
 yes my wife|ok i am good|im good thanks|oh great|yeah right|good luck with that|yes free delivery
 yes you have my money|ok give me my money|yes i have it|yes take it|yes take it back
-yes wednesday morning|ok thursday evening|yes evening today|sunday is fine|yes at 6 pm
+yes wednesday morning|ok thursday evening|yes evening today|sunday is fine
 is it tomorrow|will he come tomorrow evening|can you do it|are you sure|yes?|ok and the charges
 yes to my sister|ok give it to my wife|yes to my mothers place|ok but call me|yes but hurry
 yes i am done with you|ok not tomorrow|yes cancel|ok cancel it|yes return it|dont book it
@@ -179,7 +197,7 @@ haan nahi chahiye|haan cancel karo|theek hai wapas bhej do|haan badal do|haan on
 kar do kya|bhej doge kya|haan kaun hai|haan ghar pe koi nahi|koi nahi hai ghar pe, bhej do
 haan ghar aa jaun to bhejna|mummy ghar pe rahengi to bhej do|theek hai puch ke batata hu
 haan jao|haan le jao|theek hai rehne do|haan bas karo|haan par|theek hai par kal nahi
-haan dekhte hai|haan soch ke|papa se puchna padega|haan 2 bhej do|haan sham 7 baje|haan abhi
+haan dekhte hai|haan soch ke|papa se puchna padega|haan 2 bhej do|haan abhi
 haan aap bolo|shaam ya subah|haan ya nahi|kal shaam ko shaadi hai|main kal shaam bahar rahunga
 हाँ मम्मी|हाँ मेरा पैसा दो|भाई को दे देना|हाँ कल सुबह|ठीक है परसों शाम|कल शाम को नहीं
 हाँ नहीं चाहिए|मम्मी घर पर रहेंगी तो भेज दो|हाँ ले जाओ|घर पर कोई नहीं है, भेज दो|हाँ क्या
@@ -199,18 +217,18 @@ FRIENDLY_WORDS = """
 yes what|yes details please|ok time please|yes number please|yes im going tomorrow evening|im done
 ok im done|good one|nice one|correct my address|correct address please|yes you said that
 yes they said tomorrow evening|yes i will collect it tomorrow evening|yes until evening|yes so
-haha|yes quickly send it|yes tell them|yes i am ramesh only|sorry|sorry sir|yes see
+haha|yes tell them|yes i am ramesh only|sorry|sorry sir|yes see
 maaf kijiye|maaf karo|maaf kar do|maafi chahta hu|haan bol|haan bol bhai|haan suno|haan kaha
 haan pata hai|haan mujhe pata hai|haan sab pata hai|haan kal bhi yahi bola|haan rakh lo
 haan aap rakh lo|jo karna hai karo|haan jo karna hai kar lo|haan to|haan toh|kuch karo
 mummy k ghar bhej do|haan mummy k ghar|haan bhabhi ke ghar pe bhejo|mummy ghar bhej do
-haan intezaar karo|haan jaldi bhejo|haan main rakesh hu
+haan intezaar karo|haan main rakesh hu
 माफ़ कीजिए|माफ करो|हाँ बोल|हाँ सुनो|हाँ मुझे पता है|हाँ रख लो|जो करना है करो|हाँ तो
 हाँ इंतज़ार करो|हाँ कल भी यही बोला|मम्मी के घर भेज दो|कल शाम को निकल रहे हैं
 சாரி|சாரி சார்|சாரி அண்ணா|போதும்|சரி போதும்|அம்மா வீட்டுல குடுங்க|அண்ணா வீட்ல குடுங்க
 ஆமா, சாயங்காலத்துக்குள்ள அனுப்புங்க|சரி நாளைக்குள்ள அனுப்புங்க|சரி நாளைக்கு பாக்கலாம்
 ஆமா சொன்னாங்க|saari|podhum|ok podhum|amma veettula kudunga|aama saayangaalathukkulla anuppunga
-seri naalaiku paakkalaam|anupadhinga|anupaadhinga seri|aama sonnaanga|aama seekiram anuppunga
+seri naalaiku paakkalaam|anupadhinga|anupaadhinga seri|aama sonnaanga
 naan dhaan sonnen|aama naan dhaan sonnen|seri naalailerndhu
 yes no change it|no change it|yes not exactly|yes wait|yes hold it|yes leave it at the door
 ok keep it with you|yes after some days|yes whenever|yes i am out tomorrow|sure whatever|ok i am off
@@ -235,7 +253,8 @@ yes send it to the correct address|haan sahi address pe bhejo|हाँ सह�
 சரி புரிஞ்சுது|theek hai samajh gaya|ok understood
 சரி நான் ஆபீஸ்ல தான், அனுப்புங்க|ஆமா நான் ஊர்ல தான், அனுப்புங்க|haan main hi bahar hu, bhej do
 seri naan veliya dhaan, anuppunga|சரி ஒரு மணிக்கு வாங்க
-nahi dikkat hai|வேணாம் கேன்சல் பண்ணிடுங்க|नहीं कैंसिल कर दो|नहीं वापस भेज दो|yes i will try to be home
+nahi dikkat hai|வேணாம் கேன்சல் பண்ணிடுங்க|नहीं कैंसिल कर दो|नहीं वापस भेज दो
+yes i will try to be home
 seri avarukku kudunga|haan cancel nahi chahiye
 haan papa ko de jana|haan chacha ji ke ghar bhej do|haan bhabhi wale ghar pe bhej do
 haan bhaiya ke paas bhej do|haan aap hi rakh lo|haan main khud le lunga|haan wahan bhej do
@@ -260,12 +279,14 @@ def test_a_yes_in_everyday_words(text: str) -> None:
     assert yes(text)
 
 
-@pytest.mark.parametrize("text", lines(YES_WITH_A_PART, YES_WITH_SMALL_TALK, YES_IN_MORE_WAYS))
+@pytest.mark.parametrize(
+    "text", lines(YES_WITH_A_PART, YES_WITH_SMALL_TALK, YES_IN_MORE_WAYS, YES_IN_A_HURRY)
+)
 def test_a_yes_with_small_talk(text: str) -> None:
     assert yes(text)
 
 
-@pytest.mark.parametrize("text", lines(NOT_TO_ONE, FRIENDLY_WORDS))
+@pytest.mark.parametrize("text", lines(NOT_TO_ONE, FRIENDLY_WORDS, NOT_IN_A_HURRY))
 def test_what_only_sounds_like_a_yes(text: str) -> None:
     assert not yes(text)
 
@@ -298,7 +319,8 @@ yes 46-A is correct|yes save it|that is my new address|yes thats the right addre
 haan yahi mera address hai|haan pata sahi hai, save kar lo
 haan naya wala sahi hai|ab address theek hai
 हाँ यही मेरा नया पता है|जी पता बिल्कुल सही है|हाँ बदल दीजिए
-aama idhu dhan en address|address correct dhan, save pannunga|ஆமா இதுதான் புது அட்ரஸ்|அட்ரஸ் சரியா இருக்கு
+aama idhu dhan en address|address correct dhan, save pannunga|ஆமா இதுதான் புது அட்ரஸ்
+அட்ரஸ் சரியா இருக்கு
 yes 46-A|yes the pincode is right too|haan 46 sahi hai|haan 46-A hi hai|haan isi pate par bhejo
 haan pincode bhi sahi hai|address ok|हाँ 46 सही है|हाँ इसी पते पर भेजो|पता एकदम सही लिखा है
 yes send it to the correct address|yes that is where i live now
@@ -353,6 +375,7 @@ def test_change_it_may_mean_the_day() -> None:
     हाँ ऑनलाइन ही करूंगा|हाँ यूपीआई से दे दूंगी|जी लिंक भेज दीजिए|aama cash illa
     sure, i can pay now|yes, gpay works|haan paytm kar dunga abhi|हाँ प्रीपेड कर दीजिए
     हाँ गूगल पे से कर दूंगी|ஆமா ஆன்லைன்ல பே பண்றேன்|ஆமா ஆன்லைன்ல கட்டிடறேன்|ஆமா பிரீபெய்டா மாத்துங்க
+    then switch it to online|please switch to online payment
     seri online la pannidren|aama link anuppunga|ஆமா ஆன்லைன்ல பண்ணிடறேன்|சரி லிங்க் அனுப்புங்க
     """),
 )
@@ -366,7 +389,7 @@ def test_a_yes_to_online_payment(text: str) -> None:
     yes i will pay cash|haan cash hi dunga|no online|online nahi|seri cash dhan kudupen
     haan online nahi cash dunga|no cash is fine|yes but cash|haan cash hi theek hai|ok cash ready
     yes change the address|haan pata badal do|aama address maathunga|yes change the day
-    haan online nahi|then switch it to online|yes i have cash|ஆமா காசு தான் குடுப்பேன்|yes no changes
+    haan online nahi|yes i have cash|ஆமா காசு தான் குடுப்பேன்|yes no changes
     """),
 )
 def test_not_a_yes_to_online_payment(text: str) -> None:
@@ -380,7 +403,8 @@ def test_not_a_yes_to_online_payment(text: str) -> None:
     haan cancel kar do|haan nahi chahiye|हाँ वापस भेज दो|जी रद्द कर दीजिए|aama return pannidunga
     aama venaam|s return dhan venum|ஆமா வேண்டாம்|சரி ரிட்டர்ன் பண்ணுங்க|yes please|haan pakka return
     yes take it away|yes i dont need it anymore|ok no need, return it|yes reject it
-    yes dont bring it
+    yes dont bring it|haan bhej do seller ko|haan seller ko bhej do|हाँ सेलर को वापस भेज दो
+    seri seller ku anuppunga|yes please, do it fast
     i am sure, cancel it|haan wapas le lo|haan ab nahi chahiye|haan cancel hi karna hai|हाँ कैंसिल
     haan papa ne bhi bola cancel hi kar do|haan mat bhejo|ji haan return karwa do|हाँ वापस ले लो
     जी कैंसिल कर दीजिए, धन्यवाद|हाँ मत भेजो|aama cancel dhan|aama thevai illa|ஆமா தேவையில்ல
@@ -404,6 +428,10 @@ def test_a_yes_to_a_return(text: str) -> None:
     yes i want it|ok wednesday evening|haan par ek baar bhej do|no keep it|haan rakho|mat lautao
     haan cancel mat karo|aama cancel venaam|ஆமா கேன்சல் வேண்டாம்|yes i still want it|yes no changes
     haan wapas mat bhejo|haan lekar aao|aama thiruppi anuppaadhinga|nahi bhej do
+    seller ko mat bhejo|haan seller ko mat bhejo|dont send it to the seller|सेलर को मत भेजो
+    haan seller ko nahi bhejna|seller ku anuppaadhinga|seller ku anuppa venaam
+    seller ko wapas mat bhejo
+    சரி செல்லருக்கு அனுப்பாதீங்க|हाँ सेलर को वापस मत भेजो|do not return it to the seller
     yes dont send it back|nahi mujhe chahiye|हाँ रख लूंगा|ille venum anuppunga|haan le lunga
     नहीं मुझे चाहिए|yes i will take it|haan mummy le lengi|இல்ல வேணும்
     हाँ वापस मत भेजो|nahi le aao|no bring it|yes dont take it back

@@ -34,6 +34,7 @@ from secondknock.understanding.answers import (
     Shown,
     may_mean_cash,
     says_yes,
+    sends_it_either_way,
     wants_the_opposite,
     what_we_showed,
 )
@@ -220,6 +221,9 @@ def _without_a_loose_yes(
     """
     if read.intents & _NEVER_BESIDE_A_YES or read.question not in (None, Question.THANKS):
         return read, False
+    if WriteOp.RTO in shown.ops and sends_it_either_way(text):
+        # "Yes, send it" may mean back to the seller, or to the customer. So we ask once more.
+        return replace(read, intents=NOT_UNDERSTOOD.intents, needs_clarification=True), True
     if wants_the_opposite(text, shown):
         no = read.intents - {Intent.CONFIRM, Intent.UNKNOWN} | {Intent.DENY}
         return replace(read, intents=no, needs_clarification=False), True

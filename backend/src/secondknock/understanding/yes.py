@@ -84,7 +84,12 @@ KNOWN_PHRASES = _phrases(
 _LONGEST_PHRASE = max(map(len, KNOWN_PHRASES))
 # "Is it correct" is a question, also without a question mark.
 _ASKS = folded_set("is are am can could will would shall should may do does did has have was were")
-_HARMLESS_SIGNS = frozenset("👍👌✅🆗🙏🙂😊😀😃😄☺❤✔✓👏🤝💯🏻🏼🏽🏾🏿")
+# "Book it already 😤" is in a hurry. A picture of doubt or anger, such as 🙄, is not here.
+_HARMLESS_SIGNS = frozenset(
+    "👍👌✅🆗🙏🙂😊😀😃😄☺❤✔✓👏🤝💯🏻🏼🏽🏾🏿"
+    "😁😅😇🤗🥳🥰😍😌😎🤩😉😤🙌🙋🙆✌👋💪🤞✨🎉🎁🌟⭐💖💙💚💛💜🧡"
+    "🏠🏡📦🚚🛵🚀📱📞💵💰💳📍🗓📅⏰🕐🌅🌄🌇🌆🌙🌞☀"
+)
 
 # After we asked "shall we send it back?", "yes, cancel it" says the same thing twice.
 _RETURNING = folded_set("cancel return back send dena")
