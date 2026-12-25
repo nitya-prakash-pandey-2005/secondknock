@@ -189,6 +189,8 @@ yes book two of them|ok another day|yes same time next week|yes i told your boy 
 wednesday evening i am at work|yes evening only if raju is there|yes i said no|yes 500 less
 i will be home?|someone will be home maybe
 yes send the link|yes online|ok change it|yes change the day
+yes start the return|haan return process karo|yes the online option|haan parso kar dijiye
+haan pata change kar dijiye|haan return kar dijiye
 nobody will be home, ok|yes my money please|ok forget it|leave it|ok deliver at my office
 yes bring a pen|yes let me check|ok let me see|yes he told me it came|home|my mother|thanks|hello
 haan mummy|haan mera paisa do|haan paisa de do|bhai ko de dena|haan bhabhi ke yahan bhej dena
@@ -377,6 +379,9 @@ def test_change_it_may_mean_the_day() -> None:
     हाँ गूगल पे से कर दूंगी|ஆமா ஆன்லைன்ல பே பண்றேன்|ஆமா ஆன்லைன்ல கட்டிடறேன்|ஆமா பிரீபெய்டா மாத்துங்க
     then switch it to online|please switch to online payment
     seri online la pannidren|aama link anuppunga|ஆமா ஆன்லைன்ல பண்ணிடறேன்|சரி லிங்க் அனுப்புங்க
+    haan please online payment option par switch kar dein|yes please use the online option
+    haan online wala option theek hai|yes switch to online mode|ஆமா ஆன்லைன் ஆப்ஷன் ஓகே
+    हाँ, ऑनलाइन पेमेंट का ऑप्शन कर दीजिए
     """),
 )
 def test_a_yes_to_online_payment(text: str) -> None:
@@ -390,6 +395,7 @@ def test_a_yes_to_online_payment(text: str) -> None:
     haan online nahi cash dunga|no cash is fine|yes but cash|haan cash hi theek hai|ok cash ready
     yes change the address|haan pata badal do|aama address maathunga|yes change the day
     haan online nahi|yes i have cash|ஆமா காசு தான் குடுப்பேன்|yes no changes
+    yes the other option|haan cash wala option|yes but which option|haan option batao|use cash
     """),
 )
 def test_not_a_yes_to_online_payment(text: str) -> None:
@@ -414,6 +420,8 @@ def test_not_a_yes_to_online_payment(text: str) -> None:
     haan maine dusra le liya hai, cancel kar do|haan rehne do cancel kar do|जी हाँ, वापसी कर दीजिए
     aama vera vaangitten, cancel pannunga|aama anuppa venaam|ஆமா திரும்ப எடுத்துக்கோங்க
     ஆமா அனுப்ப வேணாம்|हाँ नहीं लेना है
+    yes start the return|yes please start the return process|yes please arrange the return pickup
+    haan return ka process shuru kar dijiye|हाँ रिटर्न की प्रक्रिया शुरू कर दीजिए
     """),
 )
 def test_a_yes_to_a_return(text: str) -> None:
@@ -435,6 +443,8 @@ def test_a_yes_to_a_return(text: str) -> None:
     yes dont send it back|nahi mujhe chahiye|हाँ रख लूंगा|ille venum anuppunga|haan le lunga
     नहीं मुझे चाहिए|yes i will take it|haan mummy le lengi|இல்ல வேணும்
     हाँ वापस मत भेजो|nahi le aao|no bring it|yes dont take it back
+    yes start|yes start the delivery|haan shuru kar do|return process mat karo
+    haan return process batao|yes what is the return process|haan delivery kar dijiye
     """),
 )
 def test_not_a_yes_to_a_return(text: str) -> None:

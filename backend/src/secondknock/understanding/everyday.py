@@ -62,6 +62,7 @@ other: sat
 seller: seller sender
 thanks: assistance cooperation
 small: arrangement
+way: option mode method processing pickup start initiate begin use using
 """
 
 HINDI = """
@@ -110,6 +111,7 @@ pay: prepaid online onlain upi yupiai gpay jipe fonpe paytm card kard link payme
 change: update badal badlo badaldo change chenj hata hatao hatado
 new: naya nayi naye
 now: ab
+way: option opshan process prakriya vikalp shuru
 soon: abhi turant
 say: bola boli bole
 aux: raha rahi rahe
@@ -204,6 +206,7 @@ ready: vachirukkom vachiruppen
 ready: vechiruppen eduthu vachu kudukkuren kudukkiren kudukkaren kuduthuduven kuduthudren
 ready: kuduppen tharen tharuven
 ready: pannidren pannuren panren pannidaren pannikaren kattidren katturen kattiduren
+way: option aapshan mode
 pay: online aanlain upi gpay jipe ponpe paytm card kaard link payment pement
 change: maathungappa maathidungappa
 change: update maathunga maathidunga maathirunga maathu maathidu change
@@ -349,6 +352,7 @@ small: no need to worry | cant wait | will wait | be waiting | waiting for you |
 fast: do it <fast> | do it asap | hurry up | thoda <fast> ~ <go> | thoda sa <fast> ~ <go>
 other: thoda <fast> $ | thoda sa <fast> $ | konjam <fast> $
 fast: <fast> se ho jaye | <fast> ho jaye | thoda <fast> ~ baat
+go: kar dijiye | kar dijiyega | kar dena | karwa dijiye | karwa dena
 go: <go> it already | <go> already | chala do | chala dena | chala dijiye | poi <go> | poyi <go>
 bring: <bring> it already | lai do | lai dena | lai dijiye
 small: meri taraf se | hamari taraf se | apni taraf se | en sidela irundhu

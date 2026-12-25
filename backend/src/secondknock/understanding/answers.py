@@ -465,6 +465,10 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             return WriteOp.PREPAID in shown.ops
         case "turnback" | "unwanted" | "seller":
             return returns
+        case "way":
+            # "Start the return", "the online option". Alone it may be another option.
+            names_it = {"turnback"} if returns else {"pay"}
+            return bool(tags & names_it) and (returns or WriteOp.PREPAID in shown.ops)
         case "drop":
             # "Leave it, bring it tomorrow at noon": they give up the discount, not the parcel.
             later = {w.tag for w in part.words[i + 1 :]}
