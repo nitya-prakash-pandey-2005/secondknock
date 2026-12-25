@@ -723,6 +723,60 @@
         "title": "Facts",
         "type": "object"
       },
+      "FailedAttempt": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "reason": {
+            "$ref": "Reason"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "$ref": "Remark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "noticed_at": {
+            "format": "date-time",
+            "title": "Noticed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "number",
+          "reason",
+          "remark",
+          "noticed_at"
+        ],
+        "title": "FailedAttempt",
+        "type": "object"
+      },
       "HeldBy": {
         "properties": {
           "login": {
@@ -971,6 +1025,51 @@
         "title": "Metrics",
         "type": "object"
       },
+      "OtherConversation": {
+        "properties": {
+          "ref": {
+            "format": "uuid",
+            "title": "Ref",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "lifecycle": {
+            "$ref": "Lifecycle"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "TimelineItem"
+            },
+            "title": "Timeline",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ref",
+          "started_at",
+          "ended_at",
+          "lifecycle",
+          "timeline"
+        ],
+        "title": "OtherConversation",
+        "type": "object"
+      },
       "OutboxState": {
         "enum": [
           "queued",
@@ -1095,6 +1194,25 @@
           "client_message_id"
         ],
         "title": "PersonMessage",
+        "type": "object"
+      },
+      "PersonOfEvent": {
+        "description": "Who of our team did what the event with this number says.",
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "login"
+        ],
+        "title": "PersonOfEvent",
         "type": "object"
       },
       "PhoneNumber": {
@@ -1312,6 +1430,20 @@
         "title": "Receipt",
         "type": "object"
       },
+      "Remark": {
+        "enum": [
+          "not_ordered",
+          "refused_at_door",
+          "wrong_pincode",
+          "incomplete_address",
+          "place_not_found",
+          "no_cash",
+          "asked_for_later",
+          "no_answer"
+        ],
+        "title": "Remark",
+        "type": "string"
+      },
       "Role": {
         "enum": [
           "viewer",
@@ -1445,6 +1577,39 @@
           "at"
         ],
         "title": "StaffDecision",
+        "type": "object"
+      },
+      "Story": {
+        "description": "All lists begin with the oldest. The events of the conversation itself are in `Detail`.",
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "FailedAttempt"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "others": {
+            "items": {
+              "$ref": "OtherConversation"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "PersonOfEvent"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attempts",
+          "others",
+          "people"
+        ],
+        "title": "Story",
         "type": "object"
       },
       "Summary": {

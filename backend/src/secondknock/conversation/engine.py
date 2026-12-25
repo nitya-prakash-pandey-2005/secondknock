@@ -158,6 +158,7 @@ from secondknock.safety.masking import KnownValues
 from secondknock.tms.errors import TmsError, TmsUnauthorized, TmsUnavailable
 from secondknock.tms.models import NdrEvent, ShipmentState
 from secondknock.tms.port import DEFAULT_TOTAL_SECONDS, Courier
+from secondknock.tms.remarks import name_of_remark
 from secondknock.understanding.address import must_stay_local
 from secondknock.understanding.llm import LlmProvider, make_provider
 from secondknock.understanding.optout import is_opt_out
@@ -1346,7 +1347,7 @@ async def _save_event(
     event: NdrEvent,
     source: NdrSource,
 ) -> uuid.UUID:
-    is_open = event.status == "open"
+    is_open, remark = event.status == "open", name_of_remark(event.courier_remark)
     statement = (
         insert(NdrEventRow)
         .values(
@@ -1355,12 +1356,15 @@ async def _save_event(
             shipment_id=shipment_id,
             ndr_id=event.ndr_id,
             reason=Reason.parse(event.reason_code).value,
+            remark=remark,
             attempt_no=event.attempt_no,
             attempted_at=event.attempted_at,
             is_open=is_open,
             source=source.value,
         )
-        .on_conflict_do_update(index_elements=["tenant_id", "ndr_id"], set_={"is_open": is_open})
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "ndr_id"], set_={"is_open": is_open, "remark": remark}
+        )
         .returning(NdrEventRow.id)
     )
     return (await session.execute(statement)).scalar_one()
