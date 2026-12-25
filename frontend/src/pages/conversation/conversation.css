@@ -30,9 +30,6 @@
   gap: 12px 16px;
   min-height: 0;
 }
-.case-open > .case-head {
-  grid-column: 1 / -1;
-}
 .case-main {
   display: flex;
   flex-direction: column;
@@ -44,20 +41,26 @@
 }
 .case-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  grid-column: 1 / -1;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px 16px;
 }
 .case-head > div {
   min-width: 0;
-  max-width: 100%;
 }
 .case-head h2 {
   font-size: 21px;
   overflow-wrap: anywhere;
 }
+.case-head h2 .badge {
+  margin-left: 4px;
+  font-family: var(--font-ui);
+  letter-spacing: 0;
+  vertical-align: 3px;
+}
 .case-head p {
+  margin-top: 3px;
   color: var(--text-2);
   font-size: 14px;
 }
@@ -65,11 +68,6 @@
   font-family: var(--font-mono);
   font-size: 0.92em;
   overflow-wrap: anywhere;
-}
-.case-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 .case-switch {
   display: none;
@@ -84,54 +82,55 @@
 /* ---------- who is answering ---------- */
 .band {
   --tone: var(--muted);
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--surface));
-  border-radius: var(--r);
-  background: color-mix(in srgb, var(--tone) 6%, var(--surface));
-  font-size: 14px;
-}
-.band-waiting {
-  --tone: var(--alert);
-}
-.band-stopped {
-  --tone: var(--watch);
-}
-/* The one state that must be seen from across the room: the assistant is off. */
-.band-person {
-  --tone: var(--info);
-  border-width: 2px;
-  background: var(--info-soft);
-}
-.band-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  font-size: 14px;
 }
-.band-main > svg {
-  width: 24px;
-  height: 24px;
+.band-waiting,
+.band-stopped {
+  --tone: var(--watch);
+}
+.band-waiting {
+  border-color: var(--watch-line);
+  background: var(--watch-soft);
+}
+/* The courier may be doing something that nobody wants. */
+.band-now {
+  --tone: var(--alert);
+  border-color: var(--alert-line);
+  background: var(--alert-soft);
+}
+/* The one state that must be seen from across the room: the assistant is off. */
+.band-person {
+  --tone: var(--info);
+  border: 2px solid var(--info-line);
+  background: var(--info-soft);
+}
+.band > svg {
+  width: 22px;
+  height: 22px;
   flex: none;
   color: var(--tone);
 }
-.band-main > div:not(.band-action) {
-  flex: 1 1 200px;
+.band-words {
+  flex: 1 1 220px;
+  min-width: 0;
   color: var(--text-2);
 }
-.band-main .band-title {
+.band-words strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.band .band-title {
   color: var(--text);
   font-size: 15px;
   font-weight: 600;
-}
-.band-reason {
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  color: var(--text-2);
-}
-.band-reason strong {
-  color: var(--text);
 }
 .reason {
   font-size: 14px;
@@ -213,20 +212,40 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 12px;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* One sheet with four parts. The timeline starts on it without scrolling. */
+.case-side {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
 .case-side .card {
-  padding: 16px;
-  border-radius: 16px;
+  padding: 13px 16px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.case-side .card + .card {
+  border-top: 1px solid var(--line);
 }
 .case-side .card-head {
-  margin-bottom: 10px;
+  margin-bottom: 7px;
 }
 .case-side .card-head h2 {
-  font-size: 15px;
+  font-size: 14.5px;
+}
+.case-side .card-head svg {
+  display: none;
+}
+.case-side .quiet {
+  font-size: 14px;
+}
+.case-side .pairs {
+  gap: 5px;
 }
 .masked {
   display: flex;
@@ -308,29 +327,43 @@
 .receipt details[open] summary {
   margin-bottom: 8px;
 }
+/* One line for each event, so that a whole talk fits. */
 .case-side .timeline > li {
-  grid-template-columns: 1fr;
-  gap: 0;
-  padding: 0 0 14px 22px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 0 0 9px 20px;
 }
 .case-side .timeline > li::before {
   top: 6px;
   left: 0;
+  width: 8px;
+  height: 8px;
 }
 .case-side .timeline > li:not(:last-child)::after {
-  top: 20px;
-  left: 4px;
+  top: 17px;
+  bottom: -3px;
+  left: 3px;
 }
 .case-side .timeline-time {
   order: 2;
   font-size: 13px;
-  text-align: left;
+}
+.case-side .timeline-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+.case-side .timeline-detail {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 /* The list gives way to the open conversation. */
 @media (max-width: 1279px) {
   .case-back {
     display: inline-flex;
+  }
+  .case-close {
+    display: none;
   }
 }
 @media (max-width: 900px) {
@@ -370,15 +403,12 @@
     -webkit-line-clamp: 2;
   }
   /* Next to the chat, the band says who answers. The rest is with the case. */
-  .band {
-    padding: 10px 12px;
-  }
-  .case-open[data-view="chat"] .band-person .band-advice,
-  .case-open[data-view="chat"] .band:not(.band-stopped) [role="status"] > :not(.band-title) {
+  .case-open[data-view="chat"] .band-advice,
+  .case-open[data-view="chat"] .band:not(.band-stopped) .band-text {
     display: none;
   }
-  .band:not(.band-person) .band-main > div:not(.band-action) {
-    flex-basis: 130px;
+  .band-words {
+    flex-basis: 150px;
   }
   .case-back {
     min-height: 36px;
