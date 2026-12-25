@@ -159,10 +159,7 @@ def _without_params(text: str, template_key: str | None) -> str:
 
 
 def _without_param(key: str, line: str) -> str:
-    for language in Language:
-        template = catalogue(language).replies.get(key)
-        if template is None:
-            return HIDDEN
+    for template in (one for language in Language for one in catalogue(language).wordings(key)):
         parts = [(literal, name) for literal, name, _, _ in Formatter().parse(template)]
         if all(name is None or name in _PUBLIC_PARAMS for _, name in parts):
             return line

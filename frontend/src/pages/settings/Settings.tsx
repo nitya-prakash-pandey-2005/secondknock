@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import { api, messageOf } from "../../lib/api";
 import type { Brand, BrandSettings, Language, Me, WriteOp } from "../../lib/contract";
-import { LANGUAGES, OPS } from "../../lib/labels";
+import { LANGUAGES, OPS, TONE_SAMPLES } from "../../lib/labels";
 import { mayChangeSettings } from "../../lib/session";
 import { useLoad } from "../../lib/useLoad";
 import { AsyncView, Button, Card, EmptyState, Segmented, SelectField, Switch, useToast } from "../../ui";
@@ -74,7 +74,9 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
       <form className="brand-form" onSubmit={(e) => void save(e)} aria-label={`Settings of ${brand.name}`}>
         <fieldset disabled={locked || saving}>
           <legend>Tone</legend>
-          <p className="field-hint">Every sentence comes from an approved list. The tone picks the wording.</p>
+          <p className="field-hint">
+            Both wordings are approved and say the same facts. In a call the assistant always sounds neutral.
+          </p>
           <Segmented
             label="Tone"
             value={form.tone}
@@ -84,6 +86,9 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
               { value: "warm", label: "Warm" },
             ]}
           />
+          <p className="brand-sample" aria-live="polite">
+            {TONE_SAMPLES[form.tone]}
+          </p>
         </fieldset>
         <fieldset disabled={locked || saving}>
           <legend>Languages</legend>

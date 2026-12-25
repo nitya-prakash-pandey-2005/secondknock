@@ -106,14 +106,16 @@ class Office:
 
     # --- what we have ----------------------------------------------------------------------
 
-    async def add_brand(self, name: str, hours: tuple[time, time] | None = None) -> None:
+    async def add_brand(
+        self, name: str, hours: tuple[time, time] | None = None, tone: str = "neutral"
+    ) -> None:
         start, end = hours or (None, None)
         async with session_factory(self.db).begin() as session:
             session.add(
                 Brand(
                     tenant_id=self.tenant_id,
                     name=name,
-                    tone="warm",
+                    tone=tone,
                     allowed_ops=["address", "payment-mode", "reattempt", "rto", "opt-out"],
                     languages=["en", "hi", "hinglish", "ta"],
                     max_reschedules=2,

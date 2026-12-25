@@ -11,6 +11,8 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Literal, Self
 
+type Tone = Literal["warm", "neutral"]
+
 
 class Language(StrEnum):
     EN = "en"
@@ -225,7 +227,7 @@ class TemplateRef:
 class BrandPolicy:
     allowed_ops: frozenset[WriteOp] = frozenset(WriteOp)
     languages: frozenset[Language] = frozenset(Language)
-    tone: Literal["warm", "neutral"] = "neutral"
+    tone: Tone = "neutral"
     max_reschedules: int = 2
     max_pincode_failures: int = 3
 

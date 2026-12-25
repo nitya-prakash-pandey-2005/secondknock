@@ -1,6 +1,7 @@
 import type { Tone } from "../ui/Badge";
 import type {
   Author,
+  BrandSettings,
   CallOutcome,
   Language,
   Lifecycle,
@@ -36,6 +37,12 @@ export const LANGUAGES: Record<Language, { name: string; english: string; tag: s
   ta: { name: "தமிழ்", english: "Tamil", tag: "ta" },
 };
 export const languageLabel = (language: string) => LANGUAGES[language as Language]?.english ?? inWords(language);
+
+/** The same news in both tones. A test compares them with the sentences that the server sends. */
+export const TONE_SAMPLES: Record<BrandSettings["tone"], string> = {
+  neutral: "Your delivery is booked for Friday, 25 December, evening.",
+  warm: "All done! 🎉 Your delivery is booked for Friday, 25 December, evening.",
+};
 
 export const LIFECYCLES: Record<Lifecycle, { label: string; tone: Tone }> = {
   awaiting_customer: { label: "Waiting for the customer", tone: "neutral" },

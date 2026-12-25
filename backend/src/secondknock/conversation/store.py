@@ -28,6 +28,7 @@ from secondknock.contracts import (
     Reason,
     Slot,
     TemplateRef,
+    Tone,
     Understanding,
     WriteIntent,
     WriteOp,
@@ -410,13 +411,16 @@ async def say(
         return False
     if row.holder == Holder.HUMAN and not is_closing and not while_held:
         return False
+    call_id = await _active_call(session, row)
+    # What the voice says is recorded, in one wording only.
+    tone: Tone = "neutral" if call_id else await _tone_of(session, row)
     message = await _add_message(
         session,
         row,
         Author.BOT,
-        render_message(refs, Language(row.language)),
+        render_message(refs, Language(row.language), tone),
         template_key="+".join(ref.key for ref in refs),
-        call_id=await _active_call(session, row),
+        call_id=call_id,
     )
     data = {
         "reply_to": str(reply_to) if reply_to else None,
@@ -425,6 +429,11 @@ async def say(
     }
     note(session, row, Actor.BOT, "message_sent", data, message_id=message.id)
     return True
+
+
+async def _tone_of(session: AsyncSession, row: Conversation) -> Tone:
+    shipment = await session.get_one(Shipment, row.shipment_id)
+    return (await policy_of(session, shipment.brand_id)).tone
 
 
 async def _active_call(session: AsyncSession, row: Conversation) -> uuid.UUID | None:

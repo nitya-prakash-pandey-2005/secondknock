@@ -406,3 +406,30 @@ async def test_no_demo_no_chat(office: Office) -> None:
     assert code(await office.shop.browser.post(CHAT, json=new_chat())) == (503, "chat_unavailable")
     mine = Conversation.tenant_id == office.tenant_id
     assert await office.shop.count(Conversation, mine) == 0
+
+
+# --- the tone of a brand ------------------------------------------------------------------
+
+
+# In the language of the chat, because the bot follows the customer to another one.
+IN_THEIR_LANGUAGE = [
+    (Language.EN, "tomorrow evening", "yes"),
+    (Language.HI, "कल शाम को", "हाँ"),
+    (Language.HINGLISH, "kal shaam ko", "haan"),
+    (Language.TA, "நாளைக்கு சாயங்காலம்", "ஆமா"),
+]
+
+
+@pytest.mark.parametrize(("language", "wish", "yes"), IN_THEIR_LANGUAGE)
+async def test_a_brand_with_the_warm_tone_says_the_same_in_a_friendlier_way(
+    office: Office, language: Language, wish: str, yes: str
+) -> None:
+    await office.add_brand("Test Brand", tone="warm")
+    chat = await open_chat(office, language=language.value)
+    warm = partial(said, language=language, tone="warm")
+    assert chat["messages"][0]["text"] == warm(ABOUT, "open_not_reachable")
+    chat = await say(office, chat["id"], wish)
+    assert chat["messages"][-1]["text"] == warm(("detail_reattempt", TOMORROW), "confirm")
+    chat = await say(office, chat["id"], yes)
+    assert chat["messages"][-1]["text"] == warm(("done_reattempt", TOMORROW))
+    assert office.shop.done_for(chat["awb"]) == [BOOK_TOMORROW]

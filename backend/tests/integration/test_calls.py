@@ -207,6 +207,17 @@ async def test_nobody_is_called_outside_the_contact_hours(office: Office) -> Non
     assert (await call_of(office, chat["id"])).state == "ringing"
 
 
+async def test_a_call_keeps_the_wording_that_was_recorded(office: Office) -> None:
+    """Else the voice would say one thing and the chat beside it another."""
+    await office.add_brand("Test Brand", tone="warm")
+    chat = await open_chat(office)
+    assert chat["messages"][0]["text"] == said(ABOUT, "open_not_reachable", tone="warm")
+    await post(office, chat["id"])
+    await post(office, chat["id"], "/answer", device=HERE)
+    step = await turn(office, chat["id"])
+    assert "\n".join(texts(step)) == step["chat"]["messages"][-1]["text"] == PROPOSAL
+
+
 async def test_an_evaluation_never_gets_a_call(office: Office) -> None:
     chat_id = await office.shop.start()
     assert code(await post(office, chat_id)) == (404, "unknown_conversation")

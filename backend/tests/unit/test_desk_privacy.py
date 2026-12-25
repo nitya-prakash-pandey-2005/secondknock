@@ -1,12 +1,14 @@
 """What a guest may read of a conversation. Every name, number and address here is made up."""
 
+from itertools import product
+
 import pytest
 
-from secondknock.contracts import Language, TemplateRef
+from secondknock.contracts import Language, TemplateRef, Tone
 from secondknock.db.models import Role
 from secondknock.desk_privacy import HIDDEN, View, asks_for_address, without_secrets
 from secondknock.ingest.intake import MADE_UP_NAMES
-from secondknock.replies.render import catalogue, placeholders, render_message
+from secondknock.replies.render import catalogue, placeholders, render, render_message
 from secondknock.safety.masking import KnownValues
 
 KNOWN = KnownValues("Rosalind Quibble", None, ("Flat 12, Example Heights", "Test Lake", "400021"))
@@ -175,13 +177,14 @@ def test_only_a_person_or_an_address_question_asks_for_an_address() -> None:
 
 @pytest.mark.parametrize("language", list(Language))
 def test_our_own_sentences_show_a_guest_everything_but_the_address(language: Language) -> None:
-    replies = catalogue(language).replies
+    words = catalogue(language)
     values = {"address": "Flat 7, Marigold", "pincode": "400021"}
     public = {"date": "2026-12-22", "slot": "evening", "amount": "499", "brand": "Example Shop"}
-    for key, template in replies.items():
+    tones: tuple[Tone, ...] = ("neutral", "warm")
+    for (key, template), tone in product(words.replies.items(), tones):
         params = {name: (values | public)[name] for name in placeholders(template)}
         first, second = TemplateRef(key, params), TemplateRef("confirm")
-        text = render_message([first, second], language)
+        text = render_message([first, second], language, tone)
         shown = GUEST.message("bot", f"{key}+confirm", text, may_be_address=False)
         if values.keys().isdisjoint(params):
             assert shown == text
@@ -190,7 +193,7 @@ def test_our_own_sentences_show_a_guest_everything_but_the_address(language: Lan
             assert "Marigold" not in shown
             assert "400021" not in shown
             # The words around it are ours, so they stay.
-            assert shown.endswith(replies["confirm"])
+            assert shown.endswith(render(second, language, tone))
         assert AGENT.message("bot", f"{key}+confirm", text, may_be_address=False) == text
 
 

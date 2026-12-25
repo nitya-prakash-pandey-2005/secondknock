@@ -20,7 +20,7 @@ from integration.support import STAGE, FakeTime, new_login
 from secondknock.api.app import create_app as create_api
 from secondknock.clock import SystemClock
 from secondknock.config import Settings
-from secondknock.contracts import Language, TemplateRef
+from secondknock.contracts import Language, TemplateRef, Tone
 from secondknock.conversation.couriers import Couriers, Times
 from secondknock.conversation.engine import Engine
 from secondknock.db.engine import session_factory
@@ -53,10 +53,14 @@ NEW_ADDRESS = {
 }
 
 
-def said(*refs: str | tuple[str, dict[str, str]], language: Language = Language.EN) -> str:
+def said(
+    *refs: str | tuple[str, dict[str, str]],
+    language: Language = Language.EN,
+    tone: Tone = "neutral",
+) -> str:
     """The approved text for these replies, sent as one message."""
     found = [TemplateRef(ref) if isinstance(ref, str) else TemplateRef(*ref) for ref in refs]
-    return render_message(found, language)
+    return render_message(found, language, tone)
 
 
 # The line above our first message, and the one when there is nothing left to pay or to ask.
