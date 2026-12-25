@@ -16,6 +16,9 @@ clock was a minute ahead there, which counts as 0.
 D belongs to a second brand. Its last message was written by a person.
 
     contacted            6: all of them
+    answered             6: each of them wrote "hi"
+    agreed               5: all but D, because a STOP is no agreement
+    disputed             2: A and B say that nobody came
     resolved             4: A, B, D and I
     rescue booked        2: A and I, so the rate is 2/6. No return came after them
     fixed without slot   1: C. I was also fixed, but it has a slot
@@ -37,7 +40,7 @@ from typing import Any
 
 import pytest
 
-from integration.desk_support import DESK, Team, add_team, code
+from integration.desk_support import DESK, NO_FACTS, Team, add_team, code
 from integration.signing_in import Site, open_site
 from secondknock.clock import IST
 from secondknock.contracts import WriteOp
@@ -46,17 +49,22 @@ from secondknock.db.models import Brand, Conversation, Role
 PERIOD = {"from": "2026-12-19", "to": "2026-12-21"}
 NOTHING: dict[str, Any] = {
     "contacted": 0,
+    "answered": 0,
+    "agreed": 0,
     "resolved": 0,
     "rescue_booked": 0,
     "rescue_booked_rate": None,
     "fixed_without_slot": 0,
     "calls": 0,
     "calls_answered": 0,
+    "disputed": 0,
     "median_minutes_to_first_message": None,
     "median_minutes_to_resolve": None,
     "cost_per_rescue_inr": None,
     "cost_parts": {"llm": None, "messages": None, "voice": None, "hosting": None},
     "by_reason": [],
+    "by_language": [],
+    "by_day": [],
     "includes_simulated": False,
 }
 
@@ -112,13 +120,22 @@ async def fill(team: Team) -> uuid.UUID:
         failed=failed,
         reason="FUTURE_DELIVERY_REQUESTED",
         event_reason="ADDRESS_ISSUE",
+        facts=NO_FACTS | {"attempt_disputed": True},
     )
     await settled(team, a, WriteOp.REATTEMPT, at(20, "10:50"))
     await settled(team, a, WriteOp.REATTEMPT, at(20, "18:00"))  # moved to another day
     await team.llm_call(a, "0.30")
     await team.llm_call(a, "0.10")
 
-    b = await contact(team, at(20, "10:30"), 2, failed=failed, reason="CUSTOMER_NOT_REACHABLE")
+    b = await contact(
+        team,
+        at(20, "10:30"),
+        2,
+        failed=failed,
+        reason="CUSTOMER_NOT_REACHABLE",
+        language="hi",
+        facts=NO_FACTS | {"attempt_disputed": True},
+    )
     await settled(team, b, WriteOp.RTO, at(20, "12:00"))
 
     c = await contact(team, at(20, "10:20"), failed=failed, reason="ADDRESS_ISSUE")
@@ -138,7 +155,9 @@ async def fill(team: Team) -> uuid.UUID:
     e = await contact(team, at(20, "09:59"), failed=failed, simulated=True, source="sandbox")
     await team.write(e, WriteOp.REATTEMPT, state="unknown")
 
-    i = await contact(team, at(19, "00:00"), failed=at(18, "23:20"), reason="COD_NOT_READY")
+    i = await contact(
+        team, at(19, "00:00"), failed=at(18, "23:20"), reason="COD_NOT_READY", language="ta"
+    )
     await settled(team, i, WriteOp.PREPAID, at(19, "00:19"))
     await settled(team, i, WriteOp.REATTEMPT, at(19, "00:20"))
 
@@ -172,21 +191,34 @@ async def test_the_numbers_of_the_table(team: Team) -> None:
     await fill(team)
     assert await ask(team) == {
         "contacted": 6,
+        "answered": 6,
+        "agreed": 5,
         "resolved": 4,
         "rescue_booked": 2,
         "rescue_booked_rate": pytest.approx(1 / 3),
         "fixed_without_slot": 1,
         "calls": 0,
         "calls_answered": 0,
+        "disputed": 2,
         "median_minutes_to_first_message": 20,
         "median_minutes_to_resolve": 60,
         "cost_per_rescue_inr": 51.075,
         "cost_parts": {"llm": 1.0, "messages": 1.15, "voice": 0.0, "hosting": 100.0},
         "by_reason": [
-            {"reason": "ADDRESS_ISSUE", "contacted": 2, "rescue_booked": 1},
-            {"reason": "CUSTOMER_NOT_REACHABLE", "contacted": 2, "rescue_booked": 0},
-            {"reason": "COD_NOT_READY", "contacted": 1, "rescue_booked": 1},
-            {"reason": "OTHER", "contacted": 1, "rescue_booked": 0},
+            {"reason": "ADDRESS_ISSUE", "contacted": 2, "rescue_booked": 1, "disputed": 1},
+            {"reason": "CUSTOMER_NOT_REACHABLE", "contacted": 2, "rescue_booked": 0, "disputed": 1},
+            {"reason": "COD_NOT_READY", "contacted": 1, "rescue_booked": 1, "disputed": 0},
+            {"reason": "OTHER", "contacted": 1, "rescue_booked": 0, "disputed": 0},
+        ],
+        "by_language": [
+            {"language": "en", "contacted": 4, "rescue_booked": 1},
+            {"language": "hi", "contacted": 1, "rescue_booked": 0},
+            {"language": "ta", "contacted": 1, "rescue_booked": 1},
+        ],
+        # I was contacted at midnight in India, which is still the 18th in London.
+        "by_day": [
+            {"day": "2026-12-19", "contacted": 1, "rescue_booked": 1},
+            {"day": "2026-12-20", "contacted": 5, "rescue_booked": 1},
         ],
         "includes_simulated": True,
     }
@@ -264,7 +296,11 @@ async def test_only_the_scripted_customers(team: Team) -> None:
         "rescue_booked_rate": 0.0,
         "median_minutes_to_first_message": 0.0,
         "cost_parts": {"llm": 0.0, "messages": 0.115, "voice": 0.0, "hosting": 16.6667},
-        "by_reason": [{"reason": "OTHER", "contacted": 1, "rescue_booked": 0}],
+        "answered": 1,
+        "agreed": 1,
+        "by_reason": [{"reason": "OTHER", "contacted": 1, "rescue_booked": 0, "disputed": 0}],
+        "by_language": [{"language": "en", "contacted": 1, "rescue_booked": 0}],
+        "by_day": [{"day": "2026-12-20", "contacted": 1, "rescue_booked": 0}],
         "includes_simulated": True,
     }
 
@@ -295,7 +331,17 @@ async def test_one_brand(team: Team) -> None:
         "resolved": 1,
         "rescue_booked_rate": 0.0,
         "cost_parts": {"llm": 0.0, "messages": 0.23, "voice": 0.0, "hosting": 16.6667},
-        "by_reason": [{"reason": "CUSTOMER_NOT_REACHABLE", "contacted": 1, "rescue_booked": 0}],
+        "answered": 1,
+        "by_reason": [
+            {
+                "reason": "CUSTOMER_NOT_REACHABLE",
+                "contacted": 1,
+                "rescue_booked": 0,
+                "disputed": 0,
+            }
+        ],
+        "by_language": [{"language": "en", "contacted": 1, "rescue_booked": 0}],
+        "by_day": [{"day": "2026-12-20", "contacted": 1, "rescue_booked": 0}],
     }
     assert await ask(team, brand_id=uuid.uuid4()) == NOTHING
 

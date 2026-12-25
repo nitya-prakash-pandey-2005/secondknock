@@ -5,6 +5,8 @@ period. What happened to them later counts too, also after the period. So a rate
 part of the same group and can never pass 1.
 
     contacted            conversations in the group
+    answered             the customer wrote something, or spoke in the call
+    agreed               they said yes to at least one courier action. A STOP is no yes
     rescue booked        the courier confirmed a re-attempt in this conversation, and nothing has
                          replaced it since: no return and no later re-attempt in another
                          conversation. It does not mean delivered
@@ -12,6 +14,7 @@ part of the same group and can never pass 1.
     fixed without slot   the courier confirmed an address or online payment, but no re-attempt
                          and no return
     calls                voice calls that rang, and those that the customer answered
+    disputed             the customer says that nobody came. It is their word and no proof
     first message        minutes from the failed attempt to our first message
     time to resolve      minutes from the failed attempt to the first confirmation that resolves
 
@@ -27,31 +30,15 @@ from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel
-from sqlalchemy import CTE, Boolean, ColumnElement, and_, case, extract, func, select
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy import CTE, Boolean, ColumnElement, and_, case, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from secondknock.clock import IST
-from secondknock.contracts import Reason, WriteOp
-from secondknock.db.models import (
-    Author,
-    Call,
-    Conversation,
-    LlmCall,
-    Message,
-    NdrEvent,
-    NdrSource,
-    OutboxState,
-    OutboxWrite,
-    Shipment,
-    SpeechCall,
-    Tenant,
-)
+from secondknock.contracts import Language, Reason
+from secondknock.db.models import Call, LlmCall, SpeechCall, Tenant
+from secondknock.metrics.groups import contacted, results
 from secondknock.metrics.period import Period
 from secondknock.metrics.rates import HOSTING_INR_PER_DAY, MESSAGE_INR
-
-_RESOLVING = (WriteOp.REATTEMPT, WriteOp.RTO, WriteOp.OPT_OUT)
-_FIXING = (WriteOp.ADDRESS, WriteOp.PREPAID)
 
 
 class CostParts(BaseModel):
@@ -65,23 +52,46 @@ class ReasonNumbers(BaseModel):
     reason: Reason
     contacted: int
     rescue_booked: int
+    disputed: int
+
+
+class LanguageNumbers(BaseModel):
+    """The language that the customer writes in now."""
+
+    language: Language
+    contacted: int
+    rescue_booked: int
+
+
+class DayNumbers(BaseModel):
+    """The customers whose first message went out on this Indian day, whenever they booked."""
+
+    day: date
+    contacted: int
+    rescue_booked: int
 
 
 class Metrics(BaseModel):
     """None means that there is nothing to count. It is never shown as 0."""
 
     contacted: int
+    answered: int
+    agreed: int
     resolved: int
     rescue_booked: int
     rescue_booked_rate: float | None
     fixed_without_slot: int
     calls: int
     calls_answered: int
+    disputed: int
     median_minutes_to_first_message: float | None
     median_minutes_to_resolve: float | None
     cost_per_rescue_inr: float | None
     cost_parts: CostParts
     by_reason: list[ReasonNumbers]
+    by_language: list[LanguageNumbers]
+    # Without the days on which nobody was contacted.
+    by_day: list[DayNumbers]
     includes_simulated: bool
 
 
@@ -94,25 +104,32 @@ async def read_metrics(
     brand_id: uuid.UUID | None = None,
     simulated: bool | None = None,
 ) -> Metrics:
-    group = _contacted(tenant_id, period, brand_id, simulated)
-    results = _results(tenant_id)
+    group = contacted(tenant_id, period, brand_id, simulated)
+    found = results(tenant_id)
     costs = _llm_costs(tenant_id)
     voice = _calls(tenant_id)
-    with_results = group.outerjoin(results, results.c.conversation_id == group.c.conversation_id)
-    booked = func.count().filter(results.c.booked)
+    with_results = group.outerjoin(found, found.c.conversation_id == group.c.conversation_id)
+    everyone = func.count()
+    booked = func.count().filter(found.c.booked)
+    disputed = func.count().filter(group.c.disputed)
+    day = func.date(func.timezone(IST.key, group.c.contacted_at))
     totals = select(
-        func.count().label("contacted"),
-        func.count(results.c.resolved_at).label("resolved"),
+        everyone.label("contacted"),
+        # Whoever agreed has answered, also if we lost the message.
+        func.count().filter(or_(group.c.answered, found.c.agreed)).label("answered"),
+        func.count().filter(found.c.agreed).label("agreed"),
+        func.count(found.c.resolved_at).label("resolved"),
         booked.label("booked"),
         func.count()
-        .filter(results.c.fixed, results.c.has_slot.is_(False), results.c.returned.is_(False))
+        .filter(found.c.fixed, found.c.has_slot.is_(False), found.c.returned.is_(False))
         .label("fixed"),
         _median_minutes(group.c.attempted_at, group.c.contacted_at).label("to_first_message"),
-        _median_minutes(group.c.attempted_at, results.c.resolved_at).label("to_resolve"),
+        _median_minutes(group.c.attempted_at, found.c.resolved_at).label("to_resolve"),
         func.coalesce(func.sum(group.c.sent), 0).label("sent"),
         func.coalesce(func.sum(costs.c.cost), 0).label("llm"),
         func.count(voice.c.conversation_id).label("calls"),
         func.count(voice.c.answered_at).label("calls_answered"),
+        disputed.label("disputed"),
         func.coalesce(func.sum(voice.c.cost), 0).label("voice"),
         func.coalesce(func.bool_or(group.c.simulated, type_=Boolean), False).label("simulated"),
     ).select_from(
@@ -121,135 +138,69 @@ async def read_metrics(
         )
     )
     by_reason = (
-        select(group.c.reason, func.count(), booked)
+        select(group.c.reason, everyone, booked, disputed)
         .select_from(with_results)
         .group_by(group.c.reason)
-        .order_by(func.count().desc(), group.c.reason)
+        .order_by(everyone.desc(), group.c.reason)
     )
+    by_language = (
+        select(group.c.language, everyone, booked)
+        .select_from(with_results)
+        .group_by(group.c.language)
+        .order_by(everyone.desc(), group.c.language)
+    )
+    by_day = select(day, everyone, booked).select_from(with_results).group_by(day).order_by(day)
     async with sessions() as db:
         # All queries see the same moment, so the parts add up to the totals.
         await db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
-        found = (await db.execute(totals)).one()
+        total = (await db.execute(totals)).one()
         reasons = (await db.execute(by_reason)).all()
+        languages = (await db.execute(by_language)).all()
+        days = (await db.execute(by_day)).all()
         share = Decimal(1)
         if brand_id or simulated is not None:
-            share = await _share_of_hosting(db, tenant_id, period, found.contacted)
+            share = await _share_of_hosting(db, tenant_id, period, total.contacted)
         opened_at = await db.scalar(select(Tenant.created_at).where(Tenant.id == tenant_id))
 
     parts = {
-        "llm": found.llm,
-        "messages": found.sent * MESSAGE_INR,
-        "voice": found.voice,
+        "llm": total.llm,
+        "messages": total.sent * MESSAGE_INR,
+        "voice": total.voice,
         "hosting": _hosting(period, opened_at, today) * share,
     }
-    contacted = found.contacted
+    people = total.contacted
     return Metrics(
-        contacted=contacted,
-        resolved=found.resolved,
-        rescue_booked=found.booked,
-        rescue_booked_rate=found.booked / contacted if contacted else None,
-        fixed_without_slot=found.fixed,
-        calls=found.calls,
-        calls_answered=found.calls_answered,
-        median_minutes_to_first_message=_rounded(found.to_first_message, 1),
-        median_minutes_to_resolve=_rounded(found.to_resolve, 1),
+        contacted=people,
+        answered=total.answered,
+        agreed=total.agreed,
+        resolved=total.resolved,
+        rescue_booked=total.booked,
+        rescue_booked_rate=total.booked / people if people else None,
+        fixed_without_slot=total.fixed,
+        calls=total.calls,
+        calls_answered=total.calls_answered,
+        disputed=total.disputed,
+        median_minutes_to_first_message=_rounded(total.to_first_message, 1),
+        median_minutes_to_resolve=_rounded(total.to_resolve, 1),
         cost_per_rescue_inr=(
-            _rounded(sum(parts.values()) / found.booked, 4) if found.booked else None
+            _rounded(sum(parts.values()) / total.booked, 4) if total.booked else None
         ),
         cost_parts=CostParts(
-            **{name: _rounded(part, 4) if contacted else None for name, part in parts.items()}
+            **{name: _rounded(part, 4) if people else None for name, part in parts.items()}
         ),
         by_reason=[
-            ReasonNumbers(reason=reason, contacted=total, rescue_booked=rescued)
-            for reason, total, rescued in reasons
+            ReasonNumbers(reason=reason, contacted=count, rescue_booked=rescued, disputed=doubted)
+            for reason, count, rescued, doubted in reasons
         ],
-        includes_simulated=found.simulated,
-    )
-
-
-def _contacted(
-    tenant_id: uuid.UUID,
-    period: Period,
-    brand_id: uuid.UUID | None = None,
-    simulated: bool | None = None,
-) -> CTE:
-    """One row for each conversation whose first message from us is in the period."""
-    ours = (
-        select(
-            Message.conversation_id,
-            func.min(Message.created_at).label("contacted_at"),
-            # What our voice says in a call is no message on WhatsApp.
-            func.count().filter(Message.call_id.is_(None)).label("sent"),
-        )
-        .where(Message.tenant_id == tenant_id, Message.author != Author.CUSTOMER)
-        .group_by(Message.conversation_id)
-        .subquery()
-    )
-    made_up = and_(Conversation.simulated, NdrEvent.source == NdrSource.POLL)
-    query = (
-        select(
-            Conversation.id.label("conversation_id"),
-            Conversation.simulated,
-            func.coalesce(NdrEvent.reason, Conversation.reason).label("reason"),
-            case((made_up, None), else_=NdrEvent.attempted_at).label("attempted_at"),
-            ours.c.contacted_at,
-            ours.c.sent,
-        )
-        .join(ours, ours.c.conversation_id == Conversation.id)
-        .outerjoin(
-            NdrEvent,
-            and_(
-                NdrEvent.tenant_id == Conversation.tenant_id,
-                NdrEvent.id == Conversation.ndr_event_id,
-            ),
-        )
-        .where(
-            Conversation.tenant_id == tenant_id,
-            ours.c.contacted_at >= period.start,
-            ours.c.contacted_at < period.end,
-        )
-    )
-    if brand_id:
-        query = query.join(
-            Shipment,
-            and_(
-                Shipment.tenant_id == Conversation.tenant_id,
-                Shipment.id == Conversation.shipment_id,
-            ),
-        ).where(Shipment.brand_id == brand_id)
-    if simulated is not None:
-        query = query.where(Conversation.simulated.is_(simulated))
-    return query.cte("contacted")
-
-
-def _results(tenant_id: uuid.UUID) -> CTE:
-    """What the courier confirmed in each conversation. Any other state proves nothing."""
-    op = OutboxWrite.op
-    confirmed = (OutboxWrite.tenant_id == tenant_id, OutboxWrite.state == OutboxState.SETTLED)
-    # Only a return cancels a booking: the courier keeps it after a new address, online payment or
-    # an opt-out. The writes of a shipment go one at a time in this order. It can be in two
-    # conversations, and then only the later one counts.
-    last = (
-        select(OutboxWrite.seq)
-        .where(*confirmed, op.in_((WriteOp.REATTEMPT, WriteOp.RTO)))
-        .ext(distinct_on(OutboxWrite.shipment_id))
-        .order_by(OutboxWrite.shipment_id, OutboxWrite.seq.desc())
-        .subquery()
-    )
-    is_last = last.c.seq.is_not(None)
-    return (
-        select(
-            OutboxWrite.conversation_id,
-            func.min(OutboxWrite.finished_at).filter(op.in_(_RESOLVING)).label("resolved_at"),
-            func.bool_or(and_(is_last, op == WriteOp.REATTEMPT), type_=Boolean).label("booked"),
-            func.bool_or(op == WriteOp.REATTEMPT, type_=Boolean).label("has_slot"),
-            func.bool_or(op == WriteOp.RTO, type_=Boolean).label("returned"),
-            func.bool_or(op.in_(_FIXING), type_=Boolean).label("fixed"),
-        )
-        .outerjoin(last, last.c.seq == OutboxWrite.seq)
-        .where(*confirmed)
-        .group_by(OutboxWrite.conversation_id)
-        .cte("results")
+        by_language=[
+            LanguageNumbers(language=language, contacted=count, rescue_booked=rescued)
+            for language, count, rescued in languages
+        ],
+        by_day=[
+            DayNumbers(day=day, contacted=count, rescue_booked=rescued)
+            for day, count, rescued in days
+        ],
+        includes_simulated=total.simulated,
     )
 
 
@@ -287,12 +238,12 @@ def _median_minutes(start: ColumnElement[Any], end: ColumnElement[Any]) -> Colum
 
 
 async def _share_of_hosting(
-    db: AsyncSession, tenant_id: uuid.UUID, period: Period, contacted: int
+    db: AsyncSession, tenant_id: uuid.UUID, period: Period, people: int
 ) -> Decimal:
     """A brand, or the simulated part, carries its share of the conversations."""
-    everyone = select(func.count()).select_from(_contacted(tenant_id, period))
+    everyone = select(func.count()).select_from(contacted(tenant_id, period))
     total = await db.scalar(everyone) or 0
-    return Decimal(contacted) / total if total else Decimal(0)
+    return Decimal(people) / total if total else Decimal(0)
 
 
 def _hosting(period: Period, opened_at: datetime | None, today: date) -> Decimal:
