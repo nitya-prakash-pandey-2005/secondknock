@@ -149,7 +149,8 @@ def _with_what_they_said(
 ) -> ConversationState:
     if u.another_place:
         # What they gave us for the old place goes with it.
-        rest = {op: write for op, write in wanted_writes(state).items() if op != WriteOp.ADDRESS}
+        rest = wanted_writes(state)
+        rest.pop(WriteOp.ADDRESS, None)
         facts = replace(state.facts, address=AddressDraft(), another_place=True)
         state = replace(state, facts=facts, pending=as_pending(in_order(rest)))
     part = u.wrong_part
