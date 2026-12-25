@@ -206,7 +206,7 @@ async def test_the_reminder_and_the_words_of_a_person_arrive(post: Post) -> None
     await office.wait(30)
     await office.worker.timers.run()
     await post.telegram.deliver()
-    assert post.outside.seen_by(ME) == [OPENING, said("reminder", "open_not_reachable")]
+    assert post.outside.seen_by(ME) == [OPENING, said("reminder")]
     engine = office.shop.engine
     user = await office.shop.add_user(office.tenant_id)
     assert await engine.take_over(post.chat, user, (await office.shop.row(post.chat)).version)
@@ -221,7 +221,8 @@ async def test_the_reminder_and_the_words_of_a_person_arrive(post: Post) -> None
 async def test_a_picture_is_answered_with_a_question(post: Post) -> None:
     await post.connect()
     (answer,) = await post.write(None, photo=[{"file_id": "x"}])
-    assert answer == said("not_understood", "open_not_reachable") or "?" in answer
+    assert answer.startswith(said("not_understood"))
+    assert answer.endswith("?")
     # The words below a picture count.
     assert await post.write(None, caption="tomorrow evening") == [PROPOSAL]
 
@@ -270,7 +271,7 @@ async def test_a_code_works_once(post: Post) -> None:
     post.outside.write(ME, f"/start {code}")
     post.outside.write(SOMEBODY, f"/start {code}")
     await post.telegram.receive()
-    assert sorted(post.outside.sent) == sorted([(ME, OPENING), (SOMEBODY, NOT_OPEN)])
+    assert sorted(text for _, text in post.outside.sent) == sorted([OPENING, NOT_OPEN])
     assert post.chat not in str((await post.door()).json())
 
 

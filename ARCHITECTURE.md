@@ -11,7 +11,7 @@ flowchart TD
     TMS[(Courier TMS)] -- "polling: the truth<br/>webhook: only a hint" --> Ingest
     CSV[CSV of shipment numbers] --> Ingest
     Ingest --> Engine[Conversation engine]
-    Customer((Customer)) <--> Channel[Channel: web chat]
+    Customer((Customer)) <--> Channel[Channel: web chat,<br/>and Telegram if they want]
     Channel <--> Engine
     Evaluator((Evaluator)) <--> Eval["/api/eval"] <--> Engine
 
@@ -51,6 +51,18 @@ flowchart LR
 - An address is never asked for in a call. It moves to the chat, where our own rules read it.
 - All calls together stop at ₹10 in 24 hours. From then on, cases go to a person without a call.
 
+## Telegram, the second channel
+
+A customer can take the conversation from the web page to Telegram, on their own phone. The page asks for a link that opens our bot. It holds a code for one use, and never the ID of the conversation, because that ID is the key to the web chat.
+
+- **What they write there** goes into `Engine.receive`, exactly like a message of the web page. Telegram's own number for the message is its ID, so a message that Telegram delivers twice changes nothing.
+- **What we have to say** is read from the saved messages, in their order. So reminders, news from the courier and the words of a person arrive too, and the engine does not know that Telegram exists.
+- **The worker asks Telegram** for new messages. There is no public address for forged ones.
+- **Telegram has no key that makes a repeated message harmless.** If it cannot be reached, we try again later. If it had the whole message and only its answer is missing, the message counts as sent.
+- **After STOP** the chat's number is deleted. What was still waiting does not go out, and we could not write there even by mistake.
+
+WhatsApp would be a third file of this kind. What it needs beyond that is the client's business account and approved templates.
+
 ## What runs
 
 One Linux server with Docker Compose: `proxy` (Caddy, HTTPS and the website), `api`, `worker` and `db` (Postgres 18). Only the proxy has public ports. [docs/deploy.md](docs/deploy.md) has the details.
@@ -68,7 +80,7 @@ There is no message broker and no Redis. Postgres holds the queue, the locks and
 | `replies` | Approved sentences in English, Hindi, Hinglish and Tamil |
 | `conversation` | The engine. The only code that changes a conversation |
 | `outbox` | Sends each confirmed action, proves it, and recovers after a crash |
-| `channels` | Web chat, and "try as a customer" |
+| `channels` | Web chat, "try as a customer", and Telegram |
 | `voice` | The call from the first ring to the goodbye. Sound in, text to the engine, approved sentences out |
 | `safety` | Masking, the outbound guard, the promise checker, logs that cannot hold personal data |
 | `metrics` | Rescues, time to resolve, cost per rescue, CSV export |
@@ -115,6 +127,7 @@ erDiagram
     shipments ||--o{ opt_outs : "STOP"
     conversations ||--o{ llm_calls : "masked text only"
     conversations ||--o| calls : "one at most"
+    conversations ||--o| telegram_links : "goes on there"
     calls ||--o{ speech_calls : "length and cost, no sound"
 ```
 
@@ -136,7 +149,7 @@ erDiagram
 | Postgres for queue, locks and limits | Redis or Kafka | One transaction can cover state and outbox | It would need splitting far above this load |
 | One server | A cluster | A pilot with 30 courier calls a minute | A few seconds away during a release. Backups are on the same machine |
 | Server-side sessions | JWT | A disabled user is out at once | One database read for each request |
-| Web chat | Real WhatsApp | Business approval takes longer than the pilot's build | The channel is an interface, so WhatsApp is an addition and not a rewrite |
+| Web chat and Telegram | Real WhatsApp | Business approval takes longer than the pilot's build. Telegram needs none, and it proves that a second channel leaves the engine alone | A Telegram bot may not write first, so the way in is our own page |
 
 ## Limits you should know
 

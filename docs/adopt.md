@@ -54,7 +54,7 @@ The engine takes text and gives text: `engine.receive(conversation_id, text, cha
 - the provider's message ID as `client_message_id`, so that a repeated delivery changes nothing,
 - a way to send the replies.
 
-`backend/src/secondknock/api/chat.py` is the example. On WhatsApp the first message must be a template approved by Meta, and after 24 hours of silence so must every other.
+There are two examples: `backend/src/secondknock/api/chat.py` for the web chat, and `backend/src/secondknock/channels/telegram.py`, which shows a messenger from end to end: messages in, messages out, trouble in between, and silence after STOP. On WhatsApp the first message must be a template approved by Meta, and after 24 hours of silence so must every other.
 
 ## Another model
 
