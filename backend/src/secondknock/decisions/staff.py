@@ -23,6 +23,7 @@ from secondknock.contracts import (
     PincodeStatus,
     Slot,
     StaffBasis,
+    TemplateRef,
     WriteIntent,
     WriteOp,
 )
@@ -105,8 +106,20 @@ def act(
     return Decision(
         replace(writing, needs_slot=settled(writing).needs_slot),
         writes=(write,),
-        on_settled=(_done(write),),
+        on_settled=_news(write, courier_has),
     )
+
+
+def _news(write: WriteIntent, courier_has: AddressDraft) -> tuple[TemplateRef, ...]:
+    """What the customer reads. Of an address only the parts that are new: they never wrote the
+    other ones here, and the chat does not repeat the courier's record."""
+    if write.op is not WriteOp.ADDRESS:
+        return (_done(write),)
+    old = address_payload(courier_has)
+    new = {name: part for name, part in write.payload.items() if part != old.get(name)}
+    if not new:
+        return ()
+    return (_done(write if new == write.payload else replace(write, said=new)),)
 
 
 def _stop(state: ConversationState) -> Decision:

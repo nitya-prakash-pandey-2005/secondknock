@@ -76,6 +76,34 @@ def test_a_day_is_still_needed_after_a_correction_unless_one_is_booked() -> None
     assert not decided(WAITING, return_write(StaffBasis.ASKED_BY_PHONE)).state.needs_slot
 
 
+@pytest.mark.parametrize(
+    ("changed", "told"),
+    [
+        # Nothing of the old address, because the customer never wrote it here.
+        ({"landmark": "Blue gate"}, [("done_address_part", "Blue gate")]),
+        ({"line1": "Flat 7, Example Lane"}, [("done_address_part", "Flat 7, Example Lane")]),
+        (
+            {"landmark": "Blue gate", "pincode": "400022"},
+            [("done_address_part", "Blue gate, 400022")],
+        ),
+        (
+            {"line1": "Flat 7, Example Lane", "landmark": "Blue gate", "pincode": "400022"},
+            [("done_address", "Flat 7, Example Lane, Blue gate, 400022")],
+        ),
+        ({"landmark": None}, []),
+    ],
+)
+def test_the_customer_reads_only_the_changed_parts_of_an_address(
+    changed: dict[str, str | None], told: list[tuple[str, str]]
+) -> None:
+    old = replace(NEW, landmark="Old mill")
+    decision = act(WAITING, address_write(replace(old, **changed)), CONTEXT, old)
+    assert isinstance(decision, Decision)
+    assert decision.on_settled == tuple(TemplateRef(key, {"address": at}) for key, at in told)
+    # The courier always gets all of it.
+    assert decision.writes == (address_write(replace(old, **changed)),)
+
+
 def test_a_stop_says_nothing_and_leaves_open_writes_alone() -> None:
     sent = Pending((PREPAID,))
     decision = decided(replace(WAITING, lifecycle=Lifecycle.WRITING, pending=sent), STOP)
