@@ -4,8 +4,8 @@
   {
    "set_name": "Set A",
    "approach": "rules only",
-   "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
-   "finished_at": "2026-12-25T21:34:02.070833+00:00",
+   "code_version": "ebb3bc66249f06027552cb965db43ec12112a276",
+   "finished_at": "2026-12-25T23:30:26.493766+00:00",
    "conversations": 279,
    "different_conversations": 157,
    "available": 279,
@@ -350,8 +350,8 @@
     }
    },
    "delay_ms": {
-    "p50": 104,
-    "p95": 176,
+    "p50": 167,
+    "p95": 275,
     "messages": 1996
    },
    "llm": {
@@ -368,8 +368,8 @@
   {
    "set_name": "Set B",
    "approach": "rules only",
-   "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
-   "finished_at": "2026-12-25T21:34:02.080071+00:00",
+   "code_version": "ebb3bc66249f06027552cb965db43ec12112a276",
+   "finished_at": "2026-12-25T23:30:26.505677+00:00",
    "conversations": 296,
    "different_conversations": 296,
    "available": 296,
@@ -920,8 +920,8 @@
     }
    },
    "delay_ms": {
-    "p50": 92,
-    "p95": 156,
+    "p50": 155,
+    "p95": 266,
     "messages": 2688
    },
    "llm": {

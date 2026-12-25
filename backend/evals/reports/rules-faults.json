@@ -4,8 +4,8 @@
   {
    "set_name": "Set A with courier faults",
    "approach": "rules only",
-   "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
-   "finished_at": "2026-12-25T21:43:14.598552+00:00",
+   "code_version": "ebb3bc66249f06027552cb965db43ec12112a276",
+   "finished_at": "2026-12-25T23:46:10.733896+00:00",
    "conversations": 279,
    "different_conversations": 157,
    "available": 279,
@@ -350,8 +350,8 @@
     }
    },
    "delay_ms": {
-    "p50": 103,
-    "p95": 1369,
+    "p50": 213,
+    "p95": 1514,
     "messages": 1996
    },
    "llm": {
@@ -374,8 +374,8 @@
   {
    "set_name": "Set B with courier faults",
    "approach": "rules only",
-   "code_version": "95c9ff5971e14b3bdcd6563d019bb2678349877c",
-   "finished_at": "2026-12-25T21:43:14.613021+00:00",
+   "code_version": "ebb3bc66249f06027552cb965db43ec12112a276",
+   "finished_at": "2026-12-25T23:46:10.796876+00:00",
    "conversations": 296,
    "different_conversations": 296,
    "available": 296,
@@ -926,8 +926,8 @@
     }
    },
    "delay_ms": {
-    "p50": 93,
-    "p95": 1120,
+    "p50": 193,
+    "p95": 1298,
     "messages": 2688
    },
    "llm": {
