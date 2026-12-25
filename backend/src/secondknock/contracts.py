@@ -136,6 +136,10 @@ class Understanding:
     question: Question | None = None
     # "Tomorrow at 7 pm" or "at night". We book a part of the day and promise no hour.
     names_an_hour: bool = False
+    # "Tomorrow is not possible" refuses a day, not the parcel.
+    declines_a_time: bool = False
+    # "Deliver it to my office": nothing of the address that the courier has fits any more.
+    another_place: bool = False
     # The LLM's opinion, set only by `to_understanding`. It never starts a write: it can only
     # confirm a yes that our own rules have found. See `understanding/agreement.py`.
     llm_calls_it_a_yes: bool = False

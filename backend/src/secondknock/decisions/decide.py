@@ -155,7 +155,7 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
 
     # 6. Messages without a request.
     if Intent.DENY in u.intents and Intent.CONFIRM not in u.intents:
-        return _after_no(plan, ctx, lead)
+        return _after_no(plan, u, ctx, lead)
     if Intent.DISCOUNT_DEMAND in u.intents:
         if not (state.pending or is_booked(state) or state.needs_slot or plan.question):
             return _ask(plan.state, (*lead, _offer("ask_deliver_or_return", ctx.policy)))
@@ -446,7 +446,7 @@ def _offer(key: str, policy: BrandPolicy) -> TemplateRef:
     return TemplateRef("open_general" if opening else "ask_problem")
 
 
-def _after_no(plan: Plan, ctx: DecisionContext, lead: Replies) -> Decision:
+def _after_no(plan: Plan, u: Understanding, ctx: DecisionContext, lead: Replies) -> Decision:
     state = plan.state
     if state.lifecycle is Lifecycle.AWAITING_CONFIRMATION:
         ops = pending_ops(state)
@@ -464,6 +464,8 @@ def _after_no(plan: Plan, ctx: DecisionContext, lead: Replies) -> Decision:
         return _ask(state, (*lead, TemplateRef("ask_what_to_change")))
     if state.needs_slot:
         return _ask(state, (*lead, TemplateRef("slot_later")))
+    if u.declines_a_time:
+        return _ask(state, (*lead, _offer("ask_day_slot", ctx.policy)))
     if state.reason is Reason.REFUSED and WriteOp.RTO in ctx.policy.allowed_ops:
         # "Would you still like to receive it?" "No."
         return _propose(state, (_RETURN,), lead)
