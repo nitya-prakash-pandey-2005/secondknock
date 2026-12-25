@@ -249,6 +249,13 @@ describe("decisions of the team", () => {
     expect(saidByCustomer({ facts: later, receipts: [ours] })).toEqual(later);
   });
 
+  it("stay the customer's when a person sends exactly what the customer had said yes to", () => {
+    const unclear = { ...theirs, state: "handed_over" as const, wanted: ours.wanted };
+    expect(saidByCustomer({ facts, receipts: [unclear, ours] })).toEqual(facts);
+    const another = { ...unclear, wanted: { ...ours.wanted, slot: "morning" } };
+    expect(saidByCustomer({ facts, receipts: [another, ours] })).toMatchObject({ on_date: null, slot: null });
+  });
+
   it("end an unclear change of the same kind, once the courier has confirmed them", () => {
     const unclear = { ...RECEIPT, state: "handed_over" } as const;
     expect(unfinished([unclear, ours])).toEqual([]);

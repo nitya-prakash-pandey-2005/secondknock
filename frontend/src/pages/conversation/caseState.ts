@@ -118,12 +118,19 @@ export const unfinished = (receipts: readonly Receipt[]) =>
     return writeState(r.state).open && !(r.state === "handed_over" && isOvertaken);
   });
 
-/** The facts without those that somebody of the team has decided. The customer did not say them. */
+const WISHES = ["date", "slot", "line1", "pincode"];
+
+/** The facts without those that only somebody of the team has decided. The customer did not say them. */
 export function saidByCustomer({ facts, receipts }: Pick<Detail, "facts" | "receipts">): Detail["facts"] {
   const said = { ...facts };
   const decided = (op: Receipt["op"]) => {
     const latest = receipts.findLast((r) => r.op === op && r.state === "settled");
-    return latest?.staff ? latest.wanted : null;
+    if (!latest?.staff) return null;
+    // After an unclear answer, a person often sends exactly what the customer had said yes to.
+    const wasTheirs = receipts.some(
+      (r) => r.op === op && !r.staff && WISHES.every((wish) => r.wanted[wish] === latest.wanted[wish]),
+    );
+    return wasTheirs ? null : latest.wanted;
   };
   const day = decided("reattempt");
   if (day && day.date === facts.on_date && day.slot === facts.slot) said.on_date = said.slot = null;
