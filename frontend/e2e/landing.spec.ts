@@ -78,12 +78,11 @@ test("everything works from the keyboard", async ({ page }) => {
   }
   // 500 x 10% = 50. Half of them is 25. 25 x 120 = 3,000.
   await expect(page.getByText("₹3,000").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Fill in round numbers" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Back to the example" })).toBeFocused();
 });
 
 test("has no automatic accessibility findings in any language", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Fill in round numbers" }).click();
   for (const { name } of LANGUAGES) {
     await page.getByRole("radio", { name }).check({ force: true });
     await expectAccessible(page);

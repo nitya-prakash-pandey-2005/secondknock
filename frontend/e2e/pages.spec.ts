@@ -126,7 +126,6 @@ test("a script in every text the server sends stays plain letters", async ({ pag
 test("no page makes a claim we cannot prove", async ({ page, mock, isMobile }) => {
   test.slow();
   await page.goto("/");
-  await page.getByRole("button", { name: "Fill in round numbers" }).click();
   const texts: string[] = [];
   for (const { name } of LANGUAGES) {
     await page.getByRole("radio", { name }).check({ force: true });
