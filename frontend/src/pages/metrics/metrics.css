@@ -17,46 +17,91 @@
 .metrics-top,
 .metrics-more {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
 }
+.metrics-top {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+.metrics-more {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.metrics-note {
+  margin-top: -6px;
+  font-size: 13.5px;
+}
+
+/* ---------- the rate, and how it came about ---------- */
 .rescue {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 24px 48px;
+  padding-block: 26px;
+}
+.rescue > div:first-child {
   display: grid;
   gap: 8px;
 }
-.rescue-label {
+.rescue h2 {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  font-weight: 600;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 18px;
+}
+.rescue h2 .badge {
+  font-family: var(--font-ui);
+  letter-spacing: 0;
 }
 .rescue-value {
   font-family: var(--font-display);
-  font-size: 56px;
+  font-size: 68px;
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
 }
 .rescue-value .quiet {
   font-size: 26px;
   letter-spacing: -0.01em;
 }
-.rescue > .quiet,
-.rescue dd.quiet {
-  color: var(--text-2);
+.funnel dl {
+  display: grid;
+  gap: 11px;
+}
+.funnel dt {
+  color: var(--deep-muted);
   font-size: 14px;
 }
-.rescue-times {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px 24px;
-  margin-top: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--good-line);
+.funnel dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Room for the numbers behind the longest bar. */
+  padding-right: 116px;
 }
-.rescue-times dt,
-.outcomes dt {
+.funnel dd > * {
+  flex: none;
+}
+.funnel-bar {
+  height: 18px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--flow-main);
+}
+.funnel dl > div:last-child .funnel-bar {
+  background: var(--flow-booked);
+}
+.funnel strong {
+  font-size: 19px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.funnel dd .quiet {
+  width: 0;
+  white-space: nowrap;
+}
+.funnel > .quiet {
+  margin-top: 12px;
 }
 .figure {
   font-family: var(--font-display);
@@ -71,29 +116,6 @@
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
-}
-.outcomes > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 20px;
-  align-items: center;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.outcomes > div:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.outcomes > div:last-child {
-  padding-bottom: 0;
-}
-.outcomes .figure {
-  grid-area: 1 / 2 / 3;
-  text-align: right;
-}
-.outcomes dd.quiet {
-  color: var(--text-2);
-  font-size: 14px;
 }
 .cost-sum {
   display: grid;
@@ -110,72 +132,128 @@
   color: var(--text-2);
 }
 .cost-sum dd {
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .cost-total {
   padding-top: 9px;
   border-top: 1px solid var(--line-2);
 }
-.key {
+
+/* ---------- one column for each day ---------- */
+.days-key {
   display: flex;
   gap: 16px;
-  margin-bottom: 12px;
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: 13px;
 }
-.key span::before {
+.days-key span::before {
   content: "";
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   margin-right: 7px;
   border-radius: 3px;
-  background: var(--good-line);
+  background: var(--bar-2);
 }
-.key .key-booked::before {
+.days-key span:last-child::before {
   background: var(--good-strong);
 }
-/* The chart is as high as the card beside it: few rows get more room. */
-.metrics-top > .card:last-child,
-.bars {
-  display: flex;
-  flex-direction: column;
+.days {
+  position: relative;
+  height: 196px;
+  margin: 30px 0 30px 34px;
 }
-.bars {
-  flex: 1;
-  gap: 13px;
+.days-tick {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
 }
-.bars > li {
-  flex: 1;
-  max-height: 72px;
-}
-.bars p {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-  margin-bottom: 5px;
-  font-size: 14px;
-}
-.bars p span:last-child {
-  color: var(--text-2);
+.days-tick span {
+  position: absolute;
+  top: -10px;
+  left: -34px;
+  width: 26px;
+  color: var(--muted);
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.bars strong {
-  color: var(--text);
+.days ol {
+  position: absolute;
+  inset: 0;
+  display: flex;
 }
-.bar > span,
-.bar > span > span {
-  display: block;
-  height: 10px;
-  border-radius: 0 4px 4px 0;
+.days li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
 }
-.bar > span {
-  min-width: 2px;
-  background: var(--good-line);
+.days-column {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: min(72%, 34px);
+  border-radius: 4px 4px 0 0;
+  background: var(--bar-2);
+  transition: opacity var(--quick);
 }
-.bar > span > span {
+.days-column > span:last-child {
+  width: 100%;
   background: var(--good-strong);
+  box-shadow: 0 -2px var(--surface);
+}
+.days li[data-off="true"] .days-column {
+  opacity: 0.4;
+}
+.days-number,
+.days-name {
+  position: absolute;
+  left: 50%;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.days-number {
+  bottom: calc(100% + 3px);
+  color: var(--text);
+  font-weight: 600;
+}
+.days-name {
+  top: calc(100% + 6px);
+  color: var(--muted);
+}
+.days-note {
+  min-height: 21px;
+  font-size: 13.5px;
+}
+.days ~ .as-table {
+  margin-top: 6px;
+}
+.disputed {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  font-size: 14.5px;
+}
+.disputed .figure {
+  margin-right: 3px;
+  font-size: 44px;
+  line-height: 1.1;
+}
+.disputed > p + p {
+  color: var(--text-2);
+}
+.disputed .cost-sum {
+  width: 100%;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 @media (max-width: 900px) {
   .metrics-top,
@@ -190,12 +268,27 @@
     justify-items: start;
     margin: 0;
   }
-  .rescue-value {
-    font-size: 46px;
-  }
-}
-@media (max-width: 600px) {
-  .rescue-times {
+  .rescue {
     grid-template-columns: minmax(0, 1fr);
+    padding-block: 20px;
+  }
+  .rescue-value {
+    font-size: 54px;
+  }
+  .days-number {
+    display: none;
+  }
+  .days {
+    margin-top: 16px;
+  }
+  /* The weekday above the day, because two names side by side would touch. */
+  .days[data-few="true"] {
+    margin-bottom: 46px;
+  }
+  .days[data-few="true"] .days-name {
+    width: min-content;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
   }
 }
