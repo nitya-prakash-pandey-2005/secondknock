@@ -73,7 +73,7 @@ async def test_each_part_survives_a_new_process_between_the_messages(
     shop: Shop, remark: str, first: str, answer: str, saved: dict[str, str]
 ) -> None:
     awb, conversation, opening = await opened(shop, remark)
-    assert opening == said(first)
+    assert opening == said(ABOUT, first)
     shop.restart()
     await shop.say(conversation, answer)
     shop.restart()

@@ -254,7 +254,8 @@ async def test_a_visitor_can_skip_the_wait_but_not_the_reminder(office: Office) 
     assert {answer.status_code for answer in answers} == {200}
     ringing = answers[0].json()
     assert (ringing["call"]["state"], ringing["can_call"]) == ("ringing", False)
-    assert await office.said_by_bot(chat["id"]) == ["open_not_reachable", "reminder"]
+    opening = "title_brand_cash+open_not_reachable"
+    assert await office.said_by_bot(chat["id"]) == [opening, "reminder"]
     assert (await call_of(office, chat["id"])).asked_by == "visitor"
     # While it rings, nobody else does anything about the silence.
     await office.wait(0.5)
