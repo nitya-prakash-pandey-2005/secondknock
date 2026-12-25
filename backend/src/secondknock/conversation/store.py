@@ -319,6 +319,21 @@ async def last_message(session: AsyncSession, conversation_id: str) -> Message |
     return await session.scalar(query)
 
 
+async def unanswered(session: AsyncSession, row: Conversation) -> Sequence[Message]:
+    """What the customer has written since the last word of the bot or of a person."""
+    answered = (
+        select(func.coalesce(func.max(Message.seq), 0))
+        .where(Message.conversation_id == row.id, Message.author != Author.CUSTOMER)
+        .scalar_subquery()
+    )
+    query = (
+        select(Message)
+        .where(Message.conversation_id == row.id, Message.seq > answered)
+        .order_by(Message.seq)
+    )
+    return (await session.scalars(query)).all()
+
+
 async def is_unread(session: AsyncSession, message_id: uuid.UUID) -> bool:
     return bool(await session.scalar(select(_not_read(message_id))))
 

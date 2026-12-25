@@ -14,7 +14,7 @@ it at `app.state.conversations`.
     apply(report)                                     for each report of `outbox.recover(...)`
     take_over(conversation_id, user_id, version)      False: it has changed, or it is over
     give_back(conversation_id, user_id, version, as_admin=)         False: it has changed
-        If the customer wrote last, the bot asks its question again.
+        If the customer wrote last, the bot answers that, or asks its question again.
     say_as_person(conversation_id, user_id, text, client_message_id)
         Raises NotYours or OptedOut. Check the text for promises before calling it. The same
         `client_message_id` again changes nothing and raises nothing.
@@ -84,6 +84,7 @@ from secondknock.config import Settings
 from secondknock.contracts import (
     ConversationState,
     Decision,
+    DecisionContext,
     Intent,
     Lifecycle,
     PincodeStatus,
@@ -122,6 +123,7 @@ from secondknock.decisions.decide import decide, on_rejected, on_settled, on_sil
 from secondknock.decisions.handover import (
     ask_again,
     is_solved_by_success,
+    left_for_the_bot,
     matters_after_stop,
     needs_a_person,
     reopened,
@@ -1055,8 +1057,8 @@ class Engine:
         same if our last word was "we will confirm it here" and the result came meanwhile, or if
         the person has only corrected something, and nobody has asked for a day since.
 
-        We ask our own question again. We do not read their message for it: a "yes" may have been
-        meant for the person.
+        A clear request gets the proposal that it would have got from the bot. If there is none,
+        we ask our own question again. A "yes" is never one: it may have been meant for the person.
         """
         message = await store.last_message(session, row.id)
         if message is None or message.author == Author.HUMAN or row.closed_at:
@@ -1071,12 +1073,38 @@ class Engine:
             return  # Silence, or the result of the write is the answer.
         while unread := await store.next_unread(session, row.id):
             store.mark_read(session, row, unread.id)
+        # The courier checks a new pincode when we write. Nothing is asked in a transaction.
         unchecked = PincodeStatus.UNCHECKED
         context = await store.context_of(session, row, self._clock.now(), unchecked)
-        decision = ask_again(state, context, owes_result=owes_result and not was_unclear)
-        store.write_state(row, decision.state)
+        decision = await self._decide_what_was_left(session, row, state, context)
+        if decision is None:
+            decision = ask_again(state, context, owes_result=owes_result and not was_unclear)
         reply_to = message.id if message.author == Author.CUSTOMER else None
-        await store.say(session, row, decision.replies, reply_to=reply_to, late=owes_result)
+        await self._save(session, row, decision, reply_to, Understood.RULE, late=owes_result)
+
+    async def _decide_what_was_left(
+        self,
+        session: AsyncSession,
+        row: Conversation,
+        state: ConversationState,
+        context: DecisionContext,
+    ) -> Decision | None:
+        """Take in, one after the other, what they wrote to the person: "Monday", "in the evening".
+        By the rules only, because the LLM must not be asked while the conversation is locked."""
+        decision: Decision | None = None
+        for message in await store.unanswered(session, row):
+            if len(message.text) > LONGEST_MESSAGE or state.lifecycle is Lifecycle.HANDED_OVER:
+                continue
+            u = read_with_rules(message.text, expects_address(state), self._today(), ())
+            if (wish := left_for_the_bot(u)) is None:
+                continue
+            refused = what_is_refused(message.text)
+            decision = refused_after_booking(state, wish, context, refused) or decide(
+                state, wish, context
+            )
+            state = decision.state
+            store.mark_read(session, row, message.id, wish)
+        return decision
 
     async def say_as_person(
         self, conversation_id: str, user_id: uuid.UUID, text: str, client_message_id: str

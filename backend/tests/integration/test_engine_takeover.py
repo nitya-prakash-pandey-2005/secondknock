@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.engine_support import (
+    ADDRESS_TEXT,
     BOOK_TOMORROW,
     BOOKED,
     RECEIVED,
@@ -18,6 +19,7 @@ from integration.engine_support import (
     said,
 )
 from integration.outbox_support import always
+from secondknock.contracts import Language
 from secondknock.conversation.engine import NotYours
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Channel, Conversation, Message, NdrSource
@@ -183,3 +185,76 @@ async def test_nobody_writes_into_a_closed_conversation(held: Held, is_still_hel
         await held.write("Are you there?", "h2")
     texts = Message.conversation_id == held.chat, Message.author == "human"
     assert await held.shop.count(Message, *texts) == 1
+
+
+# --- what they wrote to the person, who left it to the bot --------------------------------
+
+TODAY = {"date": "2026-12-21", "slot": "evening"}
+ASK_TODAY = said(("detail_reattempt", TODAY), "confirm")
+WEDNESDAY = {"date": "2026-12-23", "slot": "evening"}
+
+
+async def test_a_request_that_the_person_left_is_answered_by_the_bot(held: Held) -> None:
+    """Seen on the desk: the customer had named a day, and the bot only asked for one again."""
+    await held.write("Hello, I am from the delivery team. Which day suits you?")
+    assert await held.shop.chat(held.chat, "Monday evening please") == []
+    assert await held.give_back()
+    assert await held.shop.bot_texts(held.chat) == [ASK_TOMORROW, ASK_TODAY]
+    assert held.shop.done == []
+    assert await held.shop.chat(held.chat, "yes") == [said(("done_reattempt", TODAY))]
+    assert held.shop.done == [("reattempt", TODAY)]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        ("Wednesday", "in the evening please"),
+        ("tomorrow evening", "no wait, Wednesday evening"),
+        # The yes is for the person. The day is for us, and still needs a yes.
+        ("yes, Wednesday evening is fine",),
+        ("Wednesday evening", "hello?"),
+        ("बुधवार शाम को भेज दीजिए",),
+    ],
+)
+async def test_everything_since_the_last_answer_counts(held: Held, words: tuple[str, ...]) -> None:
+    await held.write("Which day suits you?")
+    for one in words:
+        assert await held.shop.chat(held.chat, one) == []
+    assert await held.give_back()
+    language = (await held.shop.row(held.chat)).language
+    ask = said(("detail_reattempt", WEDNESDAY), "confirm", language=Language(language))
+    assert (await held.shop.bot_texts(held.chat))[1:] == [ask]
+    assert held.shop.done == []
+
+
+async def test_what_the_person_has_answered_is_not_answered_again(held: Held) -> None:
+    await held.shop.chat(held.chat, "Wednesday evening please")
+    await held.write("Noted. Is the address right?")
+    await held.shop.chat(held.chat, "yes")
+    assert await held.give_back()
+    assert (await held.shop.bot_texts(held.chat))[1:] == [ASK_DAY]
+
+
+async def test_who_still_wants_a_person_is_asked_again_and_not_handed_over(held: Held) -> None:
+    await held.shop.chat(held.chat, "talk to agent")
+    assert await held.give_back()
+    row = await held.shop.row(held.chat)
+    assert (row.lifecycle, row.handover_reason) == ("awaiting_customer", None)
+    assert (await held.shop.bot_texts(held.chat))[1:] == [ASK_DAY]
+
+
+async def test_a_question_that_the_person_left_is_answered(held: Held) -> None:
+    await held.shop.chat(held.chat, "how much do I have to pay?")
+    assert await held.give_back()
+    amount = said(("answer_amount", {"amount": "499"}), "ask_day_slot")
+    assert (await held.shop.bot_texts(held.chat))[1:] == [amount]
+
+
+async def test_an_address_that_the_person_left_is_proposed(held: Held) -> None:
+    await held.write("Where shall we bring it?")
+    await held.shop.chat(held.chat, ADDRESS_TEXT)
+    assert await held.give_back()
+    [answer] = (await held.shop.bot_texts(held.chat))[1:]
+    assert "Flat 12, Example Heights, MG Road, City Mall, 400021" in answer
+    assert answer.endswith(said("confirm"))
+    assert held.shop.done == []
