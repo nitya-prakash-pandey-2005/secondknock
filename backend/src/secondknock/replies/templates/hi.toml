@@ -54,7 +54,7 @@ detail_prepaid = "भुगतान: नकद की जगह ऑनलाइ
 detail_reattempt = "डिलीवरी: {date}, {slot}"
 detail_return = "पार्सल विक्रेता को वापस भेज दिया जाएगा और डिलीवर नहीं होगा।"
 address_unchanged = "कूरियर पार्सल पर लिखे पते पर ही आएगा। अगर वह गलत है, तो सही पता भेजें।"
-confirm = "क्या यह सही है? कृपया हाँ लिखें।"
+confirm = "क्या यह सही है? कृपया हाँ में जवाब दें।"
 
 # After the courier has confirmed
 done_address = "कूरियर को आपका नया पता मिल गया है: {address}"

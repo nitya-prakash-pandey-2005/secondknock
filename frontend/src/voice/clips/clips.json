@@ -925,8 +925,8 @@
   },
   {
     "language": "hi",
-    "text": "क्या यह सही है? कृपया हाँ लिखें।",
-    "file": "948bce8a993db756.mp3",
+    "text": "क्या यह सही है? कृपया हाँ में जवाब दें।",
+    "file": "f56e2b9c929676e7.mp3",
     "model": "bulbul:v3",
     "speaker": "priya"
   },
