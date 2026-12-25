@@ -103,7 +103,7 @@ You need Docker.
 
 Set A is the client's own data, so it is not in this repository. [The evaluation notes](backend/evals/README.md) say how to add it. [Every push runs all tests](.github/workflows/ci.yml), and starts the whole production stack once.
 
-About 1,400 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 9,800. Those are executions, not 9,800 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
+About 1,400 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 10,000. Those are executions, not 10,000 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
 ## How it works
 
