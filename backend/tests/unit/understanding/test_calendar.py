@@ -378,8 +378,8 @@ def test_a_night_keeps_the_day_and_asks_for_the_slot() -> None:
 def test_only_a_day_that_is_over_is_read_as_that_day(text: str, slot: Slot | None) -> None:
     # The decision then says that this time has passed, and offers the next one.
     u = read(text)
-    assert (u.intents, u.on_date, u.slot) == ({Intent.RESCHEDULE}, date(2026, 12, 20), slot)
-    assert not u.needs_clarification
+    assert u.intents == {Intent.RESCHEDULE}
+    assert (u.on_date, u.slot, u.needs_clarification) == (date(2026, 12, 20), slot, False)
 
 
 @pytest.mark.parametrize(

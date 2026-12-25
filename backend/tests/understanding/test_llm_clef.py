@@ -200,7 +200,8 @@ def test_a_day_that_is_not_sure_is_asked_again(day: dict[str, Any]) -> None:
 def test_a_day_that_is_over_is_no_wish() -> None:
     given = answers({Intent.ATTEMPT_DISPUTED: 0.9}, day=picked("tomorrow"), past=0.8)
     answer, _, _ = ask(reply(given))
-    assert (answer.intents, answer.day) == ({Intent.ATTEMPT_DISPUTED}, None)
+    assert answer.intents == {Intent.ATTEMPT_DISPUTED}
+    assert answer.day is None
 
 
 def test_a_question_of_the_customer() -> None:

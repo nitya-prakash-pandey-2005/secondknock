@@ -75,7 +75,8 @@ QUESTIONS: dict[str, JsonValue] = {
     "slot": _one_of("Which time of day does the customer name for the delivery?", _SLOTS),
     "asks": _one_of(
         "What does the customer ask us?",
-        {**QUESTION_MEANINGS, _NONE: "nothing, or something else"},
+        {asked.value: meaning for asked, meaning in QUESTION_MEANINGS.items()}
+        | {_NONE: "nothing, or something else"},
     ),
     "past": _yes_or_no("Does it only tell what already happened, without a wish?"),
     "unclear": _yes_or_no("Is it unclear what the customer wants, or are there opposite wishes?"),
@@ -147,7 +148,9 @@ def _fill_in(answers: dict[str, JsonValue]) -> LlmAnswer:
         if intent is not Intent.UNKNOWN
     }
     # Writing again to someone who may have said STOP is worse than a needless handover.
-    intents = [i for i, p in likely.items() if p >= (LEANS if i is Intent.OPT_OUT else SURE)]
+    intents: list[Intent] = [
+        i for i, p in likely.items() if p >= (LEANS if i is Intent.OPT_OUT else SURE)
+    ]
     in_doubt = any(LEANS <= p < SURE for i, p in likely.items() if i not in intents)
     day, is_sure_of_day = _pick(answers["day"])
     slot, is_sure_of_slot = _pick(answers["slot"])
