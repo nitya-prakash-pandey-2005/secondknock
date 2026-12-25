@@ -368,11 +368,20 @@ _AWAY = _any(
 )
 
 
+_TELLS_US_LATER = _any(
+    """(?:will|ll|shall) (?:tell|confirm|inform|let) | let (?:you|u) know | not (?:sure|decided)
+    | (?:bata|bol) (?:dunga|dungi|denge|deta|deti|doonga|doongi) | bata(?:unga|ungi|enge)
+    | (?:बता|बोल) (?:दूंगा|दूंगी|देंगे|दूँगा|दूँगी) | बताऊंगा | बताऊंगी | बताएंगे
+    | (?:solren|solluren|solrom|solreno|solluvom) | (?:சொல்றேன்|சொல்லுறேன்|சொல்றோம்|சொல்கிறேன்)"""
+)
+
+
 def leaves_us_the_choice(text: str) -> bool:
-    """ "Thursday or Friday": either is fine for them."""
-    if "?" in text:
+    """ "Thursday or Friday": either is fine for them. Not if they still have to decide."""
+    clauses = list(_clauses(text))
+    if "?" in text or any(map(_TELLS_US_LATER.search, clauses)):
         return False
-    for words in map(str.split, _clauses(text)):
+    for words in map(str.split, clauses):
         for at in (i for i, word in enumerate(words) if word in _OR):
             if _has_time(words[max(at - 3, 0) : at]) and _has_time(words[at + 1 : at + 4]):
                 return True

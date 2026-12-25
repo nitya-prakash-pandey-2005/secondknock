@@ -37,9 +37,9 @@ RAVI = KnownValues(
 )
 # The rules cannot read these, and they hold no address.
 UNREADABLE = [
-    "the box looked torn so I sent him away",
-    "dabba phata hua tha",
-    "डिब्बा फटा हुआ था",
+    "the dog barked so he ran away",
+    "bell kharab thi",
+    "घंटी खराब थी",
     "பெட்டி கிழிஞ்சு இருந்துச்சு",
 ]
 
@@ -340,18 +340,18 @@ def test_the_question_is_sent_in_the_language_of_the_conversation() -> None:
 
 def test_a_name_is_masked() -> None:
     llm = FakeLlm(reading(Intent.CANCEL))
-    ask("tell Ravi that dabba phata hua tha", llm)
-    assert [text for text, _, _ in llm.sent] == ["tell [NAME] that dabba phata hua tha"]
+    ask("tell Ravi that bell kharab thi", llm)
+    assert [text for text, _, _ in llm.sent] == ["tell [NAME] that bell kharab thi"]
 
 
 BLOCKED = [
     # Spoken digits over two and over three messages.
     ("zero zero zero hai dabba", ("nine zero zero",)),
-    ("zero hai dabba phata tha", ("nine zero", "zero")),
+    ("zero hai bell kharab thi", ("nine zero", "zero")),
     # Read together, the "k" (ok) sticks to the name and hides it. Alone it is found.
-    ("r a v i ka dabba phata tha", ("k",)),
+    ("r a v i ka bell kharab thi", ("k",)),
     # Hidden alone as [NUMBER], but the end of the number would still go out.
-    ("one two dabba phata hai", ("90000000",)),
+    ("one two bell kharab hai", ("90000000",)),
 ]
 
 
@@ -375,14 +375,14 @@ def test_a_message_that_the_mask_missed_is_blocked_alone() -> None:
     """Masking leaves a name of two letters. The guard does not."""
     llm = FakeLlm(reading(Intent.CANCEL))
     known = KnownValues(name="Om", phone=None, address_parts=())
-    assert ask("Om ka dabba phata hua tha", llm, known=known).intents == {Intent.UNKNOWN}
+    assert ask("Om ka bell kharab thi", llm, known=known).intents == {Intent.UNKNOWN}
     assert llm.sent == []
 
 
 def test_only_the_last_three_messages_are_checked_together() -> None:
     llm = FakeLlm(reading(Intent.CANCEL))
     # Four digits in a row would be blocked, but the first is too far back.
-    ask("zero hai dabba phata tha", llm, earlier=("nine", "zero", "zero"))
+    ask("zero hai bell kharab thi", llm, earlier=("nine", "zero", "zero"))
     assert len(llm.sent) == 1
 
 
@@ -449,14 +449,14 @@ def test_a_hostile_model_behind_a_real_provider(provider: str) -> None:
 @pytest.mark.parametrize("provider", ["sarvam", "groq"])
 def test_no_personal_value_is_in_any_request(provider: str) -> None:
     chat = [
-        "Ravi Kumar here, dabba phata hua tha",
+        "Ravi Kumar here, bell kharab thi",
         "मेरा नाम रवि है, डिब्बा फटा हुआ था",
-        "call me on 9000000012, dabba phata tha",
+        "call me on 9000000012, bell kharab thi",
         "nine zero zero zero zero zero zero zero one two",
         "302 Shanti Apartments, 12 Main Road, 560001",
-        "shanti wale dabba phata tha",
+        "shanti wale bell kharab thi",
         "90000",
-        "00012 dabba phata tha",
+        "00012 bell kharab thi",
         "mail ravi.k@example.com dabba phata",
         *UNREADABLE,
     ]

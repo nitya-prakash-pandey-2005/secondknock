@@ -234,6 +234,11 @@ def test_far_day(text: str, day: date | None) -> None:
         ("kal ya parso", True),
         ("tomorrow or not at all", False),
         ("Thursday or Friday?", False),
+        ("either thursday morning or friday evening, will tell", False),
+        ("thursday or friday, I will let you know", False),
+        ("kal ya parso, bata dunga", False),
+        ("कल या परसों, बता दूंगा", False),
+        ("naalaikku illana naalai marunaal, solren", False),
         ("nobody came or called. Come tomorrow", False),
     ],
 )
