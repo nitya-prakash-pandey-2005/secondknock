@@ -1,0 +1,31 @@
+# The film
+
+Two minutes and three quarters, from the first knock to the second. Everything here is source: the
+finished file is not in the repository.
+
+```bash
+bash film/make.sh
+```
+
+It needs Python with `numpy` and `imageio-ffmpeg`, Node 22 or newer, and Chrome. To only look at the
+scenes, open `film/film.html` in a browser after the first run. A click starts it again, and
+`film.html#61.5` shows one moment.
+
+| File | What it is |
+|---|---|
+| `script.json` | Every spoken line, and every moment that picture and sound share. Lengths come from the voice, so a new take moves everything with it |
+| `sound.py` | Times, music, sounds, captions. Each note and each knock is calculated, no sample is used |
+| `film.html`, `film.css`, `film.js` | The scenes, as a function of time. The same second always gives the same picture |
+| `render.mjs` | One picture for each frame, into ffmpeg |
+| `voice_draft.ps1` | A free draft voice from Windows, to find the timing |
+
+## What is real in it
+
+- **The Hindi voice in the call** is the product's own recording, the same files that a customer hears.
+- **The chats** are word for word from conversations on the live demo on 25 December 2026. Greetings
+  were not shortened. In the scene with the pincode, the last message leaves out "Kripya Haan likhein".
+- **The desk** is a picture of the live site, of the same conversation.
+- **The numbers** are from `backend/evals/reports`, commit `5e91d8a`. "35 of 100" is from the client's brief.
+- **Invented:** Meera, the agent, the address, the times in the old way, and the customer's voice in the call.
+
+Fonts: Anton, Hanken Grotesk and Noto Sans Devanagari, all under the SIL Open Font License.

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>SecondKnock, the film</title>
+<link rel="stylesheet" href="film.css">
+<body>
+
+<section id="door"></section>
+
+<section id="oldway"><div class="cam">
+  <svg id="agent" viewBox="0 0 800 1080" style="left:0;top:0;width:800px;height:1080px">
+    <circle cx="400" cy="620" r="370" fill="#f26a35"/>
+    <g id="agent-body">
+      <path d="M92 1080 Q104 840 292 800 L512 800 Q700 840 712 1080z" fill="#12326f"/>
+      <path d="M292 800 L402 900 L512 800 L470 770 H334z" fill="#dfe8ff"/>
+      <path d="M340 690 H464 V800 Q402 862 340 800z" fill="#a8683a"/>
+      <g id="agent-head">
+        <path d="M250 520 Q236 320 402 316 Q568 320 554 520 L560 640 Q500 560 402 560 Q300 560 244 640z" fill="#1c1420"/>
+        <path d="M282 500 Q282 392 402 392 Q522 392 522 500 L516 612 Q500 730 402 738 Q304 730 288 612z" fill="#c17f4b"/>
+        <path d="M272 512 Q290 400 420 384 Q380 460 272 512z" fill="#1c1420"/><path d="M532 512 Q520 420 412 384 Q440 470 532 512z" fill="#1c1420"/>
+        <g stroke="#1c1420" stroke-width="10" stroke-linecap="round" fill="none"><path d="M318 532 L370 520"/><path d="M486 532 L434 520"/><path d="M362 672 Q402 652 442 672"/></g>
+        <g id="agent-eyes" fill="#1c1420"><ellipse cx="348" cy="566" rx="11" ry="13"/><ellipse cx="456" cy="566" rx="11" ry="13"/></g>
+        <path d="M332 588 q16 10 32 0 M440 588 q16 10 32 0" stroke="#9a5f33" stroke-width="6" fill="none"/>
+        <path d="M402 570 Q388 612 404 618" stroke="#9a5f33" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="M256 540 Q250 330 402 326 Q554 330 548 540" stroke="#0b1733" stroke-width="20" fill="none"/>
+        <rect x="228" y="520" width="48" height="96" rx="22" fill="#0b1733"/><rect x="528" y="520" width="48" height="96" rx="22" fill="#0b1733"/>
+        <path d="M252 612 Q262 700 344 706" stroke="#0b1733" stroke-width="12" fill="none"/><circle cx="350" cy="706" r="14" fill="#ffb224"/>
+      </g>
+    </g>
+  </svg>
+  <h1 style="left:860px;top:84px;font-size:158px">The old way:|a spreadsheet|and a phone.</h1>
+  <div class="calls" style="top:600px">
+    <div class="call"><b>Meera, Andheri</b><span>Row 118. Call 1, 6:40 pm</span><div class="stamp">No answer</div></div>
+    <div class="call"><b>Meera, Andheri</b><span>Row 118. Call 2, 8:05 pm</span><div class="stamp">Switched off</div></div>
+  </div>
+  <div class="stamp" id="tomorrow" style="left:880px;top:760px;font-size:150px;color:#fff;background:var(--ink);border-color:#fff;padding:26px 40px 34px">Tomorrow.</div>
+</div></section>
+
+<section id="doors"><div class="cam">
+  <h1 style="left:96px;top:150px;font-size:196px">The desk|reaches|*<span id="lit-count">0</span> of 100.</h1>
+  <div class="grid"></div>
+  <div class="road"></div>
+  <svg id="van" viewBox="0 0 520 260" style="bottom:52px;left:0;width:520px">
+    <path d="M160 20 H500 Q514 20 514 34 V206 H160z" fill="#ffb224"/><path d="M160 60 H92 Q74 60 66 78 L36 138 Q12 144 10 166 V206 H160z" fill="#ffc95c"/>
+    <path d="M144 78 H102 L78 136 H144z" fill="#0b1733"/><rect x="4" y="198" width="514" height="16" fill="#e8860c"/>
+    <g transform="translate(262 62)" fill="#0b1733"><path d="M0 34 L70 0 L140 34 L70 68z" opacity=".9"/><path d="M0 42 L66 74 V128 L0 96z" opacity=".75"/><path d="M140 42 L74 74 V128 L140 96z" opacity=".6"/></g>
+    <g class="wheel"><circle cx="100" cy="212" r="34" fill="#0b1733" stroke="#8fa3d6" stroke-width="8"/><path d="M100 188 V236 M76 212 H124" stroke="#8fa3d6" stroke-width="6"/></g>
+    <g class="wheel"><circle cx="420" cy="212" r="34" fill="#0b1733" stroke="#8fa3d6" stroke-width="8"/><path d="M420 188 V236 M396 212 H444" stroke="#8fa3d6" stroke-width="6"/></g>
+  </svg>
+  <p class="cap" id="back" style="bottom:190px;font-size:44px;font-weight:650">And usually too late.</p>
+  <p class="cap" style="bottom:140px;font-size:23px;opacity:.6">Source: the client's own brief</p>
+</div></section>
+
+<section id="second"><div class="cam">
+  <h1 style="left:96px;top:220px;font-size:236px">Then, a|second|*knock.</h1>
+  <svg id="waves" viewBox="0 0 1920 1080" style="inset:0"></svg>
+  <div class="phone" style="left:1150px;top:90px"><div class="screen">
+    <div style="font-size:30px;font-weight:600;opacity:.85">Friday</div><div class="time">4:14</div>
+    <div class="note"><svg class="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1733"/><path d="M18 33 L28 43 L47 22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Your parcel</b><br>Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega?</div></div>
+  </div></div>
+</div></section>
+
+<section id="chat"><div class="cam">
+  <h1 class="a" style="left:96px;top:120px;font-size:200px">She types|the way|~she talks.</h1>
+  <h1 class="b" style="left:96px;top:120px;font-size:200px">No yes?|~No booking.</h1>
+  <div class="read"><span class="said">“kal subah”</span><svg viewBox="0 0 110 50"><path d="M4 25 H100 M78 6 L102 25 L78 44" fill="none" stroke="#0b1733" stroke-width="8"/></svg><span class="got">Saturday, morning</span></div>
+  <div class="stamp" id="booked" style="left:560px;top:560px;color:var(--leaf);background:#fff;font-size:96px">Booked</div>
+  <div class="phone" style="right:130px;top:64px"><div class="screen">
+    <p class="bubble bot">Namaste! Yeh ek automated delivery assistant hai. Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein.</p>
+    <p class="bubble me">kal subah bhej do</p>
+    <p class="bubble bot">Delivery: Saturday, 26 December, subah. Kya yeh sahi hai? Kripya Haan likhein.</p>
+    <p class="bubble me">haan</p>
+    <p class="bubble bot ok">Aapki delivery book ho gayi hai: Saturday, 26 December, subah.</p>
+  </div></div>
+</div></section>
+
+<section id="one"><div class="cam">
+  <h1 style="left:1056px;top:84px;font-size:152px">One yes.|*One booking.</h1>
+  <div class="big" id="haan" style="position:absolute;left:330px;top:470px"><p class="bubble me" style="max-width:none;font-size:110px;padding:44px 70px 54px;border-radius:70px">haan</p></div>
+  <div class="slip" id="proof" style="left:1056px;top:460px;width:730px">Meera said “haan”<strong>Saturday, morning</strong><hr>
+    <p>Try 1: the answer got lost</p><p>Try 2: same key, so nothing new</p><p>Courier's record: booked once</p>
+    <div class="stamp" style="right:26px;bottom:26px;color:var(--leaf);font-size:58px">Proven</div></div>
+  <div class="left">
+    <h1 style="left:96px;top:84px;font-size:152px">Answer lost?|Try again.</h1>
+    <div class="slip" id="first" style="left:96px;top:440px;width:620px">Booking 1<strong>Saturday, morning</strong><hr>Booked, but the answer got lost</div>
+    <div class="slip" id="twice" style="left:216px;top:700px;width:640px">Booking 2, by a simple retry<strong>Saturday, morning</strong><hr>Booked<div class="stamp" style="right:20px;bottom:18px;color:var(--rust);font-size:54px">Booked twice</div></div>
+  </div>
+</div></section>
+
+<section id="call"><div class="cam">
+  <canvas width="1920" height="1080"></canvas>
+  <h1 style="left:800px;top:250px;font-size:250px">No reply?|*It calls.</h1>
+  <div class="words"></div>
+  <div class="phone" style="left:150px;top:120px"><div class="screen">
+    <div style="font-size:32px;opacity:.8" id="call-state">Incoming call</div>
+    <div style="font:400 76px/1.1 Head;text-transform:uppercase;margin-top:12px">Your parcel</div>
+    <div style="font-size:28px;opacity:.8">Automated assistant</div>
+    <svg viewBox="0 0 300 300" style="position:static;width:300px;margin-top:44px"><g id="call-rings" fill="none" stroke="#ffb224" stroke-width="6"></g><circle cx="150" cy="150" r="74" fill="#ffb224"/><path d="M118 116 q-6 40 28 70 q30 26 54 14 l0 -22 l-24 -10 l-12 12 q-22 -14 -30 -36 l12 -12 l-8 -24z" fill="#0b1733"/></svg>
+    <div style="display:flex;gap:120px;margin-top:64px;justify-content:center" id="call-buttons"><i style="width:120px;height:120px;border-radius:50%;background:#d9481c"></i><i style="width:120px;height:120px;border-radius:50%;background:#0b9b6a"></i></div>
+  </div></div>
+  <p class="cap" style="left:800px;bottom:56px;font-size:25px;opacity:.72">The product's own recorded voice, a scripted customer. The demo call rings in the browser.</p>
+</div></section>
+
+<section id="pincode"><div class="cam">
+  <h1 style="left:96px;top:84px;font-size:168px">One wrong number.|*One question.</h1>
+  <div class="slip" id="label" style="left:96px;top:500px;width:820px;padding:40px 48px 48px"><span>Deliver to</span><strong style="font-size:62px">Flat 302, Shanti Heights,<br>Andheri East</strong><div class="flaps"></div>
+    <div class="stamp" id="unserved" style="right:-64px;top:-46px;color:var(--rust);background:var(--paper);font-size:84px">Not served</div></div>
+  <div class="big" style="position:absolute;left:1060px;top:440px;width:770px;display:flex;flex-direction:column;gap:22px" id="pin-talk">
+    <p class="bubble bot">Pincode 400001 par courier ki delivery nahi hoti. Kripya check karke sahi 6 digit ka pincode bhejein.</p>
+    <p class="bubble me">400069</p>
+    <p class="bubble bot">Naya address: Flat 302, Shanti Heights, Andheri East, 400069. Kya yeh sahi hai?</p>
+  </div>
+</div></section>
+
+<section id="rules">
+  <div class="page" style="background:var(--rust)"><h1 style="left:96px;top:120px;font-size:400px">Stop</h1><h1 class="second" style="left:96px;top:560px;font-size:300px;color:var(--ink)">means stop.</h1>
+    <div class="talk big" style="right:96px;top:150px;width:800px"><p class="bubble me">STOP</p><p class="bubble bot">Humne yeh messages band kar diye hain. Ab aapko hamari taraf se koi message nahi aayega.</p></div></div>
+  <div class="page" style="background:var(--gold);color:var(--ink)"><h1 style="left:96px;top:120px;font-size:236px">It never|promises|a refund.</h1>
+    <div class="talk big" style="left:1060px;top:300px;width:764px"><p class="bubble me">refund milega kya?</p><p class="bubble bot">Maaf kijiye, hum discount ya refund ka vaada nahi kar sakte.</p></div></div>
+  <div class="page" style="background:var(--ink)"><h1 style="left:96px;top:110px;font-size:230px">The AI never sees|*a phone number.</h1>
+    <div class="talk big" style="left:96px;top:700px;width:1728px"><p class="bubble bot" style="font-size:72px;padding:44px 60px;max-width:none">Call me on <span class="mask">90000 00012<b>[PHONE]</b></span>, kal subah</p></div></div>
+</section>
+
+<section id="desk"><div class="cam">
+  <h1 class="a" style="left:96px;top:58px;font-size:130px">Not sure? ~A person takes over.</h1>
+  <h1 class="b" style="left:96px;top:58px;font-size:130px">Who said yes. To what. ~When.</h1>
+  <div class="stage"><div class="window"><div class="bar"><i></i><i></i><i></i></div><img src="shots/desk.png" alt=""><div class="ringed" id="ring-take"></div><div class="ringed" id="ring-receipt"></div>
+    <svg id="cursor" viewBox="0 0 40 52" style="width:44px"><path d="M4 2 L4 40 L14 31 L21 48 L28 45 L21 29 L35 28z" fill="#0b1733" stroke="#fff" stroke-width="3"/></svg></div></div>
+</div></section>
+
+<section id="numbers"><div class="cam">
+  <div id="na"><div class="count" style="left:96px;top:130px">0</div><div class="of" style="left:800px;top:352px">of 279</div><p class="what" style="left:1230px;top:360px">conversations of the client,<br>right from start to end</p><div class="cells"></div></div>
+  <div id="nb"><div class="count gold" style="left:96px;top:130px">0</div><div class="of" style="left:800px;top:352px">of 296</div><p class="what" style="left:1230px;top:308px">hard ones, locked away before we tuned the rules.<br><b class="gold" id="both">We publish both.</b></p><div class="cells"></div></div>
+  <div id="nc"><h1 style="left:96px;top:300px;font-size:300px">Double|bookings:</h1><div class="stamp gold" id="zero" style="left:1290px;top:220px;font-size:560px;border-width:22px;border-radius:40px;padding:10px 90px 60px">0</div></div>
+  <p class="cap" style="bottom:36px;font-size:22px;opacity:.6">Measured against a simulated courier. Every run is in the repository: backend/evals</p>
+</div></section>
+
+<section id="crash"><div class="cam">
+  <h1 class="a" style="left:96px;top:110px;font-size:230px">Stopped dead|at every step.</h1>
+  <h1 class="b" style="left:96px;top:110px;font-size:230px">The work still|*ended right.</h1>
+  <div class="steps"></div>
+  <svg class="bolt" viewBox="0 0 90 150"><path d="M54 0 L6 84 H40 L30 150 L84 58 H48z" fill="#ffb224"/></svg>
+</div></section>
+
+<section id="home"></section>
+
+<section id="end"><div class="cam">
+  <svg class="mark" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1733"/><path d="M18 33 L28 43 L47 22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/></svg>
+  <div class="name">SecondKnock</div>
+  <h1 style="left:96px;top:400px;font-size:164px">Every failed delivery|*deserves a second knock.</h1>
+  <div class="url">Try it as a customer: secondknock.indiasouthcentral.cloudapp.azure.com</div>
+  <p class="cap" style="bottom:70px;font-size:26px;opacity:.75">A working demo. The people are invented, and the courier is a sandbox.</p>
+</div></section>
+
+<div id="tag">Demo story</div>
+<div id="shade"></div>
+<script src="build/timing.js"></script>
+<script src="film.js"></script>
+</html>

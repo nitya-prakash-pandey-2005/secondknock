@@ -1,0 +1,116 @@
+@font-face { font-family: Head; src: url(fonts/anton-latin-400-normal.woff2); }
+@font-face { font-family: Text; src: url(fonts/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; }
+@font-face { font-family: Hindi; src: url(fonts/noto-sans-devanagari-devanagari-wght-normal.woff2); font-weight: 100 900; }
+:root { --ink: #0b1733; --blue: #1d4ed8; --gold: #ffb224; --rust: #d9481c; --leaf: #0b7f58; --paper: #fffdf6; }
+* { box-sizing: border-box; margin: 0; }
+html { background: #000; }
+body { width: 1920px; height: 1080px; overflow: hidden; font-family: Text, Hindi; color: #fff; position: relative; }
+section { display: none; position: absolute; inset: 0; overflow: hidden; transform-origin: 0 50%; backface-visibility: hidden; }
+section > .cam { position: absolute; inset: 0; }
+section svg { position: absolute; overflow: visible; }
+#shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+
+h1 { position: absolute; font: 400 190px/1.03 Head; text-transform: uppercase; letter-spacing: -.5px; white-space: nowrap; }
+h1 .row { display: block; }
+h1 .w { display: inline-block; overflow: hidden; padding: .06em .02em 0 0; margin-top: -.06em; vertical-align: top; }
+h1 .w i { display: inline-block; font-style: normal; will-change: transform; }
+.gold { color: var(--gold); } .blue { color: var(--blue); } .ink { color: var(--ink); }
+.cap { position: absolute; left: 96px; bottom: 64px; font-size: 34px; font-weight: 500; }
+#tag { position: absolute; right: 48px; top: 34px; font-size: 21px; font-weight: 650; opacity: .72; }
+
+.slip { position: absolute; background: var(--paper); color: var(--ink); padding: 34px 40px 38px; font-size: 29px; line-height: 1.45; box-shadow: 0 40px 70px -30px rgb(0 0 0 / .55); }
+.slip strong { display: block; font: 400 66px/1.1 Head; text-transform: uppercase; margin-top: 4px; }
+.slip hr { border: 0; border-top: 3px dashed #c8cede; margin: 20px 0; }
+.stamp { position: absolute; border: 8px solid; border-radius: 12px; font: 400 60px/1 Head; padding: 14px 22px 18px; text-transform: uppercase; white-space: nowrap; }
+
+.phone { position: absolute; width: 540px; height: 1120px; border-radius: 76px; background: #050b1c; padding: 17px; box-shadow: 0 60px 120px -40px rgb(11 23 51 / .6), inset 0 0 0 3px #2b3a63; }
+.screen { position: relative; height: 100%; border-radius: 60px; background: #f6f8fc; color: var(--ink); padding: 70px 24px 0; display: flex; flex-direction: column; gap: 16px; font-size: 25px; line-height: 1.36; overflow: hidden; }
+.bubble { padding: 17px 22px; border-radius: 26px; max-width: 88%; font-size: 25px; line-height: 1.36; color: var(--ink); }
+.bot { background: #fff; border: 2px solid #dfe6f2; border-bottom-left-radius: 6px; transform-origin: 0 100%; align-self: flex-start; }
+.me { background: var(--blue); color: #fff; align-self: flex-end; border-bottom-right-radius: 6px; font-weight: 650; font-size: 31px; transform-origin: 100% 100%; }
+.ok { background: #e8f6f0; border: 2px solid #a9dbc7; color: #0a5a3e; font-weight: 650; }
+.big .bubble { font-size: 38px; padding: 28px 36px; border-radius: 36px; line-height: 1.34; }
+.big .me { font-size: 48px; border-bottom-right-radius: 8px; }
+
+/* Doorway, for the opening and the end */
+.wall, .floor, .frame, .inside, .leaf { position: absolute; }
+.floor { left: 0; right: 0; top: 930px; height: 150px; }
+.frame { left: 1130px; top: 96px; width: 560px; height: 834px; background: #f6e3bd; }
+.inside { left: 1162px; top: 130px; width: 496px; height: 800px; overflow: hidden; background: linear-gradient(#ffe9b8, #ffcf73); }
+.hinge { position: absolute; left: 1162px; top: 130px; width: 496px; height: 800px; perspective: 1700px; }
+.leaf { inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, #0d1c40, #142a5b); }
+
+/* The old way */
+#oldway { background: var(--rust); }
+#oldway .calls { position: absolute; left: 860px; top: 470px; width: 960px; display: grid; gap: 26px; }
+#oldway .call { position: relative; height: 150px; background: var(--paper); color: var(--ink); padding: 26px 34px; box-shadow: 0 26px 50px -26px rgb(0 0 0 / .5); }
+#oldway .call b { display: block; font: 400 48px/1.1 Head; text-transform: uppercase; }
+#oldway .call span { font-size: 27px; color: #51607f; }
+#oldway .stamp { right: 28px; top: 30px; color: var(--rust); font-size: 52px; }
+
+#doors { background: var(--ink); }
+#doors .grid { position: absolute; right: 96px; top: 84px; display: grid; grid-template-columns: repeat(10, 66px); gap: 12px 18px; }
+#doors .grid i { height: 66px; border-radius: 6px 6px 2px 2px; background: #1a2a52; position: relative; }
+#doors .grid i b { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#ffd98a, var(--gold)); box-shadow: 0 0 34px rgb(255 178 36 / .5); }
+#doors .grid i::after { content: ""; position: absolute; right: 9px; top: 32px; width: 7px; height: 7px; border-radius: 50%; background: #0b1733; }
+#doors .road { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: #060d20; border-top: 5px solid #24386e; }
+
+#second { background: radial-gradient(circle at 74% 46%, #2b62ff, var(--blue) 34%, #12318f 78%); }
+#second .screen { background: linear-gradient(#101f4a, #1d3f9e 70%, #ff9f1f); color: #fff; padding-top: 110px; align-items: center; }
+#second .time { font: 400 150px/1 Head; }
+#second .note { background: rgb(255 255 255 / .96); color: var(--ink); border-radius: 30px; padding: 22px 24px; display: grid; grid-template-columns: 64px 1fr; gap: 18px; font-size: 25px; line-height: 1.34; margin-top: 26px; box-shadow: 0 30px 50px -20px rgb(0 0 0 / .5); }
+.logo { width: 64px; height: 64px; position: static !important; }
+
+#chat { background: var(--gold); color: var(--ink); }
+.read { position: absolute; left: 96px; bottom: 104px; display: flex; align-items: center; gap: 26px; font: 400 66px/1 Head; }
+.read span { white-space: nowrap; padding: 20px 28px 24px; background: #fff; border: 5px solid var(--ink); }
+.read .got { background: var(--ink); color: var(--gold); }
+.read svg { position: static; width: 90px; flex: none; }
+
+#one { background: var(--ink); }
+#one .left { position: absolute; left: 0; top: 0; width: 960px; height: 1080px; background: var(--rust); overflow: hidden; }
+
+#call { background: radial-gradient(circle at 24% 50%, #1b3a86, var(--ink) 52%); }
+#call .words { position: absolute; left: 800px; top: 250px; width: 1040px; }
+#call .words p { font: 750 78px/1.32 Hindi, Text; }
+#call .words small { display: block; font: 500 38px/1.35 Text; opacity: .82; margin-top: 26px; }
+#call canvas { position: absolute; left: 0; top: 0; }
+#call .screen { background: linear-gradient(#0e1d47, #0b1733); color: #fff; align-items: center; padding-top: 130px; gap: 10px; }
+
+#pincode { background: var(--leaf); }
+.flaps { display: flex; gap: 12px; margin-top: 22px; }
+.flap { width: 104px; height: 140px; border-radius: 12px; background: var(--ink); color: #fff; font: 400 108px/136px Head; text-align: center; position: relative; overflow: hidden; }
+.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 68px; height: 4px; background: rgb(0 0 0 / .5); }
+
+#rules .page { position: absolute; inset: 0; overflow: hidden; }
+#rules .talk { position: absolute; display: flex; flex-direction: column; gap: 26px; }
+.mask { position: relative; display: inline-block; white-space: nowrap; }
+.mask b { position: absolute; inset: -4px -10px; background: var(--gold); color: var(--ink); border-radius: 8px; display: grid; place-items: center; transform-origin: 0 50%; overflow: hidden; font-weight: 800; }
+
+#desk { background: linear-gradient(140deg, #c9d8ff, #eef3ff); color: var(--ink); }
+.stage { position: absolute; inset: 224px 0 0; overflow: hidden; perspective: 2200px; }
+.window { position: absolute; left: 180px; top: 20px; width: 1560px; height: 1018px; border-radius: 22px; background: #fff; box-shadow: 0 70px 140px -50px rgb(11 23 51 / .55); overflow: hidden; }
+.window .bar { height: 43px; background: #e3e9f6; display: flex; align-items: center; gap: 10px; padding-left: 20px; }
+.window .bar i { width: 13px; height: 13px; border-radius: 50%; background: #b4c0dc; }
+.window img { display: block; width: 1560px; }
+#pin-talk .bubble { font-size: 34px; } #pin-talk .me { font-size: 46px; }
+.ringed { position: absolute; border: 7px solid var(--rust); border-radius: 20px; }
+
+#numbers { background: var(--ink); }
+#numbers .count { position: absolute; font: 400 420px/1 Head; }
+#numbers .of { position: absolute; font: 400 150px/1 Head; color: #8fa3d6; white-space: nowrap; }
+#numbers .what { position: absolute; font-size: 38px; line-height: 1.35; font-weight: 500; width: 640px; }
+#numbers .cells { position: absolute; display: grid; grid-template-columns: repeat(37, 1fr); gap: 7px; width: 1728px; left: 96px; top: 760px; }
+#numbers .cells i { height: 20px; border-radius: 4px; background: #24386e; }
+
+#crash { background: #050a18; }
+#crash .steps { position: absolute; left: 96px; right: 96px; top: 660px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+#crash .step { height: 220px; border-radius: 18px; border: 4px solid #24386e; padding: 26px 26px; font: 400 46px/1.12 Head; text-transform: uppercase; position: relative; }
+#crash .step svg { right: 22px; bottom: 20px; width: 62px; }
+#crash .bolt { position: absolute; top: 560px; width: 90px; }
+
+#home { background: #ffc247; }
+#end { background: var(--blue); }
+#end .mark { position: absolute; left: 96px; top: 120px; width: 200px; height: 200px; }
+#end .name { position: absolute; left: 330px; top: 118px; font: 750 150px/200px Text; letter-spacing: -4px; }
+#end .url { position: absolute; left: 96px; bottom: 150px; background: var(--gold); color: var(--ink); font-size: 42px; font-weight: 750; padding: 22px 38px 24px; border-radius: 14px; }

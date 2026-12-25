@@ -1,0 +1,98 @@
+{
+  "beat": 0.6,
+  "scenes": [
+    {"id": "door", "lead": 3.0, "tail": 0.9, "mood": "still",
+      "cues": {"k1": 0.5, "k2": 0.78, "k3": 1.8, "k4": 2.08, "k5": "door1$+0.05", "k6": "door1$+0.33", "no": "door2+1.75", "stamp": "door2$+0.15"},
+      "lines": [
+        {"id": "door1", "say": "Friday, ten past four. Andheri, Mumbai."},
+        {"id": "door2", "say": "A parcel is at the door. Nobody is home.", "gap": 0.35}
+      ] },
+    {"id": "oldway", "lead": 0.5, "tail": 0.5, "mood": "tense",
+      "cues": {"row": "old1+0.9", "ring1": "old1+2.6", "s1": "old2+0.05", "s2": "old3+0.05", "s3": "old4+0.05"},
+      "lines": [
+        {"id": "old1", "say": "The old way? A row in a spreadsheet, and a phone call, when somebody gets to it."},
+        {"id": "old2", "say": "No answer.", "gap": 0.45},
+        {"id": "old3", "say": "Switched off.", "gap": 0.35},
+        {"id": "old4", "say": "Call again tomorrow.", "gap": 0.35}
+      ] },
+    {"id": "doors", "lead": 0.5, "tail": 0.7, "mood": "low",
+      "cues": {"wave": 0.1, "lit": "doors1+0.7", "van": "doors2-0.2"},
+      "lines": [
+        {"id": "doors1", "say": "The desk reaches about one customer in three."},
+        {"id": "doors2", "say": "And by then, the parcel is usually on its way back.", "gap": 0.4}
+      ] },
+    {"id": "second", "lead": 2.1, "tail": 0.8, "mood": "hit",
+      "cues": {"k1": 0.55, "k2": 0.83, "title": 1.15, "note": "second1-0.35"},
+      "lines": [
+        {"id": "second1", "say": "SecondKnock writes to her within minutes.", "tts": "Second Knock writes to her within minutes."}
+      ] },
+    {"id": "chat", "lead": 0.6, "tail": 1.0, "mood": "groove",
+      "cues": {"ask": 0.35, "me": "chat1+1.75", "echo": "chat2+1.35", "read": "chat2+0.25", "yes": "chat3+1.5", "ok": "chat3$+0.15"},
+      "lines": [
+        {"id": "chat1", "say": "Meera answers the way she talks. Kal subah bhej do."},
+        {"id": "chat2", "say": "It reads the day and the time, says them back, and waits.", "gap": 0.5},
+        {"id": "chat3", "say": "Nothing is booked before she says yes.", "gap": 0.4}
+      ] },
+    {"id": "one", "lead": 0.5, "tail": 0.9, "mood": "groove",
+      "cues": {"send": "one1+0.1", "book": "one1+0.8", "lost": "one2+1.1", "again": "one2+2.6", "twice": "one2$-0.1", "proof": "one3+2.0"},
+      "lines": [
+        {"id": "one1", "say": "One yes. One booking."},
+        {"id": "one2", "say": "Even when the courier's answer gets lost, and we have to ask again.", "gap": 0.4},
+        {"id": "one3", "say": "It is booked only when the courier's own record shows it.", "gap": 0.4}
+      ] },
+    {"id": "call", "lead": 0.4, "tail": 0.6, "mood": "silent",
+      "cues": {"ring": 0.9, "up": "hi1-0.35", "down": "hi5$+0.1"},
+      "lines": [
+        {"id": "call1", "say": "No reply? It can call."},
+        {"id": "hi1", "clip": ["aa8a7d842451b844.mp3"], "from": 0, "to": 4.15, "gap": 0.9, "who": "bot", "say": "नमस्ते! यह आपके पार्सल के बारे में एक ऑटोमेटेड कॉल है।", "sub": "Namaste! This is an automated call about your parcel."},
+        {"id": "hi2", "clip": ["d1a2e36ac7995b32.mp3"], "from": 0, "to": 4.6, "gap": 0.15, "who": "bot", "say": "कौन-सा दिन और समय ठीक रहेगा: सुबह, दोपहर या शाम?", "sub": "Which day and time would suit you: morning, afternoon or evening?"},
+        {"id": "hi3", "say": "कल सुबह।", "sub": "Tomorrow morning.", "gap": 0.3, "who": "customer", "lang": "hi-IN", "draft": 1.0},
+        {"id": "hi4", "clip": ["dafa4ed056317fd7.mp3", "7ffe656186a48e23.mp3", "d0dd11012cdff61c.mp3", "9b66d255440a871a.mp3", "0f00341bca8bc533.mp3", "948bce8a993db756.mp3"], "lastTo": 1.35, "gap": 0.35, "who": "bot", "say": "डिलीवरी: शनिवार, 26 दिसंबर, सुबह। क्या यह सही है?", "sub": "Delivery: Saturday, 26 December, morning. Is this correct?"},
+        {"id": "hi5", "say": "हाँ।", "sub": "Yes.", "gap": 0.25, "who": "customer", "lang": "hi-IN", "draft": 0.6}
+      ] },
+    {"id": "pincode", "lead": 0.5, "tail": 1.0, "mood": "groove",
+      "cues": {"card": 0.15, "bad": "pin1+1.9", "flap": "pin2+0.5", "ok": "pin2+1.6"},
+      "lines": [
+        {"id": "pin1", "say": "Wrong pincode? It checks with the courier."},
+        {"id": "pin2", "say": "And asks for that one thing, not for everything again.", "gap": 0.4}
+      ] },
+    {"id": "rules", "lead": 0.3, "tail": 0.9, "mood": "stabs",
+      "cues": {"stop": "rule1+0.0", "refund": "rule2-0.1", "mask": "rule3-0.1", "bars": "rule3+1.7"},
+      "lines": [
+        {"id": "rule1", "say": "Stop means stop."},
+        {"id": "rule2", "say": "It never promises a refund.", "gap": 0.8},
+        {"id": "rule3", "say": "And the A I model never sees a phone number.", "text": "And the AI model never sees a phone number.", "gap": 0.8}
+      ] },
+    {"id": "desk", "lead": 0.5, "tail": 0.9, "mood": "groove",
+      "cues": {"in": 0.0, "take": "desk1+0.95", "receipt": "desk2+0.9"},
+      "lines": [
+        {"id": "desk1", "say": "Not sure? A person takes over."},
+        {"id": "desk2", "say": "The whole story is on one page: who said yes, to what, and when the courier confirmed it.", "gap": 0.4}
+      ] },
+    {"id": "numbers", "lead": 0.5, "tail": 0.8, "mood": "build",
+      "cues": {"a": "num1-0.1", "b": "num2-0.1", "both": "num2$-1.0", "c": "num3-0.1", "zero": "num3+0.8"},
+      "lines": [
+        {"id": "num1", "say": "On the client's own conversations: 279 of 279 ended right.", "tts": "On the client's own conversations: two hundred seventy nine, of two hundred seventy nine, ended right."},
+        {"id": "num2", "say": "On hard ones it had never practised on: 213 of 296. We publish both.", "tts": "On hard ones it had never practised on: two hundred thirteen, of two hundred ninety six. We publish both.", "gap": 0.5},
+        {"id": "num3", "say": "Double bookings: zero.", "gap": 0.5}
+      ] },
+    {"id": "crash", "lead": 0.4, "tail": 0.8, "mood": "cut",
+      "cues": {"cut": "crash1+0.6", "cutEnd": "crash1$-0.1", "ok": "crash2+0.35"},
+      "lines": [
+        {"id": "crash1", "say": "Then we stopped the program dead, before and after every single step of a booking."},
+        {"id": "crash2", "say": "The work still ended right.", "gap": 0.5}
+      ] },
+    {"id": "home", "lead": 2.7, "tail": 1.6, "mood": "bright",
+      "cues": {"k1": 0.5, "k2": 0.78, "k3": "home1$+0.1", "k4": "home1$+0.38", "open": "home2-0.35", "take": "home2+0.9"},
+      "lines": [
+        {"id": "home1", "say": "Saturday morning. The same door."},
+        {"id": "home2", "say": "This time, somebody is home.", "gap": 1.1}
+      ] },
+    {"id": "end", "lead": 0.6, "tail": 3.0, "mood": "bright",
+      "cues": {"k1": 0.35, "k2": 0.63, "line": "end2-0.1", "url": "end2$+0.2"},
+      "lines": [
+        {"id": "end1", "say": "SecondKnock.", "tts": "Second Knock."},
+        {"id": "end2", "say": "Every failed delivery deserves a second knock.", "gap": 0.4}
+      ] }
+  ]
+}
