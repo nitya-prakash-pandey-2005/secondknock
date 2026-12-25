@@ -119,9 +119,13 @@ async def test_every_page_of_the_desk_is_quick(team: Team) -> None:
     assert first["counts"] == {"needs_human": 500, "active": 4_500, "done": 45_000}
     # The counts have to look at every conversation of the tenant. Everything else has not.
     plan = await plans(without="count(")
+    assert "ix_conversations_needs_human" in plan
+
+    others = await ask("conversations?needs_human=false")
+    plan = await plans(without="count(")
     assert "ix_conversations_newest" in plan
 
-    await ask(f"conversations?cursor={first['next_cursor']}")
+    await ask(f"conversations?cursor={others['next_cursor']}")
     plan = await plans(without="count(")
     assert "ix_conversations_newest" in plan
 
@@ -137,6 +141,8 @@ async def test_every_page_of_the_desk_is_quick(team: Team) -> None:
 
     # These read whole tables of one tenant, and still have to answer in time.
     await ask("conversations?awb=4999")
+    await ask("conversations?outcome=booked&from=2020-01-01")
+    await ask("overview")
     await ask("metrics")
 
     sent.clear()

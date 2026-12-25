@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from secondknock.api import desk_store as store
 from secondknock.api.access import RouteClock, SignedIn, require
 from secondknock.api.desk_models import (
+    Booking,
     BrandList,
     BrandView,
     ConversationPage,
@@ -33,14 +34,17 @@ from secondknock.api.desk_models import (
     Facts,
     HeldBy,
     LastMessage,
+    LatestDecision,
     MessageView,
+    Overview,
     Quality,
     Receipt,
     ShipmentView,
     Summary,
     TimelineItem,
+    Waiting,
 )
-from secondknock.api.desk_store import Case, Cursor, Filters
+from secondknock.api.desk_store import Case, Cursor, Filters, Line
 from secondknock.api.desk_suggestion import suggested_reply
 from secondknock.api.errors import ApiError
 from secondknock.contracts import Language, Lifecycle, Reason, WriteOp
@@ -64,7 +68,10 @@ from secondknock.db.models import (
     Tone,
 )
 from secondknock.desk_privacy import View, asks_for_address, masked_words, without_secrets
+from secondknock.ingest.intake import shown_name
 from secondknock.metrics.export import export_lines
+from secondknock.metrics.flow import read_flow
+from secondknock.metrics.groups import Outcome
 from secondknock.metrics.period import EARLIEST, LATEST, Period
 from secondknock.metrics.queries import Metrics, read_metrics
 from secondknock.safety.masking import KnownValues
@@ -72,6 +79,7 @@ from secondknock.safety.promises import find_promises
 
 PAGE_SIZE = 50
 _DEFAULT_DAYS = 7
+_LATEST_DECISIONS = 6
 # The parts of an address wherever we keep one: facts, proposals, courier actions.
 _ADDRESS_PARTS = ("line1", "landmark", "pincode")
 # What an entry may show. A later module may add something private to its own entries, so a
@@ -103,14 +111,19 @@ class ConsoleEvent(StrEnum):
 async def conversations(
     request: Request,
     who: Viewer,
+    clock: RouteClock,
     status: Lifecycle | None = None,
     reason: Reason | None = None,
     language: Language | None = None,
     brand_id: uuid.UUID | None = None,
     needs_human: bool | None = None,
+    outcome: Outcome | None = None,
+    disputed: bool = False,
+    first: Annotated[date | None, Query(alias="from", ge=EARLIEST, le=LATEST)] = None,
     awb: Annotated[str | None, Query(max_length=40)] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> ConversationPage:
+    """`outcome` and `from` choose like the overview: by the day of our first message."""
     try:
         after = Cursor.decode(cursor) if cursor else None
     except ValueError:
@@ -118,6 +131,9 @@ async def conversations(
     filters = Filters(
         status=status,
         needs_human=needs_human,
+        outcome=outcome,
+        disputed=disputed,
+        contacted=_until_today(first, clock.now().date()) if outcome or first else None,
         reason=reason,
         language=language,
         brand_id=brand_id,
@@ -127,23 +143,33 @@ async def conversations(
         found = await store.find_page(db, who.tenant_id, filters, after, PAGE_SIZE)
         counted = await store.count(db, who.tenant_id, filters)
         cases, more = found[:PAGE_SIZE], len(found) > PAGE_SIZE
-        last = await store.last_messages(db, who.tenant_id, [case.row.id for case in cases])
-    last_row = cases[-1].row if more else None
+        beside = await store.lines(db, who.tenant_id, cases)
     return ConversationPage(
-        items=[_summary(case, last.get(case.row.id), who) for case in cases],
-        next_cursor=Cursor(last_row.updated_at, last_row.ref).encode() if last_row else None,
+        items=[_summary(case, beside[case.row.id], who) for case in cases if case.row.id in beside],
+        next_cursor=_place(cases[-1]).encode() if more else None,
         counts=Counts(needs_human=counted.needs_human, active=counted.active, done=counted.done),
     )
 
 
-def _summary(case: Case, last: Message | None, who: SignedIn) -> Summary:
+def _until_today(first: date | None, today: date) -> Period:
+    return Period(min(first or EARLIEST, today), today)
+
+
+def _place(case: Case) -> Cursor:
+    return Cursor(case.row.updated_at, case.row.ref, store.needs_person(case.row))
+
+
+def _summary(case: Case, line: Line, who: SignedIn) -> Summary:
     row, shipment = case.row, case.shipment
     view = View(who.role, _known(case))
-    message = None
-    if last:
+
+    def shown(message: Message | None) -> LastMessage | None:
+        if message is None:
+            return None
         # We have not read the message before it, so an address is always possible.
-        text = view.message(last.author, last.template_key, last.text, may_be_address=True)
-        message = LastMessage(author=Author(last.author), text=text, at=last.created_at)
+        text = view.message(message.author, message.template_key, message.text, may_be_address=True)
+        return LastMessage(author=Author(message.author), text=text, at=message.created_at)
+
     held_by = None
     if row.held_by:
         login = view.name(case.holder_login) or ""
@@ -152,7 +178,7 @@ def _summary(case: Case, last: Message | None, who: SignedIn) -> Summary:
         ref=row.ref,
         awb=shipment.awb,
         brand=case.brand,
-        customer_name=view.name(shipment.customer_name),
+        customer_name=view.name(shown_name(shipment.customer_name, shipment.awb)),
         city=without_secrets(shipment.city) if shipment.city else shipment.city,
         reason=Reason(row.reason),
         language=Language(row.language),
@@ -161,10 +187,20 @@ def _summary(case: Case, last: Message | None, who: SignedIn) -> Summary:
         held_by=held_by,
         handover_reason=row.handover_reason,
         simulated=row.simulated,
-        last_message=message,
+        outcome=line.outcome,
+        booking=_booking(row.facts) if line.outcome is Outcome.BOOKED else None,
+        waiting_since=line.waiting_since,
+        last_message=shown(line.last),
+        last_customer_message=shown(line.last_by_customer),
         started_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def _booking(facts: dict[str, Any]) -> Booking | None:
+    """The facts hold a day and a slot together only after the courier confirmed them."""
+    day, slot = facts.get("on_date"), facts.get("slot")
+    return Booking(day=date.fromisoformat(day), slot=slot) if day and slot else None
 
 
 def _known(case: Case, payloads: Iterable[dict[str, Any]] = ()) -> KnownValues:
@@ -199,13 +235,19 @@ async def _detail(request: Request, who: SignedIn, ref: uuid.UUID) -> Detail:
         messages, has_older = await store.messages_of(db, case.row)
         events = await store.timeline_of(db, case.row)
         writes = await store.writes_of(db, case.row)
+        line = (await store.lines(db, who.tenant_id, [case])).get(case.row.id)
+    if line is None:
+        raise _not_found()
     known = _known(case, (write.payload for write, _, _ in writes))
     view = View(who.role, known)
-    summary = _summary(case, messages[-1] if messages else None, who)
+    summary = _summary(case, line, who)
     shown = _messages(messages, view)
-    if summary.last_message and shown:
-        # Here we know what came before it, so more of it may be shown.
-        summary.last_message.text = shown[-1].text
+    # Here we know what came before them, so more of these two may be shown.
+    if shown:
+        summary.last_message = _short(shown[-1])
+    from_customer = [message for message in shown if message.author is Author.CUSTOMER]
+    if from_customer:
+        summary.last_customer_message = _short(from_customer[-1])
     shipment, facts = case.shipment, case.row.facts
     return Detail(
         **dict(summary),
@@ -234,6 +276,10 @@ async def _detail(request: Request, who: SignedIn, ref: uuid.UUID) -> Detail:
         receipts=[_receipt(*found, view, known) for found in writes],
         suggested_reply=suggested_reply(case.row, shipment),
     )
+
+
+def _short(message: MessageView) -> LastMessage:
+    return LastMessage(author=message.author, text=message.text, at=message.at)
 
 
 def _messages(messages: Iterable[Message], view: View) -> list[MessageView]:
@@ -293,6 +339,12 @@ def _receipt(
         customer_confirmed_at=yes.created_at,
         courier_confirmed_at=write.finished_at if write.state == OutboxState.SETTLED else None,
     )
+
+
+def _asked(before: list[Message], view: View) -> str | None:
+    """The customer's last message before the yes: what they wanted, in their own words."""
+    said = [m.text for m in _messages(before, view) if m.author is Author.CUSTOMER]
+    return said[-1] if said else None
 
 
 # --- a person takes part -----------------------------------------------------------------
@@ -366,6 +418,51 @@ async def _find_id(request: Request, who: SignedIn, ref: uuid.UUID) -> str:
 
 
 # --- the numbers -------------------------------------------------------------------------
+
+
+@router.get("/overview")
+async def overview(request: Request, who: Viewer, clock: RouteClock) -> Overview:
+    """What the desk shows before a conversation is chosen."""
+    today = clock.now().date()
+    period = _period(None, None, today)
+    async with _sessions(request)() as db:
+        # All parts see the same moment, so they fit together.
+        await db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        whole, since_midnight = await read_flow(db, who.tenant_id, period, Period(today, today))
+        counted = await store.count(db, who.tenant_id, Filters())
+        since = await store.waiting_since(db, who.tenant_id)
+        decisions = [
+            _latest(case, writes, await store.messages_before(db, writes[0][2], 6), who)
+            for case, writes in await store.latest_decisions(db, who.tenant_id, _LATEST_DECISIONS)
+        ]
+    return Overview(
+        first=period.first,
+        last=period.last,
+        today=since_midnight,
+        period=whole,
+        waiting=Waiting(count=counted.needs_human, longest_since=min(since.values(), default=None)),
+        decisions=decisions,
+    )
+
+
+def _latest(
+    case: Case,
+    writes: list[tuple[OutboxWrite, ConfirmedDecision, Message]],
+    before: list[Message],
+    who: SignedIn,
+) -> LatestDecision:
+    known = _known(case, (write.payload for write, _, _ in writes))
+    view = View(who.role, known)
+    is_stop = all(write.op == WriteOp.OPT_OUT for write, _, _ in writes)
+    return LatestDecision(
+        ref=case.row.ref,
+        awb=case.shipment.awb,
+        customer_name=view.name(shown_name(case.shipment.customer_name, case.shipment.awb)),
+        language=Language(case.row.language),
+        simulated=case.row.simulated,
+        asked=None if is_stop else _asked(before, view),
+        receipts=[_receipt(*found, view, known) for found in writes],
+    )
 
 
 @router.get("/metrics")

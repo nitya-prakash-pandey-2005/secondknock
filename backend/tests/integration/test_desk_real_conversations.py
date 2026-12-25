@@ -74,7 +74,7 @@ PIECES = (
 async def everything(real: Real, role: Role, path: str) -> dict[str, str]:
     """Every answer that this role can get, by its address."""
     browser = await real.team.browser(role)
-    pages = ["conversations", "metrics", "quality", "brands"]
+    pages = ["conversations", "overview", "metrics", "quality", "brands"]
     pages += ["export.csv"] if role is not Role.VIEWER else []
     answers = {}
     for address in (path, *(f"{DESK}/{page}" for page in pages)):
@@ -128,6 +128,14 @@ async def test_no_answer_holds_a_secret_and_a_guest_sees_no_address(real: Real) 
     assert [receipt["customer_words"] for receipt in receipts] == ["yes", "yes"]
     assert all(receipt["courier_confirmed_at"] for receipt in receipts)
 
+    # The overview tells both decisions from the wish to the proof, the newest first.
+    guest = await real.team.browser(Role.VIEWER)
+    booked, moved = (await guest.get(f"{DESK}/overview")).json()["decisions"]
+    assert (booked["asked"], booked["receipts"]) == ("tomorrow evening", receipts[1:])
+    # The other wish was an address, so a guest does not read it.
+    assert (moved["asked"], moved["receipts"][0]["op"]) == ("•••", "address")
+    assert booked["ref"] == moved["ref"] == str(row.ref)
+
 
 HOSTILE = [
     "<script>alert(1)</script>",
@@ -173,6 +181,7 @@ async def test_strange_text_in_every_field_breaks_nothing(database_url: str, tex
             assert answer.status_code == 200
             listed = await browser.get(f"{DESK}/conversations", params={"awb": text[:40]})
             assert [item["ref"] for item in listed.json()["items"]] == [str(row.ref)]
+            assert (await browser.get(f"{DESK}/overview")).status_code == 200
             if role is not Role.VIEWER and len(text) < 500:
                 # Staff read exactly what was written. The screen shows it as plain text.
                 assert {message["text"] for message in answer.json()["messages"]} == {text}
