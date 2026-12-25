@@ -227,6 +227,16 @@ async def test_a_decision_with_an_open_part_is_not_shown_yet(team: Team) -> None
     assert (await ask(team))["decisions"] == []
 
 
+async def test_a_decision_that_was_taken_back_too_late_is_no_proof(team: Team) -> None:
+    row = await contact(team, TODAY, "tomorrow evening")
+    yes = await team.message(row, "customer", "yes")
+    booked = await team.write(row, WriteOp.REATTEMPT, yes=yes, finished_at=MONDAY)
+    assert len((await ask(team))["decisions"]) == 1
+    booked.error_code = "WITHDRAWN"
+    await team.add(booked)
+    assert (await ask(team))["decisions"] == []
+
+
 async def test_a_guest_reads_no_name_and_no_address(team: Team) -> None:
     row = await contact(team, TODAY)
     await team.message(row, "bot", "Where do you live?", template_key="ask_address")

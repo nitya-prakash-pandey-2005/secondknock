@@ -45,6 +45,7 @@ from secondknock.metrics.groups import (
     results,
 )
 from secondknock.metrics.period import Period
+from secondknock.outbox.store import Trouble
 
 # Far more than a real conversation has. It keeps one hostile chat from slowing the desk down.
 MOST_MESSAGES = 500
@@ -290,13 +291,19 @@ async def waiting_since(
 async def latest_decisions(
     db: AsyncSession, tenant_id: uuid.UUID, size: int
 ) -> list[tuple[Case, list[tuple[OutboxWrite, ConfirmedDecision, Message]]]]:
-    """The newest decisions of customers of which the courier has confirmed every part."""
+    """
+    The newest decisions of customers of which the courier has confirmed every part. What the
+    customer took back too late is confirmed as well, but it is no longer their decision.
+    """
     confirmed_at = func.max(OutboxWrite.finished_at)
     newest = (
         select(OutboxWrite.decision_id, OutboxWrite.conversation_id)
         .where(OutboxWrite.tenant_id == tenant_id)
         .group_by(OutboxWrite.decision_id, OutboxWrite.conversation_id)
-        .having(func.bool_and(OutboxWrite.state == OutboxState.SETTLED))
+        .having(
+            func.bool_and(OutboxWrite.state == OutboxState.SETTLED),
+            func.bool_and(OutboxWrite.error_code.is_distinct_from(Trouble.WITHDRAWN)),
+        )
         .order_by(confirmed_at.desc().nulls_last(), OutboxWrite.decision_id)
         .limit(size)
     )
