@@ -2,12 +2,13 @@
 
 What goes: every text of a conversation, the name, the address, the answers of a language model,
 and the link to a Telegram chat. It is overwritten in place, so nothing can bring it back except
-a backup, and those live for a week.
+a backup, and those live for a week. (After a restore, also the database that was replaced.)
 
 What stays, on purpose:
 - What was agreed and what the courier confirmed, without the address. So an old booking still
   counts on the desk, and its receipt can still be shown.
-- The keyed hash of the phone number. A STOP has to hold for the next parcel too.
+- The keyed hash of the phone number, and of a Telegram chat in which somebody said STOP. It has
+  to hold for the next parcel too.
 - The timeline. It can never be changed, and so no personal text is ever written to it.
 
 A case with a courier write that is not finished is left alone: the worker still needs its address.
@@ -20,6 +21,7 @@ from datetime import datetime
 from sqlalchemy import (
     ColumnElement,
     Text,
+    and_,
     case,
     delete,
     exists,
@@ -162,7 +164,16 @@ async def _overwrite(session: AsyncSession, ids: Sequence[str], now: datetime) -
         .where(LlmCall.conversation_id.in_(ids))
         .values(masked_text=DELETED_TEXT, answer=None)
     )
-    await session.execute(delete(TelegramLink).where(TelegramLink.conversation_id.in_(ids)))
+    stopped = select(Conversation.id).where(Conversation.lifecycle == Lifecycle.OPTED_OUT)
+    must_be_silent = and_(
+        TelegramLink.chat_hash.is_not(None),
+        or_(TelegramLink.chat_box.is_(None), TelegramLink.conversation_id.in_(stopped)),
+    )
+    links = TelegramLink.conversation_id.in_(ids)
+    await session.execute(delete(TelegramLink).where(links, ~must_be_silent))
+    await session.execute(
+        update(TelegramLink).where(links).values(chat_box=None, code_hash=None, code_until=None)
+    )
     is_over = Conversation.lifecycle.in_((Lifecycle.DONE, Lifecycle.OPTED_OUT))
     await session.execute(
         update(Conversation)

@@ -505,7 +505,7 @@ class TelegramLink(_Id, _Tenant, _Created, Base):
 
     First only a code, for the link that opens the bot. Whoever uses it is connected. The chat's
     number is locked with our key, and it is thrown away after a STOP. The hash stays, so that we
-    still know this chat and stay silent in it.
+    still know this chat and stay silent in it. A used code stays too, but it has expired.
     """
 
     __tablename__ = "telegram_links"
@@ -528,6 +528,8 @@ class TelegramLink(_Id, _Tenant, _Created, Base):
     chat_box: Mapped[bytes | None]
     # The last of our messages that Telegram has got.
     sent_seq: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    # Somebody is sending the next one until then.
+    busy_until: Mapped[datetime | None]
 
 
 class SpeechCall(_Id, _Tenant, _Created, Base):

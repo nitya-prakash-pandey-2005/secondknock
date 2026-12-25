@@ -21,6 +21,7 @@ def upgrade() -> None:
         sa.Column("chat_hash", sa.Text(), nullable=True),
         sa.Column("chat_box", sa.LargeBinary(), nullable=True),
         sa.Column("sent_seq", sa.BigInteger(), server_default=sa.text("0"), nullable=False),
+        sa.Column("busy_until", sa.DateTime(timezone=True), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("tenant_id", sa.Uuid(), nullable=False),
         sa.Column(

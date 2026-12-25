@@ -3,10 +3,13 @@
     a press of the button    a new code, good for a few minutes and for one use
     "/start <code>"          the chat that sends it is connected
     STOP                     the chat's number is thrown away, and its hash stays
+    the texts are deleted    the link goes with them, unless there was a STOP
+
+A link outlives its conversation, because a STOP still counts when the case is over.
 
 The code is not the ID of the conversation: that one opens the web chat, and Telegram and the
 history of a browser have no business with it. Every function runs inside a transaction of the
-caller.
+caller. Whoever needs both locks the conversation first and the link after it.
 """
 
 import hashlib
@@ -15,7 +18,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import Update, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,15 +28,19 @@ from secondknock.conversation.secrets import Secrets
 from secondknock.db.models import Actor, Author, Conversation, Message, TelegramLink
 
 CODE_LIVES = timedelta(minutes=15)
-# A quiet chat is forgotten after this. A STOP is not: we must stay silent there.
-CHAT_KEPT = timedelta(days=30)
+# Longer than Telegram may take for one message. If we die while we send, it goes out after this.
+SENDING_LASTS = timedelta(seconds=60)
 
 
 @dataclass(frozen=True, slots=True)
 class Next:
-    link: TelegramLink
+    """A message that only the holder of this may send, until `busy_until`."""
+
+    link_id: uuid.UUID
     chat_id: int
-    message: Message
+    seq: int
+    text: str
+    busy_until: datetime
 
 
 def _hash(code: str) -> str:
@@ -56,21 +63,30 @@ async def new_code(session: AsyncSession, row: Conversation, now: datetime) -> s
 async def connect(
     session: AsyncSession, code: str, chat_id: int, keys: Secrets, now: datetime
 ) -> TelegramLink | None:
-    """None if the code is wrong, old or used."""
-    query = select(TelegramLink).where(
-        TelegramLink.code_hash == _hash(code), TelegramLink.code_until > now
-    )
-    link = await session.scalar(query.with_for_update())
-    if link is None:
+    """None if the code is wrong or old, or if another chat has used it."""
+    has_code = TelegramLink.code_hash == _hash(code)
+    conversation_id = await session.scalar(select(TelegramLink.conversation_id).where(has_code))
+    if conversation_id is None:
+        return None
+    row = await store.lock(session, conversation_id)
+    link = await session.scalar(select(TelegramLink).where(has_code).with_for_update())
+    if link is None or link.code_until is None:
         return None
     chat = keys.chat_hash(chat_id)
+    if link.code_until <= now:
+        # Telegram sends a message again if it has not heard that we have it.
+        return link if link.chat_hash == chat else None
     await session.execute(
         delete(TelegramLink).where(TelegramLink.chat_hash == chat, TelegramLink.id != link.id)
     )
-    link.code_hash = link.code_until = None
-    link.chat_hash, link.chat_box = chat, keys.lock_chat(chat_id)
-    link.sent_seq = await _last_words(session, link.conversation_id)
-    row = await session.get_one(Conversation, link.conversation_id)
+    link.code_until = now
+    link.chat_hash, link.busy_until = chat, None
+    link.sent_seq = await _last_words(session, conversation_id)
+    if await store.is_blocked(session, row):
+        # They said STOP before they pressed Start. So we know this chat, and never write to it.
+        link.chat_box = None
+        return link
+    link.chat_box = keys.lock_chat(chat_id)
     store.note(session, row, Actor.CUSTOMER, "telegram_connected")
     return link
 
@@ -114,10 +130,20 @@ async def with_news(session: AsyncSession) -> list[uuid.UUID]:
     return list(await session.scalars(query))
 
 
-async def next_to_send(session: AsyncSession, link_id: uuid.UUID, keys: Secrets) -> Next | None:
-    """Locks the link, so that no other task sends the same message. None if there is nothing to
-    send, or if another task is at it."""
-    query = select(TelegramLink).where(TelegramLink.id == link_id)
+async def must_be_silent(session: AsyncSession, link: TelegramLink) -> bool:
+    row = await session.get_one(Conversation, link.conversation_id)
+    return await store.is_blocked(session, row)
+
+
+async def next_to_send(
+    session: AsyncSession, link_id: uuid.UUID, keys: Secrets, now: datetime
+) -> Next | None:
+    """Reserves the message, so that nobody else sends it meanwhile. `sent` or `not_sent` must
+    follow. None if there is nothing to send, or if somebody is sending already."""
+    query = select(TelegramLink).where(
+        TelegramLink.id == link_id,
+        or_(TelegramLink.busy_until.is_(None), TelegramLink.busy_until < now),
+    )
     link = await session.scalar(query.with_for_update(skip_locked=True))
     chat_id = keys.unlock_chat(link.chat_box) if link and link.chat_box else None
     if link is None or chat_id is None:
@@ -142,22 +168,41 @@ async def next_to_send(session: AsyncSession, link_id: uuid.UUID, keys: Secrets)
         unsent = unsent.where(Message.created_at >= stopped_at)
     message = await session.scalar(unsent)
     if message:
-        return Next(link, chat_id, message)
+        link.busy_until = now + SENDING_LASTS
+        return Next(link.id, chat_id, message.seq, message.text, link.busy_until)
     if stopped_at and not await store.has_open_decision(session, row.id):
         link.chat_box = None
     return None
 
 
-async def forget_old(session: AsyncSession, now: datetime) -> None:
-    """Codes that nobody used, and chats that have been quiet for long."""
-    quiet = select(Conversation.id).where(
-        Conversation.updated_at < now - CHAT_KEPT, Conversation.lifecycle != Lifecycle.OPTED_OUT
+async def sent(session: AsyncSession, step: Next) -> None:
+    await session.execute(_reserved(step).values(sent_seq=step.seq, busy_until=None))
+
+
+async def not_sent(session: AsyncSession, step: Next) -> None:
+    await session.execute(_reserved(step).values(busy_until=None))
+
+
+async def gone(session: AsyncSession, step: Next) -> None:
+    """They have blocked the bot, or deleted their account."""
+    query = select(TelegramLink).where(TelegramLink.id == step.link_id)
+    link = await session.scalar(query.with_for_update())
+    if link is None or link.busy_until != step.busy_until:
+        return
+    if await must_be_silent(session, link):
+        link.chat_box = link.busy_until = None
+    else:
+        await session.delete(link)
+
+
+def _reserved(step: Next) -> Update:
+    """Nothing, if another chat has been connected meanwhile, or if we took too long."""
+    return update(TelegramLink).where(
+        TelegramLink.id == step.link_id, TelegramLink.busy_until == step.busy_until
     )
+
+
+async def forget_unused_codes(session: AsyncSession, now: datetime) -> None:
     await session.execute(
-        delete(TelegramLink).where(
-            or_(
-                TelegramLink.conversation_id.in_(quiet),
-                TelegramLink.chat_hash.is_(None) & (TelegramLink.code_until < now),
-            )
-        )
+        delete(TelegramLink).where(TelegramLink.chat_hash.is_(None), TelegramLink.code_until < now)
     )

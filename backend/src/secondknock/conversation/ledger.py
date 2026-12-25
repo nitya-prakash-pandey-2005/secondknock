@@ -13,8 +13,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from secondknock.db.models import DELETED_TEXT, LlmOutcome, Message, Tenant, TenantKind
 from secondknock.db.models import LlmCall as LlmCallRow
-from secondknock.db.models import LlmOutcome, Tenant, TenantKind
 from secondknock.understanding.llm_ledger import LlmCall
 
 LONGEST_WAIT_SECONDS = 0.5
@@ -73,6 +73,15 @@ class DatabaseLedger:
 
     async def _save(self, call: LlmCall) -> None:
         async with self._sessions.begin() as session:
+            # The answer may come after the customer's words were deleted. The lock makes a
+            # deletion that has just begun wait, and it then finds this row too.
+            words = await session.scalar(
+                select(Message.text)
+                .where(Message.id == self._message_id)
+                .with_for_update(read=True)
+            )
+            is_deleted = words is None or words == DELETED_TEXT
+            answer = None if is_deleted or call.answer is None else dict(call.answer)
             session.add(
                 LlmCallRow(
                     tenant_id=self._tenant_id,
@@ -80,8 +89,8 @@ class DatabaseLedger:
                     message_id=self._message_id,
                     provider=call.provider.value,
                     model=call.model,
-                    masked_text=call.masked_text,
-                    answer=dict(call.answer) if call.answer is not None else None,
+                    masked_text=DELETED_TEXT if is_deleted else call.masked_text,
+                    answer=answer,
                     outcome=call.outcome.value,
                     tokens_in=call.tokens_in,
                     tokens_out=call.tokens_out,

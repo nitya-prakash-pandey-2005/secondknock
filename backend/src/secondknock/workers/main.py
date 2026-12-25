@@ -149,7 +149,9 @@ class Worker:
             jobs += [
                 Job(JobName.TELEGRAM_IN, self.telegram.receive, every=0, longest=120),
                 Job(JobName.TELEGRAM_OUT, self.telegram.deliver, every=2, longest=120),
-                Job(JobName.OLD_TELEGRAM, self.telegram.forget_old, every=3600, longest=60),
+                Job(
+                    JobName.OLD_TELEGRAM, self.telegram.forget_unused_codes, every=3600, longest=60
+                ),
             ]
         return jobs
 

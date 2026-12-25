@@ -29,6 +29,7 @@ from secondknock.admin import AdminError, forget
 from secondknock.contracts import WriteOp
 from secondknock.conversation import forget as module
 from secondknock.conversation.forget import NotFinished, forget_old, forget_parcel
+from secondknock.conversation.ledger import DatabaseLedger
 from secondknock.db.engine import session_factory
 from secondknock.db.models import (
     DELETED_TEXT,
@@ -42,6 +43,8 @@ from secondknock.db.models import (
     TelegramLink,
     Tenant,
 )
+from secondknock.understanding.llm_ledger import LlmCall as Call
+from secondknock.understanding.llm_ledger import Outcome, ProviderName
 from secondknock.workers.main import JobName
 from tms_simulator.faults import Fault
 
@@ -313,6 +316,34 @@ async def test_every_place_that_can_hold_a_word_of_the_customer(database_url: st
         assert detail["receipts"][0]["customer_words"] == DELETED_TEXT
         assert (detail["lifecycle"], detail["handover_reason"]) == ("closed", None)
         assert detail["facts"]["attempt_disputed"] is True
+
+
+async def test_the_answer_of_a_language_model_that_comes_too_late(shop: Shop) -> None:
+    """It is on its way while the words are deleted. Then nothing of it is kept."""
+    tenant = await shop.our_tenant()
+    chat = await shop.open_chat(tenant)
+    await shop.chat(chat, "well, says quuxley")
+    sessions = session_factory(shop.db)
+    async with sessions() as session:
+        words = select(Message.id).where(
+            Message.conversation_id == chat, Message.author == "customer"
+        )
+        [message_id] = await session.scalars(words)
+    ledger = DatabaseLedger(sessions, tenant, chat, message_id)
+    call = Call(
+        ProviderName.GROQ, "a-model", Outcome.OK, "well, says quuxley", {"note": "quuxley"}, 5, 5
+    )
+    await ledger.record(call)
+    assert left(await rows_of(shop.db, tenant))[-1] == "quuxley"
+    await forget_now(shop)
+    await ledger.record(call)
+    assert left(await rows_of(shop.db, tenant)) == []
+    async with sessions() as session:
+        kept = await session.scalars(select(LlmCall).where(LlmCall.conversation_id == chat))
+        # What it cost still counts.
+        assert [(one.masked_text, one.answer, one.tokens_in) for one in kept] == [
+            (DELETED_TEXT, None, 5)
+        ] * 2
 
 
 async def awb_of(site: Any, row: Conversation) -> str:

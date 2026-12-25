@@ -1,17 +1,18 @@
 """A conversation that goes on in Telegram, against a stand-in for Telegram's own server."""
 
+import asyncio
 import json
 import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from integration.engine_support import (
@@ -29,6 +30,8 @@ from secondknock.channels import telegram as channel
 from secondknock.channels.telegram import MOST_TRIES, NOT_OPEN, Telegram
 from secondknock.channels.telegram_bot import Bot
 from secondknock.contracts import Language
+from secondknock.conversation import store
+from secondknock.conversation.forget import forget_old
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Conversation, TelegramLink
 from secondknock.workers.main import JobName
@@ -105,6 +108,19 @@ class Post:
     def restart(self) -> None:
         """A new worker process: nothing that was only in memory is left."""
         self.telegram = Telegram(self.office.db, self.office.shop.engine, self.bot)
+
+    def later(self, seconds: int) -> None:
+        assert self.office.shop.time
+        self.office.shop.time.clock.advance(seconds)
+
+    async def close(self) -> None:
+        """As if the parcel had failed once more, with a new conversation."""
+        async with session_factory(self.office.db).begin() as session:
+            await session.execute(
+                update(Conversation)
+                .where(Conversation.id == self.chat)
+                .values(lifecycle="closed", closed_at=self.office.now)
+            )
 
     async def door(self, chat: str | None = None) -> httpx.Response:
         path = f"/api/chat/{chat or self.chat}/telegram"
@@ -262,6 +278,56 @@ async def test_a_reminder_that_was_waiting_does_not_go_out_after_stop(post: Post
     assert post.outside.seen_by(ME) == [OPENING, STOPPED]
 
 
+async def test_a_stop_still_counts_when_the_case_is_over(post: Post) -> None:
+    await post.connect()
+    await post.close()
+    assert await post.write("hello?") == [NOT_OPEN]
+    assert await post.write("STOP") == [STOPPED]
+    assert (await post.office.shop.row(post.chat)).lifecycle == "opted_out"
+    assert await post.write("hello?") == []
+
+
+async def test_whoever_said_stop_before_pressing_start_gets_nothing(post: Post) -> None:
+    code = await post.code()
+    await say(post.office, post.chat, "STOP")
+    assert await post.write(f"/start {code}") == []
+    (link,) = await post.links()
+    assert (link.chat_box, link.chat_hash is None) == (None, False)
+    assert await post.write("hello?") == []
+
+
+async def test_a_goodbye_that_cannot_arrive_changes_nothing_about_the_stop(post: Post) -> None:
+    await post.connect()
+    post.outside.trouble = [no(403)]
+    assert await post.write("STOP") == []
+    (link,) = await post.links()
+    assert link.chat_box is None
+    assert await post.write("hello?") == []
+
+
+async def test_a_stop_does_not_wait_for_the_many_messages_of_somebody_else(
+    post: Post, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = (await open_chat(post.office))["id"]
+    await post.connect()
+    await post.connect(SOMEBODY, other)
+    # As if the first message had taken all the time.
+    monkeypatch.setattr(channel, "TURN_SECONDS", 0)
+    for text in ("tomorrow evening", "yes", "thank you"):
+        post.outside.write(ME, text)
+    post.outside.write(SOMEBODY, "hello")
+    assert await post.telegram.receive() is None
+    assert post.outside.seen_by(ME)[1:] == [PROPOSAL]
+    post.outside.write(SOMEBODY, "STOP")
+    # At once again, and nothing is lost or done twice.
+    assert await post.telegram.receive() is None
+    assert post.outside.seen_by(SOMEBODY)[-1] == STOPPED
+    await post.telegram.receive()
+    assert post.outside.seen_by(ME)[1:3] == [PROPOSAL, BOOKED]
+    words = [m["text"] for m in (await post.page())["messages"] if m["author"] == "customer"]
+    assert words == ["tomorrow evening", "yes", "thank you"]
+
+
 async def test_a_flood_is_cut_off_but_never_a_stop(post: Post) -> None:
     await post.connect()
     for _ in range(40):
@@ -286,12 +352,37 @@ async def test_a_code_works_once(post: Post) -> None:
 
 async def test_a_code_gets_old_and_a_new_one_replaces_it(post: Post) -> None:
     old = await post.code()
-    assert post.office.shop.time
-    post.office.shop.time.clock.advance(15 * 60 + 1)
+    post.later(15 * 60 + 1)
     assert await post.write(f"/start {old}") == [NOT_OPEN]
     first, second = await post.code(), await post.code()
     assert await post.write(f"/start {first}") == [NOT_OPEN]
     assert await post.write(f"/start {second}") == [OPENING]
+
+
+async def test_a_start_that_telegram_sends_twice_connects_once(post: Post) -> None:
+    post.outside.write(ME, f"/start {await post.code()}")
+    kept = list(post.outside.waiting)
+    await post.telegram.receive()
+    post.restart()
+    post.outside.waiting = kept
+    await post.telegram.receive()
+    assert post.outside.seen_by(ME) == [OPENING]
+    kinds = [event.kind for event in await post.office.shop.events(post.chat)]
+    assert kinds.count("telegram_connected") == 1
+
+
+async def test_a_chat_that_connects_while_its_case_is_deleted_blocks_nobody(post: Post) -> None:
+    """Both need the conversation and the link. In a different order they would wait for each
+    other, and Postgres would end one of them."""
+    post.outside.write(ME, f"/start {await post.code()}")
+    async with session_factory(post.office.db).begin() as session:
+        await store.lock(session, post.chat)
+        reading = asyncio.create_task(post.telegram.receive())
+        await asyncio.sleep(0.5)
+        mine = TelegramLink.conversation_id == post.chat
+        await session.execute(delete(TelegramLink).where(mine))
+    assert await reading is None
+    assert post.outside.seen_by(ME) == [NOT_OPEN]
 
 
 async def test_one_person_goes_from_one_delivery_to_the_next(post: Post) -> None:
@@ -334,6 +425,40 @@ async def test_telegram_sends_everything_again_after_a_crash(post: Post) -> None
     awb = (await post.page())["awb"]
     assert post.office.shop.done_for(awb) == [BOOK_TOMORROW]
     assert post.outside.seen_by(ME) == [OPENING, PROPOSAL, BOOKED]
+
+
+async def test_nothing_is_locked_while_telegram_answers_and_nobody_sends_it_too(
+    post: Post, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await post.connect()
+    send = post.bot.send
+
+    async def slowly(chat_id: int, text: str) -> None:
+        async with session_factory(post.office.db).begin() as session:
+            mine = TelegramLink.conversation_id == post.chat
+            await session.execute(select(TelegramLink).where(mine).with_for_update(nowait=True))
+        await post.telegram.deliver()
+        await send(chat_id, text)
+
+    monkeypatch.setattr(post.bot, "send", slowly)
+    assert await post.write("tomorrow evening") == [PROPOSAL]
+
+
+async def test_a_message_that_we_were_sending_when_we_died_goes_out_later(post: Post) -> None:
+    def die() -> httpx.Response:
+        raise RuntimeError
+
+    await post.connect()
+    await say(post.office, post.chat, "tomorrow evening")
+    post.outside.trouble = [die]
+    with pytest.raises(RuntimeError):
+        await post.telegram.deliver()
+    post.restart()
+    await post.telegram.deliver()
+    assert post.outside.seen_by(ME) == [OPENING]
+    post.later(61)
+    await post.telegram.deliver()
+    assert post.outside.seen_by(ME) == [OPENING, PROPOSAL]
 
 
 async def test_a_message_whose_answer_got_lost_is_not_sent_twice(post: Post) -> None:
@@ -423,28 +548,36 @@ async def test_the_database_shows_neither_the_chat_nor_the_code(post: Post) -> N
     assert KEY not in everything
 
 
-async def test_old_links_are_forgotten_and_a_stop_is_not(post: Post) -> None:
-    office = post.office
-    chats = [post.chat] + [(await open_chat(office))["id"] for _ in range(3)]
-    await post.connect(1, chats[0])
-    await post.connect(2, chats[1])
-    await post.connect(3, chats[2])
-    await post.write("STOP", 2)
-    await post.code(chats[3])
-    now = office.now
-    async with session_factory(office.db).begin() as session:
-        for chat, days in ((chats[0], 31), (chats[1], 31), (chats[2], 29), (chats[3], 0)):
-            await session.execute(
-                update(Conversation)
-                .where(Conversation.id == chat)
-                .values(updated_at=now - timedelta(days=days))
-            )
-    await post.telegram.forget_old()
-    assert {link.conversation_id for link in await post.links()} == set(chats[1:])
-    assert office.shop.time
-    office.shop.time.clock.advance(15 * 60 + 1)
-    await post.telegram.forget_old()
-    assert {link.conversation_id for link in await post.links()} == set(chats[1:3])
+async def test_a_code_that_nobody_used_is_forgotten(post: Post) -> None:
+    unused = (await open_chat(post.office))["id"]
+    await post.connect()
+    await post.code(unused)
+    await post.telegram.forget_unused_codes()
+    assert {link.conversation_id for link in await post.links()} == {post.chat, unused}
+    post.later(15 * 60 + 1)
+    await post.telegram.forget_unused_codes()
+    assert [link.conversation_id for link in await post.links()] == [post.chat]
+
+
+async def delete_all_texts(post: Post) -> None:
+    now = datetime.now(UTC)
+    await forget_old(session_factory(post.office.db), now + timedelta(days=1), now)
+
+
+async def test_the_link_is_deleted_with_the_texts(post: Post) -> None:
+    await post.connect()
+    await delete_all_texts(post)
+    assert await post.links() == []
+    assert await post.write("hello?") == [NOT_OPEN]
+
+
+async def test_after_a_stop_we_stay_silent_even_when_the_texts_are_deleted(post: Post) -> None:
+    await post.connect()
+    await post.write("STOP")
+    await delete_all_texts(post)
+    (link,) = await post.links()
+    assert (link.chat_box, link.code_hash) == (None, None)
+    assert await post.write("hello?") == []
 
 
 # --- without a bot ---------------------------------------------------------------------------

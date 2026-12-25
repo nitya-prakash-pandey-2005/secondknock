@@ -50,7 +50,10 @@ export function InTelegram({ chat }: { chat: Chat }) {
         </div>
       ) : (
         <>
-          <p>Go on with this conversation in Telegram. The messages then pass through Telegram too.</p>
+          <p>
+            Go on with this conversation in Telegram. New messages, also those you write here, then pass through
+            Telegram.
+          </p>
           <Button size="sm" icon={Send} loading={isBusy} onClick={() => void ask()}>
             Continue in Telegram
           </Button>

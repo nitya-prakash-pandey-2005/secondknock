@@ -8,23 +8,25 @@ the desk go out too, because `deliver` looks at the saved messages and not at wh
 
 A message goes out at least once, and twice only if this process dies between Telegram's answer
 and our note about it. If the answer itself is missing, the message counts as sent.
+
+No transaction is open while we wait for Telegram: the message is reserved in a first one, and
+marked as sent in a second.
 """
 
 import asyncio
 import logging
+import time
 import uuid
 from collections import Counter, defaultdict
 from enum import StrEnum
 
-from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from secondknock.channels import telegram_links as links
 from secondknock.channels.telegram_bot import Bot, BotMessage, NoAnswer, NotReached, Refused, Update
 from secondknock.conversation.engine import ConversationEnded, Engine, says_stop
-from secondknock.conversation.store import UnknownConversation
 from secondknock.db.engine import session_factory
-from secondknock.db.models import Channel, TelegramLink
+from secondknock.db.models import Channel
 from secondknock.safety.throttle import Throttle
 
 # The customer waits, but so do the others whose messages came in the same moment. A courier
@@ -33,7 +35,9 @@ ANSWER_SECONDS = 25.0
 # A message that fails so often is skipped, or nobody would be heard after it.
 MOST_TRIES = 20
 RETRY_SECONDS = 5
-# Each holds a database connection while Telegram answers.
+# After this we begin nothing new for a chat, and ask Telegram again: somebody else may have
+# written STOP meanwhile.
+TURN_SECONDS = 10.0
 _AT_ONCE = 4
 # A picture, a sticker, a place on the map. The assistant asks for words then.
 NO_WORDS = "\N{PAPERCLIP}"
@@ -62,6 +66,7 @@ class Telegram:
         self._keys = engine.couriers.secrets
         self._clock = engine.couriers.times.clock
         self._sessions = session_factory(db)
+        self._timer = time.monotonic
         self._slots = asyncio.Semaphore(_AT_ONCE)
         # Telegram keeps what came after this, so nothing is lost if we stop.
         self._after = -1
@@ -88,18 +93,22 @@ class Telegram:
         chats: defaultdict[int, list[Update]] = defaultdict(list)
         for update in sorted(updates, key=lambda update: update.update_id):
             chats[update.message.chat.id if update.message else 0].append(update)
-        await asyncio.gather(*(self._read(chat) for chat in chats.values()))
-        return RETRY_SECONDS if self._move_on([update.update_id for update in updates]) else None
+        went_well = await asyncio.gather(*(self._read(chat) for chat in chats.values()))
+        self._move_on([update.update_id for update in updates])
+        return None if all(went_well) else RETRY_SECONDS
 
-    def _move_on(self, ids: list[int]) -> bool:
-        """Telegram may forget everything up to the first one that we could not handle. True if
-        there is one."""
+    def _move_on(self, ids: list[int]) -> None:
+        """Telegram may forget everything up to the first one that is not done, and sends that
+        one and all after it again."""
         left = [update_id for update_id in ids if update_id not in self._done]
         self._after = min(left) - 1 if left else max(ids)
         self._done = {update_id for update_id in self._done if update_id > self._after}
-        return bool(left)
+        for update_id in [one for one in self._tries if one <= self._after]:
+            del self._tries[update_id]
 
-    async def _read(self, updates: list[Update]) -> None:
+    async def _read(self, updates: list[Update]) -> bool:
+        """The messages of one chat. False if one of them failed."""
+        end = self._timer() + TURN_SECONDS
         for update in updates:
             if update.update_id in self._done:
                 continue
@@ -110,10 +119,12 @@ class Telegram:
                 self._tries[update.update_id] += 1
                 if self._tries[update.update_id] < MOST_TRIES:
                     _log.exception(TelegramEvent.FAILED)
-                    return
+                    return False
                 _log.exception(TelegramEvent.SKIPPED)
-            self._tries.pop(update.update_id, None)
             self._done.add(update.update_id)
+            if self._timer() >= end:
+                break
+        return True
 
     async def _take(self, update_id: int, message: BotMessage) -> None:
         chat_id = message.chat.id
@@ -140,9 +151,11 @@ class Telegram:
                 client_message_id=f"telegram-{update_id}",
                 seconds=ANSWER_SECONDS,
             )
-        except (UnknownConversation, ConversationEnded):
-            await self._forget(link.id)
-            return await self._explain(chat_id)
+        except ConversationEnded:
+            # The link stays: a STOP still counts here.
+            async with self._sessions() as session:
+                is_silent = await links.must_be_silent(session, link)
+            return None if is_silent else await self._explain(chat_id)
         return await self._deliver_now(link.id)
 
     async def _start(self, chat_id: int, code: str) -> None:
@@ -195,28 +208,26 @@ class Telegram:
                 pass
 
     async def _send_next(self, link_id: uuid.UUID) -> bool:
-        """One message. The link is locked while Telegram answers, which takes some seconds at
-        most, so that nobody else sends the same one."""
+        """True if there may be another one."""
         async with self._sessions.begin() as session:
-            step = await links.next_to_send(session, link_id, self._keys)
-            if step is None:
+            step = await links.next_to_send(session, link_id, self._keys, self._clock.now())
+        if step is None:
+            return False
+        try:
+            await self._bot.send(step.chat_id, step.text)
+        except NoAnswer:
+            _log.warning(TelegramEvent.NO_ANSWER)
+        except (Refused, NotReached) as error:
+            is_gone = isinstance(error, Refused) and error.status in _GONE
+            async with self._sessions.begin() as session:
+                await (links.gone if is_gone else links.not_sent)(session, step)
+            if is_gone:
                 return False
-            try:
-                await self._bot.send(step.chat_id, step.message.text)
-            except NoAnswer:
-                _log.warning(TelegramEvent.NO_ANSWER)
-            except Refused as refusal:
-                if refusal.status not in _GONE:
-                    raise
-                await session.delete(step.link)
-                return False
-            step.link.sent_seq = step.message.seq
+            raise
+        async with self._sessions.begin() as session:
+            await links.sent(session, step)
         return True
 
-    async def _forget(self, link_id: uuid.UUID) -> None:
+    async def forget_unused_codes(self) -> None:
         async with self._sessions.begin() as session:
-            await session.execute(delete(TelegramLink).where(TelegramLink.id == link_id))
-
-    async def forget_old(self) -> None:
-        async with self._sessions.begin() as session:
-            await links.forget_old(session, self._clock.now())
+            await links.forget_unused_codes(session, self._clock.now())
