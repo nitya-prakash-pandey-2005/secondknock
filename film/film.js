@@ -114,7 +114,7 @@ function doorway(section, isMorning) {
 
 function knocking(el, t, hits, leave) {
   const near = Math.max(0, ...hits.map((at) => Math.exp(-(((t - at) / 0.065) ** 2))));
-  put($(".arm", el), { x: 52 * (1 - near) + 900 * (1 - go(t, 0, 0.4)) + 900 * go(t, leave, 0.5, (x) => x * x), y: -10 * (1 - near) });
+  put($(".arm", el), { x: 78 * (1 - near) + 900 * (1 - go(t, 0, 0.4)) + 900 * go(t, leave, 0.5, (x) => x * x), y: -16 * (1 - near) });
   const last = hits.filter((at) => at <= t).at(-1);
   $$(".arcs path", el).forEach((arc, n) => {
     const age = last === undefined ? 9 : t - last - n * 0.05;
@@ -425,7 +425,7 @@ window.seek = (time) => {
     DRAW[scene.id](el, isLeaving ? scene.length - 1e-3 : local, scene.cues, scene.lines, scene.length);
     el.style.zIndex = isLeaving ? 2 : 1;
     const p = isLeaving ? ((t - SCENES[now].at) / SWING) ** 1.7 : 0;
-    el.style.transform = isLeaving ? `perspective(2600px) rotateY(${-92 * p}deg)` : "none";
+    el.style.transform = isLeaving ? `perspective(2600px) rotateY(${89 * p}deg)` : "none";
     el.style.filter = isLeaving ? `brightness(${1 - 0.5 * p})` : "none";
     if (n === now) dark = Number(el.dataset.dark ?? 0);
   });

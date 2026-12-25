@@ -23,7 +23,8 @@ scenes, open `film/film.html` in a browser after the first run. A click starts i
 
 - **The Hindi voice in the call** is the product's own recording, the same files that a customer hears.
 - **The chats** are word for word from conversations on the live demo on 25 December 2026. Greetings
-  were not shortened. In the scene with the pincode, the last message leaves out "Kripya Haan likhein".
+  were not shortened, but the lock screen cuts off the end, as a phone does. In the scene with the
+  pincode, the last message leaves out "Kripya Haan likhein".
 - **The desk** is a picture of the live site, of the same conversation.
 - **The numbers** are from `backend/evals/reports`, commit `5e91d8a`. "35 of 100" is from the client's brief.
 - **Invented:** Meera, the agent, the address, the times in the old way, and the customer's voice in the call.
