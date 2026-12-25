@@ -69,7 +69,7 @@ Then try to break it: a pincode that the courier does not serve (`400001`), `ref
 
 ## How well does it work?
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `5e91d8a`, 4 runs with the same result:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `08504d0`, 4 runs with the same result:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
@@ -103,7 +103,7 @@ You need Docker.
 
 Set A is the client's own data, so it is not in this repository. [The evaluation notes](backend/evals/README.md) say how to add it. [Every push runs all tests](.github/workflows/ci.yml), and starts the whole production stack once.
 
-About 1,370 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 9,800. Those are executions, not 9,800 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
+About 1,400 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 9,800. Those are executions, not 9,800 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
 ## How it works
 

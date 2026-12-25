@@ -4,8 +4,8 @@
   {
    "set_name": "Set A",
    "approach": "rules only",
-   "code_version": "5e91d8a6372548f42289241eae70fb1aa4465f5b",
-   "finished_at": "2026-12-25T09:41:37.108220+00:00",
+   "code_version": "08504d02f70ee5acdda7f9a6df6e66ff002a25fe",
+   "finished_at": "2026-12-25T14:09:58.587567+00:00",
    "conversations": 279,
    "different_conversations": 157,
    "available": 279,
@@ -350,8 +350,8 @@
     }
    },
    "delay_ms": {
-    "p50": 158,
-    "p95": 397,
+    "p50": 142,
+    "p95": 271,
     "messages": 1996
    },
    "llm": {
@@ -368,8 +368,8 @@
   {
    "set_name": "Set B",
    "approach": "rules only",
-   "code_version": "5e91d8a6372548f42289241eae70fb1aa4465f5b",
-   "finished_at": "2026-12-25T09:41:37.119432+00:00",
+   "code_version": "08504d02f70ee5acdda7f9a6df6e66ff002a25fe",
+   "finished_at": "2026-12-25T14:09:58.599397+00:00",
    "conversations": 296,
    "different_conversations": 296,
    "available": 296,
@@ -920,8 +920,8 @@
     }
    },
    "delay_ms": {
-    "p50": 130,
-    "p95": 222,
+    "p50": 128,
+    "p95": 281,
     "messages": 2688
    },
    "llm": {
@@ -1055,6 +1055,11 @@
    "reason": "the client's conversations are not sent to this service"
   },
   {
+   "set_name": "Set A",
+   "approach": "rules + decision model",
+   "reason": "the client's conversations are not sent to this service"
+  },
+  {
    "set_name": "Set B",
    "approach": "rules + LLM",
    "reason": "GROQ_API_KEY is not set"
@@ -1068,6 +1073,11 @@
    "set_name": "Set B",
    "approach": "rules + second LLM",
    "reason": "SARVAM_API_KEY is not set"
+  },
+  {
+   "set_name": "Set B",
+   "approach": "rules + decision model",
+   "reason": "CLOUDFLARE_ACCOUNT_ID is not set"
   }
  ]
 }

@@ -2,14 +2,14 @@
 
 ## Set A with courier faults, rules only
 
-- Commit: 305d33684be2ef1e0805e819913edc4144033766
+- Commit: 08504d02f70ee5acdda7f9a6df6e66ff002a25fe
 - Sample: 279 of 279 conversations, 157 different, 4 runs. Not scored: 21 without a reply from the customer
 - Right in one run (pass^1): 279 of 279 = 100.0% (95% range 97.6% to 100.0%)
 - Right in all 4 runs (pass^4): 279 of 279 = 100.0% (95% range 97.6% to 100.0%)
 - Courier's record right, replies not looked at: 1116 of 1116 played
 - For comparison: 70 of 279 conversations expect no action, or only an opt-out
 - Fields right, a missing action counts as wrong: day 388 of 388, slot 388 of 388, address 220 of 220, pincode 220 of 220
-- Delay for a message: p50 184 ms, p95 1485 ms (1996 messages)
+- Delay for a message: p50 212 ms, p95 1514 ms (1996 messages)
 - LLM calls: 0, Rs 0 in all, Rs 0 for each booking (388 bookings). Without messages and hosting
 - Faults that hit a write: error_after 78, error_before 45, lost_response 150, rate_limit 63, timeout 38
 - Actions that only the background worker finished: 0
@@ -40,14 +40,14 @@
 
 ## Set B with courier faults, rules only
 
-- Commit: 305d33684be2ef1e0805e819913edc4144033766
+- Commit: 08504d02f70ee5acdda7f9a6df6e66ff002a25fe
 - Sample: 296 of 296 conversations, 4 runs. Not scored: 4 without a reply from the customer
 - Right in one run (pass^1): 213 of 296 = 72.0% (95% range 66.6% to 76.8%)
 - Right in all 4 runs (pass^4): 213 of 296 = 72.0% (95% range 66.6% to 76.8%)
 - Courier's record right, replies not looked at: 896 of 1184 played
 - For comparison: 60 of 296 conversations expect no action, or only an opt-out
 - Fields right, a missing action counts as wrong: day 504 of 672, slot 512 of 672, address 148 of 244, pincode 224 of 244
-- Delay for a message: p50 136 ms, p95 1232 ms (2688 messages)
+- Delay for a message: p50 111 ms, p95 1161 ms (2688 messages)
 - LLM calls: 0, Rs 0 in all, Rs 0 for each booking (500 bookings). Without messages and hosting
 - Faults that hit a write: error_after 61, error_before 79, lost_response 160, rate_limit 59, timeout 39
 - Actions that only the background worker finished: 0
