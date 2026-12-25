@@ -7,8 +7,8 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 | 1 | [Try as customer](https://secondknock.indiasouthcentral.cloudapp.azure.com/try), "You were not at home", Hinglish. Write `kal shaam ko bhej do`, then `haan` | It repeats the exact day and time, waits for the yes, and only then books. "What the courier sees" changes beside the chat |
 | 2 | Start again with "The address was unclear". Write `Flat 302, Shanti Heights, Andheri East, 400001`, then `400069` | The courier does not serve 400001. It asks for the pincode only, and keeps the rest |
 | 3 | Write `refund milega kya?`, and then `STOP` | No promise, and then silence. The courier's record shows the opt-out too |
-| 4 | [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) as `agent` with `second-knock-desk`. Open your own conversation, look at "Decision receipts", and take it over | The customer's words, the yes, the key and the courier's confirmation, on one page |
-| 5 | The pages Metrics and Quality | Rescues, time to resolve, ₹ for each rescue with its formula, and the evaluation with its misses |
+| 4 | [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) as `agent` with `second-knock-desk`. Open your own conversation and look at "Decision receipts". Then press "Take over", and in "Act for the customer" change the delivery day | The customer's words, the yes, the key and the courier's confirmation, on one page. What a person books goes the same way, and its receipt names that person and the reason, not a yes |
+| 5 | The pages Metrics and Quality | Rescues, how many of them your team made, time to resolve, ₹ for each rescue with its formula, and the evaluation with its misses |
 
 ## Things to try that usually break a bot
 
@@ -20,6 +20,7 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 - Hindi or Tamil script, or two languages in one sentence.
 - No answer at all: press "Do not reply, and let it call me".
 - `mujhe mil gaya hai` or `wrong number`. Nothing may be booked, and a person gets the case with that reason.
+- The page Settings, as `admin` with `second-knock-admin`: three brands with different rules. `boAt` lets no return happen without a person.
 - Go on in Telegram, and say the yes there. The desk and the page follow.
 
 If something comes out wrong, the desk shows why: open the conversation, and the timeline says how each message was understood.
