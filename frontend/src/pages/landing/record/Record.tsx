@@ -8,7 +8,7 @@ const EVENTS = [
   { time: "Fri 8 Jan, 11:42", title: "Delivery failed", text: "The courier reports that the cash was not ready." },
   { time: "11:43", title: "Message sent in Hindi", text: "The assistant offers to come back on another day." },
   { time: "11:51", title: "Customer said yes", text: "“हाँ” to Saturday 9 January, evening." },
-  { time: "11:51", title: "Courier updated", text: "One instruction sent, and read back from the courier." },
+  { time: "11:51", title: "Courier updated", text: "One instruction sent, and confirmed by the courier." },
 ];
 
 export function Record() {

@@ -77,18 +77,20 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
           <p className="field-hint">
             Both wordings are approved and say the same facts. In a call the assistant always sounds neutral.
           </p>
-          <Segmented
-            label="Tone"
-            value={form.tone}
-            onChange={(tone) => change({ tone })}
-            options={[
-              { value: "neutral", label: "Neutral" },
-              { value: "warm", label: "Warm" },
-            ]}
-          />
-          <p className="brand-sample" aria-live="polite">
-            {TONE_SAMPLES[form.tone]}
-          </p>
+          <div className="brand-tone">
+            <Segmented
+              label="Tone"
+              value={form.tone}
+              onChange={(tone) => change({ tone })}
+              options={[
+                { value: "neutral", label: "Neutral" },
+                { value: "warm", label: "Warm" },
+              ]}
+            />
+            <p className="brand-sample" aria-live="polite">
+              {TONE_SAMPLES[form.tone]}
+            </p>
+          </div>
         </fieldset>
         <fieldset disabled={locked || saving}>
           <legend>Languages</legend>

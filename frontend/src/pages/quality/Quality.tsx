@@ -17,6 +17,10 @@ const SETS: Record<string, { title: string; text: string }> = {
     title: "Hard new conversations",
     text: "300 unusual ones, locked away before the assistant was tuned. This is the honest number for new customers.",
   },
+  "Set C, held back": {
+    title: "Customers in other words",
+    text: "Our code set the situation and the right result. AI models of four other makers wrote the messages, and a second model agreed. Nobody read this half before it was measured.",
+  },
 };
 const APPROACHES: Record<string, string> = {
   "rules only": "Our own rules, without an LLM",

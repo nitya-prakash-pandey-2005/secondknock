@@ -17,7 +17,7 @@ const ORDER = [
   { name: "Action", value: "Deliver again" },
   { name: "When", value: "Sat 9 Jan, evening" },
   { name: "Collect", value: "₹649.50 in cash" },
-  { name: "Read back from the courier", value: "Matches", good: true },
+  { name: "The courier's answer", value: "Matches", good: true },
 ];
 const STEPS = [
   {
@@ -99,8 +99,8 @@ export function HowItWorks() {
     <section id="how" className="how">
       <h2>One reply becomes one courier instruction</h2>
       <p className="section-lead">
-        The assistant reads the message. Fixed rules decide what happens. The courier's own record is read back before
-        anyone is told it is booked.
+        The assistant reads the message. Fixed rules decide what happens. Nobody is told that it is booked before the
+        courier's own system shows it.
       </p>
       <div className="flow" ref={flow}>
         <svg aria-hidden="true">
