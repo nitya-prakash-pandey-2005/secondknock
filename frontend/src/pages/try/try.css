@@ -304,8 +304,8 @@
   width: 148px;
   height: 148px;
   border-radius: 10px;
-  background: #fff;
-  fill: #0b1733;
+  background: var(--code-paper);
+  fill: var(--code-ink);
   shape-rendering: crispedges;
 }
 .courier {
