@@ -33,7 +33,7 @@ describe("times", () => {
     expect(deliveryDay("soon", "evening")).toBe("soon, evening");
   });
   it.each([
-    [0, "0 sec"],
+    [0, "a few seconds"],
     [0.4, "24 sec"],
     [0.999, "1 min"],
     [12.4, "12 min"],

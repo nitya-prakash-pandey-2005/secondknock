@@ -843,6 +843,9 @@ code {
   margin-left: 6px;
   color: var(--muted);
 }
+dd > code {
+  margin-left: 0;
+}
 .pairs {
   display: grid;
   gap: 8px;

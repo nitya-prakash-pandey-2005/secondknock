@@ -42,6 +42,14 @@ test.describe("metrics", () => {
     await expectAccessible(page);
   });
 
+  test("a time under three seconds is not a zero", async ({ page, mock }) => {
+    mock.metrics = { ...mock.metrics, median_minutes_to_first_message: 0 };
+    await signIn(page, "guest", "/metrics");
+    const time = page.getByRole("definition").filter({ hasText: "a few seconds" });
+    await expect(time).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("0 sec");
+  });
+
   test("saves the export as a file, or says why not", async ({ page, mock }) => {
     await signIn(page, "asha", "/metrics");
     const file = page.waitForEvent("download");

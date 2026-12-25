@@ -48,8 +48,10 @@ export function deliveryDay(day: string | null | undefined, slot?: string | null
   return slot ? `${text}, ${slot}` : text;
 }
 
-/** Minutes as "40 sec", "12 min" or "2 h 15 min". */
+/** Minutes as "40 sec", "12 min" or "2 h 15 min". The server rounds to a tenth of a minute, so
+ * its zero is a short time and not none. */
 export function duration(minutes: number): string {
+  if (minutes === 0) return "a few seconds";
   if (minutes < 1) {
     const seconds = Math.round(minutes * 60);
     if (seconds < 60) return `${seconds} sec`;

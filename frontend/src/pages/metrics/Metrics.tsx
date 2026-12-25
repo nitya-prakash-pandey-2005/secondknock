@@ -7,28 +7,32 @@ import { count, duration, exactRupees, percent } from "../../lib/format";
 import { reasonLabel } from "../../lib/labels";
 import { mayAct } from "../../lib/session";
 import { useLoad } from "../../lib/useLoad";
-import {
-  type Async,
-  AsyncView,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  SelectField,
-  StatTile,
-  TextField,
-  useToast,
-} from "../../ui";
+import { AsyncView, Badge, Button, Card, EmptyState, SelectField, TextField, useToast } from "../../ui";
 import { type Choice, periodOf, periodProblem } from "./period";
 import "./metrics.css";
 
-/** `null` stays `null`, so the tile says that there is no data instead of showing a zero. */
+/** `null` stays `null`, so the page says that there is no data instead of showing a zero. */
 const show = (value: number | null, format: (n: number) => string) => (value === null ? null : format(value));
+
+const NoData = () => <span className="quiet">No data yet</span>;
 
 /** Said next to the two times when simulated customers are among the cases. */
 const SEEDED = "Failures that came with the courier's sandbox are left out, because their times are made up.";
 
-const TILES: { label: string; hint: string; time?: true; value: (m: Numbers) => string | null }[] = [
+const TIMES: { label: string; hint: string; value: (m: Numbers) => number | null }[] = [
+  {
+    label: "Time until contacted",
+    hint: "From the failed delivery to our message. Half of the cases were faster.",
+    value: (m) => m.median_minutes_to_first_message,
+  },
+  {
+    label: "Time to resolve",
+    hint: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
+    value: (m) => m.median_minutes_to_resolve,
+  },
+];
+
+const OUTCOMES: { label: string; hint: string; value: (m: Numbers) => string | null }[] = [
   {
     label: "Cases resolved",
     hint: "The courier confirmed a new attempt, a return or a stop to messages.",
@@ -44,18 +48,6 @@ const TILES: { label: string; hint: string; time?: true; value: (m: Numbers) => 
     hint: "One call for a customer who does not answer the reminder. It rings in the chat page.",
     value: (m) => (m.calls ? `${count(m.calls_answered)} of ${count(m.calls)}` : null),
   },
-  {
-    label: "Time until contacted",
-    hint: "From the failed delivery to our message. Half of the cases were faster.",
-    time: true,
-    value: (m) => show(m.median_minutes_to_first_message, duration),
-  },
-  {
-    label: "Time to resolve",
-    hint: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
-    time: true,
-    value: (m) => show(m.median_minutes_to_resolve, duration),
-  },
 ];
 
 function Rescue({ numbers }: { numbers: Numbers }) {
@@ -65,7 +57,7 @@ function Rescue({ numbers }: { numbers: Numbers }) {
       <p className="rescue-label">
         Rescue booked {includes_simulated && <Badge tone="watch">Includes simulated customers</Badge>}
       </p>
-      <p className="rescue-value">{rate === null ? <span className="quiet">No data yet</span> : percent(rate)}</p>
+      <p className="rescue-value">{show(rate, percent) ?? <NoData />}</p>
       <p>
         {count(booked)} new {booked === 1 ? "attempt" : "attempts"} confirmed by the courier, out of {count(contacted)}{" "}
         {contacted === 1 ? "customer" : "customers"} contacted.
@@ -74,7 +66,31 @@ function Rescue({ numbers }: { numbers: Numbers }) {
         The courier confirmed a new delivery date, and no return has replaced it. Booked is not the same as delivered:
         whether the parcel was handed over is not reported to us.
       </p>
+      <dl className="rescue-times">
+        {TIMES.map((t) => (
+          <div key={t.label}>
+            <dt>{t.label}</dt>
+            <dd className="figure">{show(t.value(numbers), duration) ?? <NoData />}</dd>
+            <dd className="quiet">{t.hint}</dd>
+          </div>
+        ))}
+      </dl>
+      {includes_simulated && <p className="quiet">{SEEDED}</p>}
     </div>
+  );
+}
+
+function Outcomes({ numbers }: { numbers: Numbers }) {
+  return (
+    <dl className="outcomes">
+      {OUTCOMES.map((o) => (
+        <div key={o.label}>
+          <dt>{o.label}</dt>
+          <dd className="figure">{o.value(numbers) ?? <NoData />}</dd>
+          <dd className="quiet">{o.hint}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -121,9 +137,7 @@ function Cost({ numbers }: { numbers: Numbers }) {
   ];
   return (
     <>
-      <p className="rescue-value cost-value">
-        {each === null ? <span className="quiet">No data yet</span> : exactRupees(each)}
-      </p>
+      <p className="figure">{show(each, exactRupees) ?? <NoData />}</p>
       <dl className="cost-sum">
         {rows.map(([label, amount]) => (
           <div key={label}>
@@ -178,9 +192,7 @@ export default function Metrics({ me }: { me: Me }) {
     setExporting(false);
   };
 
-  const tile = (pick: (m: Numbers) => string | null): Async<string | null> =>
-    value.status === "ready" ? { status: "ready", data: pick(value.data) } : { status: "loading" };
-  const simulated = value.status === "ready" && value.data.includes_simulated;
+  const mark = value.status === "ready" && value.data.includes_simulated && <Badge tone="watch">Simulated</Badge>;
 
   return (
     <AppShell
@@ -253,24 +265,12 @@ export default function Metrics({ me }: { me: Me }) {
                   <ByReason rows={numbers.by_reason} />
                 </Card>
               </div>
-              <div className="metrics-tiles">
-                {TILES.map((t) => (
-                  <Card key={t.label}>
-                    <StatTile
-                      label={t.label}
-                      hint={simulated && t.time ? `${t.hint} ${SEEDED}` : t.hint}
-                      value={tile(t.value)}
-                      simulated={simulated}
-                    />
-                  </Card>
-                ))}
-                <Card>
-                  <div className="stat">
-                    <p className="stat-label">
-                      Cost of one rescue {simulated && <Badge tone="watch">Simulated</Badge>}
-                    </p>
-                    <Cost numbers={numbers} />
-                  </div>
+              <div className="metrics-more">
+                <Card title="What came of the cases" actions={mark}>
+                  <Outcomes numbers={numbers} />
+                </Card>
+                <Card title="Cost of one rescue" actions={mark}>
+                  <Cost numbers={numbers} />
                 </Card>
               </div>
             </>

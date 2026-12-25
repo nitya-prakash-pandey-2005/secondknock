@@ -21,6 +21,9 @@
 .run .quiet {
   font-size: 14px;
 }
+.run code {
+  margin-left: 0;
+}
 .run th,
 .run td {
   padding: 8px 10px;
