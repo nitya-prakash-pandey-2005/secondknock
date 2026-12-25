@@ -15,7 +15,11 @@ export interface Clip {
 
 export interface Playable {
   url: string;
+  /** Until the next piece: a breath where a sentence ends, next to nothing between two words. */
+  pauseMs: number;
 }
+
+const pauseAfter = (text: string) => (/[.?!।]$/.test(text) ? 320 : text.endsWith(",") ? 140 : 60);
 
 const files = import.meta.glob<string>("./clips/*.mp3", { eager: true, query: "?url", import: "default" });
 
@@ -36,6 +40,9 @@ export function clipsFor(
   language: Language,
   urls: ReadonlyMap<string, string> = known,
 ): Playable[] | null {
-  const found = parts.flatMap((part) => urls.get(`${language}\n${part}`) ?? []);
-  return parts.length > 0 && found.length === parts.length ? found.map((url) => ({ url })) : null;
+  const found = parts.flatMap((part) => {
+    const url = urls.get(`${language}\n${part}`);
+    return url ? [{ url, pauseMs: pauseAfter(part) }] : [];
+  });
+  return parts.length > 0 && found.length === parts.length ? found : null;
 }

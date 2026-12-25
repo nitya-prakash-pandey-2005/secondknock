@@ -53,6 +53,23 @@ const GAP_MS = 220;
 /** Rather another voice than a long silence in a call. */
 const LONGEST_LOAD_MS = 4_000;
 
+/** Quieter than this, compared with the loudest moment of the recording, nobody is speaking. */
+const SILENCE = 0.02;
+const [BEFORE_WORD_S, AFTER_WORD_S] = [0.04, 0.09];
+
+/**
+ * Where somebody speaks in a recording. The files begin with up to 1.4 seconds of silence, and
+ * a sentence is often put together from several of them: "Delivery:", "Saturday", "26"...
+ */
+export function spokenPart(samples: Float32Array, rate: number): { from: number; seconds: number } {
+  const floor = SILENCE * samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+  const isLoud = (sample: number) => Math.abs(sample) > floor;
+  const [first, last] = [samples.findIndex(isLoud), samples.findLastIndex(isLoud)];
+  if (first < 0) return { from: 0, seconds: samples.length / rate };
+  const from = Math.max(first / rate - BEFORE_WORD_S, 0);
+  return { from, seconds: Math.min((last + 1) / rate + AFTER_WORD_S, samples.length / rate) - from };
+}
+
 export class DeviceVoice implements Voice {
   private context: AudioContext | null = null;
   private readonly sounds = new Map<string, Promise<AudioBuffer>>();
@@ -133,13 +150,15 @@ export class DeviceVoice implements Voice {
     if (!context) return false;
     try {
       const sounds = await Promise.all(clips.map(({ url }) => this.load(context, url)));
-      for (const sound of sounds) {
+      for (const [at, sound] of sounds.entries()) {
         if (!isWanted()) return true;
+        const { from, seconds } = spokenPart(sound.getChannelData(0), sound.sampleRate);
+        const pauseMs = at < sounds.length - 1 ? clips[at]!.pauseMs : 0;
         const source = context.createBufferSource();
         source.buffer = sound;
         source.connect(context.destination);
-        source.start();
-        await this.wait(sound.duration * 1_000, () => source.stop());
+        source.start(0, from, seconds);
+        await this.wait(seconds * 1_000 + pauseMs, () => source.stop());
       }
       return true;
     } catch {
