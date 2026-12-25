@@ -10,6 +10,7 @@ import { useLoad } from "../../lib/useLoad";
 import { useQueue } from "../../lib/useQueue";
 import { AsyncView, Badge, Button, ButtonLink, type ChatMessage, Composer, EmptyState, LiveChat } from "../../ui";
 import { changedParts, newerChat, WORDS_TO_TRY } from "./chatState";
+import { InTelegram } from "./InTelegram";
 
 /** Few visitors get a call, so the part for sound is loaded when it rings. */
 const CallPanel = lazy(() => import("../../voice/CallPanel").catch(() => ({ default: NoCallPanel })));
@@ -219,7 +220,10 @@ function OpenChat({ chat, language, put, stale, onStartOver }: OpenChatProps) {
           )
         )}
       </section>
-      <CourierView awb={chat.awb} courier={chat.courier} />
+      <div className="try-side">
+        <CourierView awb={chat.awb} courier={chat.courier} />
+        <InTelegram key={chat.telegram} chat={chat} />
+      </div>
     </div>
   );
 }

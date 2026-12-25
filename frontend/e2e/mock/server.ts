@@ -17,6 +17,7 @@ import type {
   Overview,
   Role,
   Spoken,
+  TelegramDoor,
 } from "../../src/lib/contract";
 import { brands, conversations, metrics, nextDay, nextSeq, overviewOf, runs, settle, summaryOf } from "./data";
 import { type Part, SCHEMA, shapeProblems } from "./shape";
@@ -146,6 +147,7 @@ export class MockServer {
   pageSize = 50;
   /** The server has a key for the speech service. */
   hasCalls = false;
+  hasTelegram = false;
   /** The sentences of a call come from our sound files, and not from the browser's voice. */
   isRecorded = false;
   /** What the speech service understands, one entry for each turn. An empty one is noise. */
@@ -496,7 +498,12 @@ export class MockServer {
   }
 
   /** A very small assistant: a day, then a yes, then it is booked. */
-  private customer(method: string, name: string, body: Record<string, unknown>, response: ServerResponse): Chat {
+  private customer(
+    method: string,
+    name: string,
+    body: Record<string, unknown>,
+    response: ServerResponse,
+  ): Chat | TelegramDoor {
     if (name === "/api/chat") {
       response.statusCode = 201;
       // The same request again leads to the same chat, and makes no second shipment.
@@ -511,6 +518,7 @@ export class MockServer {
         courier: { status: "NDR", next_attempt_date: null, next_attempt_slot: null, opted_out: false },
         call: null,
         can_call: this.hasCalls,
+        telegram: this.hasTelegram ? "offered" : "off",
       };
       this.say("bot", "Hello! This is an automated delivery assistant. Which day and time would suit you?");
       return this.chat;
@@ -519,6 +527,10 @@ export class MockServer {
     if (!chat || name.split("/")[3] !== chat.id)
       throw new Refusal(404, "unknown_conversation", "There is no such conversation.");
     if (method === "GET") return chat;
+    if (name.endsWith("/telegram")) {
+      if (!this.hasTelegram) throw new Refusal(404, "no_telegram", "Telegram is not switched on here.");
+      return { url: `https://t.me/test_bot?start=${randomBytes(24).toString("base64url")}` };
+    }
     if (chat.call && chat.call.state !== "ended") chat.call = { state: "ended", outcome: "typed" };
     this.hear(chat, String(body.text), String(body.client_message_id));
     return chat;

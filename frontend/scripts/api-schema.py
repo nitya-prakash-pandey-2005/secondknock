@@ -57,11 +57,11 @@ def desk() -> dict[str, Any]:
 
 
 def chat() -> dict[str, Any]:
-    routes, calls = import_module(f"{API}.chat"), import_module(f"{API}.calls")
+    routes, calls, telegram = (import_module(f"{API}.{n}") for n in ("chat", "calls", "telegram"))
     requests = [routes.NewChat, routes.NewMessage, calls.AnswerCall, calls.EndCall]
     return {
-        "models": _models([routes.Chat, calls.CallStep], requests),
-        "errors": _errors(routes, calls),
+        "models": _models([routes.Chat, calls.CallStep, telegram.TelegramDoor], requests),
+        "errors": _errors(routes, calls, telegram),
     }
 
 
@@ -69,6 +69,7 @@ def words() -> dict[str, Any]:
     """Lists that travel as plain text. The screens need words for each of them."""
     names = ("engine", "store", "calls", "number")
     modules = [import_module(f"secondknock.conversation.{name}") for name in names]
+    modules.append(import_module("secondknock.channels.telegram_links"))
     outbox = import_module("secondknock.outbox.store")
     reasons = import_module("secondknock.decisions.state").HandoverReason
     rejects = import_module("secondknock.tms.errors").RejectCode

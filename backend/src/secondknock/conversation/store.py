@@ -599,14 +599,18 @@ async def add_human_message(
 
 
 async def is_blocked(session: AsyncSession, row: Conversation) -> bool:
-    """True if this person, or this shipment, must not be messaged. Read every time: the STOP
-    may have come in another conversation."""
+    """True if this person, or this shipment, must not be messaged."""
+    return await blocked_since(session, row) is not None
+
+
+async def blocked_since(session: AsyncSession, row: Conversation) -> datetime | None:
+    """When they said STOP. Read every time: it may have come in another conversation."""
     shipment = await session.get_one(Shipment, row.shipment_id)
     targets = [OptOut.shipment_id == shipment.id]
     if shipment.phone_hash:
         targets.append(OptOut.phone_hash == shipment.phone_hash)
-    found = exists().where(OptOut.tenant_id == row.tenant_id, or_(*targets))
-    return bool(await session.scalar(select(found)))
+    query = select(func.min(OptOut.created_at))
+    return await session.scalar(query.where(OptOut.tenant_id == row.tenant_id, or_(*targets)))
 
 
 async def block(

@@ -15,7 +15,7 @@ type Migrate = Callable[[str, str], None]
 SPEC_TABLES = {
     *("tenants", "brands", "users", "sessions", "shipments", "ndr_events", "conversations"),
     *("messages", "decisions", "outbox", "timeline_events", "opt_outs", "timers", "llm_calls"),
-    *("rate_limits", "eval_runs", "calls", "speech_calls"),
+    *("rate_limits", "eval_runs", "calls", "speech_calls", "telegram_links"),
 }
 
 # What Postgres really has, not what a tool thinks it has: Alembic's own comparison does not

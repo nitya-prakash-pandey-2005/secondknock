@@ -19,9 +19,10 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from secondknock.api import auth, calls, chat, console, desk_actions, events, webhooks
+from secondknock.api import auth, calls, chat, console, desk_actions, events, telegram, webhooks
 from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
+from secondknock.channels.telegram_bot import open_bot
 from secondknock.config import Settings
 from secondknock.conversation.engine import open_engine
 from secondknock.db.engine import create_engine, session_factory
@@ -59,6 +60,7 @@ def create_app(settings: Settings) -> FastAPI:
                 open_http(settings) as app.state.http,
                 open_engine(settings, app.state.engine, app.state.http) as app.state.conversations,
                 open_voice(settings, app.state.engine, app.state.conversations) as app.state.voice,
+                open_bot(settings) as app.state.bot,
             ):
                 yield
         finally:
@@ -78,6 +80,7 @@ def create_app(settings: Settings) -> FastAPI:
         app.include_router(evaluation.router)
     app.include_router(chat.router)
     app.include_router(calls.router)
+    app.include_router(telegram.router)
     app.include_router(webhooks.router)
 
     @app.get("/healthz")

@@ -17,6 +17,7 @@ import type {
   PersonMessage,
   Quality,
   Seen,
+  TelegramDoor,
 } from "./contract";
 
 const READ_MS = 20_000;
@@ -198,6 +199,8 @@ export const api = {
   startChat: (start: NewChat) => post<Chat>("/api/chat", start),
   chat: (id: string, signal?: AbortSignal) => call<Chat>(chat(id), { signal }),
   say: (id: string, message: NewMessage) => post<Chat>(`${chat(id)}/messages`, message),
+
+  openTelegram: (id: string) => post<TelegramDoor>(`${chat(id)}/telegram`, {}),
 
   /** Skips the wait for the call that a customer without an answer gets. */
   callMe: (id: string) => post<Chat>(`${chat(id)}/call`, {}),

@@ -26,6 +26,7 @@ const PAIRS: [part: Part, type: string, model: string][] = [
   ["chat", "CallStep", "CallStep"],
   ["chat", "AnswerCall", "AnswerCall"],
   ["chat", "EndCall", "EndCall"],
+  ["chat", "TelegramDoor", "TelegramDoor"],
 ];
 
 /** Both sides are written down in this form. A field that may be left out ends with "?". */

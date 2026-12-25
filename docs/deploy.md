@@ -114,6 +114,16 @@ A customer who does not answer the reminder gets one automated call, which rings
 
 Speech costs ₹0.49 for each minute that the customer speaks, without tax. All calls together stop at ₹10 in 24 hours (`voice/ledger.py`), and from then on cases go to a person without a call.
 
+## Telegram
+
+A customer can take a conversation from the website to Telegram, on their own phone. **Without `TELEGRAM_BOT_TOKEN` nobody is offered it.** No public address is needed: the worker asks Telegram for new messages.
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot`, and choose a name and a username that ends in `bot`. It answers with a token. Whoever has the token controls the bot, so treat it like a password.
+2. Put it in the settings file on the server as `TELEGRAM_BOT_TOKEN=...`, and release.
+3. Open "Try as customer", start a conversation, and press "Continue in Telegram".
+
+One bot belongs to one server: two that ask with the same token take messages away from each other. Telegram carries the text of the messages, and also an address that a customer writes there. Tell your customers, as the page does.
+
 ## Go back
 
 ```bash

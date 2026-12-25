@@ -494,6 +494,36 @@ class Call(_Id, _Tenant, _Created, Base):
     misses: Mapped[int] = mapped_column(server_default=text("0"))
 
 
+class TelegramLink(_Id, _Tenant, _Created, Base):
+    """The Telegram chat in which a customer goes on with a conversation from the website.
+
+    First only a code, for the link that opens the bot. Whoever uses it is connected. The chat's
+    number is locked with our key, and it is thrown away after a STOP. The hash stays, so that we
+    still know this chat and stay silent in it.
+    """
+
+    __tablename__ = "telegram_links"
+    __table_args__ = (
+        _own("conversation_id", "conversations"),
+        UniqueConstraint("conversation_id"),
+        UniqueConstraint("code_hash"),
+        # A chat belongs to one conversation at a time.
+        UniqueConstraint("chat_hash"),
+        _matches("code_hash", HEX_64),
+        _matches("chat_hash", HEX_64),
+        CheckConstraint("(code_hash IS NULL) = (code_until IS NULL)", name="code_expires"),
+        CheckConstraint("chat_box IS NULL OR chat_hash IS NOT NULL", name="known_chat"),
+    )
+
+    conversation_id: Mapped[str]
+    code_hash: Mapped[str | None]
+    code_until: Mapped[datetime | None]
+    chat_hash: Mapped[str | None]
+    chat_box: Mapped[bytes | None]
+    # The last of our messages that Telegram has got.
+    sent_seq: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+
+
 class SpeechCall(_Id, _Tenant, _Created, Base):
     """One request to the speech service, with its price. Never the audio, never the words."""
 

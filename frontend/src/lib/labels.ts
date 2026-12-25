@@ -231,6 +231,7 @@ export const EVENTS: Record<string, { title: string; tone?: Tone }> = {
   call_ringing: { title: "Automated call to the customer" },
   call_answered: { title: "Customer answered the call", tone: "info" },
   call_ended: { title: "Call ended" },
+  telegram_connected: { title: "Customer went on in Telegram", tone: "info" },
 };
 
 /** Why the one automated call was over. */

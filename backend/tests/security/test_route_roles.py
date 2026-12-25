@@ -30,6 +30,7 @@ PUBLIC = {
     ("POST", "/api/chat/{conversation_id}/call/answer"),
     ("POST", "/api/chat/{conversation_id}/call/turns"),
     ("POST", "/api/chat/{conversation_id}/call/end"),
+    ("POST", "/api/chat/{conversation_id}/telegram"),
     # The courier has no login either. We only take a shipment number from it and always answer
     # the same.
     ("POST", "/api/webhooks/tms"),

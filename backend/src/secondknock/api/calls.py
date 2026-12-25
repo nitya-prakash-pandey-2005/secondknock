@@ -112,7 +112,7 @@ async def _open_calls(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def _looks_like_an_id(conversation_id: str) -> None:
+def looks_like_an_id(conversation_id: str) -> None:
     """Postgres cannot even compare text with a NUL in it."""
     if re.fullmatch(CONVERSATION_ID_PATTERN, conversation_id) is None:
         raise unknown()
@@ -121,7 +121,7 @@ def _looks_like_an_id(conversation_id: str) -> None:
 router = APIRouter(
     prefix="/api/chat/{conversation_id}/call",
     lifespan=_open_calls,
-    dependencies=[Depends(from_our_page), Depends(_looks_like_an_id)],
+    dependencies=[Depends(from_our_page), Depends(looks_like_an_id)],
 )
 
 

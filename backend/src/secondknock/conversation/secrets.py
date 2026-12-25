@@ -1,4 +1,5 @@
-"""Everything made from SECRET_KEY: the box for submitted courier keys, and hashes of phones."""
+"""Everything made from SECRET_KEY: the boxes for submitted courier keys and for the numbers of
+Telegram chats, and the hashes by which we know a phone or a chat again."""
 
 import base64
 import hashlib
@@ -14,11 +15,13 @@ from pydantic import SecretStr
 class Secrets:
     def __init__(self, secret_key: SecretStr) -> None:
         self._secret = secret_key.get_secret_value().encode()
-        # A key of its own, so that a mistake in one use of SECRET_KEY does not open another.
-        derived = HKDF(SHA256(), length=32, salt=None, info=b"submitted-tms-key").derive(
-            self._secret
-        )
-        self._box = Fernet(base64.urlsafe_b64encode(derived))
+        self._box = self._new_box(b"submitted-tms-key")
+        self._chat_box = self._new_box(b"telegram-chat")
+
+    def _new_box(self, use: bytes) -> Fernet:
+        """A key of its own, so that a mistake in one use of SECRET_KEY does not open another."""
+        derived = HKDF(SHA256(), length=32, salt=None, info=use).derive(self._secret)
+        return Fernet(base64.urlsafe_b64encode(derived))
 
     def lock(self, api_key: SecretStr) -> bytes:
         return self._box.encrypt(api_key.get_secret_value().encode())
@@ -29,6 +32,19 @@ class Secrets:
             return SecretStr(self._box.decrypt(box).decode())
         except InvalidToken:
             return None
+
+    def lock_chat(self, chat_id: int) -> bytes:
+        return self._chat_box.encrypt(str(chat_id).encode())
+
+    def unlock_chat(self, box: bytes) -> int | None:
+        """None as in `unlock`."""
+        try:
+            return int(self._chat_box.decrypt(box))
+        except InvalidToken:
+            return None
+
+    def chat_hash(self, chat_id: int) -> str:
+        return hmac.new(self._secret, b"telegram:%d" % chat_id, hashlib.sha256).hexdigest()
 
     def phone_hash(self, phone: str | None) -> str | None:
         """The same person gives the same hash, however the number is written."""

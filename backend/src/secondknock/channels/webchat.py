@@ -6,11 +6,13 @@ brought up to date in the same transaction that tells the customer what the cour
 """
 
 from datetime import date, datetime
+from enum import StrEnum
 
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from secondknock.channels import telegram_links
 from secondknock.clock import IST
 from secondknock.contracts import Lifecycle
 from secondknock.conversation import calls
@@ -50,6 +52,13 @@ class CourierView(BaseModel):
     opted_out: bool
 
 
+class TelegramState(StrEnum):
+    OFF = "off"
+    OFFERED = "offered"
+    # Our messages go there too. This page still shows all of them.
+    CONNECTED = "connected"
+
+
 class Chat(BaseModel):
     id: str
     awb: str
@@ -59,6 +68,7 @@ class Chat(BaseModel):
     call: CallView | None
     # The customer owes us an answer and has not been called yet.
     can_call: bool
+    telegram: TelegramState
 
 
 async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
@@ -109,6 +119,9 @@ async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
         and conversation.closed_at is None
         and conversation.holder == Holder.BOT
         and conversation.lifecycle in calls.WAITING,
+        telegram=TelegramState.CONNECTED
+        if await telegram_links.is_connected(session, conversation_id)
+        else TelegramState.OFF,
     )
 
 

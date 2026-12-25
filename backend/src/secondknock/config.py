@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     cloudflare_account_id: str = ""
     cloudflare_api_token: SecretStr = SecretStr("")
 
+    # From @BotFather. Without it nobody is offered Telegram.
+    telegram_bot_token: SecretStr = SecretStr("")
+
     # A failed attempt older than this is not messaged by itself. A CSV import still may.
     new_failure_hours: int = Field(default=24, ge=1, le=24 * 7)
     # One reminder after this much silence, and a person after the second.

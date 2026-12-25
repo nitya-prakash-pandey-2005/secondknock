@@ -185,3 +185,30 @@ test("limits, errors and an old conversation are explained", async ({ page, mock
   await page.getByRole("button", { name: "Start a new one" }).click();
   await expect(page.getByRole("button", { name: "Start the conversation" })).toBeVisible();
 });
+
+test("a visitor takes the conversation to Telegram", async ({ page, mock }) => {
+  mock.hasTelegram = true;
+  await start(page);
+  mock.break("POST", /telegram$/, {
+    status: 503,
+    code: "telegram_unavailable",
+    message: "Telegram does not answer. Please try again.",
+  });
+  const button = page.getByRole("button", { name: "Continue in Telegram" });
+  await button.click();
+  await expect(page.getByRole("alert")).toContainText("Telegram does not answer.");
+  await button.click();
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+  const link = page.getByRole("link", { name: "Open Telegram here" });
+  await expect(link).toHaveAttribute("href", /^https:\/\/t\.me\/test_bot\?start=[\w-]{32}$/);
+  // The address of the bot does not hold the key to the chat on this page.
+  expect(await link.getAttribute("href")).not.toContain(mock.chat?.id);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  if (mock.chat) mock.chat.telegram = "connected";
+  await expect(page.getByRole("heading", { name: "Connected to Telegram" })).toBeVisible({ timeout: 10_000 });
+  await expect(link).toHaveCount(0);
+  await expectAccessible(page);
+});

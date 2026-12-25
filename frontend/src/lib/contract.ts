@@ -80,6 +80,13 @@ export interface Chat {
   call: Call | null;
   /** The customer owes an answer, was not called yet, and calls are switched on. */
   can_call: boolean;
+  /** "connected": the customer reads our messages there too, and can answer there. */
+  telegram: "off" | "offered" | "connected";
+}
+
+/** An address that opens our bot. It works once. */
+export interface TelegramDoor {
+  url: string;
 }
 
 /** One approved sentence of a call. */

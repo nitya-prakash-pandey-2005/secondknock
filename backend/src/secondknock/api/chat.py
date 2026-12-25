@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from secondknock.api.errors import ApiError
 from secondknock.channels.visitor import NoDemo, Visitors
-from secondknock.channels.webchat import Chat, read_chat
+from secondknock.channels.webchat import Chat, TelegramState, read_chat
 from secondknock.contracts import Language, Reason
 from secondknock.conversation.engine import ConversationEnded, Engine
 from secondknock.conversation.store import UnknownConversation
@@ -186,6 +186,8 @@ async def show(request: Request, conversation_id: str) -> Chat:
         raise unknown() from None
     # The page asks every 4 seconds, so the money is only counted for a chat that could use it.
     chat.can_call = chat.can_call and await request.app.state.voice.may_ring()
+    if request.app.state.bot and not chat.ended and chat.telegram is TelegramState.OFF:
+        chat.telegram = TelegramState.OFFERED
     return chat
 
 

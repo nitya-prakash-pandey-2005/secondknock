@@ -9,6 +9,8 @@
     simulated    every minute       the demo's scripted customers, if they are switched on
     old keys     every hour         forget the evaluators' courier keys after a day
     old sessions every hour         delete the desk's logins after a day
+    telegram     all the time       what customers write there, and what we have to say, if
+                                    there is a bot
     beat         every 10 seconds   the sign of life for Docker
 
 One worker is enough. A second one by mistake only does the same work again: the engine starts
@@ -33,8 +35,11 @@ from pydantic import ValidationError
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from secondknock.channels.telegram import Telegram
+from secondknock.channels.telegram_bot import Bot, make_bot
 from secondknock.config import Settings
-from secondknock.conversation.couriers import Times
+from secondknock.conversation.couriers import Couriers, Times
+from secondknock.conversation.engine import Engine
 from secondknock.db.engine import create_engine, session_factory
 from secondknock.db.models import Session
 from secondknock.ingest.background import (
@@ -79,6 +84,9 @@ class JobName(StrEnum):
     SIMULATED = "simulated"
     OLD_KEYS = "old_keys"
     OLD_SESSIONS = "old_sessions"
+    TELEGRAM_IN = "telegram_in"
+    TELEGRAM_OUT = "telegram_out"
+    OLD_TELEGRAM = "old_telegram"
     BEAT = "beat"
 
 
@@ -90,6 +98,7 @@ class Worker:
         http: httpx.AsyncClient,
         provider: LlmProvider,
         times: Times | None = None,
+        bot: Bot | None = None,
     ) -> None:
         self._db = db
         self.engine = background_engine(settings, db, http, provider, times)
@@ -110,6 +119,11 @@ class Worker:
                 settings.simulated_per_day,
                 settings.simulated_fresh_per_day,
             )
+        self.telegram: Telegram | None = None
+        if bot:
+            # Somebody waits for these answers, so its courier calls do not go to the back.
+            engine = Engine(db, Couriers(settings, db, http, times), provider)
+            self.telegram = Telegram(db, engine, bot)
         self._pollers: dict[uuid.UUID, Poller] = {}
 
     def jobs(self) -> list[Job]:
@@ -124,6 +138,12 @@ class Worker:
         ]
         if self.simulated:
             jobs.append(Job(JobName.SIMULATED, self.simulated.run, every=60, longest=600))
+        if self.telegram:
+            jobs += [
+                Job(JobName.TELEGRAM_IN, self.telegram.receive, every=0, longest=120),
+                Job(JobName.TELEGRAM_OUT, self.telegram.deliver, every=2, longest=120),
+                Job(JobName.OLD_TELEGRAM, self.telegram.forget_old, every=3600, longest=60),
+            ]
         return jobs
 
     async def newest(self) -> None:
@@ -189,8 +209,9 @@ async def work(settings: Settings, stop: asyncio.Event) -> None:
     try:
         await _check_tenants(settings, db, stop)
         # Without the proxy settings of the environment: they could send the text elsewhere.
-        async with open_http(settings) as http, httpx.AsyncClient(trust_env=False) as llm_http:
-            worker = Worker(settings, db, http, make_provider(settings, llm_http))
+        async with open_http(settings) as http, httpx.AsyncClient(trust_env=False) as others:
+            provider, bot = make_provider(settings, others), make_bot(settings, others)
+            worker = Worker(settings, db, http, provider, bot=bot)
             await run_jobs(worker.jobs(), stop, grace=GRACE_SECONDS)
     finally:
         await db.dispose()

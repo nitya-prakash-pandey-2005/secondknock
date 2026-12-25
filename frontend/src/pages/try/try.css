@@ -262,6 +262,52 @@
   background: var(--surface-2);
   text-align: center;
 }
+.try-side {
+  display: grid;
+  gap: 24px;
+}
+.messenger {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.messenger h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 17px;
+}
+.messenger h2 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--good);
+}
+.messenger-door {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.messenger-door > div {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.messenger-qr {
+  flex: none;
+  width: 148px;
+  height: 148px;
+  border-radius: 10px;
+  background: #fff;
+  fill: #0b1733;
+  shape-rendering: crispedges;
+}
 .courier {
   display: grid;
   gap: 14px;
@@ -336,6 +382,7 @@
   }
   /* The courier's record comes above the chat, so that a change is seen while writing. The way
      to the desk comes below it. */
+  .try-side,
   .courier {
     display: contents;
   }

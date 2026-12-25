@@ -41,6 +41,9 @@ GROQ_API_KEY=
 CLOUDFLARE_ACCOUNT_ID=
 CLOUDFLARE_API_TOKEN=
 
+# Without a bot nobody is offered Telegram: see docs/deploy.md.
+TELEGRAM_BOT_TOKEN=
+
 # false for a server that belongs to a shop: see docs/adopt.md.
 DEMO=true
 # true lets scripted customers answer some deliveries of the demo. They are labelled as simulated.

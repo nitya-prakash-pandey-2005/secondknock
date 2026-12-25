@@ -11,6 +11,7 @@ const chat = (seqs: number[], change: Partial<Chat> = {}): Chat => ({
   courier: COURIER,
   call: null,
   can_call: false,
+  telegram: "off",
   ...change,
 });
 
