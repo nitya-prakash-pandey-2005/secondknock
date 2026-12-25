@@ -6,8 +6,8 @@ and spellings. All of that is removed here, so no other module has to think abou
 
 import re
 import unicodedata
-from collections.abc import Collection, Iterable
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import dataclass, field
 from itertools import pairwise
 
 from secondknock.understanding import vocabulary
@@ -420,8 +420,8 @@ class Typed:
 
     words: tuple[str, ...]
     question: bool = False
-    # The same message has said yes before this sentence.
-    after_yes: bool = False
+    # The sentence before it in the same message.
+    previous: "Typed | None" = field(default=None, compare=False, repr=False)
 
     @property
     def meanings(self) -> tuple[str, ...]:
@@ -430,7 +430,6 @@ class Typed:
 
 def typed_sentences(text: str) -> tuple[Typed, ...]:
     result: list[Typed] = []
-    agreed = False
     for piece, question in _pieces(text):
         parts: list[list[str]] = [[]]
         for word in split_words(piece):
@@ -439,14 +438,21 @@ def typed_sentences(text: str) -> tuple[Typed, ...]:
             else:
                 parts[-1].append(word)
         for part in filter(None, parts):
-            result.append(Typed(tuple(part), question, agreed))
-            agreed = agreed or (not question and agrees(part))
+            result.append(Typed(tuple(part), question, result[-1] if result else None))
     return tuple(result)
 
 
-def agrees(words: Iterable[str]) -> bool:
-    """There is a yes in it. Whether it is one to our question, others decide."""
-    return any(meaning_of(word) in ("yes", "fine", "correct", "sure") for word in words)
+_YES_WORDS = frozenset({"yes", "fine", "correct", "sure"})
+
+
+def follows_a_yes(part: Typed) -> bool:
+    """A sentence before it holds a yes. Whether it is one to our question, others decide."""
+    before = part.previous
+    while before is not None:
+        if not before.question and any(meaning_of(word) in _YES_WORDS for word in before.words):
+            return True
+        before = before.previous
+    return False
 
 
 def without_times(folded: str) -> str:

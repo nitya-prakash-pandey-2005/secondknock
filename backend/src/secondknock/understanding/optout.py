@@ -6,7 +6,6 @@ request without treating "bus stop" or "you can stop trying" as one.
 
 import re
 from collections.abc import Sequence
-from dataclasses import replace
 from itertools import pairwise
 
 from secondknock.understanding.stop_sentences import is_a_stop, wants_peace
@@ -14,7 +13,7 @@ from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
     FILLER,
     Typed,
-    agrees,
+    follows_a_yes,
     is_unknown,
     meaning_of,
     meanings,
@@ -112,12 +111,12 @@ def _is_a_stop_after_a_yes(part: Typed) -> bool:
     Without a yes the client counts "leave me alone" as anger, which ends the chat politely and
     writes nothing to the courier.
     """
-    said = f" {' '.join(part.words)} "
-    later = _FROM_NOW_ON.search(said) is not None
     words = _joined(part)
-    if later and _NONE_AFTER_THIS.fullmatch(" ".join(words)):
-        return True
-    return (part.after_yes or later) and wants_peace(words)
+    peace = wants_peace(words)
+    if not peace and not _NONE_AFTER_THIS.fullmatch(" ".join(words)):
+        return False
+    from_now_on = _FROM_NOW_ON.search(f" {' '.join(part.words)} ") is not None
+    return from_now_on or (peace and follows_a_yes(part))
 
 
 def without_stop(parts: Sequence[Typed]) -> list[Typed]:
@@ -137,10 +136,12 @@ def without_stop(parts: Sequence[Typed]) -> list[Typed]:
 def _where_a_stop_follows(part: Typed) -> int | None:
     words = part.words
     for i, word in enumerate(words[:-1]):
-        before, rest = words[:i], Typed(words[i + 1 :])
-        rest = replace(rest, after_yes=part.after_yes or agrees(before))
+        if word not in _JOINS:
+            continue
+        before = words[:i]
+        rest = Typed(words[i + 1 :], previous=Typed(before, previous=part.previous))
         after = _joined(rest)
-        if word not in _JOINS or not after:
+        if not after:
             continue
         if not (_asks_to_stop(after) or _is_a_stop_after_a_yes(rest)):
             continue
