@@ -126,6 +126,8 @@ def merge_address(known: AddressDraft, new: AddressDraft) -> AddressDraft:
     if moved and not _repeats(new.line1, known.line1):
         # A different street in a different area. The old landmark would mislead the courier.
         return new
+    if new.pincode and known.line1:
+        known = replace(known, line1=_without_half_a_pincode(known.line1, new.pincode))
     landmark = known.landmark if _repeats(new.landmark, known.landmark) else new.landmark
     return AddressDraft(
         line1=_merge_line(known, new.line1),
@@ -134,6 +136,14 @@ def merge_address(known: AddressDraft, new: AddressDraft) -> AddressDraft:
     )
 
 
+def _without_half_a_pincode(line1: str, pincode: str) -> str:
+    """ "Rose Villa, Church Street, 5600" and then "560038": the 5600 was not a house."""
+    street, _, last = line1.rpartition(",")
+    is_half = len(last.strip()) >= _HALF_A_PINCODE and pincode.startswith(last.strip())
+    return street if is_half and is_long_enough(street) else line1
+
+
+_HALF_A_PINCODE = 4
 _A_FLOOR = re.compile(r"(?i)\b(?:floor|manzil|maadi)\b|मंज़?िल|மாடி")
 _NUMBER = re.compile(r"\d[\w/-]*|\b\w-\d[\w/-]*")
 # "4th Cross" and "Gali no 3" name a street. "Flat 5" and "46-A" name a house.

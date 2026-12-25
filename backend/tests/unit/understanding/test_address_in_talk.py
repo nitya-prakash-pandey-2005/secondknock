@@ -9,7 +9,7 @@ from itertools import product
 import pytest
 
 from secondknock.contracts import AddressDraft
-from secondknock.understanding.address import parse_address
+from secondknock.understanding.address import parse_address, split_address
 from secondknock.understanding.rules import understand_by_rules
 
 HOUSE = "flat 302, Lotus Residency"
@@ -80,7 +80,7 @@ LANDMARKS = """SBI ATM|Yes Bank|Good Shepherd School|Morning Glory School|Evenin
 BESIDE = ("near {}", "opp {}", "landmark: {}", "next to {}", "{} ke paas", "{} pakkathula")
 
 
-@pytest.mark.parametrize(("name", "beside"), product(LANDMARKS, BESIDE))
+@pytest.mark.parametrize(("name", "beside"), list(product(LANDMARKS, BESIDE)))
 def test_a_landmark_keeps_its_whole_name(name: str, beside: str) -> None:
     draft = parse_address(f"{HOUSE}, {beside.format(name)}, 560038", expecting=True)
     assert draft == AddressDraft(HOUSE, name, "560038")
@@ -136,6 +136,96 @@ def test_it_may_be_typed_without_care(house: str, between: str) -> None:
     assert draft is not None
     assert (draft.landmark, draft.pincode) == ("sbi atm", "411002")
     assert re.findall(r"\w+", draft.line1 or "") == re.findall(r"\w+", line1)
+
+
+@pytest.mark.parametrize("wrong", ["5600", "56003", "5600388", "560083"])
+@pytest.mark.parametrize(
+    "said",
+    [
+        "its 560038 not {}",
+        "560038, not {}",
+        "{} nahi 560038",
+        "{} galat hai, 560038 sahi hai",
+        "{} ki jagah 560038",
+        "instead of {} use 560038",
+        "not {} its 560038",
+        "{} illa 560038",
+    ],
+)
+def test_the_corrected_pincode_counts(said: str, wrong: str) -> None:
+    draft = parse_address(said.format(wrong), expecting=True)
+    assert draft == AddressDraft(None, None, "560038")
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "its {right} not {wrong}",
+        "{right} not {wrong}",
+        "{right}, not {wrong}",
+        "not {wrong} its {right}",
+        "{wrong} nahi {right}",
+        "{wrong} nahi hai {right} hai",
+        "{wrong} नहीं {right}",
+        "{wrong} illa {right}",
+        "{wrong} ki jagah {right}",
+        "{wrong} की जगह {right}",
+        "{wrong} ko {right} kar do",
+        "instead of {wrong} its {right}",
+        "change {wrong} to {right}",
+    ],
+)
+@pytest.mark.parametrize(("right", "wrong"), [("46-B", "46-A"), ("B-12", "B-21"), ("12/4", "12/7")])
+def test_the_corrected_house_number_counts(said: str, right: str, wrong: str) -> None:
+    draft = parse_address(said.format(right=right, wrong=wrong), expecting=True)
+    assert draft == AddressDraft(right, None, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "line1"),
+    [
+        ("house no 12 nahi 21", "house no 21"),
+        ("flat 12 not 21", "flat 12"),
+        ("flat number is 46-B not 46-A", "46-B"),
+        ("Flat 302, 2nd floor not 3rd floor, Rose Street", "Flat 302, 2nd floor, Rose Street"),
+        ("Flat 302 ko 5 baje aana", "Flat 302"),
+        ("Flat 302, Rose Street, not 5 pm", "Flat 302, Rose Street"),
+        ("Flat 12, not 21, Rose Street", "Flat 12, Rose Street"),
+        # Nothing is wrong here.
+        ("Flat 12, 4th Cross, Block 7", "Flat 12, 4th Cross, Block 7"),
+        ("12/4 Rose Street, Sector 7", "12/4 Rose Street, Sector 7"),
+    ],
+)
+def test_a_wrong_house_number_leaves_the_rest(text: str, line1: str) -> None:
+    draft = parse_address(text, expecting=True)
+    assert draft is not None
+    assert " ".join((draft.line1 or "").split()) == line1
+
+
+@pytest.mark.parametrize(
+    "text", ["at 5 not 6", "5 nahi 6 baje", "28 nahi 29 ko", "come by 5 not 7 pm", "500 not 600"]
+)
+def test_a_corrected_hour_or_day_is_no_house(text: str) -> None:
+    assert split_address(text, expecting=False) == (None, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "line1", "pincode"),
+    [
+        (f"{HOUSE}, MG Road, 5600", f"{HOUSE}, MG Road", "5600"),
+        (f"{HOUSE}, MG Road, near SBI ATM. 5600.", f"{HOUSE}, MG Road", "5600"),
+        # No other number in it, so this can be the house.
+        ("Rose Villa, Church Street, 1204", "Rose Villa, Church Street, 1204", None),
+        ("Flat 1204, Rose Villa, Church Street", "Flat 1204, Rose Villa, Church Street", None),
+        (f"{HOUSE}, Plot 1204, 560038", f"{HOUSE}, Plot 1204", "560038"),
+    ],
+)
+def test_four_digits_at_the_end_are_a_pincode_that_lacks_two(
+    text: str, line1: str, pincode: str | None
+) -> None:
+    draft = parse_address(text, expecting=True)
+    assert draft is not None
+    assert (draft.line1, draft.pincode) == (line1, pincode)
 
 
 @pytest.mark.parametrize(

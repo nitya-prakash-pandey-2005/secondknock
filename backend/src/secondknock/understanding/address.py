@@ -118,7 +118,7 @@ _LIVES = _folded(
     रहता रहती रहते குடியிருக்கிறேன்"""
 )
 _NEVER_A_PLACE = _LIVES | _folded(
-    """add put write likh likho likhna likhiye likhlo urgent emergency important
+    """add put write use instead likh likho likhna likhiye likhlo urgent emergency important
     kku nu nnu kondu maathunga mathunga maatunga maathu mathidunga maathidunga
     க்கு னு கொண்டு மாத்துங்க மாத்துங்கள் மாற்றுங்கள் மாத்தணும்"""
 )
@@ -170,6 +170,7 @@ _BEFORE_AN_HOUR = word_set("at by after before around till until from on")
 _BEFORE_MONEY = word_set("cash price pay upi discount rs inr")
 _LAST_HOUR = 12
 _LONGEST_HOUSE_NUMBER = 4
+_SHORT_PINCODE = 4
 
 # Built once, because the reader asks for them at every word.
 _HOUSES_AREAS_PLACES = _HOUSES | _AREAS | _PLACES
@@ -277,6 +278,23 @@ class _Pincode:
     labelled: bool
 
 
+def _ends_an_address(text: str, match: re.Match[str], digits: str) -> bool:
+    """True for "5600" in "Flat 302, MG Road, 5600": the house has its number already."""
+    before, after = text[: match.start()].rstrip(), text[match.end() :]
+    is_alone = before.endswith((",", ".", "\n", "-")) and not after.strip(" .,\n")
+    return len(digits) == _SHORT_PINCODE and is_alone and any(c.isdigit() for c in before)
+
+
+def _is_denied(between: str, after: list[_Word]) -> bool:
+    """True for the number in "56003 galat hai", and not in "560038 not 56003"."""
+    if set(between) & set(",.;"):
+        return False
+    if after[0].key == "not" and after[1:] and after[1].is_number:
+        return False
+    instead = [word.key for word in after] in (["ki", "jagah"], ["ke", "badle"])
+    return instead or after[0].meaning in _WRONG
+
+
 def _find_pincode(text: str, *, address_near: bool) -> _Pincode | None:
     """Return the pincode as typed, even with five digits, so the caller can explain."""
     candidates: list[_Pincode] = []
@@ -285,7 +303,7 @@ def _find_pincode(text: str, *, address_near: bool) -> _Pincode | None:
         before = _words(
             text, max(text.rfind(",", 0, match.start()), match.start() - 40, 0), match.start()
         )[-4:]
-        after = _words(text, match.end(), min(len(text), match.end() + 30))[:1]
+        after = _words(text, match.end(), min(len(text), match.end() + 30))[:2]
         start = match.start()
         labelled = False
         for word in reversed(before):
@@ -296,18 +314,21 @@ def _find_pincode(text: str, *, address_near: bool) -> _Pincode | None:
                 break
         digits = re.sub(r"\D", "", match.group())
         attached = bool(before) and before[-1].key in _HOUSES | _NUMBER_WORDS | _AREAS
-        likely = len(digits) == 6 or (address_near and len(digits) in (5, 7) and not attached)
+        likely = len(digits) == 6 or (
+            address_near
+            and not attached
+            and (len(digits) in (5, 7) or _ends_an_address(text, match, digits))
+        )
         if not labelled and not likely:
             continue
         if any(word.key in _NOT_PINCODES for word in before):
             continue
         found = _Pincode(start, match.end(), digits, labelled)
-        denied_before = bool(before) and before[-1].key in ("not", "purana", "old")
-        denied_after = (
-            bool(after)
-            and after[0].meaning in _WRONG
-            and not set(text[match.end() : after[0].start]) & set(",.;")
+        keys_before = [word.key for word in before]
+        denied_before = keys_before[-1:] in (["not"], ["purana"], ["old"]) or (
+            keys_before[-2:] == ["instead", "of"]
         )
+        denied_after = bool(after) and _is_denied(text[match.end() : after[0].start], after)
         (refused if denied_before or denied_after else candidates).append(found)
     best = [c for c in candidates if len(c.digits) == 6] or candidates or refused
     labelled_ones = [c for c in best if c.labelled]
@@ -575,10 +596,33 @@ def _landmark_after(words: list[_Word]) -> tuple[int, int] | None:
     return (start, end) if end > start else None
 
 
+_HOUSE_NUMBER = (
+    r"(?<![\w/-])(?!\d+(?:st|nd|rd|th)\b)(?:[a-z][-/]?)?\d{1,4}(?:[-/]?[a-z]{1,2}|[-/]\d{1,3}[a-z]?)?"
+    r"(?![\w/-])(?! *(?:am|pm|baje|bje|o'?clock|बजे|மணி)(?!\w))"
+)
+_WRONG_HOUSE_NUMBER = re.compile(
+    rf"(?i)(?:instead of|in place of) +{_HOUSE_NUMBER}(?=.*{_HOUSE_NUMBER})"
+    rf"|\bchange +{_HOUSE_NUMBER} +to\b(?= +{_HOUSE_NUMBER})"
+    rf"|(?<=\w) +not +(?:{_HOUSE_NUMBER}|\d+(?:st|nd|rd|th) floor\b)"
+    rf"|{_HOUSE_NUMBER} +(?:ko|को)(?= +{_HOUSE_NUMBER} +(?:kar|badal|कर|बदल))"
+    rf"|{_HOUSE_NUMBER} +(?:ki jagah|ke badle|ke bajay|nahi|nahin|illa|illai|की जगह|के बदले|के बजाय"
+    rf"|नहीं|नही|இல்ல|இல்லை|பதிலா|பதிலாக)(?: +(?:hai|है))?(?= +{_HOUSE_NUMBER})"
+)
+_TWO_NUMBERS = 2
+
+
+def _without_wrong_house_number(shown: str) -> str:
+    """Blank the 46-A in "46-B not 46-A" and in "46-A ki jagah 46-B"."""
+    if len(re.findall(r"\d+", shown)) < _TWO_NUMBERS:
+        return shown
+    return _WRONG_HOUSE_NUMBER.sub(lambda match: " " * len(match[0]), shown)
+
+
 def split_address(text: str, expecting: bool) -> tuple[AddressDraft | None, str]:
     """Return the address and the message without it, so its words cannot be misread."""
     text = digits_in_figures(clean(text))
     shown = _PHONE.sub(lambda match: " " * len(match.group()), text)
+    shown = _without_wrong_house_number(shown)
     landmarks: list[tuple[int, int]] = []
     markers: list[tuple[int, int]] = []
 
