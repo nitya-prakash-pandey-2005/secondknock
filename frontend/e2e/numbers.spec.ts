@@ -1,5 +1,6 @@
-import { noMetrics } from "./mock/data";
-import { expect, expectAccessible, expectNoSidewaysScroll, signIn, test } from "./screens";
+import { manyRuns } from "./mock/busy";
+import { nextDay, noMetrics } from "./mock/data";
+import { caseList, expect, expectAccessible, expectNoSidewaysScroll, signIn, test } from "./screens";
 
 test.describe("metrics", () => {
   test("shows the rate, explains it, and marks simulated customers", async ({ page, mock }) => {
@@ -28,6 +29,30 @@ test.describe("metrics", () => {
       .poll(() => mock.callsTo("GET", /metrics/).at(-1)?.path)
       .toBe("/api/console/metrics?from=2026-12-01&to=2026-12-20&brand_id=6f1f2a52-0000-4000-8000-000000000001");
     expect(mock.callsTo("GET", /metrics/).some((c) => c.path.includes("to=2026-11-01"))).toBe(false);
+  });
+
+  test("shows the way to a booking, each day, each language, and the visits that customers dispute", async ({
+    page,
+    mock,
+  }) => {
+    await signIn(page, "asha", "/metrics");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("definition").filter({ hasText: "39" })).toContainText("81.3%");
+    await expect(main.getByRole("list", { name: /Rescues by language/ })).toContainText("9 of 19 booked");
+    await main.getByText("Show as a table").click();
+    const days = main.getByRole("table", { name: "Contacted and booked by day" });
+    // Today and six days before it. Nobody was contacted on one of them.
+    await expect(days.getByRole("row")).toHaveCount(8);
+    await expect(days.getByRole("row").nth(3)).toContainText(/00$/);
+    await expect(main).toContainText("6 of 48 customers say that nobody came or called.");
+    await expect(main).toContainText("This is the customer's word and no proof.");
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+    mock.find("Meera Iyer").facts.attempt_disputed = true;
+    await main.getByRole("link", { name: "Read these conversations" }).click();
+    await expect(page).toHaveURL(`/desk?disputed=true&from=${nextDay(-6)}`);
+    await expect(page.getByText(/^Says that nobody came, since/)).toBeVisible();
+    await expect(caseList(page).getByRole("link")).toHaveCount(2);
   });
 
   test("says that there is no data instead of showing a zero", async ({ page, mock }) => {
@@ -68,6 +93,8 @@ test.describe("quality", () => {
     await expect(page.getByText("282 of 300 conversations")).toBeVisible();
     // The whole version is wider than its column.
     await expect(page.getByText("abc1234", { exact: true })).toBeVisible();
+    await expect(page.getByRole("list", { name: /^By language: right outcomes/ })).toContainText("59 of 65");
+    await page.getByText("Show as tables").click();
     await expect(page.getByRole("table", { name: "By language" })).toContainText("Tamil");
     await expect(page.getByText("These are tests, not real customers.")).toBeVisible();
     await expectAccessible(page);
@@ -75,6 +102,23 @@ test.describe("quality", () => {
     mock.runs = [];
     await page.reload();
     await expect(page.getByText("No test results yet")).toBeVisible();
+  });
+
+  test("shows any number of sets, and no column of a table is cut off", async ({ page, mock }) => {
+    mock.runs = manyRuns();
+    await signIn(page, "guest", "/quality");
+    const summary = page.getByRole("region", { name: "Conversations that ended with the right outcome" });
+    await expect(summary.getByRole("listitem")).toHaveCount(4);
+    await expect(summary).toContainText("4,565 of 5,000");
+    // The better approach is open. The other one is one press away.
+    await expect(page.getByText("270 of 300 conversations")).toBeVisible();
+    await page.getByRole("radio", { name: "Rules", exact: true }).check({ force: true });
+    await expect(page.getByText("213 of 300 conversations")).toBeVisible();
+    for (const tables of await page.getByText("Show as tables").all()) await tables.click();
+    for (const box of await page.getByRole("region", { name: /^By / }).all())
+      expect(await box.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
   });
 });
 
