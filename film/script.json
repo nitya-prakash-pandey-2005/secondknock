@@ -26,10 +26,10 @@
       "lines": [
         {"id": "second1", "say": "SecondKnock writes to her within minutes.", "tts": "Second Knock writes to her within minutes."}
       ] },
-    {"id": "chat", "lead": 0.6, "tail": 1.0, "mood": "groove",
+    {"id": "chat", "lead": 0.6, "tail": 2.8, "mood": "groove",
       "cues": {"ask": 0.35, "me": "chat1+1.75", "echo": "chat2+1.35", "read": "chat2+0.25", "yes": "chat3+1.5", "ok": "chat3$+0.15"},
       "lines": [
-        {"id": "chat1", "say": "Meera answers the way she talks. Kal subah bhej do."},
+        {"id": "chat1", "say": "Meera answers the way she talks. Kal subah bhej do.", "tts": "Meera answers the way she talks. कल सुबह भेज दो।"},
         {"id": "chat2", "say": "It reads the day and the time, says them back, and waits.", "gap": 0.5},
         {"id": "chat3", "say": "Nothing is booked before she says yes.", "gap": 0.4}
       ] },
@@ -50,7 +50,7 @@
         {"id": "hi4", "clip": ["dafa4ed056317fd7.mp3", "7ffe656186a48e23.mp3", "d0dd11012cdff61c.mp3", "9b66d255440a871a.mp3", "0f00341bca8bc533.mp3", "f56e2b9c929676e7.mp3"], "lastTo": 2.5, "gap": 0.35, "who": "bot", "say": "डिलीवरी: शनिवार, 26 दिसंबर, सुबह। क्या यह सही है?", "sub": "Delivery: Saturday, 26 December, morning. Is this correct?"},
         {"id": "hi5", "say": "हाँ।", "sub": "Yes.", "gap": 0.25, "who": "customer", "lang": "hi-IN", "draft": 0.6}
       ] },
-    {"id": "pincode", "lead": 0.5, "tail": 1.0, "mood": "groove",
+    {"id": "pincode", "lead": 0.5, "tail": 1.6, "mood": "groove",
       "cues": {"card": 0.15, "bad": "pin1+1.9", "flap": "pin2+0.5", "ok": "pin2+1.6"},
       "lines": [
         {"id": "pin1", "say": "Wrong pincode? It checks with the courier."},
@@ -69,7 +69,7 @@
         {"id": "desk1", "say": "Not sure? A person takes over."},
         {"id": "desk2", "say": "The whole story is on one page: who said yes, to what, and when the courier confirmed it.", "gap": 0.4}
       ] },
-    {"id": "numbers", "lead": 0.5, "tail": 0.8, "mood": "build",
+    {"id": "numbers", "lead": 0.5, "tail": 1.4, "mood": "build",
       "cues": {"a": "num1-0.1", "b": "num2-0.1", "both": "num2$-1.0", "c": "num3-0.1", "zero": "num3+0.8"},
       "lines": [
         {"id": "num1", "say": "On the client's own conversations: 279 of 279 ended right.", "tts": "On the client's own conversations: two hundred seventy nine, of two hundred seventy nine, ended right."},
@@ -82,7 +82,7 @@
         {"id": "crash1", "say": "Then we stopped the program dead, before and after every single step of a booking."},
         {"id": "crash2", "say": "The work still ended right.", "gap": 0.5}
       ] },
-    {"id": "home", "lead": 2.7, "tail": 1.6, "mood": "bright",
+    {"id": "home", "lead": 2.7, "tail": 2.8, "mood": "bright",
       "cues": {"k1": 0.5, "k2": 0.78, "k3": "home1$+0.1", "k4": "home1$+0.38", "open": "home2-0.35", "take": "home2+0.9"},
       "lines": [
         {"id": "home1", "say": "Saturday morning. The same door."},
@@ -91,7 +91,7 @@
     {"id": "end", "lead": 0.6, "tail": 3.0, "mood": "bright",
       "cues": {"k1": 0.35, "k2": 0.63, "line": "end2-0.1", "url": "end2$+0.2"},
       "lines": [
-        {"id": "end1", "say": "SecondKnock.", "tts": "Second Knock."},
+        {"id": "end1", "gain": 1.45, "say": "SecondKnock.", "tts": "Second Knock."},
         {"id": "end2", "say": "Every failed delivery deserves a second knock.", "gap": 0.4}
       ] }
   ]
