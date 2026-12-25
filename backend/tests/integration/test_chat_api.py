@@ -290,18 +290,22 @@ def browser_at(office: Office, address: str) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=transport, base_url="http://api.test")
 
 
-async def test_ten_new_chats_an_hour_for_each_address(office: Office) -> None:
-    bodies = [new_chat() for _ in range(11)]
+async def test_thirty_new_chats_an_hour_for_each_address(office: Office) -> None:
+    bodies = [new_chat() for _ in range(31)]
     async with browser_at(office, "192.0.2.1") as one, browser_at(office, "192.0.2.2") as other:
-        for body in bodies[:10]:
-            assert (await one.post(CHAT, json=body)).status_code == 201
-        refused = await one.post(CHAT, json=bodies[10])
+        assert office.shop.time
+        for number, body in enumerate(bodies[:30], start=1):
+            started = await one.post(CHAT, json=body)
+            assert started.status_code == 201, started.text
+            if number % 10 == 0:
+                # The courier has a limit for each minute, and the clock of a test stands still.
+                office.shop.time.clock.advance(60)
+        refused = await one.post(CHAT, json=bodies[30])
         assert code(refused) == (429, "slow_down")
         assert 0 < int(refused.headers["Retry-After"]) <= 3600
         # An answer that got lost is not a new chat.
-        assert (await one.post(CHAT, json=bodies[9])).status_code == 201
-        assert (await other.post(CHAT, json=bodies[10])).status_code == 201
-        assert office.shop.time
+        assert (await one.post(CHAT, json=bodies[29])).status_code == 201
+        assert (await other.post(CHAT, json=bodies[30])).status_code == 201
         office.shop.time.clock.advance(3600)
         assert (await one.post(CHAT, json=new_chat())).status_code == 201
 

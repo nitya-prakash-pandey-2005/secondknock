@@ -58,7 +58,7 @@ class _Limits:
     """For each visitor's address, which a whole office can share."""
 
     def __init__(self) -> None:
-        self.starts = Throttle(10, 60 * 60)
+        self.starts = Throttle(30, 60 * 60)
         self.messages = Throttle(30, 60)
         # An open page reads 15 times a minute.
         self.reads = Throttle(300, 60)
