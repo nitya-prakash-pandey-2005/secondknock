@@ -10,7 +10,7 @@ It never finds a yes, a no or an opt-out, and it only fills in what the rules le
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 
 from secondknock.contracts import Intent, Slot, TemplateRef, Understanding
 from secondknock.understanding.address import split_address
@@ -73,6 +73,13 @@ from secondknock.understanding.families import (
 )
 from secondknock.understanding.phrasing import talk_on_the_phone
 from secondknock.understanding.rules import wants_it_after_all
+from secondknock.understanding.stories import (
+    Story,
+    far_day,
+    is_away,
+    leaves_us_the_choice,
+    what_they_tell,
+)
 from secondknock.understanding.words import (
     TIME_WORDS,
     Clause,
@@ -108,6 +115,8 @@ def look_again(
         return Understanding(frozenset({Intent.CANCEL}), read.source, language=read.language)
     if read.intents <= _NOT_NEEDED and not (read.day or read.on_date) and _has_another(text):
         return Understanding(frozenset({Intent.CANCEL}), read.source, language=read.language)
+    if story := _with_their_story(text, read):
+        return story
     if Intent.PREPAID in read.intents and any(map(_has_paid, typed_sentences(text))):
         # "The money went online last week" asks for no new payment.
         return replace(read, intents=read.intents - {Intent.PREPAID} | {Intent.HUMAN})
@@ -119,6 +128,8 @@ def look_again(
     wishes = _wishes(text, read)
     talks_of_paying = not asked.isdisjoint(("open_cod", "ask_payment_or_day"))
     time = _wished_time(text, today, talks_of_paying)
+    if not (time and time.day) and (day := far_day(text, today)):
+        time = _Time(day, time.slot if time else None)
     found = set(read.intents - {Intent.UNKNOWN}) | wishes
     before = read
     if time and Intent.HUMAN not in found:
@@ -128,6 +139,8 @@ def look_again(
             read = replace(read, slot=time.slot)
         if read != before:
             found.add(Intent.RESCHEDULE)
+    if found <= {Intent.DENY, Intent.OFF_TOPIC} and what_they_tell(text) in _STILL_WANTED:
+        found = {Intent.RESCHEDULE}
     if not found and _wants_it_sent_again(text):
         found.add(Intent.RESCHEDULE)
     if not found and _gives_it_up(text):
@@ -145,6 +158,30 @@ def look_again(
     )
     return replace(read, intents=frozenset(found), needs_clarification=both_ways)
 
+
+_FOR_SOMEBODY = frozenset({Intent.HUMAN, Intent.ABUSE, Intent.ATTEMPT_DISPUTED})
+
+
+def _with_their_story(text: str, read: Understanding) -> Understanding | None:
+    """None if the message holds no story, or says more than the story does."""
+    if read.intents & _FOR_SOMEBODY:
+        return None
+    story = what_they_tell(text)
+    if story in (Story.HAS_IT, Story.WRONG_NUMBER):
+        # The courier says "not delivered", or this is a stranger. No van and no return is right.
+        return Understanding(frozenset({Intent.HUMAN}), read.source, language=read.language)
+    if story is Story.ANOTHER_PLACE and read.address is None and Intent.CANCEL not in read.intents:
+        # "Deliver to my office tomorrow": with the day alone, the van would come to the old place.
+        found = read.intents - {Intent.UNKNOWN, Intent.CONFIRM, Intent.DENY} | {Intent.ADDRESS}
+        return replace(read, intents=found, needs_clarification=False, another_place=True)
+    has_time = bool(read.day or read.on_date or read.slot)
+    says_no_more = read.intents <= _NOT_NEEDED | {Intent.OFF_TOPIC}
+    if story is Story.FOR_A_PERSON and says_no_more and not has_time:
+        return Understanding(frozenset({Intent.HUMAN}), read.source, language=read.language)
+    return None
+
+
+_STILL_WANTED = (Story.SOMEONE_ELSE_TAKES_IT, Story.NEVER_CAME)
 
 # "Kahin aur se le liya". The "aur" in the middle also means "and".
 _FROM_ELSEWHERE = re.compile(
@@ -217,8 +254,8 @@ _SUITS = word_set("fine good correct available home hoga")
 # "Will the same person come?" asks about the driver. It sounds like "ravivaar".
 _WILL_THEY_COME = re.compile(r"\?(?:varuva+r?a+|வருவா(?:ரா|ங்களா|னா))$")
 _ARRIVES = re.compile(r"\?(?:aaung|aung|laut|loat|varuv|pahunch)|\?(?:आऊं|लौट|पहुंच|வருவ|திரும்ப)")
-_LIMITS_BEFORE = word_set("after before since")
-_LIMITS_AFTER = word_set("baad pehle after before")
+_LIMITS_BEFORE = word_set("after before since until")
+_LIMITS_AFTER = word_set("baad pehle after before until")
 _CORRECTS = word_set("sorry nahi no illa instead not")
 # "Saayangaalam podhum": the evening is fine.
 _IS_ENOUGH = word_set(
@@ -244,7 +281,7 @@ def _wished_time(text: str, today: date, talks_of_paying: bool) -> _Time | None:
     for words in message:
         places = [i for i, word in enumerate(words) if is_time_word(word)]
         if any(_is_a_limit(words, i) for i in places if _names_day(words[i])):
-            return None
+            return _from_the_day_after(text, message, today)
         for i in places:
             weight = _weight(words, i, places, names_both, talks_of_paying)
             if weight is None:
@@ -258,6 +295,9 @@ def _wished_time(text: str, today: date, talks_of_paying: bool) -> _Time | None:
             [corrected_at, *(offset + i for i, word in enumerate(words) if word in _CORRECTS)]
         )
         offset += len(words) + 1
+    if leaves_us_the_choice(text) and (len(days) > 1 or len(slots) > 1):
+        # "Wednesday or Thursday evening": the first one is the soonest that suits them.
+        days, slots = sorted(days, key=lambda day: day.value)[:1], slots[:1]
     day, day_unclear = _settle(days, corrected_at)
     slot, slot_unclear = _settle(slots, corrected_at)
     if slot is None and not slot_unclear and "anytime" in every and day:
@@ -266,6 +306,20 @@ def _wished_time(text: str, today: date, talks_of_paying: bool) -> _Time | None:
     if day_unclear or (day is None and slot is None):
         return None
     return _Time(day, slot)
+
+
+def _from_the_day_after(text: str, message: Sequence[Sequence[str]], today: date) -> _Time | None:
+    """ "After Friday" and "out of town till Friday" name the first day that does not fit."""
+    every = [word for words in message for word in words]
+    days = {day for word in every if (day := date_of(word, today))}
+    slots = {slot for word in every if (slot := _slot_of(word))}
+    ends = not _STARTS_AFTER.isdisjoint(every) or ("until" in every and is_away(text))
+    if len(days) != 1 or not ends or not _ENDS_BEFORE.isdisjoint(every):
+        return None
+    return _Time(days.pop() + timedelta(days=1), slots.pop() if len(slots) == 1 else None)
+
+
+_STARTS_AFTER, _ENDS_BEFORE = word_set("after baad"), word_set("before pehle since")
 
 
 def _plainly(clause: Clause, tamil: bool) -> list[str]:

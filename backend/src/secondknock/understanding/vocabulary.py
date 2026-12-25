@@ -494,7 +494,10 @@ afternoon: before evening | shaam se pehle | shaam ke pehle | शाम से p
 afternoon: evening before
 instead: shift to | shift it to | make it | make that | make this
 busstop: bus stop | बस स्टॉप | बस स्टाप | tram stop | metro stop | next stop | last stop
-nocome: aana illa
+nocome: aana illa | mera order nahi aaya | मेरा order nahi aaya | order nahi aaya | order nahi mila
+nocome: mera order nahi mila | मेरा order nahi mila | order abhi tak nahi aaya
+nocome: havent got my order | havent got the order | have not got my order | didnt get my order
+nocome: did not get my order | didnt get the order | didnt receive my order | order hi nahi aaya
 insult: bhaad me jao | bhaad mein jao | teri maa | teri maa ki
 wrongperson: wrong number | wrong person
 unavailable: at work

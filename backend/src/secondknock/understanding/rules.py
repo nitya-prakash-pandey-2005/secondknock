@@ -95,6 +95,7 @@ def understand_by_rules(
     if not found:
         found.add(Intent.UNKNOWN)
 
+    has_a_time = bool(when.day or when.on_date or when.slot)
     # A question that we can answer was understood, although it asks for nothing.
     unread = Intent.UNKNOWN in found and question is None
     return Understanding(
@@ -112,7 +113,13 @@ def understand_by_rules(
         wrong_part=wrong_part,
         rest_is_right=says_the_rest_is_right(text),
         has_no_landmark=has_no_landmark(text),
+        declines_a_time=Intent.CANCEL not in found
+        and (when.declined or (Intent.DENY in found and not has_a_time and _names_a_time(message))),
     )
+
+
+def _names_a_time(message: Sequence[Sentence]) -> bool:
+    return any(is_time_word(word) for sentence in message for word in sentence.words)
 
 
 def _is_only_a_time(text: str, today: date | None) -> bool:
