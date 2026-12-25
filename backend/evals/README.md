@@ -174,10 +174,10 @@ From 24 to 26 December, for each of the 296 conversations in one run:
 | of these in the first line or landmark of an address | 17 | 21 | 19 | 17 |
 | The kind of reply is wrong | 16 | 11 | 11 | 9 |
 
-So the bot now finishes many more conversations, and a few more of them with a wrong address line.
-The practice files were written without opening Set B. The delay for a message rose from 54 to 141 ms
-(median). Other programs used the laptop at the same time, and we did not measure how much of the rise
-is theirs.
+So the bot now finishes many more conversations, and no more of them than at first with a wrong
+address line. The practice files were written without opening Set B. The delay for a message rose from
+54 to 141 ms (median), and was about 100 ms in the last run. Other programs used the laptop at the
+same time, and we did not measure how much of the difference is theirs.
 
 ## Practice rounds
 
