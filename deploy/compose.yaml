@@ -45,7 +45,10 @@ services:
   proxy:
     <<: *hardened
     image: secondknock-site:${RELEASE:-local}
-    build: { context: .., dockerfile: deploy/site.Dockerfile }
+    build:
+      context: ..
+      dockerfile: deploy/site.Dockerfile
+      args: { SITE_ADDRESS: "${SITE_ADDRESS:?}" }
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
     ports:

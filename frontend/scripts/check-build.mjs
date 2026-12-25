@@ -42,6 +42,7 @@ for (const file of await readdir("dist/assets")) {
 const html = await readFile("dist/index.html", "utf8");
 if (/<script(?![^>]*\bsrc=)|<style|\sstyle=|\son\w+=/i.test(html))
   problems.push("index.html has inline code or styles.");
+if (html.includes("%VITE_")) problems.push("index.html has an address that was not filled in.");
 
 for (const problem of problems) console.error(problem);
 process.exit(problems.length ? 1 : 0);

@@ -31,6 +31,20 @@ test("a visitor reads the page, tries the chat and the calculator", async ({ pag
   await expectNoSidewaysScroll(page);
 });
 
+test("a link to the site has a picture, and every icon is there", async ({ page }) => {
+  await page.goto("/");
+  const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(picture).toMatch(/\/social\.png$/);
+  const icons = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));
+  expect(icons).toHaveLength(2);
+  for (const address of [picture ?? "", ...icons]) {
+    const answer = await page.request.get(address);
+    expect(answer.headers()["content-type"], address).toMatch(/^image\//);
+  }
+});
+
 test("each language is drawn with our own font", async ({ page }) => {
   await page.goto("/");
   const cdp = await page.context().newCDPSession(page);

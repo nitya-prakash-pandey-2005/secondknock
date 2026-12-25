@@ -2,6 +2,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { CONTENT_SECURITY_POLICY } from "./security-headers";
 
+// A messenger only shows the picture for a link if index.html has its whole address.
+const { SITE_ADDRESS = "" } = process.env;
+process.env.VITE_SITE = SITE_ADDRESS && !SITE_ADDRESS.includes("://") ? `https://${SITE_ADDRESS}` : SITE_ADDRESS;
+
 export default defineConfig({
   plugins: [react()],
   build: {

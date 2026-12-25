@@ -5,6 +5,8 @@ COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci
 COPY frontend ./
 COPY deploy/write-policy.mjs ./
+# Shared links show a picture, and its address has to be complete.
+ARG SITE_ADDRESS
 RUN npm run build && npm run check:build \
   && node write-policy.mjs > /policy.caddy \
   && rm -r dist/.vite

@@ -95,6 +95,9 @@ same "cache of a hashed file" "public, max-age=31536000, immutable" \
 same "cache of a missing file" "" "$(headers "$site/assets/missing.js" | header cache-control)"
 same "cache of an API answer" no-store "$(headers "$site/api/unknown" | header cache-control)"
 same "the build manifest is private" "$(curl -s "$site/")" "$(curl -s "$site/.vite/manifest.json")"
+same "the picture for shared links, with its whole address" http://localhost/social.png \
+  "$(curl -s "$site/" | grep -o 'http://[^"]*/social\.png')"
+same "that picture" image/png "$(headers "$site/social.png" | header content-type)"
 passed "pages and caching"
 
 # The API counts wrong passwords by address, and only the proxy knows the real one. If that
