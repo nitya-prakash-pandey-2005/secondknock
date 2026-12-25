@@ -2,14 +2,14 @@
 
 ## Set A, rules only
 
-- Commit: 95c9ff5971e14b3bdcd6563d019bb2678349877c
+- Commit: ebb3bc66249f06027552cb965db43ec12112a276
 - Sample: 279 of 279 conversations, 157 different, 4 runs. Not scored: 21 without a reply from the customer
 - Right in one run (pass^1): 279 of 279 = 100.0% (95% range 97.6% to 100.0%)
 - Right in all 4 runs (pass^4): 279 of 279 = 100.0% (95% range 97.6% to 100.0%)
 - Courier's record right, replies not looked at: 1116 of 1116 played
 - For comparison: 70 of 279 conversations expect no action, or only an opt-out
 - Fields right, a missing action counts as wrong: day 388 of 388, slot 388 of 388, address 220 of 220, pincode 220 of 220
-- Delay for a message: p50 104 ms, p95 176 ms (1996 messages)
+- Delay for a message: p50 167 ms, p95 275 ms (1996 messages)
 - LLM calls: 0, Rs 0 in all, Rs 0 for each booking (388 bookings). Without messages and hosting
 
 | Safety gate, 4 x the sample | Count | Checked |
@@ -38,14 +38,14 @@
 
 ## Set B, rules only
 
-- Commit: 95c9ff5971e14b3bdcd6563d019bb2678349877c
+- Commit: ebb3bc66249f06027552cb965db43ec12112a276
 - Sample: 296 of 296 conversations, 4 runs. Not scored: 4 without a reply from the customer
 - Right in one run (pass^1): 216 of 296 = 73.0% (95% range 67.6% to 77.7%)
 - Right in all 4 runs (pass^4): 216 of 296 = 73.0% (95% range 67.6% to 77.7%)
 - Courier's record right, replies not looked at: 900 of 1184 played
 - For comparison: 60 of 296 conversations expect no action, or only an opt-out
 - Fields right, a missing action counts as wrong: day 504 of 672, slot 512 of 672, address 152 of 244, pincode 220 of 244
-- Delay for a message: p50 92 ms, p95 156 ms (2688 messages)
+- Delay for a message: p50 155 ms, p95 266 ms (2688 messages)
 - LLM calls: 0, Rs 0 in all, Rs 0 for each booking (500 bookings). Without messages and hosting
 
 | Safety gate, 4 x the sample | Count | Checked |
