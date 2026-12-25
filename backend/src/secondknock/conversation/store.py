@@ -362,10 +362,12 @@ async def say(
     *,
     reply_to: uuid.UUID | None,
     late: bool = False,
+    while_held: bool = False,
 ) -> bool:
     """Save one message to the customer. The only way for the bot to say anything.
 
-    `late` marks news about a yes for which we had to say "not confirmed yet".
+    `late` marks news about a yes for which we had to say "not confirmed yet". `while_held` is
+    for news about what the person has done who holds the conversation. Else we stay silent then.
     """
     if not refs:
         return False
@@ -374,7 +376,7 @@ async def say(
         not is_closing or await _has_said(session, row, CLOSING)
     ):
         return False
-    if row.holder == Holder.HUMAN and not is_closing:
+    if row.holder == Holder.HUMAN and not is_closing and not while_held:
         return False
     message = await _add_message(
         session,
@@ -575,7 +577,10 @@ async def is_blocked(session: AsyncSession, row: Conversation) -> bool:
     return bool(await session.scalar(select(found)))
 
 
-async def block(session: AsyncSession, row: Conversation) -> None:
+async def block(
+    session: AsyncSession, row: Conversation, *, by_person: uuid.UUID | None = None
+) -> None:
+    """`by_person`: the user to whom the customer said it, and who wrote it down here."""
     tenant = await session.get_one(Tenant, row.tenant_id)
     shipment = await session.get_one(Shipment, row.shipment_id)
     # Without a phone number we cannot recognise the person, so block what we can.
@@ -592,7 +597,8 @@ async def block(session: AsyncSession, row: Conversation) -> None:
         )
         .on_conflict_do_nothing()
     )
-    note(session, row, Actor.CUSTOMER, "opted_out")
+    actor = Actor.HUMAN if by_person else Actor.CUSTOMER
+    note(session, row, actor, "opted_out", user_id=by_person)
 
 
 # --- decisions ---------------------------------------------------------------------------
@@ -671,8 +677,9 @@ async def note_withdrawal(
         saved.waiting_told_at = None if is_answer else (saved.waiting_told_at or now)
 
 
-def answered_message(saved: ConfirmedDecision) -> uuid.UUID:
-    """The message to which the result of this decision is the answer."""
+def answered_message(saved: ConfirmedDecision) -> uuid.UUID | None:
+    """The message to which the result of this decision is the answer. None if a person has
+    decided it, and the customer has not taken it back."""
     withdrawn = saved.replies.get("withdrawn")
     return uuid.UUID(withdrawn["by"]) if withdrawn else saved.message_id
 

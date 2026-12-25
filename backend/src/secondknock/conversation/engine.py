@@ -18,6 +18,10 @@ it at `app.state.conversations`.
     say_as_person(conversation_id, user_id, text, client_message_id)
         Raises NotYours or OptedOut. Check the text for promises before calling it. The same
         `client_message_id` again changes nothing and raises nothing.
+    act_as_person(conversation_id, action, version)
+        One courier action by the person who holds the conversation. Raises CannotAct, or TmsError
+        if the courier does not say whether it serves a new pincode. The same `action.id` again
+        writes nothing new.
     hear(conversation_id, text, call_id=, client_message_id=)      what a customer said in a call
         The same as `receive`, and it returns the replies with their names. voice/ needs those to
         find the audio files.
@@ -56,7 +60,7 @@ proposal. `decisions.replies["withdrawn"]` names the message that took the decis
 `conversations.closed_at` means that a newer conversation has replaced this one.
 Timeline kinds from here: conversation_started, message_received, message_read, message_sent,
 opted_out, handed_over, person_promised, handover_resolved, taken_over, given_back,
-conversation_replaced. And from calls.py: call_ringing, call_answered, call_ended.
+person_acted, conversation_replaced. And from calls.py: call_ringing, call_answered, call_ended.
 """
 
 import asyncio
@@ -89,10 +93,11 @@ from secondknock.contracts import (
     WriteIntent,
     WriteOp,
 )
-from secondknock.conversation import calls, store
+from secondknock.conversation import calls, staff, store
 from secondknock.conversation.couriers import Couriers
 from secondknock.conversation.ledger import DatabaseLedger
 from secondknock.conversation.opening import open_for
+from secondknock.conversation.staff import StaffAction
 from secondknock.conversation.store import Arrival, Said, UnknownConversation
 from secondknock.db.engine import session_factory
 from secondknock.db.models import (
@@ -122,6 +127,7 @@ from secondknock.decisions.handover import (
     reopened,
     stronger,
 )
+from secondknock.decisions.staff import after_answer, before_refusal
 from secondknock.decisions.state import (
     IN_FLIGHT,
     HandoverReason,
@@ -742,12 +748,18 @@ class Engine:
         session: AsyncSession,
         row: Conversation,
         decision: Decision,
-        message_id: uuid.UUID,
+        message_id: uuid.UUID | None,
         understood_by: Understood,
         *,
         late: bool = False,
+        action: StaffAction | None = None,
+        while_held: bool = False,
     ) -> bool:
-        """Save the state, the courier writes and our reply together. True if there are writes."""
+        """Save the state, the courier writes and our reply together. True if there are writes.
+
+        With `action`, a person has decided this, and no message of the customer.
+        """
+        user_id = action.user_id if action else None
         replies, decision_id = decision.replies, None
         if decision.writes:
             # These have to wait for any older write that is still in doubt.
@@ -762,6 +774,11 @@ class Engine:
                     conversation_id=row.id,
                     message_id=message_id,
                     understood_by=understood_by.value,
+                    user_id=user_id,
+                    basis=action.basis.value if action else None,
+                    action_id=action.id if action else None,
+                    # The customer has asked nothing here, so nobody tells them to wait.
+                    waiting_told_at=self._clock.now() if action else None,
                     replies={
                         "on_settled": store.refs_to_json(decision.on_settled),
                         "on_unresolved": store.refs_to_json(decision.on_unresolved),
@@ -776,12 +793,14 @@ class Engine:
         )
         store.write_state(row, decision.state, decision.writes, decision_id)
         if stopped:
-            await store.block(session, row)
+            await store.block(session, row, by_person=user_id)
             if row.handover_reason and not matters_after_stop(row.handover_reason):
                 self._resolve_handover(session, row)
         if decision.handover_reason:
             self._note_handover(session, row, Actor.BOT, HandoverReason(decision.handover_reason))
-        await store.say(session, row, replies, reply_to=message_id, late=late)
+        await store.say(
+            session, row, replies, reply_to=message_id, late=late, while_held=while_held
+        )
         if stopped:
             # After the goodbye, because the voice says that one too.
             await calls.end_open(session, row, CallOutcome.STOPPED, self._clock.now())
@@ -858,7 +877,8 @@ class Engine:
             elif isinstance(result, Refused):
                 unchecked = PincodeStatus.UNCHECKED
                 context = await store.context_of(session, row, self._clock.now(), unchecked)
-                decision = on_rejected(state, result.op, result.code, context)
+                asked = before_refusal(state) if saved.user_id else state
+                decision = on_rejected(asked, result.op, result.code, context)
             else:
                 if owner == decision_id:
                     # What the courier did confirm before that is known, and must not be asked
@@ -869,9 +889,17 @@ class Engine:
             if newer and decision.state.lifecycle in IN_FLIGHT:
                 # A later yes is still in the queue, and its result must find it here.
                 decision = replace(decision, state=replace(decision.state, pending=newer))
+            # Good news about what a person has done is the one thing that we say while they hold
+            # the conversation.
+            is_news = saved.user_id is not None and isinstance(result, Settled)
+            if saved.user_id and not isinstance(result, Withdrawn):
+                is_held = row.holder == Holder.HUMAN
+                decision = after_answer(decision, state, is_done=is_news, is_held=is_held)
             late = saved.waiting_told_at is not None
             by, reply_to = Understood(saved.understood_by), store.answered_message(saved)
-            has_writes = await self._save(session, row, decision, reply_to, by, late=late)
+            has_writes = await self._save(
+                session, row, decision, reply_to, by, late=late, while_held=is_news
+            )
             if isinstance(result, Settled) and decision.state.lifecycle is Lifecycle.DONE:
                 self._close_handover(session, row, {WriteOp(w.op) for w in writes})
             return has_writes
@@ -1024,7 +1052,8 @@ class Engine:
         self, session: AsyncSession, row: Conversation, *, was_unclear: bool
     ) -> None:
         """If the customer wrote last, nobody has answered them, and nothing else ever would. The
-        same if our last word was "we will confirm it here" and the result came meanwhile.
+        same if our last word was "we will confirm it here" and the result came meanwhile, or if
+        the person has only corrected something, and nobody has asked for a day since.
 
         We ask our own question again. We do not read their message for it: a "yes" may have been
         meant for the person.
@@ -1032,10 +1061,12 @@ class Engine:
         message = await store.last_message(session, row.id)
         if message is None or message.author == Author.HUMAN or row.closed_at:
             return
-        owes_result = "received" in (message.template_key or "").split("+")
-        if message.author == Author.BOT and not owes_result:
-            return
+        said = (message.template_key or "").split("+")
+        owes_result = "received" in said
         state = await store.read_state(session, row)
+        owes_question = state.needs_slot and said[-1].startswith("done_")
+        if message.author == Author.BOT and not owes_result and not owes_question:
+            return
         if state.lifecycle is Lifecycle.OPTED_OUT or await store.has_open_decision(session, row.id):
             return  # Silence, or the result of the write is the answer.
         while unread := await store.next_unread(session, row.id):
@@ -1061,6 +1092,49 @@ class Engine:
             if row.closed_at or row.held_by != user_id:
                 raise NotYours
             await store.add_human_message(session, row, user_id, text, client_message_id)
+
+    async def act_as_person(
+        self,
+        conversation_id: str,
+        action: StaffAction,
+        version: int,
+        *,
+        seconds: float = DEFAULT_TOTAL_SECONDS,
+    ) -> None:
+        """From here on it is a decision like any other: queued with its key, sent once, proved
+        by the courier's own record, and finished by the worker if we do not live to see it."""
+        end = self._timer() + seconds - SAVE_SECONDS
+        async with self._sessions() as session:
+            row = await session.get_one(Conversation, conversation_id)
+            is_new = not await staff.is_known(session, row, action)
+            if is_new:
+                await staff.check(session, row, action, version, self._clock.now())
+        if is_new:
+            pincode = await self._must_be_served(row.tenant_id, action.write, end)
+            async with self._sessions.begin() as session:
+                row = await store.lock(session, conversation_id)
+                if not await staff.is_known(session, row, action):
+                    now = self._clock.now()
+                    decision = await staff.check(session, row, action, version, now, pincode)
+                    data = {"op": action.write.op.value, "basis": action.basis.value}
+                    user_id = action.user_id
+                    store.note(session, row, Actor.HUMAN, "person_acted", data, user_id=user_id)
+                    by = Understood.PERSON
+                    await self._save(session, row, decision, None, by, action=action)
+        await self._finish_writes(row.tenant_id, conversation_id, end)
+
+    async def _must_be_served(
+        self, tenant_id: uuid.UUID, write: WriteIntent, end: float
+    ) -> PincodeStatus:
+        """What the courier says about the pincode of a new address. A customer may go on if it
+        does not answer, because the bot asks again later. A person wants to know it now."""
+        pincode = write.payload.get("pincode")
+        if write.op is not WriteOp.ADDRESS or pincode is None:
+            return PincodeStatus.UNCHECKED
+        client = await self.couriers.client_for(tenant_id)
+        if client is None:
+            raise TmsUnauthorized
+        return await client.check_pincode(pincode, deadline=end)
 
 
 # --- small helpers -----------------------------------------------------------------------
