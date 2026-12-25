@@ -28,11 +28,15 @@ A server is for the demo **or** for one shop, because everything on it uses one 
 | Users | `create-user`, as above. A `viewer` reads, an `agent` also takes cases over, an `admin` also changes settings |
 | Colours, fonts, spacing | `frontend/src/styles/tokens.css`. [frontend/DESIGN.md](../frontend/DESIGN.md) explains it |
 
-All settings are in [.env.example](../.env.example).
+[.env.example](../.env.example) lists every setting of the app. `deploy/server-setup.sh` adds the server's own, such as its address and the passwords of the database.
 
 ## Your own sentences
 
-Every message to a customer is in `backend/src/secondknock/replies/templates/`, one file for each language. Change a sentence and run the tests: they refuse a missing parameter and wording that promises money. Let a native speaker read each file before customers do.
+Every chat message is in `backend/src/secondknock/replies/templates/` and every sentence of a call in `replies/calls/`, one file for each language. One notice of Telegram is in `channels/telegram.py`.
+
+A template file has the neutral sentences first. The table `[warm]` holds the friendlier wording of the same sentences, for brands with that tone. A sentence without a warm wording is said in the neutral one, so a brand's voice can grow one line at a time.
+
+Change a sentence and run the tests: they refuse a missing parameter and wording that promises money. Let a native speaker read each file before customers do. After a change in `replies/calls/`, make the recordings again (see [deploy.md](deploy.md)).
 
 ## Another courier
 
@@ -42,7 +46,7 @@ Write one class with the five methods in `backend/src/secondknock/tms/port.py`. 
 2. "It may have happened" is a different error from "it did not happen".
 3. Reading a shipment shows what is true now.
 
-Then pass your class to `Couriers` as its `connect`. `backend/tests/integration/test_another_courier.py` is a complete example: a courier without any HTTP API, with nothing else changed.
+Then change the function `connect_tms` in `backend/src/secondknock/conversation/couriers.py`, so that it returns your class. `backend/tests/integration/test_another_courier.py` is a complete example: a courier without any HTTP API, with nothing else changed. The page "Try as customer" makes practice parcels, so it also needs the class `PracticeCourier` in `tms/port.py`.
 
 If your courier has no idempotency key, promise 1 is on you: look the shipment up before you write again.
 
@@ -58,16 +62,17 @@ There are two examples: `backend/src/secondknock/api/chat.py` for the web chat, 
 
 ## Another model
 
-A model is one value of the class `Service` in `backend/src/secondknock/understanding/llm_service.py`: an address, a price, how to ask and how to read the answer. `llm_chat.py` has two chat models and `llm_clef.py` a decision model. Budget, time limit, retry, masking and the record of each call are shared, and so is the rule that no model can say yes for a customer.
+A model is one value of the class `Service` in `backend/src/secondknock/understanding/llm_service.py`: an address, a price, how to ask and how to read the answer. `llm_chat.py` has two chat models and `llm_clef.py` a decision model. Budget, time limit, retry, masking and the record of each call are shared, and so is the rule that no model can make a yes on its own.
 
 Then measure it against the rules alone: `python -m evals.compare` with a sample. A model that does not make more conversations right only adds cost and delay.
 
 ## Another language
 
-1. Add it to `Language` in `contracts.py`.
-2. Add its template file. A test lists what is missing.
+1. Add it to `Language` in `contracts.py`, and write a database migration: two tables accept only the languages they know.
+2. Add its file in `replies/templates/` and in `replies/calls/`. A test lists what is missing.
 3. Add its words to `understanding/`: STOP and yes first, then days and slots.
-4. Write test conversations with a native speaker **before** you tune the rules, and keep a part that you never look at.
+4. Add its code for the speech service in `voice/recogniser.py`, and its name on the website in `frontend/src/lib/labels.ts`.
+5. Write test conversations with a native speaker **before** you tune the rules, and keep a part that you never look at.
 
 ## Before real customers
 

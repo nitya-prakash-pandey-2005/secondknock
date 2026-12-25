@@ -26,7 +26,7 @@ The same panel does the rest of what a customer may ask you on the phone: **Corr
 
 ## 2. Five minutes: find out which of four things happened
 
-Read the **timeline** from the bottom up. It begins with the failed delivery and holds earlier conversations about the same parcel. Each booking has a receipt: the words of the customer's yes, who understood them (our rules or the LLM), the day we asked the courier for, the key, and the courier's confirmation. A receipt that says **Decided by your team** has no yes: somebody of us pressed the button, and it names the person and the reason.
+Read the **timeline** from the top down. It begins with the failed delivery, the oldest entry, and holds earlier conversations about the same parcel. Each booking has a receipt: the words of the customer's yes, who understood them (our rules or the LLM), the day we asked the courier for, the key, and the courier's confirmation. A receipt that says **Decided by your team** has no yes: somebody of us pressed the button, and it names the person and the reason.
 
 | What you see | What happened | Whose mistake |
 |---|---|---|
@@ -56,7 +56,9 @@ Do not say "the AI did it". We chose the rule, so it is our mistake. Do not prom
 2. Fix the rule. Run the whole evaluation: a fix for one phrase often breaks another.
 3. Release, switch the action on again, and write one line to the client: the cause, the number of customers, the test that now guards it.
 
-## What we measure so that we hear it before the client does
+## What we would measure in a pilot, to hear it before the client does
+
+The Metrics page does not show these yet. The export of the courier actions has what the first and the last one need.
 
 - Bookings changed by the customer within an hour, by language.
 - Customers who take a yes back.

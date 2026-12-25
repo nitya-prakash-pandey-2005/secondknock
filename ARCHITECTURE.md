@@ -11,7 +11,7 @@ flowchart TD
     TMS[(Courier TMS)] -- "polling: the truth<br/>webhook: only a hint" --> Ingest
     CSV[CSV of shipment numbers] --> Ingest
     Ingest --> Engine[Conversation engine]
-    Customer((Customer)) <--> Channel[Channel: web chat,<br/>and Telegram if they want]
+    Customer((Customer)) <--> Channel[Channel: web chat,<br/>and Telegram if set up]
     Channel <--> Engine
     Evaluator((Evaluator)) <--> Eval["/api/eval"] <--> Engine
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Telegram, the second channel
 
-A customer can take the conversation from the web page to Telegram, on their own phone. The page asks for a link that opens our bot. It holds a code for one use, and never the ID of the conversation, because that ID is the key to the web chat.
+If the server has a Telegram bot, a customer can take the conversation from the web page to Telegram, on their own phone. The page asks for a link that opens our bot. It holds a code for one use, and never the ID of the conversation, because that ID is the key to the web chat.
 
 - **What they write there** goes into `Engine.receive`, exactly like a message of the web page. Telegram's own number for the message is its ID, so a message that Telegram delivers twice changes nothing.
 - **What we have to say** is read from the saved messages, in their order. So reminders, news from the courier and the words of a person arrive too, and the engine does not know that Telegram exists.
@@ -61,7 +61,7 @@ A customer can take the conversation from the web page to Telegram, on their own
 - **Telegram has no key that makes a repeated message harmless.** If it cannot be reached, we try again later. If it had the whole message and only its answer is missing, the message counts as sent.
 - **After STOP** the chat's number is deleted. What was still waiting does not go out, and we could not write there even by mistake.
 
-WhatsApp would be a third file of this kind. What it needs beyond that is the client's business account and approved templates.
+WhatsApp would be a third small module of this kind, and the conversation engine would not change. What it needs beyond that is the client's business account and approved templates.
 
 ## What runs
 
@@ -122,9 +122,11 @@ erDiagram
     ndr_events ||--o| conversations : starts
     conversations ||--o{ messages : contains
     messages ||--o| decisions : "a yes makes"
+    users ||--o{ decisions : "or a person of the team"
     decisions ||--|{ outbox : "1 to 3 courier actions"
     shipments ||--o{ timeline_events : "history, append only"
     shipments ||--o{ opt_outs : "STOP"
+    conversations ||--o{ timers : "reminder, call, handover"
     conversations ||--o{ llm_calls : "masked text only"
     conversations ||--o| calls : "one at most"
     conversations ||--o| telegram_links : "goes on there"
@@ -135,8 +137,8 @@ erDiagram
 
 - **Every row has a tenant ID**, and foreign keys include it, so a row cannot point into another tenant.
 - **The timeline cannot be edited.** A trigger refuses changes, and the app's database role has no right to make them.
-- **No phone number is stored.** An opt-out needs only a keyed hash of it.
-- **Texts, names and addresses have an end date.** After 90 quiet days (a setting), or when a customer asks, `conversation/forget.py` overwrites them in every table. The rows stay, so what was booked still counts and a receipt can still be shown, without the address. A case that nobody had finished is closed.
+- **We never store the phone number that the courier has**, only a keyed hash, which is all that an opt-out needs. If a customer types a number, it stays in that message, hidden on the desk, until the message is deleted.
+- **Texts, names and addresses have an end date.** After 90 quiet days (a setting), or earlier, when a customer asks and an administrator runs the delete command, `conversation/forget.py` overwrites them in every table. The rows stay, so what was booked still counts and a receipt can still be shown, without the address. A case that nobody had finished is closed.
 - **A receipt is not a table.** It is the customer's words, or the person of the team who decided it and why, the decision, the key, the attempts and the courier's confirmation, read from the rows above.
 
 ## Main decisions and what they cost
@@ -145,18 +147,18 @@ erDiagram
 |---|---|---|---|
 | Rules + LLM understand, code decides | An LLM agent that calls the courier's API | A booking must be the same every time and explainable afterwards. An invented discount had already cost this client money | Replies are less free, and unusual wording needs the LLM or one more question |
 | The customer confirms once, with weekday and date | Booking directly | A misread "kal" becomes a question, not a wrong van | One more message |
-| The LLM may take a likely yes away, but never give one | Letting it confirm | A wrong yes sends a van. A missed yes costs one message | Some real yeses are asked again |
+| The LLM can never make a yes on its own. If our rules see a yes beside words they do not know, we book only if the LLM also calls it a yes | Letting it confirm | A wrong yes sends a van. A missed yes costs one message | Without an LLM such a yes is asked again |
 | Polling is the truth, a webhook is a hint | Trusting webhooks | The client said that they get lost, and nothing signs them | Up to 2 minutes delay for new events on the last page, 10 for the rest |
 | Postgres for queue, locks and limits | Redis or Kafka | One transaction can cover state and outbox | It would need splitting far above this load |
 | One server | A cluster | A pilot with 30 courier calls a minute | A few seconds away during a release. Backups are on the same machine |
 | Server-side sessions | JWT | A disabled user is out at once | One database read for each request |
-| Web chat and Telegram | Real WhatsApp | Business approval takes longer than the pilot's build. Telegram needs none, and it proves that a second channel leaves the engine alone | A Telegram bot may not write first, so the way in is our own page |
+| Web chat, and Telegram if the server has a bot | Real WhatsApp | Business approval takes longer than the pilot's build. Telegram needs none, and it proves that a second channel leaves the engine alone | A Telegram bot may not write first, so the way in is our own page |
 
 ## Limits you should know
 
-- **Throughput.** With 30 calls a minute and about four calls a case, one courier key handles roughly six cases a minute. More needs a higher limit from the courier.
+- **Throughput.** With 30 calls a minute and about four calls a case, one courier key handles at most seven cases a minute. That is a calculation, not a measurement. More needs a higher limit from the courier.
 - **"Rescue booked" is not "delivered".** The sandbox never reports a delivery.
 - **One API process.** Login and flood limits are counted in its memory.
 - **Tenant separation is in the queries and foreign keys.** Row-level security in Postgres would be a second wall. It is not built.
-- **The speech service hears the customer.** Text can be masked, sound cannot. That is why calls are off without a key, never ask for an address, and need an account that keeps nothing.
+- **The speech service hears the customer.** Text can be masked, sound cannot. That is why calls are off without a key, never ask for an address, and tell the visitor first that the speech service may keep the sound. A real client needs a written agreement before calls are switched on.
 - How often the agent is right, and on which data, is in [backend/evals/README.md](backend/evals/README.md).

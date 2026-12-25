@@ -8,7 +8,7 @@ One Ubuntu 24.04 server runs everything in Docker. You work from Git Bash on you
 |---|---|
 | `proxy` | Caddy. The only one the internet can reach. Gets the HTTPS certificate, serves the website, passes `/api` on. |
 | `api` | Our Python server. |
-| `worker` | Everything that happens without a request: finds new failed deliveries, sends the one reminder, and finishes courier writes that were interrupted. |
+| `worker` | Everything that happens without a request: finds new failed deliveries, sends the one reminder, starts the one call, hands cases to a person, carries Telegram messages, plays the simulated customers, deletes old customer data, and finishes courier writes that were interrupted. |
 | `migrate` | Brings the database tables up to date, sets permissions, then stops. |
 | `db` | Postgres. The data is in a Docker volume, so it survives restarts and releases. |
 
@@ -56,7 +56,7 @@ What happens on the server, in order:
 1. The code arrives over SSH in its own folder, named after the commit. The server needs no GitHub login.
 2. The images are built. The old release is still running.
 3. The database is backed up, then migrated. If the migration fails, the script stops and the old release keeps running.
-4. The demo gets its brand and its guest, if they are missing. `DEMO=false` in the settings file skips this.
+4. The demo gets its three brands and its guest, if they are missing. `DEMO=false` in the settings file skips this.
 5. The new containers replace the old ones. The site is away for some seconds.
 6. The script waits until all of them are healthy, and asks `/readyz` through the proxy. If there is no good answer in time, the previous release is started again.
 
@@ -122,7 +122,7 @@ A customer can take a conversation from the website to Telegram, on their own ph
 2. Put it in the settings file on the server as `TELEGRAM_BOT_TOKEN=...`, and release.
 3. Open "Try as customer", start a conversation, and press "Continue in Telegram".
 
-One bot belongs to one server: two that ask with the same token take messages away from each other. Telegram carries the text of the messages, and also an address that a customer writes there. Tell your customers, as the page does.
+One bot belongs to one server: two that ask with the same token take messages away from each other. From the moment of connecting, Telegram carries every new message of the conversation, also one with an address that the customer writes there or on the website. Tell your customers, as the page does.
 
 ## Delete customer data
 
@@ -135,7 +135,7 @@ sudo /opt/secondknock/current/deploy/stack.sh exec api \
   python -m secondknock.admin forget --tenant acme --awb AWB123
 ```
 
-It cannot be undone. A nightly backup still holds the data until it is deleted too, after 7 days. After a restore, the next run of the worker deletes again what is too old, but repeat a deletion that a customer had asked for.
+It cannot be undone. A nightly backup still holds the data until it is deleted too, after 7 days. After a restore, the database `secondknock_replaced` holds it as well: drop it when you no longer need it. The next run of the worker deletes again what is too old, but repeat a deletion that a customer had asked for.
 
 ## Go back
 
@@ -185,4 +185,4 @@ sudo journalctl -u secondknock-backup                                  # past ba
 
 ## Try it on your own computer
 
-`deploy/stack-test.sh` does a full release with throwaway values, checks it and removes it. It needs Linux with Docker; CI runs it for every change.
+`deploy/stack-test.sh` does a full release with throwaway values, checks it and removes it. It needs Linux with Docker. CI runs it for every pull request and every push to `main`.

@@ -106,7 +106,8 @@ function Filled({ op, detail, put, onDone, choices }: ActFormProps & { choices: 
         {busy ? "Waiting for the courier" : confirmLabel(op, asked)}
       </Button>
       <p className="act-wait quiet" role="status">
-        {busy && "The courier's own record is read again before we call it done. This can take half a minute."}
+        {busy &&
+          "It is done when the courier's answer shows it. If the answer is lost, we read the courier's record. This can take half a minute."}
       </p>
     </form>
   );

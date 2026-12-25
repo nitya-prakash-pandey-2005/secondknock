@@ -53,8 +53,8 @@ reason, and they get no number.
 | rules + second LLM | Rules, and Sarvam for what they cannot read | Code |
 | rules + decision model | Rules, and Clef for what they cannot read. It gives a probability for each label, and we believe it from 70% | Code |
 
-In the third one the LLM may read a yes. The product never allows that, but without it this approach
-could not book anything.
+In the third one the LLM may read a yes on its own. The product never allows that: there, a yes needs our
+rules, and the LLM can only agree with them. But without it this approach could not book anything.
 
 ## What the numbers mean
 
@@ -129,9 +129,9 @@ by hand, and checks the statistics against published values.
   not the reply.
 - The gate for a yes only looks for a word that can mean yes. "Yes, but cheaper" passes it. Such a
   write is caught only if the expected answer differs.
-- With an LLM the product still accepts only a yes that our rules can read. In the 1 run that we read,
+- With an LLM the product still accepts only a yes that our rules see too. In the 1 run that we read,
   54 of the 160 wrong conversations ended after the right question and an answer that the rules did not
-  accept as a yes. "Rules + LLM" cannot repair these, because the LLM may not say yes for a customer.
+  accept as a yes. "Rules + LLM" cannot repair these, because the LLM can never make a yes on its own.
 - "Rescue booked" means that the courier recorded a booking. It does not mean delivered.
 
 ## Runs on Set B

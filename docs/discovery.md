@@ -43,7 +43,7 @@ The attempt fails, a row appears in a spreadsheet, and an agent calls when they 
 
 ## Scope
 
-**In:** web chat in English, Hindi, Hinglish and Tamil; a new slot, corrected address with pincode check, switch to prepaid, return, and opt-out; one reminder, then the desk; verified write-back with a timeline; a console with takeover and metrics; settings per brand.
+**In:** web chat in English, Hindi, Hinglish and Tamil; a new slot, corrected address with pincode check, switch to prepaid, return, and opt-out; one reminder, one automated call if calls are on, then the desk; verified write-back with a timeline; a console with takeover and metrics; settings per brand.
 
 **Out, and why:**
 - **Live WhatsApp:** needs the client's business account and approved templates.
@@ -56,10 +56,10 @@ The attempt fails, a row appears in a spreadsheet, and an agent calls when they 
 
 | Risk | What we do |
 |---|---|
-| The TMS does the work but its reply is lost, and a retry books twice | One key per customer decision, repeated on every retry, then a read-back. If it still disagrees, the desk decides |
-| The TMS limit of 30 calls a minute | One shared limiter, with 10 calls kept free for live chats. At about four calls a case, one key handles roughly six cases a minute |
+| The TMS does the work but its reply is lost, and a retry books twice | One key per customer decision, repeated on every retry. If the answer is lost or different, we read the TMS record. If that is still unclear, the desk decides |
+| The TMS limit of 30 calls a minute | One shared limiter, with 10 calls kept free for live chats. At about four calls a case, one key handles at most seven cases a minute, by calculation |
 | A phone number or address reaches an AI provider | Addresses are read on our server only. Everything else is masked and checked before it leaves |
-| The agent misunderstands and books the wrong day | It repeats the exact date and slot and waits for a yes. The timeline shows the customer's words beside the booking |
+| The agent misunderstands and books the wrong day | It repeats the exact date and slot and waits for a yes. The receipt shows the customer's words beside the booking |
 | Hindi or Tamil sounds wrong | A native speaker approves every sentence before launch |
 
 ## Questions for the client

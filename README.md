@@ -18,7 +18,7 @@ Friday, 4:10 pm. A cash-on-delivery parcel is at the door of flat 302, and nobod
 SecondKnock writes to the customer at once, in English, Hindi, Hinglish or Tamil. It agrees a new time, a corrected address or online payment, says it back, and waits for a yes. Then it records the change with the courier, and checks that it is really there. When it is not sure, a person takes over with the whole story on one page.
 
 > [!NOTE]
-> **Real:** the website, the server, the conversations you start, and every write to the client's courier sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty. It is a web chat in WhatsApp's style, and the same conversation can go on in Telegram on your phone. WhatsApp itself needs the client's business account.
+> **Real:** the website, the server, the conversations you start, and every write to the client's courier sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty. It is a web chat in WhatsApp's style. If the server has a Telegram bot, the same conversation can go on there, on your phone. WhatsApp itself needs the client's business account.
 
 ## One yes, five bad moments
 
@@ -85,7 +85,7 @@ Measured on whole conversations against a simulated courier, by reading what the
 
 </details>
 
-**Would an LLM help?** We measured that too, on 40 conversations of Set B: rules only 31 of 40, rules with an LLM for the rest 31 of 40, one better and one worse, and the slowest answers took twice as long. So the live demo runs without one. The port for it stays, with masking and a budget.
+**Would an LLM help?** We measured that too, on 40 conversations of Set B: rules only 31 of 40, rules with an LLM for the rest 31 of 40, one better and one worse (the entry of 25 December in [the log of runs](backend/evals/README.md#runs-on-set-b)). So the live demo runs without one. The port for it stays, with masking and a budget.
 
 **"Rescue booked" is not "delivered".** The sandbox never reports a delivery, so we never claim one.
 
@@ -101,9 +101,9 @@ You need Docker.
 | No personal data in what an LLM would receive | The same, with `--drill` |
 | The same results while the courier fails | The same, with `--faults` |
 
-Set A is the client's own data, so it is not in this repository. [The evaluation notes](backend/evals/README.md) say how to add it. [Every push runs all tests](.github/workflows/ci.yml), and starts the whole production stack once.
+Set A is the client's own data, so it is not in this repository. [The evaluation notes](backend/evals/README.md) say how to add it. [Every pull request and every push to `main`](.github/workflows/ci.yml) runs all tests, except the one that needs the client's data, and starts the whole production stack once.
 
-About 1,400 test functions in Python, 160 for the website's code and 90 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 10,000. Those are executions, not 10,000 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
+About 1,600 test functions in Python, 200 for the website's code and 110 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 14,000. Those are executions, not 14,000 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
 ## How it works
 
@@ -117,14 +117,14 @@ flowchart LR
     Courier -- "read back" --> Proof["Receipt"] --> Desk((Desk))
 ```
 
-Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approved templates **speak**. The LLM sees masked text only, and only when our rules cannot read a message. It cannot book, promise or write to a customer.
+Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approved templates **speak**. The LLM sees masked text only, and only when our rules cannot read a message. It cannot book, promise or write to a customer. It cannot make a yes on its own either: if our rules see a yes beside words that they do not know, we book only if the LLM also calls it a yes. Without an LLM we ask again.
 
 | Guide | For |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The diagram, the data model and the trade-offs |
 | [SECURITY.md](SECURITY.md) | What we protect, and against whom |
 | [docs/adopt.md](docs/adopt.md) | Your own shop, sentences, courier, channel or language |
-| [docs/deploy.md](docs/deploy.md) | Your own server, with one command. [.env.example](.env.example) lists each setting |
+| [docs/deploy.md](docs/deploy.md) | Your own server, with one command. [.env.example](.env.example) lists each setting of the app |
 | [docs/runbook-wrong-reschedule.md](docs/runbook-wrong-reschedule.md) | The day the client says "you booked the wrong day" |
 | [frontend/DESIGN.md](frontend/DESIGN.md) | Changing the look |
 | [film/README.md](film/README.md) | How the film was made, with its own music |
@@ -134,16 +134,16 @@ Rules, and if you switch it on an LLM, **understand**. Code **decides**. Approve
 | Brief | What | Where to look |
 |---|---|---|
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
-| M2 TMS integration | Done: retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes proved by reading back | `backend/src/secondknock/tms`, `outbox` |
+| M2 TMS integration | Done: retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes, each proved by the courier's answer or by reading its record | `backend/src/secondknock/tms`, `outbox` |
 | M3 Conversation agent | Done: an opening for each failure reason, four languages, new slot, address with pincode check and landmark, prepaid, return, one confirmation, one reminder, polite close | `understanding`, `decisions`, `replies` |
 | M4 Write-back and timeline | Done: the timeline cannot be edited, not even by our own app | Desk, one conversation |
 | M5 Console | Done: live list with filters, chat, takeover, metrics, CSV export | Desk, Metrics |
 | M6 Safety | Done: masked prompts and logs, no promises, STOP | [SECURITY.md](SECURITY.md) |
-| G1 Evaluation | Done: 300 client conversations and 300 of our own, with ₹ per rescue | [backend/evals](backend/evals/README.md), Quality page |
-| G2 Settings for each brand | Done: tone, allowed actions, languages, limits | Settings page |
+| G1 Evaluation | Done: 279 client conversations and 296 of our own are scored, by reading the courier's record. ₹ per rescue has its formula beside it | Quality page, Metrics page, [the notes](backend/evals/README.md) |
+| G2 Settings for each brand | Done: a neutral or a warm tone in each language, allowed actions, languages, limits | Settings page |
 | Bonus: pincode check | Done | Write an address with a pincode in the chat |
 | Bonus: Hindi and Tamil script | Done | Write in either script |
-| Bonus: voice call | Live, in the browser, with 320 recorded sentences in English, Hindi and Tamil. 23 of 23 invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me" |
+| Bonus: voice call | Live, in the browser, with 320 recordings in English, Hindi and Tamil: 150 whole sentences, and pieces such as days and months. 23 of 23 invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me" |
 
 ## Beyond the brief
 
@@ -151,16 +151,16 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 | What | Why the client needs it | Try or read it |
 |---|---|---|
-| **Proof, and not only a retry** | An answer from the courier can be lost, or wrong. Each change is read back and gets a receipt: whose word, which key, what the courier now shows | Desk, one conversation, "Receipts" |
-| **The desk acts, with the same guarantee** | Customers also phone. Staff book, correct an address, switch to online payment, return or stop messages, and note why. It goes through the same key and the same read-back, and the receipt names the person | Desk, one conversation, as `agent` |
+| **Proof, and not only a retry** | An answer from the courier can be lost, or wrong. A change counts only when the answer shows the values we asked for. Otherwise we read the courier's record. Each change has a receipt: whose word, which key, what the courier confirmed | Desk, one conversation, "Decision receipts" |
+| **The desk acts, with the same proof** | Customers also phone. Staff book, correct an address, switch to online payment, return or stop messages, and note why. It goes the same way as a customer's yes, with a key and a proof, and the receipt names the person | Desk, one conversation, as `agent` |
 | **It asks for the missing part of an address** | "House number missing", "landmark needed" and "wrong pincode" are three questions, not one long form. The rest comes from the courier's record, and the chat never shows that record | "The address was unclear" |
 | **It says whose parcel it is** | People ignore messages from strangers. The first line names the shop and the cash to pay. It never says what is inside | Any first message |
 | **It hears the other stories** | "I already have it", "I have paid" and "wrong number" must not become a booking. A person gets the case, with that reason on top | Write `mujhe mil gaya hai` |
-| **A real messenger** | The same conversation goes on in Telegram, on your own phone. Web page, desk and Telegram stay in step | "Continue in Telegram" |
+| **A real messenger** | The same conversation goes on in Telegram, on your own phone. Web page, desk and Telegram stay in step | The button "Continue in Telegram" in the chat. It is there only if the server has a bot |
 | **A late "no" gets the truth** | "Ruko, mat bhejo" after the yes: not sent yet means dropped. Already booked means that we say so, and a person takes over | Write it right after `haan` |
-| **No LLM needed** | Rules alone run the live demo, so a message costs nothing to understand and no text leaves the server. A model can be switched on, sees masked text only, and can never say yes for a customer | [The measurement](#how-well-does-it-work) |
-| **Customer data has an end date** | India's data protection act (DPDP, 2023) asks for deletion once the purpose is over. After 90 quiet days, or when a customer asks, texts, name and address are overwritten in every table. A STOP still holds afterwards | [SECURITY.md](SECURITY.md) |
-| **It can be yours** | Another courier is one class with five methods, another channel one file. Tone, languages, limits and allowed actions are settings for each brand | [docs/adopt.md](docs/adopt.md) |
+| **No LLM needed** | Rules alone run the live demo, so a message costs nothing to understand and no text goes to a language model. A model can be switched on. It sees masked text only, and can never make a yes on its own | [The measurement](#how-well-does-it-work) |
+| **Customer data has an end date** | India's data protection act (DPDP, 2023) asks for deletion once the purpose is over. After 90 quiet days, or earlier when a customer asks and an administrator runs the delete command, texts, name and address are overwritten in every table. A STOP still holds afterwards | [SECURITY.md](SECURITY.md) |
+| **It can be yours** | Another courier is one class with five methods. Another channel is a small module of its own, and the conversation engine does not change. Tone, languages, limits and allowed actions are settings for each brand | [docs/adopt.md](docs/adopt.md) |
 
 ## AI usage log
 
@@ -192,7 +192,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 - Hindi and Tamil sentences were not yet approved by a native speaker.
 - A voice call rings in the browser page. There is no phone line. How well it understands real callers and street noise has not been measured yet.
 - No two-factor login yet.
-- The cost for each rescue uses an assumed price for hosting. The Metrics page shows the formula.
+- The cost for each rescue uses an assumed price for hosting, and WhatsApp's list price for messages. The Metrics page shows the formula.
 
 ## Licence
 

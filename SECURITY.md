@@ -17,11 +17,11 @@ Test files are in `backend/tests/` unless a path is given.
 | Personal data reaches an AI provider | Messages that may hold an address never leave our server. The rest is masked. A second check, which shares no pattern with the first, blocks what still looks personal | `security/test_masking.py`, `security/test_guard.py`, `integration/test_engine_privacy.py`, `python -m evals.run --drill` |
 | Personal data in logs | A log line can only hold names of events, IDs, small numbers and values from a fixed list. The proxy and Postgres are set to log no addresses, rows or statements | `security/test_logging.py`, `deploy/stack-test.sh` |
 | A submitted courier key leaks | Encrypted in the database, forgotten after 24 hours, never logged or returned, also not in error answers | `integration/test_client_leaks.py`, `security/test_api_errors.py` |
-| Prompt injection | The LLM has no tools, no keys and a closed form as its answer. It cannot confirm a booking, stop the messages or write to a customer | `understanding/test_pipeline.py`, `understanding/test_llm_answer.py` |
+| Prompt injection | The LLM has no tools, no keys and a closed form as its answer. It cannot stop the messages or write to a customer, and it can never make a yes on its own. If our rules see a yes beside words they do not know, we book only if the LLM also calls it a yes | `understanding/test_pipeline.py`, `understanding/test_llm_answer.py` |
 | A promise of money | Every sentence of the bot is an approved template, and each is checked for promises. What a person types is checked for the same words. Words that we do not know can still pass | `unit/replies/`, `integration/test_desk.py` |
-| A double or lost booking | Outbox, frozen key and body, proof by reading back | `integration/test_outbox*.py`, `integration/test_engine_crashes.py` |
+| A double or lost booking | Outbox, frozen key and body. A change counts only when the courier's answer shows the values we asked for. If the answer is lost or different, we read the courier's record | `integration/test_outbox*.py`, `integration/test_engine_crashes.py` |
 | A person of the team books what nobody asked for | Only the one who has taken over can act, and only with a reason from a fixed list. The receipt and the timeline name the person, and never call it a yes of the customer. The courier rules are the same as for the bot | `integration/test_desk_actions.py`, `unit/decisions/test_staff.py` |
-| A customer's phone number is seen or kept | It is read from the courier after a press, only for the person who has taken over. We never store or log it, and the timeline names who looked | `integration/test_show_number.py` |
+| A customer's phone number is seen or kept | It is read from the courier after a press, only for the person who has taken over. We never store or log it, only a keyed hash, and the timeline names who looked. If a customer types a number, it stays in that message, hidden on the desk, until the message is deleted | `integration/test_show_number.py` |
 | Messages after STOP | Decided by our own rules before anything else. It blocks the bot, the reminders and the staff in the same transaction | `integration/test_engine.py`, `integration/test_timers.py` |
 | Reading another tenant's data | Every query names the tenant, and foreign keys include it. The answer for "not yours" and "does not exist" is the same | `integration/test_schema_rules.py`, `integration/test_desk.py` |
 | Doing more than the role allows | Every route names its lowest role. A route without one must be on a short public list | `security/test_route_roles.py` |
@@ -32,8 +32,8 @@ Test files are in `backend/tests/` unless a path is given.
 | Formulas in the CSV export | No cell can start like a formula | `integration/test_export.py` |
 | Forged webhooks | A webhook can only make us read a shipment again. Nothing in it is believed | `integration/test_ingest.py` |
 | Somebody else gets into a chat through Telegram | The link holds a random code, good for one use and 15 minutes, and stored as a hash. It is not the ID of the conversation | `integration/test_telegram.py` |
-| Telegram chats are used for something else | The chat's number is encrypted, and deleted after a STOP or 30 quiet days. No name or username is read. The bot's key is in no error and no log | `integration/test_telegram.py`, `unit/test_telegram_bot.py` |
-| Customer data is kept for ever | Texts, names and addresses are overwritten after 90 quiet days (`KEEP_CUSTOMER_DATA_DAYS`), or at once when a customer asks (see [docs/deploy.md](docs/deploy.md)). Kept on purpose: the keyed hash of the phone number, so that a STOP holds for the next parcel too, and the timeline, which holds no personal text | `integration/test_forget.py` |
+| Telegram chats are used for something else | The chat's number is encrypted. It is deleted after a STOP, and otherwise with the texts. After a STOP only a keyed hash of it stays, so that we never write there again. No name or username is read. The bot's key is in no error and no log | `integration/test_telegram.py`, `unit/test_telegram_bot.py` |
+| Customer data is kept for ever | Texts, names and addresses are overwritten after 90 quiet days (`KEEP_CUSTOMER_DATA_DAYS`), or earlier, when a customer asks and an administrator runs the delete command (see [docs/deploy.md](docs/deploy.md)). Kept on purpose: the keyed hash of the phone number, so that a STOP holds for the next parcel too (in the demo a STOP covers one parcel); after a STOP in Telegram the keyed hash of that chat; what was agreed and what the courier confirmed, without the address; and the timeline, which holds no personal text | `integration/test_forget.py` |
 | Rewriting history | The app's database role cannot change or delete the timeline, and a trigger refuses it too | `integration/test_database_roles.py`, `deploy/stack-test.sh` |
 | Private data in this repository | A test fails on data files, key files and phone numbers outside a reserved test range | `repo/test_no_private_data.py` |
 
@@ -42,7 +42,7 @@ Containers run without root, with a read-only file system and without extra righ
 ## What is open to everyone on purpose
 
 - **`/api/eval`** has no login, because the brief fixes its shape. It is off unless `EVAL_ENABLED=true`. A valid courier key opens a conversation, and only who knows its 256-bit ID can write in it. Turn it off for a real client.
-- **"Try as customer"** and the **guest view of the desk**. A guest reads only the demo, and sees no address, pincode or full name.
+- **"Try as customer"** and the **guest view of the desk**. A guest reads only the demo, and sees no street address, pincode or full name. The city is shown.
 - **The demo logins in the README.** They reach only the demo tenant, whose shipments are the sandbox's invented ones.
 
 ## Not done yet

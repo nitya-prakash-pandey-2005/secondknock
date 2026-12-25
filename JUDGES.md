@@ -5,9 +5,9 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 | Minute | Do this | What it shows |
 |---|---|---|
 | 1 | [Try as customer](https://secondknock.indiasouthcentral.cloudapp.azure.com/try), "You were not at home", Hinglish. Write `kal shaam ko bhej do`, then `haan` | It repeats the exact day and time, waits for the yes, and only then books. "What the courier sees" changes beside the chat |
-| 2 | Start again with "The address was unclear". Write `Flat 302, Shanti Heights, Andheri East, 400001`, then `400069` | The courier does not serve 400001. It asks for the pincode only, and keeps the rest |
-| 3 | Write `refund milega kya?`, and then `STOP` | No promise, and then silence. The courier's record shows the opt-out too |
-| 4 | [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) as `agent` with `second-knock-desk`. Open your own conversation and look at "Decision receipts". Then press "Take over", and in "Act for the customer" change the delivery day | The customer's words, the yes, the key and the courier's confirmation, on one page. What a person books goes the same way, and its receipt names that person and the reason, not a yes |
+| 2 | Press "Start over" and pick "The address was unclear". Write `Flat 302, Shanti Heights, Andheri East, 400001`, then `400069` | The courier does not serve 400001. It asks for the pincode only, and keeps the rest |
+| 3 | Write `refund milega kya?`, and then `STOP` | No promise. After STOP one goodbye, and then silence. The courier's record shows the opt-out too |
+| 4 | [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) as `agent` with `second-knock-desk`. Open the conversation of minute 1 (after a STOP the desk can do nothing more) and look at "Decision receipts". Then press "Take over", and in "Act for the customer" change the delivery day | The customer's words, the yes, the key and the courier's confirmation, on one page. What a person books goes the same way, and its receipt names that person and the reason, not a yes |
 | 5 | The pages Metrics and Quality | Rescues, how many of them your team made, time to resolve, ₹ for each rescue with its formula, and the evaluation with its misses |
 
 ## Things to try that usually break a bot
@@ -21,9 +21,9 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 - No answer at all: press "Do not reply, and let it call me".
 - `mujhe mil gaya hai` or `wrong number`. Nothing may be booked, and a person gets the case with that reason.
 - The page Settings, as `admin` with `second-knock-admin`: three brands with different rules. `boAt` lets no return happen without a person.
-- Go on in Telegram, and say the yes there. The desk and the page follow.
+- If the chat shows the button "Continue in Telegram": go on there, and say the yes there. The desk and the page follow. The button is there only if the server has a bot.
 
-If something comes out wrong, the desk shows why: open the conversation, and the timeline says how each message was understood.
+If something comes out wrong, the desk shows why: open the conversation. The timeline says who read each message, our rules or the LLM, and what happened next.
 
 ## Where each point of the brief is
 
@@ -32,5 +32,5 @@ If something comes out wrong, the desk shows why: open the conversation, and the
 ## What we do not claim
 
 - A delivery. The sandbox never reports one, so we count "rescue booked".
-- WhatsApp or a telephone line. It is a web chat that can go on in Telegram, and the call rings in the browser.
+- WhatsApp or a telephone line. It is a web chat, which can go on in Telegram if the server has a bot. The call rings in the browser.
 - 100%. On conversations it had never seen, 213 of 296 ended right. The misses are in [the evaluation notes](backend/evals/README.md).
