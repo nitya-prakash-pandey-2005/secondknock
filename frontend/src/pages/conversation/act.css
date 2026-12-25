@@ -1,0 +1,221 @@
+/* ---------- act for the customer ---------- */
+.act:focus {
+  outline: none;
+}
+.act-list {
+  display: grid;
+  margin: -4px -8px 0;
+}
+.act-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.act-item:hover {
+  background: var(--surface-2);
+}
+.act-item:disabled {
+  background: transparent;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.act-item > span {
+  flex: 1;
+  min-width: 0;
+}
+.act-item small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+.act-item svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--accent);
+}
+.act-item svg:last-child {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.act-item:disabled svg {
+  color: var(--muted);
+}
+.act-item:disabled svg:last-child {
+  visibility: hidden;
+}
+.act-number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.act-number .btn {
+  flex: none;
+}
+.act-number a {
+  color: var(--text);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.act-number .quiet {
+  font-size: 13px;
+}
+.act-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 10px;
+}
+.act-head h3 {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.act-head h3:focus {
+  outline: none;
+}
+.act-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.act-choice {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.act-choice > p:first-child {
+  font-size: 14px;
+  font-weight: 500;
+}
+/* Four days, or three times, in the narrow column beside the chat. */
+.act-choice .segmented {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  width: 100%;
+}
+.act-choice .segmented span {
+  min-height: 38px;
+  padding: 4px 6px;
+  font-size: 14px;
+}
+.act-preview {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px var(--r-sm) var(--r-sm) 4px;
+  background: var(--well);
+  font-size: 14px;
+}
+.act-preview h4 {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.act-preview .pairs > div {
+  grid-template-columns: 82px minmax(0, 1fr);
+}
+.act-preview dd {
+  font-weight: 600;
+}
+.act-after {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.act-problem {
+  padding: 10px 12px;
+  border: 1px solid var(--alert-line);
+  border-radius: var(--r-sm);
+  background: var(--alert-soft);
+  font-size: 14px;
+}
+.act-problem p:first-child {
+  font-weight: 600;
+}
+.act-wait {
+  font-size: 13px;
+}
+.act-wait:empty {
+  margin-top: -14px;
+}
+.act-result {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--tone);
+  border-radius: 4px var(--r-sm) var(--r-sm) 4px;
+  background: var(--well);
+  font-size: 14px;
+}
+.act-result-title {
+  font-weight: 600;
+}
+/* On a phone the panel is behind the second tab, so the chat has a button that leads there. */
+.band-action:has(.act-open) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.act-open {
+  display: none;
+}
+@media (max-width: 900px) {
+  .case-open[data-view="chat"] .act-open {
+    display: contents;
+  }
+  .act-item {
+    min-height: 46px;
+  }
+}
+
+/* ---------- what came before, in the timeline ---------- */
+.story-missing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.story-missing .btn {
+  flex: none;
+}
+.story-other summary {
+  min-height: 28px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.story-other .timeline {
+  margin: 6px 0;
+}
+.story-other a {
+  font-size: 13.5px;
+}

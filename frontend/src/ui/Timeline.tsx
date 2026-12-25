@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type Async, AsyncView, EmptyState } from "./async";
 import type { Tone } from "./Badge";
 
@@ -7,6 +8,8 @@ export interface TimelineEvent {
   time: string;
   title: string;
   detail?: string;
+  /** What can be opened below it. */
+  more?: ReactNode;
   tone?: Tone;
 }
 
@@ -30,6 +33,7 @@ export function Timeline({ label, events }: TimelineProps) {
               <div>
                 <p className="timeline-title">{e.title}</p>
                 {e.detail && <p className="timeline-detail">{e.detail}</p>}
+                {e.more}
               </div>
             </li>
           ))}
