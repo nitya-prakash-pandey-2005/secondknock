@@ -43,12 +43,16 @@ def _errors(*modules: ModuleType) -> dict[str, int]:
 def desk() -> dict[str, Any]:
     names = ("access", "auth", "console", "desk_models", "errors", "events")
     access, auth, console, models, errors, events = (import_module(f"{API}.{n}") for n in names)
+    actions = import_module(f"{API}.desk_actions")
     metrics = import_module("secondknock.metrics.queries").Metrics
     answers = [auth.Me, models.ConversationPage, models.Detail, metrics, models.Quality]
     requests = [auth.Credentials, console.Seen, console.PersonMessage, console.BrandSettings]
     return {
-        "models": _models([*answers, models.BrandList], requests),
-        "errors": _errors(access, auth, console, errors, events),
+        "models": _models(
+            [*answers, models.BrandList, actions.Choices, actions.PhoneNumber],
+            [*requests, actions.PersonAction],
+        ),
+        "errors": _errors(access, auth, console, actions, errors, events),
     }
 
 
@@ -63,7 +67,7 @@ def chat() -> dict[str, Any]:
 
 def words() -> dict[str, Any]:
     """Lists that travel as plain text. The screens need words for each of them."""
-    names = ("engine", "store", "calls")
+    names = ("engine", "store", "calls", "number")
     modules = [import_module(f"secondknock.conversation.{name}") for name in names]
     outbox = import_module("secondknock.outbox.store")
     reasons = import_module("secondknock.decisions.state").HandoverReason

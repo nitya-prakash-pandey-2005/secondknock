@@ -159,6 +159,38 @@
         "title": "BrandView",
         "type": "object"
       },
+      "Choices": {
+        "description": "What the form offers. The rules are the server's, so the browser does not repeat them.",
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "DayChoice"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "address": {
+            "$ref": "CourierAddress"
+          },
+          "return_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "StaffBasis"
+            },
+            "title": "Return Reasons",
+            "type": "object"
+          }
+        },
+        "required": [
+          "days",
+          "address",
+          "return_reasons"
+        ],
+        "title": "Choices",
+        "type": "object"
+      },
       "ConversationPage": {
         "properties": {
           "items": {
@@ -270,6 +302,50 @@
         "title": "Counts",
         "type": "object"
       },
+      "CourierAddress": {
+        "properties": {
+          "line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line1"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landmark"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "line1",
+          "landmark",
+          "pincode"
+        ],
+        "title": "CourierAddress",
+        "type": "object"
+      },
       "Credentials": {
         "additionalProperties": false,
         "properties": {
@@ -291,6 +367,28 @@
           "password"
         ],
         "title": "Credentials",
+        "type": "object"
+      },
+      "DayChoice": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "Slot"
+            },
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "slots"
+        ],
+        "title": "DayChoice",
         "type": "object"
       },
       "Detail": {
@@ -886,6 +984,98 @@
         "title": "OutboxState",
         "type": "string"
       },
+      "PersonAction": {
+        "additionalProperties": false,
+        "description": "`action_id` stands for one press of the button: sent twice, it is done once. `version` is\nthe one that was on the screen. Of the details, each action needs its own.",
+        "properties": {
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "op": {
+            "$ref": "WriteOp"
+          },
+          "basis": {
+            "$ref": "StaffBasis"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "$ref": "Slot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "line1": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Line1"
+          },
+          "landmark": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Landmark"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "maxLength": 12,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "action_id",
+          "version",
+          "op",
+          "basis"
+        ],
+        "title": "PersonAction",
+        "type": "object"
+      },
       "PersonMessage": {
         "additionalProperties": false,
         "properties": {
@@ -905,6 +1095,27 @@
           "client_message_id"
         ],
         "title": "PersonMessage",
+        "type": "object"
+      },
+      "PhoneNumber": {
+        "description": "Null: the courier has no number for this parcel.",
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "title": "PhoneNumber",
         "type": "object"
       },
       "Quality": {
@@ -958,6 +1169,7 @@
         "type": "object"
       },
       "Receipt": {
+        "description": "Either the customer has said yes, in their own words, or `staff` has decided it. Never\nboth, and the words are null then.",
         "properties": {
           "decision_id": {
             "format": "uuid",
@@ -1030,18 +1242,42 @@
           "understood_by": {
             "$ref": "Understood"
           },
+          "staff": {
+            "anyOf": [
+              {
+                "$ref": "StaffDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "customer_words": {
-            "title": "Customer Words",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Words"
           },
           "spoken": {
             "title": "Spoken",
             "type": "boolean"
           },
           "customer_confirmed_at": {
-            "format": "date-time",
-            "title": "Customer Confirmed At",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Confirmed At"
           },
           "courier_confirmed_at": {
             "anyOf": [
@@ -1067,6 +1303,7 @@
           "error_code",
           "confirmation",
           "understood_by",
+          "staff",
           "customer_words",
           "spoken",
           "customer_confirmed_at",
@@ -1164,6 +1401,50 @@
           "opted_out"
         ],
         "title": "ShipmentView",
+        "type": "object"
+      },
+      "Slot": {
+        "enum": [
+          "morning",
+          "afternoon",
+          "evening"
+        ],
+        "title": "Slot",
+        "type": "string"
+      },
+      "StaffBasis": {
+        "description": "Why a person of our team may act for the customer. A list and no free text, because the\ntimeline is kept for ever, and people type names and phone numbers.",
+        "enum": [
+          "asked_by_phone",
+          "asked_in_chat",
+          "our_mistake",
+          "brand_decided"
+        ],
+        "title": "StaffBasis",
+        "type": "string"
+      },
+      "StaffDecision": {
+        "description": "Who of our team has decided a courier action, and on what ground.",
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "basis": {
+            "$ref": "StaffBasis"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "basis",
+          "at"
+        ],
+        "title": "StaffDecision",
         "type": "object"
       },
       "Summary": {
@@ -1354,11 +1635,12 @@
         "type": "string"
       },
       "Understood": {
-        "description": "Who read the message: the values of `Understanding.source`.",
+        "description": "Who read the message: the values of `Understanding.source`. Or, where there is no message\nthat says yes, a person of our team.",
         "enum": [
           "rule",
           "llm",
-          "local_address"
+          "local_address",
+          "person"
         ],
         "title": "Understood",
         "type": "string"
@@ -1377,13 +1659,21 @@
       }
     },
     "errors": {
+      "already_done": 409,
+      "bad_address": 422,
       "bad_cursor": 422,
       "bad_period": 422,
+      "bad_pincode": 422,
       "changed": 409,
+      "courier_busy": 503,
       "csrf": 403,
+      "day_closed": 422,
+      "day_past": 422,
+      "day_too_far": 422,
       "empty_message": 422,
       "fixed_field": 422,
       "guest_unavailable": 503,
+      "incomplete": 422,
       "internal_error": 500,
       "invalid_request": 422,
       "not_allowed": 403,
@@ -1391,9 +1681,15 @@
       "not_signed_in": 401,
       "not_yours": 409,
       "opted_out": 409,
+      "pincode_not_served": 422,
       "promise": 422,
+      "replaced": 409,
       "restarting": 503,
+      "returning": 409,
+      "slot_begun": 422,
       "slow_down": 429,
+      "somebody_else": 409,
+      "still_writing": 409,
       "too_many_streams": 429,
       "wrong_login": 401
     }
@@ -1854,7 +2150,9 @@
       "message_read",
       "message_received",
       "message_sent",
+      "number_viewed",
       "opted_out",
+      "person_acted",
       "person_promised",
       "taken_over",
       "write_delayed",

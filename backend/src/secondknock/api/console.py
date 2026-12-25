@@ -37,6 +37,7 @@ from secondknock.api.desk_models import (
     Quality,
     Receipt,
     ShipmentView,
+    StaffDecision,
     Summary,
     TimelineItem,
 )
@@ -79,7 +80,7 @@ _ADDRESS_PARTS = ("line1", "landmark", "pincode")
 _EVENT_DATA = frozenset(
     {"op", "code", "reason", "attempt", "attempts", "may_have_happened", "confirmation"}
     | {"courier", "understood_by", "intents", "late"}
-    | {"asked_by", "outcome", "seconds", "turns"}
+    | {"asked_by", "outcome", "seconds", "turns", "basis"}
 )
 
 _log = logging.getLogger(__name__)
@@ -199,7 +200,7 @@ async def _detail(request: Request, who: SignedIn, ref: uuid.UUID) -> Detail:
         messages, has_older = await store.messages_of(db, case.row)
         events = await store.timeline_of(db, case.row)
         writes = await store.writes_of(db, case.row)
-    known = _known(case, (write.payload for write, _, _ in writes))
+    known = _known(case, (write.payload for write, *_ in writes))
     view = View(who.role, known)
     summary = _summary(case, messages[-1] if messages else None, who)
     shown = _messages(messages, view)
@@ -274,8 +275,17 @@ def _timeline_item(event: TimelineEvent) -> TimelineItem:
 
 
 def _receipt(
-    write: OutboxWrite, decision: ConfirmedDecision, yes: Message, view: View, known: KnownValues
+    write: OutboxWrite,
+    decision: ConfirmedDecision,
+    yes: Message | None,
+    login: str | None,
+    view: View,
+    known: KnownValues,
 ) -> Receipt:
+    staff = None
+    if decision.basis:
+        by = view.name(login) or ""
+        staff = StaffDecision(login=by, basis=decision.basis, at=decision.created_at)
     return Receipt(
         decision_id=write.decision_id,
         op=WriteOp(write.op),
@@ -287,10 +297,11 @@ def _receipt(
         error_code=write.error_code,
         confirmation=write.confirmation,
         understood_by=decision.understood_by,
+        staff=staff,
         # Masked for everybody: a receipt is made to be shown to others.
-        customer_words=masked_words(yes.text, known, may_be_address=True),
-        spoken=yes.call_id is not None,
-        customer_confirmed_at=yes.created_at,
+        customer_words=masked_words(yes.text, known, may_be_address=True) if yes else None,
+        spoken=yes is not None and yes.call_id is not None,
+        customer_confirmed_at=yes.created_at if yes else None,
         courier_confirmed_at=write.finished_at if write.state == OutboxState.SETTLED else None,
     )
 

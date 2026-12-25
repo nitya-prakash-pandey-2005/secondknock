@@ -184,10 +184,11 @@ async def timeline_of(db: AsyncSession, row: Conversation) -> list[TimelineEvent
 
 async def writes_of(
     db: AsyncSession, row: Conversation
-) -> list[tuple[OutboxWrite, ConfirmedDecision, Message]]:
-    """Each courier action with the decision it belongs to and the message that confirmed it."""
+) -> list[tuple[OutboxWrite, ConfirmedDecision, Message | None, str | None]]:
+    """Each courier action with the decision it belongs to, and the message that confirmed it or
+    the login of the person who decided it."""
     query = (
-        select(OutboxWrite, ConfirmedDecision, Message)
+        select(OutboxWrite, ConfirmedDecision, Message, User.login)
         .join(
             ConfirmedDecision,
             and_(
@@ -195,11 +196,18 @@ async def writes_of(
                 ConfirmedDecision.id == OutboxWrite.decision_id,
             ),
         )
-        .join(
+        .outerjoin(
             Message,
             and_(
                 Message.tenant_id == ConfirmedDecision.tenant_id,
                 Message.id == ConfirmedDecision.message_id,
+            ),
+        )
+        .outerjoin(
+            User,
+            and_(
+                User.tenant_id == ConfirmedDecision.tenant_id,
+                User.id == ConfirmedDecision.user_id,
             ),
         )
         # The index of this table starts with the shipment.
@@ -210,7 +218,10 @@ async def writes_of(
         )
         .order_by(OutboxWrite.seq)
     )
-    return [(write, decision, message) for write, decision, message in await db.execute(query)]
+    return [
+        (write, decision, message, login)
+        for write, decision, message, login in await db.execute(query)
+    ]
 
 
 def _cases(tenant_id: uuid.UUID) -> Any:

@@ -98,6 +98,8 @@ async def test_one_row_for_each_action(team: Team) -> None:
         "understood_by": "rule",
         "customer_confirmed_at": "2026-12-20T12:00:00+05:30",
         "courier_confirmed_at": "2026-12-20T12:01:00+05:30",
+        "staff_basis": "",
+        "staff_decided_at": "",
     }
     assert second["idempotency_key"] == str(refused.idempotency_key)
     parts = ("address", "landmark", "pincode")

@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator, Iterable, Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from secondknock.clock import IST
@@ -36,6 +36,8 @@ COLUMNS = (
     *("action", "delivery_date", "delivery_slot", "address", "landmark", "pincode"),
     *("state", "error", "tries", "idempotency_key", "answer_replayed", "proof"),
     *("understood_by", "customer_confirmed_at", "courier_confirmed_at"),
+    # Filled where a person of the team has decided it, and not the customer in the chat.
+    *("staff_basis", "staff_decided_at"),
 )
 # Without this mark, Excel reads Hindi and Tamil letters as something else.
 _BYTE_ORDER_MARK = "\ufeff"
@@ -62,6 +64,7 @@ async def export_lines(
 async def _read(
     db: AsyncSession, tenant_id: uuid.UUID, period: Period, after: int
 ) -> Sequence[Any]:
+    agreed_at = func.coalesce(Message.created_at, ConfirmedDecision.created_at)
     query = (
         select(
             OutboxWrite,
@@ -73,19 +76,21 @@ async def _read(
             Shipment.awb,
             Brand.name.label("brand"),
             ConfirmedDecision.understood_by,
+            ConfirmedDecision.basis,
+            ConfirmedDecision.created_at.label("decided_at"),
             Message.created_at.label("agreed_at"),
         )
         .join(Conversation, _same(OutboxWrite, Conversation, OutboxWrite.conversation_id))
         .join(Shipment, _same(OutboxWrite, Shipment, OutboxWrite.shipment_id))
         .join(ConfirmedDecision, _same(OutboxWrite, ConfirmedDecision, OutboxWrite.decision_id))
-        .join(Message, _same(OutboxWrite, Message, ConfirmedDecision.message_id))
+        .outerjoin(Message, _same(OutboxWrite, Message, ConfirmedDecision.message_id))
         .outerjoin(NdrEvent, _same(OutboxWrite, NdrEvent, Conversation.ndr_event_id))
         .outerjoin(Brand, _same(OutboxWrite, Brand, Shipment.brand_id))
         .where(
             OutboxWrite.tenant_id == tenant_id,
             OutboxWrite.seq > after,
-            Message.created_at >= period.start,
-            Message.created_at < period.end,
+            agreed_at >= period.start,
+            agreed_at < period.end,
         )
         .order_by(OutboxWrite.seq)
         .limit(ROWS_AT_ONCE)
@@ -108,6 +113,7 @@ def _cells(row: Any) -> tuple[str | None, ...]:
         *(write.state, write.error_code, str(write.attempts), str(write.idempotency_key)),
         *(_yes_no(write.replayed), (write.confirmation or {}).get("proof"), row.understood_by),
         *(_time(row.agreed_at), _time(write.finished_at) if settled else None),
+        *(row.basis, _time(row.decided_at) if row.basis else None),
     )
 
 
