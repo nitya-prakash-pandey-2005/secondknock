@@ -16,6 +16,7 @@ from datetime import date
 from enum import StrEnum
 from itertools import pairwise
 
+from secondknock.clock import IST
 from secondknock.contracts import (
     AddressDraft,
     BrandPolicy,
@@ -39,7 +40,7 @@ from secondknock.decisions.decide import (
     _hand_over,
     _note_talk,
 )
-from secondknock.decisions.plan import has_time, make_plan
+from secondknock.decisions.plan import booking_write, has_time, make_plan
 from secondknock.decisions.state import (
     IN_FLIGHT,
     HandoverReason,
@@ -257,6 +258,30 @@ def _time(facts: Facts) -> dict[str, str] | None:
     if facts.on_date is None or facts.slot is None:
         return None
     return {"date": facts.on_date.isoformat(), "slot": facts.slot.value}
+
+
+def refused_after_booking(
+    state: ConversationState, u: Understanding, ctx: DecisionContext, refused: Refusal | None
+) -> Decision | None:
+    """ "Wait, don't send it", after the courier has confirmed. The same as a no that came too
+    late while we were writing: we cannot undo it, so a person has to, and the customer hears
+    how it stands. None if `decide` has the better answer.
+    """
+    day, slot = state.facts.on_date, state.facts.slot
+    is_open = state.lifecycle in (Lifecycle.DONE, Lifecycle.AWAITING_CUSTOMER)
+    if refused is not Refusal.VISIT or not is_open or state.pending or state.facts.cancel:
+        return None
+    if not (day and slot) or day < ctx.now.astimezone(IST).date():
+        return None
+    if u.intents & {Intent.OPT_OUT, Intent.HUMAN, Intent.CANCEL}:
+        return None
+    plan = make_plan(state, u, ctx)
+    if plan.writes or plan.question:
+        # "Don't come tomorrow, come on Monday."
+        return None
+    state = _note_talk(state, u, ctx.policy)
+    lead = (_done(booking_write(day, slot)),)
+    return _hand_over(state, HandoverReason.WITHDRAWN_TOO_LATE, lead)
 
 
 def _needs_slot(state: ConversationState) -> bool:

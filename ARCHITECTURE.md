@@ -96,7 +96,7 @@ The process may die between any two steps. `test_engine_crashes.py` and `test_ou
 
 ## Taking a yes back
 
-A customer may write "wait, don't book it" while the booking is on its way. If the request has not left, it is dropped in the same transaction that stores the message. If it may be with the courier, it is marked, never sent again, and looked up until we know. Then the customer hears what really happened. `decisions/withdrawal.py` explains the cases.
+A customer may write "wait, don't book it" while the booking is on its way. If the request has not left, it is dropped in the same transaction that stores the message. If it may be with the courier, it is marked, never sent again, and looked up until we know. Then the customer hears what really happened. If it is already booked, now or later, a person takes over, because we cannot undo it and nobody should be sent to a customer who said no. `decisions/withdrawal.py` explains the cases.
 
 ## Data model
 

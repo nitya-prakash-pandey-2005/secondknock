@@ -138,6 +138,7 @@ from secondknock.decisions.withdrawal import (
     Refusal,
     let_go,
     on_withdrawn,
+    refused_after_booking,
     refused_for_good,
     undo,
     what_is_refused,
@@ -575,7 +576,8 @@ class Engine:
                 # A "no" that takes something back was handled above. "Don't cancel", for one,
                 # agrees with what we are doing.
                 u = replace(u, intents=u.intents - {Intent.DENY})
-            await self._decide(session, row, state, u, message.id, pincode)
+            refused = what_is_refused(message.text)
+            await self._decide(session, row, state, u, message.id, pincode, refused=refused)
 
     async def _understand(
         self,
@@ -720,9 +722,13 @@ class Engine:
         u: Understanding,
         message_id: uuid.UUID,
         pincode: PincodeStatus = PincodeStatus.UNCHECKED,
+        *,
+        refused: Refusal | None = None,
     ) -> None:
         context = await store.context_of(session, row, self._clock.now(), pincode)
-        decision = decide(state, u, context)
+        if refused and await store.has_open_decision(session, row.id):
+            refused = None  # We do not know yet what is booked.
+        decision = refused_after_booking(state, u, context, refused) or decide(state, u, context)
         claims = any(ref.key in _CLAIMS for ref in decision.replies)
         if claims and await store.has_open_decision(session, row.id):
             decision = _without_claims(decision)

@@ -281,6 +281,41 @@ async def test_a_no_that_came_too_late_goes_to_a_person_with_the_truth(shop: Sho
     assert (row.facts["on_date"], row.facts["slot"]) == ("2026-12-22", "evening")
 
 
+@pytest.mark.parametrize(
+    "words",
+    [
+        "wait, don't send it",
+        "please don't come",
+        "please don't come tomorrow evening",
+        "ruko, mat bhejo",
+        "मत भेजो",
+    ],
+)
+async def test_a_no_after_the_courier_has_confirmed_goes_to_a_person_too(
+    shop: Shop, words: str
+) -> None:
+    """Nobody can undo it here, and a van would come to someone who said no."""
+    conversation = await shop.start()
+    await shop.say(conversation, "tomorrow evening")
+    assert await shop.say(conversation, "yes") == [BOOKED]
+    await shop.say(conversation, words)
+    row = await shop.row(conversation)
+    assert (row.lifecycle, row.handover_reason) == ("handed_over", "withdrawn_too_late")
+    in_their_language = [
+        said(("done_reattempt", TOMORROW), "handover", language=language) for language in Language
+    ]
+    assert (await shop.bot_texts(conversation))[-1] in in_their_language
+    assert shop.done == [BOOK_TOMORROW]
+
+
+async def test_another_day_after_the_booking_is_still_a_change(shop: Shop) -> None:
+    conversation = await shop.start()
+    await shop.say(conversation, "tomorrow evening")
+    await shop.say(conversation, "yes")
+    answer = await shop.say(conversation, "don't come in the evening, come tomorrow morning")
+    assert answer == [ASK_MORNING]
+
+
 async def test_a_no_while_the_courier_is_doing_it(shops: OpenShop) -> None:
     async with shops(real_time=True) as shop:
         conversation = await shop.start()

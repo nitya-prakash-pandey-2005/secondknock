@@ -29,6 +29,7 @@ from secondknock.decisions.withdrawal import (
     Withdrawal,
     let_go,
     on_withdrawn,
+    refused_after_booking,
     undo,
     what_is_refused,
     withdrawal,
@@ -60,6 +61,60 @@ def meaning(*intents: Intent, slot: Slot | None = None, unclear: bool = False) -
         slot=slot,
         needs_clarification=unclear,
     )
+
+
+BOOKED = replace(
+    writing(),
+    lifecycle=Lifecycle.DONE,
+    pending=None,
+    facts=Facts(on_date=date(2026, 12, 23), slot=Slot.EVENING),
+)
+
+
+def test_a_booking_that_they_refuse_later_goes_to_a_person_with_the_truth() -> None:
+    for state in (BOOKED, replace(BOOKED, lifecycle=Lifecycle.AWAITING_CUSTOMER)):
+        decision = refused_after_booking(state, meaning(Intent.UNKNOWN), CTX, Refusal.VISIT)
+        assert decision
+        assert decision.handover_reason == "withdrawn_too_late"
+        assert [ref.key for ref in decision.replies] == ["done_reattempt", "handover"]
+        assert decision.replies[0].params == {"date": "2026-12-23", "slot": "evening"}
+
+
+@pytest.mark.parametrize(
+    ("state", "u", "refused"),
+    [
+        (BOOKED, meaning(Intent.UNKNOWN), None),
+        (BOOKED, meaning(Intent.UNKNOWN), Refusal.RETURN),
+        # They named another time, asked for a person or a return, or said STOP.
+        (BOOKED, meaning(Intent.RESCHEDULE, slot=Slot.MORNING), Refusal.VISIT),
+        (BOOKED, meaning(Intent.HUMAN), Refusal.VISIT),
+        (BOOKED, meaning(Intent.CANCEL), Refusal.VISIT),
+        (BOOKED, meaning(Intent.OPT_OUT), Refusal.VISIT),
+        # Nothing is booked, the day is over, or a question of ours is open.
+        (replace(BOOKED, facts=Facts()), meaning(Intent.UNKNOWN), Refusal.VISIT),
+        (
+            replace(BOOKED, facts=Facts(on_date=date(2026, 12, 21), slot=Slot.EVENING)),
+            meaning(Intent.UNKNOWN),
+            Refusal.VISIT,
+        ),
+        (
+            replace(BOOKED, facts=replace(BOOKED.facts, cancel=True)),
+            meaning(Intent.UNKNOWN),
+            Refusal.VISIT,
+        ),
+        (
+            replace(BOOKED, lifecycle=Lifecycle.AWAITING_CONFIRMATION, pending=Pending((ADDRESS,))),
+            meaning(Intent.UNKNOWN),
+            Refusal.VISIT,
+        ),
+        (replace(BOOKED, lifecycle=Lifecycle.HANDED_OVER), meaning(Intent.UNKNOWN), Refusal.VISIT),
+        (replace(BOOKED, lifecycle=Lifecycle.OPTED_OUT), meaning(Intent.UNKNOWN), Refusal.VISIT),
+    ],
+)
+def test_every_other_message_after_a_booking_is_for_decide(
+    state: ConversationState, u: Understanding, refused: Refusal | None
+) -> None:
+    assert refused_after_booking(state, u, CTX, refused) is None
 
 
 @pytest.mark.parametrize(
