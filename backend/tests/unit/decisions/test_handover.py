@@ -41,6 +41,10 @@ EVERYTHING = frozenset(ASKS)
 ALLOWED: dict[Why, frozenset[WriteOp]] = {
     Why.NOT_UNDERSTOOD: EVERYTHING,
     Why.ASKED_FOR_HUMAN: EVERYTHING,
+    Why.SAYS_THEY_HAVE_IT: EVERYTHING,
+    Why.SAYS_THEY_PAID: EVERYTHING,
+    Why.NEEDS_HELP: EVERYTHING,
+    Why.WRONG_NUMBER: frozenset(),
     Why.NO_REPLY: EVERYTHING,
     Why.FIX_SAVED_NO_SLOT: EVERYTHING,
     Why.ACTION_NOT_ALLOWED: EVERYTHING,
@@ -109,6 +113,9 @@ def test_a_stop_ends_everything_but_a_problem_at_the_courier() -> None:
         Why.COURIER_UNCLEAR,
         Why.COURIER_SAYS_OPTED_OUT,
         Why.WITHDRAWN_TOO_LATE,
+        Why.SAYS_THEY_HAVE_IT,
+        Why.SAYS_THEY_PAID,
+        Why.WRONG_NUMBER,
     }
     assert not matters_after_stop(None)
 
@@ -119,6 +126,8 @@ def test_a_stop_ends_everything_but_a_problem_at_the_courier() -> None:
         (None, Why.NO_REPLY, Why.NO_REPLY),
         (Why.NO_REPLY, Why.NOT_UNDERSTOOD, Why.NOT_UNDERSTOOD),
         (Why.ASKED_FOR_HUMAN, Why.NO_REPLY, Why.ASKED_FOR_HUMAN),
+        (Why.SAYS_THEY_HAVE_IT, Why.NOT_UNDERSTOOD, Why.SAYS_THEY_HAVE_IT),
+        (Why.WRONG_NUMBER, Why.ASKED_FOR_HUMAN, Why.WRONG_NUMBER),
         (Why.ASKED_FOR_HUMAN, Why.COURIER_UNCLEAR, Why.COURIER_UNCLEAR),
         (Why.COURIER_UNCLEAR, Why.ASKED_FOR_HUMAN, Why.COURIER_UNCLEAR),
         (Why.COURIER_UNCLEAR, Why.WITHDRAWN_TOO_LATE, Why.COURIER_UNCLEAR),
@@ -133,6 +142,10 @@ def test_a_booking_ends_only_what_it_solves() -> None:
     kept = {reason for reason in Why if not is_solved_by_success(reason)}
     assert kept == {
         Why.ASKED_FOR_HUMAN,
+        Why.SAYS_THEY_HAVE_IT,
+        Why.SAYS_THEY_PAID,
+        Why.NEEDS_HELP,
+        Why.WRONG_NUMBER,
         Why.CHANGED_MIND_AFTER_RETURN,
         Why.COURIER_REFUSED,
         Why.COURIER_UNCLEAR,

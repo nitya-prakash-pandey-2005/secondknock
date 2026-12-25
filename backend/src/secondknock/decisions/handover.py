@@ -7,7 +7,9 @@ stays until the case is resolved.
     not_understood, no_reply,        any clear request
     fix_saved_no_slot,
     asked_for_human,
-    withdrawn_too_late
+    withdrawn_too_late,
+    says_they_have_it,
+    says_they_paid, needs_help
     action_not_allowed               any request that the brand allows
     pincode_failures                 any. A good address solves it. A bad one ends here again
     too_many_changes                 all but another change of the day, which is what is limited
@@ -15,6 +17,7 @@ stays until the case is resolved.
     courier_refused, courier_unclear none. We do not know how things stand at the courier, so any
                                      answer about the delivery could be wrong
     courier_says_opted_out           none. They want no messages
+    wrong_number                     none. A stranger must not decide about somebody's parcel
 """
 
 from dataclasses import replace
@@ -39,13 +42,23 @@ _ONLY_A_PERSON = frozenset(
         HandoverReason.COURIER_REFUSED,
         HandoverReason.COURIER_UNCLEAR,
         HandoverReason.COURIER_SAYS_OPTED_OUT,
+        HandoverReason.WRONG_NUMBER,
     }
 )
-# A booking or a return does not end these: they asked for a person, or the courier's answer
-# still has to be looked at.
-_NEEDS_A_PERSON_ANYWAY = _ONLY_A_PERSON | {HandoverReason.ASKED_FOR_HUMAN}
+# A booking or a return does not end these: they need a person for something else, or the
+# courier's answer still has to be looked at.
+_NEEDS_A_PERSON_ANYWAY = _ONLY_A_PERSON | {
+    HandoverReason.ASKED_FOR_HUMAN,
+    HandoverReason.SAYS_THEY_HAVE_IT,
+    HandoverReason.SAYS_THEY_PAID,
+    HandoverReason.NEEDS_HELP,
+}
 # After a STOP nobody may write to them, but these need a look at the courier's record.
-_ABOUT_THE_COURIER = _ONLY_A_PERSON | {HandoverReason.WITHDRAWN_TOO_LATE}
+_ABOUT_THE_COURIER = _ONLY_A_PERSON | {
+    HandoverReason.WITHDRAWN_TOO_LATE,
+    HandoverReason.SAYS_THEY_HAVE_IT,
+    HandoverReason.SAYS_THEY_PAID,
+}
 
 
 def needs_a_person(reason: str | None) -> bool:
