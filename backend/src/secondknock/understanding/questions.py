@@ -188,8 +188,22 @@ _BESIDE_CALL_ME = (
     )
 )
 
+# "Driver ka number do". We have none to give, and cannot promise that they call.
+_DRIVER = folded_set(
+    """driver drivers rider riders deliveryboy boy boys guy person ड्राइवर राइडर बॉय
+    டிரைவர் டெலிவரிபாய்"""
+)
+_NUMBER = folded_set("number numbers nmbr nambar contact नंबर नम्बर நம்பர்")
+_BESIDE_NUMBER = _BESIDE_CALL_ME | folded_set(
+    """give send share tell get have i what whats is the his of for phone mobile s delivery
+    ka ke ki chahiye milega bhejo bhej bata batao bataiye
+    का के की चाहिए मिलेगा भेजो बताओ बताइए फोन मोबाइल डिलीवरी kudunga anuppunga குடுங்க அனுப்புங்க"""
+)
+
 
 def _wants_a_call(words: set[str]) -> bool:
+    if _DRIVER & words and _NUMBER & words:
+        return words <= _DRIVER | _NUMBER | _BESIDE_NUMBER
     return not _CALL_ME.isdisjoint(words) and words <= _CALL_ME | _BESIDE_CALL_ME
 
 

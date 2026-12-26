@@ -23,6 +23,7 @@ from secondknock.understanding.families import (
     ANOTHER,
     ASKS,
     AT_LEAST,
+    AT_THE_DOOR,
     BEFORE,
     BOUGHT,
     BOUGHT_ONLINE,
@@ -40,6 +41,7 @@ from secondknock.understanding.families import (
     GIVE_ME,
     HALF,
     HUMAN,
+    LEAVE,
     LEAVE_IT,
     MACHINE,
     MESSAGE,
@@ -539,7 +541,12 @@ _NO_ENGLISH = word_set("not no dont never wont cant didnt without")
 
 def _names_next_door(part: Typed) -> bool:
     """We hand the parcel only to the customer's own door, so a person must agree to this."""
-    return NEXT_DOOR.is_in(part.words) and GIVE.is_in(part.words) and not NOT.is_in(part.words)
+    if NOT.is_in(part.words):
+        return False
+    # "Gate pe de dena" may mean that they come to the gate. "Gate pe rakh dena" does not.
+    return (NEXT_DOOR.is_in(part.words) and GIVE.is_in(part.words)) or (
+        AT_THE_DOOR.is_in(part.words) and LEAVE.is_in(part.words)
+    )
 
 
 def _wants_it_cheaper(part: Typed) -> bool:

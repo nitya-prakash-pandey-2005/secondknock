@@ -15,10 +15,16 @@ _BORROWED = word_set(
     ready driver boy agent man courier problem wait done confirm confirmed sure right good
     great perfect fine possible offer percent price rate match movie song cricket a u me the
     to is in on by dear one book reject stp stopp unsubscribe slot slotmorning slotafternoon
-    slotevening prepaid video idiot stupid useless anna or"""
+    slotevening prepaid video idiot stupid useless anna or off rupees rupee rs issue"""
 )
 # Written the same in Hinglish and in English or Roman Tamil.
-_SHARED = word_set("he are bar band tab to me the main do hi is us par log na en")
+_SHARED = word_set("he are bar band tab to me the main do hi is us par log na en than")
+# English, although the tables use them as the name of a meaning.
+_ENGLISH_ONLY = word_set("tell forget")
+# Hindi, although the table of words keeps them beside the English word that they mean.
+_HINGLISH = word_set(
+    "lunga lungi loonga lenge lena lelo lijiye lijiyega insaan insan acha accha achha"
+)
 _ENOUGH_BORROWED = 3
 
 
@@ -38,7 +44,9 @@ def detect_language(text: str) -> Language | None:
             borrowed += 1
         elif word in _SHARED:
             continue
-        elif _knows(HINDI, word):
+        elif word in _ENGLISH_ONLY:
+            votes[Language.EN] += 1
+        elif word in _HINGLISH or _knows(HINDI, word):
             # One Hindi word among English ones already means Hinglish.
             votes[Language.HINGLISH] += 2
         elif _knows(TAMIL, word):

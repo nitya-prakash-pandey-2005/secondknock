@@ -126,6 +126,16 @@ GIVE = Family(
     """kudunga kudungal kuduthudunga kuduthurunga kudutthidunga kodunga koduthudunga vainga
     vachidunga vechudunga vachudunga tharunga kudu kuduthudu kuduthuttu kuduthu""",
 )
+LEAVE = Family(
+    "leave keep drop",
+    "rakh rakhna rakho rakhdo rakhdena chhod chhodo chhodna chod chodo choddo chor",
+    "vachidunga vechudunga vachudunga vechidunga",
+)
+AT_THE_DOOR = Family(
+    "doorstep the_door my_door at_door front_door the_gate my_gate at_gate main_gate",
+    "gate_pe gate_par gate_ke darwaze_pe darwaze_par darwaze_ke darwaje_pe ghar_ke_bahar",
+    "gate_la vaasalla vasalla",
+)
 NEXT_DOOR = Family(
     """neighbour neighbor neighbours neighbors nextdoor next_door guard watchman security
     gatekeeper reception receptionist lobby concierge caretaker""",

@@ -87,6 +87,13 @@ def ask(
     return asyncio.run(understand(text, context, llm, MemoryLedger(CallBudget(10))))
 
 
+def test_a_short_answer_keeps_the_language_of_the_talk() -> None:
+    llm = FakeLlm(reading(Intent.CANCEL))
+    answer = ask("2-4", llm, question=(TemplateRef("ask_slot", {}),))
+    assert (answer.slot, answer.language) == (Slot.AFTERNOON, None)
+    assert llm.sent == []
+
+
 # --- when the LLM is asked ------------------------------------------------------------
 
 

@@ -187,6 +187,7 @@ _CLAIMS = frozenset({"already_booked", "return_already_sent"})
 _DEPENDS_ON = {
     "answer_amount": {WriteOp.PREPAID},
     "answer_amount_online": {WriteOp.PREPAID},
+    "done_prepaid": {WriteOp.PREPAID},
     "answer_not_booked": {WriteOp.REATTEMPT},
 }
 

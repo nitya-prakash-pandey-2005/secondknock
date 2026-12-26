@@ -40,6 +40,7 @@ from secondknock.understanding.answers import (
     what_we_showed,
 )
 from secondknock.understanding.dates import DateOffer, resolve
+from secondknock.understanding.language import detect_language
 from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
@@ -79,7 +80,18 @@ class MessageContext:
 async def understand(
     text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
 ) -> Understanding:
-    text = in_full(text, context.question)
+    full = in_full(text, context.question)
+    return _in_their_words(text, full, await _understand(full, context, provider, ledger))
+
+
+def _in_their_words(text: str, full: str, read: Understanding) -> Understanding:
+    """ "2-4" that we read as "2 se 4 baje" does not make an English talk Hinglish."""
+    return read if full == text else replace(read, language=detect_language(text))
+
+
+async def _understand(
+    text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
+) -> Understanding:
     rules, agreed = _look_for_a_yes(
         text, context.expecting_address, context.today, context.question
     )
@@ -155,11 +167,11 @@ def read_with_rules(
     text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
 ) -> Understanding:
     """The rules, and for the answer to "Shall I book this?" a closer look for a yes."""
-    text = in_full(text, question)
-    rules, agreed = _look_for_a_yes(text, expecting_address, today, question)
-    if agreed is Agreement.PLAIN:
-        return rules
-    return _second_look(text, rules, expecting_address, today, question)
+    full = in_full(text, question)
+    rules, agreed = _look_for_a_yes(full, expecting_address, today, question)
+    if agreed is not Agreement.PLAIN:
+        rules = _second_look(full, rules, expecting_address, today, question)
+    return _in_their_words(text, full, rules)
 
 
 def _second_look(

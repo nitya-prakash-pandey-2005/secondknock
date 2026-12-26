@@ -21,7 +21,7 @@ from secondknock.contracts import (
     Reason,
     Slot,
 )
-from secondknock.decisions.decide import decide, open_conversation
+from secondknock.decisions.decide import decide, on_settled, open_conversation
 from secondknock.understanding.pipeline import read_with_rules
 from secondknock.understanding.short_answers import in_full
 
@@ -59,9 +59,9 @@ def _shown(decision: Decision) -> tuple[str, str]:
 
 
 PARTS = {
-    Slot.MORNING: "1st half|first half|early|10 to 12|between 9 and 11|10-12|subah wala",
-    Slot.AFTERNOON: "2nd half|second half|lunch time|post lunch|2-4|between 1 and 3|lunch ke baad",
-    Slot.EVENING: "after office|office ke baad|late|5-7|between 5 and 7|4 to 6|ऑफिस के बाद",
+    Slot.MORNING: "10|11|1st half|first half|early|10 to 12|between 9 and 11|10-12|subah wala",
+    Slot.AFTERNOON: "lunch|2nd half|second half|lunch time|post lunch|2-4|1 to 3|lunch ke baad",
+    Slot.EVENING: "6|after office|office ke baad|late|5-7|between 5 and 7|4 to 6|ऑफिस के बाद",
 }
 
 
@@ -175,6 +175,153 @@ def test_the_same_address_is_no_riddle(words: str) -> None:
     assert "not_understood" not in _keys(decision)
     assert decision.writes == ()
     assert _keys(decision) == _keys(_reply(WRONG_ADDRESS, "address is correct"))
+
+
+SHALL_WE = _reply(WHICH_PART, "evening")
+RETURN = _reply(REFUSED, "return it")
+NO_MONEY = open_conversation(Reason.COD, Language.EN, BrandPolicy())
+ONLINE = _reply(NO_MONEY, "pay online", CASH_AT_THE_DOOR)
+
+
+@pytest.mark.parametrize(
+    "words",
+    _each(
+        """
+        cancel return|cancel the return|return cancel karo|return cancel kar do|stop the return
+        by mistake|galti se bola|रिटर्न कैंसिल करो|ரிட்டர்ன் கேன்சல் பண்ணுங்க
+        """
+    ),
+)
+def test_cancel_the_return_sends_nothing_back(words: str) -> None:
+    """It was read as "cancel", and that is a yes to a return."""
+    decision = _reply(RETURN, words)
+    assert decision.writes == ()
+    assert _keys(decision) == ["ask_day_slot"]
+
+
+@pytest.mark.parametrize("words", _each("cancel|cancel it|yes return|haan wapas|return kar do"))
+def test_who_repeats_the_return_agrees_to_it(words: str) -> None:
+    assert [write.op.value for write in _reply(RETURN, words).writes] == ["rto"]
+
+
+@pytest.mark.parametrize(
+    "words",
+    _each(
+        """
+        change time|change the day|time change karo|time badal do|koi aur din|kisi aur din
+        some other day|another time|कोई और दिन|வேற நாள்
+        """
+    ),
+)
+def test_another_time_asks_which(words: str) -> None:
+    for asked in (SHALL_WE, WHICH_PART):
+        decision = _reply(asked, words)
+        assert decision.writes == ()
+        assert _keys(decision) == ["ask_day_slot"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "words", "keys"),
+    [
+        (REFUSED, "1", ["ask_day_slot"]),
+        (REFUSED, "first one", ["ask_day_slot"]),
+        (REFUSED, "2", ["detail_return", "confirm"]),
+        (REFUSED, "second one", ["detail_return", "confirm"]),
+        (REFUSED, "wapas", ["detail_return", "confirm"]),
+        (NO_MONEY, "1", ["detail_prepaid", "confirm"]),
+        (NO_MONEY, "dusra", ["ask_day_slot"]),
+        (ONLINE, "kaise karu", ["detail_prepaid", "confirm"]),
+        (ONLINE, "how", ["detail_prepaid", "confirm"]),
+        (WRONG_ADDRESS, "maps link", ["ask_address"]),
+        (WRONG_ADDRESS, "which address do you have", ["ask_address"]),
+        (WRONG_ADDRESS, "abhi bhejta hu", ["ask_address"]),
+    ],
+)
+def test_an_answer_that_only_fits_our_question(
+    asked: Decision, words: str, keys: list[str]
+) -> None:
+    decision = _reply(asked, words, CASH_AT_THE_DOOR)
+    assert decision.writes == ()
+    assert _keys(decision) == keys
+
+
+@pytest.mark.parametrize(
+    "words", _each("gate pe rakh dena|leave it at the door|drop it at my gate")
+)
+def test_a_parcel_without_a_hand_needs_a_person(words: str) -> None:
+    assert _keys(_reply(SHALL_WE, words)) == ["handover"]
+
+
+def test_who_comes_to_the_gate_needs_no_person() -> None:
+    assert "handover" not in _keys(_reply(NOT_REACHED, "kal shaam ko gate pe de dena"))
+
+
+@pytest.mark.parametrize(
+    ("asked", "words", "language"),
+    [
+        (WHICH_PART, "2-4", None),
+        (WHICH_PART, "5 to 7", None),
+        (WHICH_PART, "whole day", Language.EN),
+        (WHICH_PART, "jo bhi ho", Language.HINGLISH),
+        (WHICH_PART, "office ke baad", Language.HINGLISH),
+        (WHICH_PART, "पूरा दिन", Language.HI),
+        (WHICH_PART, "எப்போ வேணும்னாலும்", Language.TA),
+        (WHICH_DAY, "7", None),
+        (WHICH_DAY, "agle monday", Language.HINGLISH),
+        (REFUSED, "ab zaroorat nahi", Language.HINGLISH),
+        (WRONG_ADDRESS, "wahi address", Language.HINGLISH),
+    ],
+)
+def test_the_reply_stays_in_their_language(
+    asked: Decision, words: str, language: Language | None
+) -> None:
+    """We read "2-4" as "2 se 4 baje", and an English talk stays English."""
+    assert read_with_rules(words, False, TUESDAY.date(), asked.replies).language is language
+
+
+# --- after the courier has done it -----------------------------------------------------
+
+
+def _agreed(asked: Decision, context: DecisionContext = CONTEXT) -> Decision:
+    decision = _reply(asked, "yes", context)
+    assert decision.writes
+    return on_settled(decision.state, decision.on_settled)
+
+
+BOOKED = _agreed(SHALL_WE)
+SENT_BACK = _agreed(RETURN)
+SWITCHED = _agreed(ONLINE, CASH_AT_THE_DOOR)
+
+
+@pytest.mark.parametrize("words", _each("change time|time change karna hai|koi aur din"))
+def test_another_time_for_a_booking_asks_what_to_change(words: str) -> None:
+    assert _keys(_reply(BOOKED, words)) == ["ask_what_to_change"]
+
+
+@pytest.mark.parametrize("words", _each("cancel return|return cancel karo|galti se bola"))
+def test_only_a_person_can_take_a_return_back(words: str) -> None:
+    decision = _reply(SENT_BACK, words)
+    assert decision.writes == ()
+    assert _keys(decision) == ["handover"]
+
+
+@pytest.mark.parametrize(
+    "words", _each("where is the link|link kahan hai|upi id|how to pay|pay online|gpay karunga")
+)
+def test_an_order_is_switched_to_online_once(words: str) -> None:
+    """A second switch would be a second write of the same thing."""
+    decision = _reply(SWITCHED, words, CASH_AT_THE_DOOR)
+    assert _keys(decision) == ["done_prepaid", "ask_day_slot"]
+    shown = _reply(decision, "kal shaam", CASH_AT_THE_DOOR)
+    assert _keys(shown) == ["detail_reattempt", "confirm"]
+    for yes in ("haan", "yes, i will pay by upi"):
+        writes = _reply(shown, yes, CASH_AT_THE_DOOR).writes
+        assert [write.op.value for write in writes] == ["reattempt"]
+
+
+@pytest.mark.parametrize("words", _each("link nahi aaya|link not received|no link|लिंक नहीं आया"))
+def test_a_missing_link_needs_a_person(words: str) -> None:
+    assert _keys(_reply(SWITCHED, words, CASH_AT_THE_DOOR)) == ["handover"]
 
 
 def test_a_stop_is_never_rewritten() -> None:

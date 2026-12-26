@@ -189,12 +189,16 @@ async def test_online_payment_is_not_claimed_before_the_courier_has_it(shops: Op
         shop.faults(always(Fault.RATE_LIMIT))
         assert await shop.say(conversation, "yes") == [RECEIVED]
         await shop.say(conversation, "tomorrow evening")
-        [answer] = await shop.say(conversation, "How much do I have to pay?")
-        assert answer == f"{RECEIVED}\n{ASK_TOMORROW}"
+        for asks in ("How much do I have to pay?", "where is the link"):
+            [answer] = await shop.say(conversation, asks)
+            assert answer == f"{RECEIVED}\n{ASK_TOMORROW}"
         shop.faults()
         await shop.worker(passes=2)
         answers = await shop.say(conversation, "How much do I have to pay?")
         assert answers[-1].startswith(said("answer_amount_online"))
+        [answer] = await shop.say(conversation, "where is the link")
+        assert answer.startswith(said("done_prepaid"))
+        assert [op for op, _ in shop.done] == ["payment-mode"]
 
 
 async def test_no_booking_is_denied_while_one_is_in_doubt(shop: Shop) -> None:

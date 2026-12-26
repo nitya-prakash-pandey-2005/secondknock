@@ -101,6 +101,10 @@ ASKED = {
         "எத்தனை மணிக்கு வரும்?",
     ],
     Question.CALL: [
+        "driver ka number do",
+        "tell me the driver's phone number",
+        "delivery boy ka number do",
+        "ड्राइवर का नंबर दो",
         "will he call me?",
         "will someone call me before coming",
         "can you call before you come?",

@@ -11,10 +11,16 @@ from secondknock.understanding.language import detect_language
         ("Sorry sir, it is 400021", Language.EN),
         ("Yes, that is correct", Language.EN),
         ("sounds good", Language.EN),
+        ("can you tell me the time", Language.EN),
+        ("forget it", Language.EN),
+        ("other than sunday", Language.EN),
+        ("naalaikku than", Language.TA),
         ("5 pm is fine", Language.EN),
         ("kal shaam ko bhej do", Language.HINGLISH),
         ("Sorry, 400021 hai", Language.HINGLISH),
         ("evening mein aana please", Language.HINGLISH),
+        ("50 rupees off do tab lunga", Language.HINGLISH),
+        ("nahi lena", Language.HINGLISH),
         ("haan", Language.HINGLISH),
         ("कल शाम को", Language.HI),
         ("कल delivery कर दो please", Language.HI),
@@ -28,6 +34,8 @@ def test_language_and_script(text: str, language: Language) -> None:
     assert detect_language(text) is language
 
 
-@pytest.mark.parametrize("text", ["STOP", "ok", "OK 👍", "400021", "", "???", "yes", "cancel"])
+@pytest.mark.parametrize(
+    "text", ["STOP", "ok", "OK 👍", "400021", "", "???", "yes", "cancel", "10 percent off do"]
+)
 def test_text_that_says_nothing_about_language(text: str) -> None:
     assert detect_language(text) is None

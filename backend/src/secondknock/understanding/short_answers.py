@@ -30,13 +30,14 @@ _PART_OF_THE_DAY = _table(
     """
     morning: 1st half | first half | forenoon | early | early slot | first slot | subah wala
     afternoon: 2nd half | second half | lunch time | lunch ke time | lunch break | post lunch
-    afternoon: lunch ke baad | lunch time me | dopahar wala
+    afternoon: lunch | lunch ke baad | lunch time me | dopahar wala
     evening: after office | after office hours | after work | office ke baad | kaam ke baad | late
     evening: late slot | last slot | office se aane ke baad | shaam wala | ऑफिस के बाद
     anytime: any | anything | anything is fine | any is fine | whole day | whole day available
     anytime: full day | full day available | all day | available all day | home all day
     anytime: i am home all day | i am available whole day | jo bhi ho | jo bhi | koi bhi
     anytime: koi bhi chalega | koi bhi time | koi sa bhi | koi bhi slot | jab aap chaho
+    anytime: kuch bhi | kuch bhi chalega
     anytime: jab aap chahe | jab chaho | din bhar | din bhar ghar pe hu | poora din | pura din
     anytime: poora din ghar pe hu | pura din ghar pe hu | poora din ghar par hu | sab chalega
     anytime: eppo venumna | eppo venumna vaanga | eppo vena vaanga | eppo vena | full ah free
@@ -68,28 +69,115 @@ _NOT_WANTED = _table(
 )
 _SAME_ADDRESS = _table(
     """
+    address is correct: same as before | same as earlier | purana wala | pehle wala
     address is correct: same | same address | same hai | address same hai | address is same
     address is correct: same address only | wahi address | wahi hai | wahi pata | address wahi hai
     address is correct: pata wahi hai | no change | no change in address
     address is correct: address me koi change nahi
-    address is correct: वही पता | वही है | वही एड्रेस | पता वही है | adhe address | adhe address dhan
+    address is correct: वही पता | वही है | वही एड्रेस | पता वही है | adhe address
+    address is correct: adhe address dhan
     address is correct: அதே அட்ரஸ் | அதே முகவரி
     """
+)
+# They want to send something else first, or to hear which address we have. We name none.
+_ADDRESS_FOLLOWS = _table(
+    """
+    my address is wrong: maps link | map link | google map link | google maps link | location link
+    my address is wrong: location bheju | location share karu | should i send location | location
+    my address is wrong: abhi bhejta hu | abhi bhejti hu | bhejta hu | sending now | sending it now
+    my address is wrong: which address you have | which address do you have | address kya hai
+    my address is wrong: what address do you have | what address you have | what is the address
+    my address is wrong: kaunsa address hai | konsa address hai | aapke paas kaunsa address hai
+    """
+)
+# They want another day than the one we talk about, and do not say which.
+_ANOTHER_TIME = _table(
+    """
+    not tomorrow: change | change it | change time | change the time | change day | change the day
+    not tomorrow: change date | change the date | change slot | change the slot | time change
+    not tomorrow: date change
+    not tomorrow: time change karo | time change kar do | time change karna hai | time badal do
+    not tomorrow: date change karo | date change kar do | date change karna hai | din badal do
+    not tomorrow: different time | different day | another time | another day | another date
+    not tomorrow: other day
+    not tomorrow: other time | some other day | some other time | any other day | koi aur din
+    not tomorrow: koi aur time
+    not tomorrow: kisi aur din | koi dusra din | koi doosra din | doosre din | dusre din
+    not tomorrow: aur kisi din
+    not tomorrow: vera naal | vera time | टाइम बदल दो | दिन बदल दो | कोई और दिन | किसी और दिन
+    not tomorrow: வேற நாள் | வேற டைம் | வேறு நாள்
+    """
+)
+# "Cancel" alone repeats the wish. "Cancel the return" takes it back.
+_NO_RETURN = _table(
+    """
+    return mat karo: cancel return | cancel the return | cancel my return | return cancel
+    return mat karo: cancel return request | cancel the return request | stop the return
+    return mat karo: return cancel karo | return cancel kar do | return cancel karna hai
+    return mat karo: return cancel kardo | return cancel pannunga | return ah cancel pannunga
+    return mat karo: रिटर्न कैंसिल करो | रिटर्न कैंसिल कर दो | रिटर्न कैंसल कर दो
+    return mat karo: ரிட்டர்ன் கேன்சல் பண்ணுங்க
+    no: by mistake | mistake | my mistake | said by mistake | typed by mistake | oops | wrong button
+    no: galti se bola | galti se likha | galti se likh diya | galti ho gayi | गलती से लिखा
+    """
+)
+_NO_LINK = _table(
+    """
+    talk to agent: link nahi aaya | link nahi mila | link abhi tak nahi aaya | no link
+    talk to agent: link not received | link not working | link nahi chal raha
+    talk to agent: link not yet received
+    talk to agent: i didnt get the link | didnt get link | did not get the link | link didnt come
+    talk to agent: link varala | link vandhu illa | लिंक नहीं आया | लिंक नहीं मिला | லிங்க் வரல
+    """
+)
+_HOW_TO_PAY = _table(
+    """
+    upi id?: how | how to pay | how do i pay | how will i pay | how can i pay | is it safe
+    upi id?: kaise | kaise karu | kaise karna hai | kaise pay karu | kaise pay karna hai
+    upi id?: eppadi | eppadi pay pannanum | कैसे | कैसे करना है | எப்படி
+    """
+)
+# The first and the second thing that the question offers.
+_DELIVER_OR_RETURN = _table(
+    """
+    deliver it: 1 | first | first one | 1st | 1st one | option 1 | pehla | pehla wala | पहला
+    return it: 2 | second | second one | 2nd | 2nd one | option 2 | dusra | doosra | dusra wala
+    return it: दूसरा | wapas | vapas | wapas lo | wapas le lo | वापस
+    """
+)
+_ONLINE_OR_CASH = _table(
+    """
+    pay online: 1 | first | first one | 1st | 1st one | option 1 | pehla | pehla wala | पहला
+    cash: 2 | second | second one | 2nd | 2nd one | option 2 | dusra | doosra | dusra wala
+    cash: दूसरा
+    """
+)
+_FOR_THE_ADDRESS = frozenset(
+    {"open_address", "open_address_house", "open_address_landmark", "ask_address"}
 )
 _BY_QUESTION: tuple[tuple[frozenset[str], dict[str, str]], ...] = (
     (frozenset({"ask_slot", "ask_day_slot"}), _PART_OF_THE_DAY),
     (frozenset({"ask_day", "ask_day_slot"}), _DAY),
     (frozenset({"open_refused", "ask_deliver_or_return"}), _NOT_WANTED),
+    (frozenset({"open_refused", "ask_deliver_or_return"}), _DELIVER_OR_RETURN),
+    (frozenset({"open_cod", "ask_payment_or_day"}), _ONLINE_OR_CASH),
+    (_FOR_THE_ADDRESS, _SAME_ADDRESS),
+    (_FOR_THE_ADDRESS, _ADDRESS_FOLLOWS),
     (
-        frozenset({"open_address", "open_address_house", "open_address_landmark", "ask_address"}),
-        _SAME_ADDRESS,
+        frozenset({"detail_reattempt", "ask_slot", "done_reattempt", "already_booked"}),
+        _ANOTHER_TIME,
     ),
+    (frozenset({"detail_return", "done_return", "return_already_sent"}), _NO_RETURN),
+    (frozenset({"detail_prepaid", "done_prepaid"}), _HOW_TO_PAY),
+    (frozenset({"done_prepaid"}), _NO_LINK),
 )
 
 _HOURS = re.compile(
     r"(?:between |from )?(\d{1,2})(?:[:.]00)? ?(?:-|–|to|and|se|aur|से|और) ?(\d{1,2})(?:[:.]00)?"
     r"(?: (?:ke beech|ke bich|tak|ke beech me|के बीच|तक))?"
 )
+# From four on: "2" could also be the second part of the day.
+_HOUR = re.compile(r"[4-9]|1[0-2]")
 _DATE = re.compile(r"(\d{1,2})(?: (?:ko|tarikh|tareekh|tarikh ko|को|तारीख))?")
 
 
@@ -105,6 +193,8 @@ def in_full(text: str, question: Sequence[TemplateRef]) -> str:
         first, last = (int(hour) for hour in hours.groups())
         if 1 <= first <= 12 and 1 <= last <= 12:
             return f"{first} se {last} baje"
+    if "ask_slot" in asked and _HOUR.fullmatch(short):
+        return f"{short} baje"
     if "ask_day" in asked and (day := _DATE.fullmatch(short)) and 1 <= int(day[1]) <= 31:
         return f"{int(day[1])}th"
     return text

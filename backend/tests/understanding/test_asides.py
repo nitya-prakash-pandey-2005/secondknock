@@ -57,6 +57,7 @@ naalaikku solren|veetla kettu solren|theriyala|busy ah iruken|konjam time kudung
 AWAY = """
 I am not at home|im not home|not at home|nobody at home|no one is at home|I am out of station
 out of station|sorry, I am out of town|I am outside right now|travelling|I am travelling
+I will not be home|nobody will be home|ghar pe nahi rahunga|not this week|is hafte nahi
 I am at work|at work|I am in office|I am on leave|not available
 ghar pe nahi hu|main ghar par nahi hoon|abhi ghar pe nahi hu|ghar pe koi nahi hai
 main bahar hu|abhi bahar hoon|bahar gaya hu|gaon gaya hu|gaon me hu|office me hu
@@ -70,10 +71,13 @@ I am at home|I'm home now|I was not at home|I was at work|I was out|I was sleepi
 ghar pe hu|main ghar pe hi hu|main ghar pe nahi tha|main bahar tha|office me tha|so raha tha
 घर पर हूँ|मैं घर पर नहीं था|मैं बाहर था
 naan veetla iruken|veliya irundhen|வீட்ல இருக்கேன்|வெளிய இருந்தேன்
+acha, mera phone band tha|oh my phone was off
 mera phone band tha|phone switched off tha|my phone was switched off|phone silent pe tha
 sorry, I missed the call
 call miss ho gaya|phone nahi utha paya|network nahi tha|no signal here
 battery dead
+main ghar pe hi tha|mai to ghar pe hi tha|acha acha|because I was at work
+quality kharab hai|quality was bad|price zyada tha|the size is wrong|colour accha nahi hai
 phone off la irundhuchu|மொபைல் ஆஃப்ல இருந்துச்சு|मेरा फोन बंद था
 as you wish|you decide|up to you|aap dekh lo|aap bata do|aap hi bata do|jaisa aap chahe|आप देख लो
 urgent|urgent hai|very urgent|asap|as soon as possible|jaldi|jaldi karo|right now
@@ -87,9 +91,12 @@ def _each(*tables: str) -> list[str]:
     return [one for one in found if one]
 
 
+def _read(asked: Decision, words: str) -> Understanding:
+    return read_with_rules(words, False, TUESDAY.date(), asked.replies)
+
+
 def _answer(asked: Decision, words: str) -> tuple[list[str], int]:
-    state, question = asked.state, asked.replies
-    decision = decide(state, read_with_rules(words, False, TUESDAY.date(), question), CONTEXT)
+    decision = decide(asked.state, _read(asked, words), CONTEXT)
     return [ref.key for ref in decision.replies], len(decision.writes)
 
 
@@ -97,7 +104,25 @@ def _answer(asked: Decision, words: str) -> tuple[list[str], int]:
 def test_not_now_gets_time_and_no_booking(words: str) -> None:
     assert aside(words) is Aside.NOT_NOW
     assert _answer(WHICH_DAY, words) == (["slot_later"], 0)
-    assert _answer(SHALL_WE, words) == (["slot_later"], 0)
+    assert _answer(SHALL_WE, words) == (["slot_later", "detail_reattempt", "confirm"], 0)
+
+
+@pytest.mark.parametrize(
+    "words", ["ek minute", "let me ask my wife", "wait", "sochne do", "ok but not sure"]
+)
+def test_a_yes_after_a_pause_still_books(words: str) -> None:
+    """They ask at home, and some minutes later they write "haan"."""
+    later = decide(SHALL_WE.state, _read(SHALL_WE, words), CONTEXT)
+    assert later.writes == ()
+    assert SHALL_WE.state.pending
+    [booked] = decide(later.state, _read(later, "haan"), CONTEXT).writes
+    assert booked == SHALL_WE.state.pending.writes[0]
+
+
+def test_a_pause_before_a_return_shows_the_return_again() -> None:
+    refused = open_conversation(Reason.REFUSED, Language.EN, BrandPolicy())
+    shown = decide(refused.state, _read(refused, "return it"), CONTEXT)
+    assert _answer(shown, "wait") == (["detail_return", "confirm"], 0)
 
 
 @pytest.mark.parametrize("words", _each(AWAY))
@@ -215,6 +240,7 @@ i will pay cash|i have the cash
 cash is ready now|paisa ready hai|कैश तैयार है|kaasu ready|cash iruku|காசு ரெடி
 """
 NO_CASH = """
+paise nahi the us din|no cash that day
 cash nahi hai|abhi cash nahi hai|mere paas abhi cash nahi hai|cash nahi tha|itna cash nahi hai
 no cash|no cash now
 I don't have cash|I dont have cash now|cash not ready yet|change nahi hai|paise nahi the

@@ -76,7 +76,7 @@ _BESIDE = folded_set(
     with by on for of some more will shall ill ok okay okk k yes haan han haa ha hmm hm mm oh
     please pls plz sorry sir madam maam now right still yet today while time once after first
     ask asking wife husband mother father mom mum dad parents family brother sister home house
-    office work someone everyone going need want have not_sure
+    office work someone everyone going need want have not_sure but lekin magar
     mai main mein me mera meri mere hum ham hame mujhe zara thoda thodi thode der ek 1 2 5 10 15
     20 30 do dijiye de dedo chahiye lagega padega padegi abhi aabhi baad badme bad ji bhai bhaiya
     yaar acha accha achha theek thik hu hun hoon hoo h hai hain ho raha rahi rahe hua ke ki ka ko
@@ -117,11 +117,12 @@ _LONGEST = 14
 _NOW = r"(?:abhi|now|right now|currently|at the moment|ippo|ippa|अभी|இப்போ|இப்ப)"
 _SOFTLY = (
     r"(?:sorry|actually|sir|madam|bhai|bhaiya|ji|ok|okay|hi|hello|no|nahi|haan|yes|i think|but"
+    r"|oh|so|because|acha|accha|achha|arre|are|kyunki|kyuki|अच्छा|अरे|क्योंकि"
     r"|सॉरी|सर|भाई|जी|नहीं|हाँ|हां)"
 )
 _ME = (
     r"(?:i am|i m|im|we are|am|i will be|main|mai|mein|me|mei|hum|ham|hum log|naan|nan|na|naanga"
-    r"|मैं|मै|हम|हम लोग|நான்|நாங்க|நாங்கள்)"
+    r"|मैं|मै|हम|हम लोग|நான்|நாங்க|நாங்கள்)(?: (?:to|तो))?"
 )
 _BE = r"(?:hu|hun|hoon|hoo|h|hai|hain|hua hu|hua hoon|हूँ|हूं|हैं|है)"
 _IN = r"(?:me|mein|mai|main|m|pe|par|p|में|मे|पर|पे)"
@@ -147,6 +148,11 @@ _AWAY = _whole(
     r"|out of (?:station|town|city)|outside|away(?: from home)?|travelling|traveling"
     r"|on (?:a )?(?:leave|vacation|holiday|trip))",
     rf"{_ME} (?:{_NOW} )?(?:out|(?:at|in) (?:the |my |a )?{_SOMEWHERE})",
+    r"(?:(?:i|we) )?(?:will not|wont|cant|cannot) be (?:at )?(?:home|there|available)"
+    r"|(?:nobody|no one|noone) will be (?:at )?(?:home|there|available)",
+    rf"(?:{_ME} )?{_HOME_IN_HINDI} (?:(?:koi|कोई) )?{_NONE_IN_HINDI}"
+    r" (?:rahunga|rahungi|rahenge|hounga|hoga|honge|milunga|milungi|रहूंगा|रहूंगी|रहेंगे|होगा)",
+    rf"not this week|(?:is|iss|इस) (?:hafte|week|हफ्ते) {_NONE_IN_HINDI}",
     r"at work|(?:there is |theres )?(?:nobody|no one|noone) (?:is )?(?:at )?(?:home|there)",
     rf"(?:{_ME} )?(?:{_NOW} )?{_HOME_IN_HINDI} (?:{_NOW} )?(?:(?:koi|कोई) )?(?:{_NONE_IN_HINDI}"
     rf"(?: {_BE})?|{_BE} {_NONE_IN_HINDI})",
@@ -175,7 +181,8 @@ _OFF = (
 _HEARD = _whole(
     # At home, or why they were not.
     rf"(?:{_ME} )?(?:{_NOW} )?(?:at |in )?(?:my )?home",
-    rf"(?:{_ME} )?(?:{_NOW} )?{_HOME_IN_HINDI} (?:(?:hi|ही) )?{_BE}",
+    rf"(?:{_ME} )?(?:{_NOW} )?{_HOME_IN_HINDI} (?:(?:hi|ही) )?"
+    rf"(?:{_BE}|{_WAS_IN_HINDI}(?: (?:us din|us time|pura din|poora din|din bhar))?)",
     rf"(?:{_ME} )?(?:{_NOW} )?{_HOME_IN_TAMIL} (?:(?:than|dhaan|thaan|dhan|தான்) )?"
     rf"{_I_AM_IN_TAMIL}",
     r"(?:i|we) (?:was|were|wasnt|werent) (?:not )?(?:(?:at|in) )?(?:the |my |a )?(?:home|out"
@@ -218,7 +225,17 @@ _HEARD = _whole(
     r"|guard|watchman|gharwalo|gharwalon|ghar walo|ghar walon|kisi aur|kisi|bachche|bachcho|maine"
     r"|मम्मी|पापा|गार्ड|घरवालों|मैंने|किसी)(?: (?:ne|ने))? )?(?:(?:galti|galati|गलती) (?:se|से) )?"
     r"(?:mana|refuse|reject|मना|रिफ्यूज) (?:kar|kr|कर) (?:diya|diye|di|दिया)(?: (?:tha|था))?",
-    r"hmm+|hm|oh|ohh|oho|acha|accha|ok so|i see|हम्म|ம்ம்",
+    # What they did not like. Whether they want it is still our question.
+    r"(?:(?:the|its|iska|iski|is ka|is ki|इसका|इसकी) )?"
+    r"(?:quality|price|rate|size|colou?r|क्वालिटी|साइज|कलर|रेट|प्राइस)"
+    r" (?:(?:is|was|bahut|bohot|very|too|so|बहुत) )*"
+    r"(?:not (?:good|right|ok)|bad|poor|wrong|high|costly|small|big|kharab|zyada|jyada|galat"
+    r"|mehenga|mehnga|chota|bada|(?:theek|thik|sahi|acha|accha|achhi|acchi) nahi"
+    r"|खराब|ज़्यादा|ज्यादा|गलत|महंगा|छोटा|बड़ा)"
+    rf"(?: (?:{_BE}|{_WAS_IN_HINDI}))?",
+    r"(?:please |pls )?(?:dont be late|come on time|be on time)(?: (?:please|pls))?",
+    r"(?:late|der) (?:mat|na) (?:karna|hona|aana)|(?:time|samay) (?:pe|par|se) (?:aana|aa jana)",
+    r"hmm+|hm|oh|ohh|oho|acha|accha|ok so|i see|i understand|samajh (?:gaya|gayi)|हम्म|ம்ம்",
 )
 _MONEY = r"(?:cash|kaish|nakad|paisa|paise|paisey|money|kaasu|kasu|panam|कैश|नकद|पैसा|पैसे|காசு|பணம்|கேஷ்)"
 _READY = r"(?:ready|taiyar|taiyaar|tayar|arranged?|available|रेडी|तैयार|ரெடி)"
@@ -227,7 +244,8 @@ _FOR_CASH = (
     r"|घर (?:पर|पे|में)|enkitta|en kitta) )*"
 )
 _AFTER_CASH = (
-    r"(?: (?:isliye|that time|at that time|then|us time|us samay|ab|abhi|now|right now|today|sir"
+    r"(?: (?:isliye|that time|at that time|then|us time|us samay|us din|that day"
+    r"|tab|ab|abhi|now|right now|today|sir"
     r"|bhai|only|hi|yet|ippo|ippa|अभी|இப்போ))*"
 )
 _CASH = re.compile(
@@ -276,7 +294,7 @@ _HURRY = folded_set(
 )
 _BESIDE_HURRY = folded_set(
     """
-    very right its it is this i am in need please pls plz sir madam bhai bhaiya ji yaar as possible
+    very right its it is this i am in need se please pls plz sir madam bhai bhaiya ji yaar as
     possible and really so want hurry hai h he bahut bohot zara thoda karo kariye kijiye kar do
     mujhe hume है बहुत करो कीजिए मुझे जी भाई सर romba konjam venum pannunga ரொம்ப கொஞ்சம் வேணும்
     """

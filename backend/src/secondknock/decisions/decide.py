@@ -143,6 +143,11 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         # The outbox keeps trying the old writes, so a new wish builds on top of them.
         in_flight = state.pending.writes if state.pending else ()
         state = replace(record(state, in_flight), pending=None)
+    lead: Replies = ()
+    if WriteOp.PREPAID in asked and state.facts.prepaid:
+        # "Where is the link?" A second switch would change nothing at the courier.
+        u, asked = _without_prepaid(u), asked - {WriteOp.PREPAID}
+        lead = (TemplateRef("done_prepaid"),)
     if u.question is Question.THANKS and not asked and state.lifecycle in _ENDED:
         return Decision(state, replies=(TemplateRef("answer_thanks"),))
     if state.facts.cancel:
@@ -156,7 +161,7 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _with_the_hour(_write(plan.state, state.pending.writes, ctx), u)
 
     # 3. Cancelling.
-    lead = (*_answer(state, u, ctx), *_lead(u, ctx.policy))
+    lead = (*lead, *_answer(state, u, ctx), *_lead(u, ctx.policy))
     if WriteOp.RTO in asked:
         if u.needs_clarification or len(asked) > 1:
             # What was proposed before no longer counts, so a "yes" to this is no yes to that.
@@ -178,7 +183,7 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
 
     # 6. Messages without a request.
     if u.aside is Aside.NOT_NOW and _may_wait(state):
-        return _ask(state, (*lead, TemplateRef("slot_later")))
+        return _wait(state, lead)
     if u.aside is Aside.CASH and state.lifecycle is Lifecycle.AWAITING_CUSTOMER:
         # They pay at the door, so only the day is missing.
         return _ask_next(state, ctx, lead, wants_parcel=True)
@@ -289,6 +294,22 @@ def _may_wait(state: ConversationState) -> bool:
     """ "No delivery day is booked yet" is true, and the day is what we were asking for."""
     is_open = state.lifecycle in (Lifecycle.AWAITING_CUSTOMER, Lifecycle.AWAITING_CONFIRMATION)
     return is_open and not is_booked(state) and not expects_address(state)
+
+
+def _wait(state: ConversationState, lead: Replies) -> Decision:
+    """They ask at home first. A yes some minutes later still finds what it agrees to."""
+    if WriteOp.REATTEMPT in pending_ops(state) or not state.pending:
+        lead = (*lead, TemplateRef("slot_later"))
+    if state.lifecycle is Lifecycle.AWAITING_CONFIRMATION and state.pending:
+        return _propose(state, state.pending.writes, lead)
+    return _ask(state, lead)
+
+
+def _without_prepaid(u: Understanding) -> Understanding:
+    rest = u.intents - {Intent.PREPAID}
+    if rest:
+        return replace(u, intents=rest)
+    return replace(u, intents=frozenset({Intent.UNKNOWN}), aside=Aside.HEARD)
 
 
 def _pays_at_the_door(state: ConversationState, ctx: DecisionContext) -> bool:
