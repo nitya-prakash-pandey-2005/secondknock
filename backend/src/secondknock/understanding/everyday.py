@@ -16,8 +16,10 @@ go: book proceed finalize finalise confirm confirming lock schedule save process
 go: register note fix
 bring: send deliver bring come comes dispatch
 change: change switch update convert
-not: not no dont never wont cant didnt isnt arent
-trouble: problem problems issue issues worry worries objection objections doubt wrong tension
+not: not dont never wont cant didnt isnt arent
+no: no
+trouble: problem problems issue issues worry worries objection objections doubt tension
+wrong: wrong
 late: late delay forget miss
 want: want need
 back: back
@@ -91,7 +93,8 @@ back: wapas wapis wapasi wapsi
 turnback: cancel kainsal kansal radd return ritarn lauta lautao lautado lautana
 nahi: nahi nahin nai mat nhi
 late: der deri late bhoolna bhulna bhoolo bhool bhul miss
-trouble: dikkat problem prablam pareshani tension tenshan issue etraaz aitraz samasya baat galat
+trouble: dikkat problem prablam pareshani tension tenshan issue etraaz aitraz samasya baat
+wrong: galat
 trouble: fikar chinta harz taklif gadbad
 any: koi kisi kuch
 want: chahiye chahie
@@ -181,7 +184,8 @@ dont: pannaadhinga pannidaadhinga pannaadheenga aagaadhinga pannaadhe pannaadha 
 dont: anuppaadheenga anuppaadhe anuppaadha kudukkaadhinga kudukaadhe varaadhinga varaadhe
 dont: vaangaadhinga podaadhinga podaadhe seiyaadhinga seyyaadhinga maathaadhinga
 late: late thaamadham miss
-trouble: problem prachanai prachana pirachanai pirachinai kavalai thappu thavaru piraplam
+trouble: problem prachanai prachana pirachanai pirachinai kavalai piraplam
+wrong: thappu thavaru
 want: venum vendum venu
 back: thiruppi thirumba thirupi
 turnback: cancel kensal kaansal raththu return ritarn
@@ -271,8 +275,13 @@ seller: sellar sellarukku virpanaiyaalar
 # these words together, although alone they may say something else.
 TOGETHER = """
 thanks: थैंक यू | தேங்க் யூ | dhank yu
-fine: <trouble> ~ <unwanted> | <trouble> ~ <nahi> | <not> ~ <trouble>
+fine: <trouble> <unwanted> | <trouble> <nahi> | <trouble> to <nahi> | <trouble> bhi <nahi>
+fine: <not> <trouble> | <not> a <trouble> | <not> an <trouble> | <not> be a <trouble>
+fine: <not> be an <trouble> | <no> <trouble> | <no> such <trouble> | <no> <any> <trouble>
+fine: not <wrong> | nothing <wrong> | <wrong> <nahi> | <wrong> to <nahi> | kuch bhi <wrong> <nahi>
+fine: kuch <wrong> <nahi>
 fine: <any> ~ <trouble> ~ <nahi> | <not> ~ <any> ~ <trouble> | <nahi> koi <trouble>
+small: <no> <late>
 small: <late> ~ <unwanted> | <not> ~ <late> | mat ~ <late> | <late> ~ <nahi> | <late> <dont>
 small: <late> ~ <go> ~ <nahi> | <late> ~ <nahi> ~ <go> | marakkaadhinga | marandhudaadhinga
 small: this time | is baar | iss baar | indha thadava | indha dhadava | indha vaati | indha murai
@@ -320,6 +329,7 @@ fine: i am good with | im good with | i am fine with | im fine with | we are goo
 fine: we are fine with | im good to | i am good to
 other: <cash> ~ <bring> | <cash> ~ <go> | <bring> ~ <cash>
 turnback: <back> ~ <bring> | <bring> ~ <back> | take ~ back | <not> ~ <want>
+turnback: <no> <want>
 turnback: nahi chahiye | nahi hi chahiye | chahiye nahi | chahiye hi nahi | nahi lena | nahi leni
 turnback: lena nahi | leni nahi | lena hi nahi | <bring> <unwanted> | <back> eduthukonga
 turnback: <back> eduthukkonga | <turnback> to ~ seller | <turnback> to ~ shop
@@ -335,6 +345,7 @@ turnback: <turnback> to ~ company | <turnback> to ~ store | <turnback> to ~ send
 turnback: le <go_on> | <back> le <go_on> | <back> ~ <go> | <turnback> ~ <want> | <back> <aux>
 turnback: <turnback> ~ <bring> | <turnback> ~ <go> <bring> | <turnback> ~ <go> <aux>
 turnback: dont ~ want ~ it | <back> <go_on> | <back>
+kept: <no> <turnback>
 kept: <turnback> ~ <unwanted> | <not> ~ <turnback> | mat ~ <turnback> | <turnback> ~ <nahi>
 other: <turnback> ~ <nahi> ~ <want>
 kept: <turnback> <dont>

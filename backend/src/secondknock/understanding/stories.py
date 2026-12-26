@@ -61,6 +61,7 @@ _HAS_IT = _any(
     | (?:receive|recieve|recive|received|deliver|delivered|delivery) (?:ho|kar|kr) {_CAME}
     | {_THING} ~ (?:pahunch|pohoch|pahuch|pohuch|aa|le) {_CAME}
     | (?:i|we) got (?:the|my|our) {_THING} | got it (?:already|yesterday)
+    | (?:already|i have|we have) got (?:it|the {_THING}|my {_THING})
     | (?:delivered|received) hai | mere (?:paas|pass) (?:hai|aa {_CAME})
     | मिल (?:गया|गयी|गई|गए|चुका|चुकी) | {{THING}} ~ (?:आ गया|आ चुका|ले लिया|पहुंच गया)
     | (?:रिसीव|डिलीवर|डिलिवर|डिलीवरी|डिलिवरी) (?:हो|कर) (?:गया|गई|गयी|लिया|ली|चुका|चुकी)

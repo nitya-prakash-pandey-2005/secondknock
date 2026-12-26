@@ -3,6 +3,9 @@
 "3-5" after "which part of the day?" is a time, and anywhere else it can be anything. So a whole
 message is written out in full before the rules read it. Nothing in here is a yes, and what we
 make of an answer is still shown to the customer before anything is booked.
+
+Three phrases are rewritten after every question, because word by word they say the opposite or
+something else: "cancel the return", "the address is right send it tomorrow" and "302 not 203".
 """
 
 import re
@@ -110,6 +113,9 @@ _ANOTHER_TIME = _table(
 )
 _NO_RETURN = _table(
     """
+    wait: mat bhejo | mat bhejna | mat bhejiye | dont send | dont send it
+    wait: मत भेजो | मत भेजना | मत भेजिए
+    wait: venam | venaam | vendam | vendaam | venda | வேண்டாம் | வேணாம்
     wait: no need | not necessary | zaroorat nahi | jarurat nahi | koi zaroorat nahi
     no: keep it | i will keep it | ill keep it | rakhna hai | mujhe rakhna hai | rakh lunga
     no: by mistake | mistake | my mistake | said by mistake | typed by mistake | oops | wrong button
@@ -183,6 +189,8 @@ _BY_QUESTION: tuple[tuple[frozenset[str], dict[str, str]], ...] = (
 # return it" take it back, and there the same words must never count as a yes.
 _CANCEL = r"(?:cancel|cancle|cansel|cancell?ed|stop|कैंसिल|कैंसल|केंसल|கேன்சல்)"
 _RETURN = r"(?:return|returns|returning|रिटर्न|ரிட்டர்ன்|ரிட்டன்)"
+_NO = r"(?:nahi|nahin|nhi|nai|नहीं|नही)"
+_NEED = r"(?:zaroorat|zarurat|jaroorat|jarurat|need|ज़रूरत|ज़रूरत|जरूरत)"
 _DO = (
     r"(?: (?:karo|kar do|kardo|krdo|kr do|kar dijiye|kar dena|karna hai|karna|karwa do|pannunga"
     r"|pannidunga|करो|कर दो|कर दीजिए|करना है|பண்ணுங்க|பண்ணிடுங்க))?"
@@ -196,12 +204,53 @@ _NO_MORE_RETURN = re.compile(
     r"|(?:don['’]?t|do not|didn['’]?t|did not|never) (?:want|need|wish|wanna|ask|asked|say|said)"
     r"(?:(?: (?:to|for|a|the|any|you))* (?:return|returning|send (?:it )?back)"
     r"|(?: (?:it|this|that|to|be))+ (?:returned|sent back))(?: (?:it|this))?"
+    r"|no need (?:to|for|of)(?: (?:a|the|any))? (?:return|send (?:it )?back)(?: (?:it|this))?"
+    rf"|{_RETURN} (?:(?:is|was) )?(?:not |isnt |isn['’]t )(?:needed|required|necessary)"
+    rf"|(?:{_RETURN}|wapas|vapas|वापस)(?: (?:ki|ke|ka|karne ki|bhejne ki|की|करने की|भेजने की))?"
+    rf" (?:(?:koi|कोई) )?(?:{_NEED} {_NO}|{_NO} (?:chahiye|चाहिए|चाहिये))"
+    rf"|{_RETURN} (?:rok|roko|rokna|रोक|रोको|hold)(?: (?:do|dijiye|karo|kar do|दो|दीजिए|करो))?"
+    r"|(?:hold|pause) (?:the )?return"
     r"|(?:return|ரிட்டர்ன்|ரிட்டன்) (?:ah )?(?:venam|vendam|vendaam|venda|pannadhinga|pannathinga"
     r"|pannadheenga|pannatheenga|வேண்டாம்|வேணாம்|பண்ணாதீங்க|பண்ண வேண்டாம்)"
     r")(?!\w)",
     re.IGNORECASE,
 )
 
+# People type no full stop: "address sahi hai kal bhej do" is two sentences.
+_ADDRESS_IS_RIGHT = re.compile(
+    r"(?<!\w)(?:"
+    r"(?:address|adress|addres|addr|pata|पता|एड्रेस|अड्रेस)"
+    r"(?: (?:to|toh|bilkul|ekdum|bhi|hi|तो|बिल्कुल|भी))*"
+    r" (?:sahi|same|correct|right|theek|thik|ok|wahi|सही|ठीक|वही)(?: (?:hi|ही))? (?:hai|he|h|है)"
+    r"|(?:address|adress|addres) is (?:absolutely |perfectly |very )?"
+    r"(?:right|correct|fine|same|ok|okay)(?: only)?"
+    r"|(?:address|adress) (?:correct|same|sari) (?:dhan|than|thaan)"
+    r") (?=\w)"
+    r"(?!(?:kya|na|naa|nahi|nahin|nhi|nai|not|or|ya|if|agar|but|lekin|magar|except|only|as|for"
+    r"|क्या|नहीं|या|लेकिन)(?!\w))",
+    re.IGNORECASE,
+)
+# "Flat number is 302 not 203": the first is theirs.
+_THIS_NOT_THAT = re.compile(
+    r"(?<!\w)((?:flat|house|door|plot|room|shop|pin ?code)(?: (?:no|number|num))?)"
+    r"(?: is)? ([a-z]?-?\d+[a-z]?),? (?:and )?not [a-z]?-?\d+[a-z]?(?!\w)",
+    re.IGNORECASE,
+)
+# And no comma: "no this is wrong" is "no, this is wrong", and must not sound like "no problem".
+_NO_AND_MORE = re.compile(
+    r"^(\W*(?:(?:oh|ohh|arre|are|sorry|hey|hi|hello|bro|bhai|sir|madam|mam|please|pls|no|ok|okay)"
+    r"\W+)*(?:no|nope|nah)) "
+    # "No it is fine" and "no there is no problem" are friendly, and stay as they are.
+    r"(?!(?:it|its|it['’]s|this|that|thats|that['’]s|i|im|i['’]m)(?: (?:is|am|will be))?"
+    r" (?:ok|okay|fine|alright|all right)(?!\w))"
+    r"(?!.*(?<!\w)(?:no|any|not an?) (?:problem|issue|objection|worry|worries|doubt)s?(?!\w))"
+    r"(?="
+    r"(?:this|that|thats|that['’]s|it|its|it['’]s|i|im|i['’]m|ive|i['’]ve|we|you|u|he|she|they|there"
+    r"|theres|there['’]s|the|these|those|my|our|your|wrong|incorrect)(?!\w)"
+    r"|(?:address|adress|number|flat|house|pin ?code|landmark|name|time|date|day|slot|amount|price"
+    r"|order|parcel|product|item) (?:is|was|are|wrong|galat|incorrect)(?!\w))",
+    re.IGNORECASE,
+)
 _HOURS = re.compile(
     r"(?:between |from )?(\d{1,2})(?:[:.]00)? ?(?:-|–|to|and|se|aur|से|और) ?(\d{1,2})(?:[:.]00)?"
     r"(?: (?:ke beech|ke bich|tak|ke beech me|के बीच|तक))?"
@@ -217,7 +266,10 @@ def in_full(text: str, question: Sequence[TemplateRef]) -> str:
     "Cancel the return" means the same after every question. Any other message stays as it is.
     """
     text = _NO_MORE_RETURN.sub("return mat karo", text)
+    text = _THIS_NOT_THAT.sub(r"\1 \2", _ADDRESS_IS_RIGHT.sub("address is correct. ", text))
     asked = {ref.key for ref in question}
+    # Where nothing waits for a yes, "no you never came" says only that nobody came.
+    text = _NO_AND_MORE.sub(r"\1, " if "confirm" in asked else "", text)
     said = _plain(text)
     for keys, table in _BY_QUESTION:
         if said in table and not keys.isdisjoint(asked):

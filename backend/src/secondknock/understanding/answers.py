@@ -709,7 +709,7 @@ def says_yes(text: str, shown: Shown, today: date) -> bool:
 
 # --- the opposite of what we asked -----------------------------------------------------
 
-_REFUSALS = frozenset({"nahi", "not", "dont", "unwanted"})
+_REFUSALS = frozenset({"nahi", "not", "no", "dont", "unwanted"})
 
 
 def wants_the_opposite(text: str, shown: Shown) -> bool:

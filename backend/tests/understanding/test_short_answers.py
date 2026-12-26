@@ -191,6 +191,8 @@ ONLINE = _reply(NO_MONEY, "pay online", CASH_AT_THE_DOOR)
         please cancel the return|i want to cancel the return|return request cancel kar do
         i don't want to return it|I do not want to return this|I don’t want it returned
         never asked to return|dont want it sent back|return venam|ரிட்டர்ன் வேண்டாம்
+        return ki zaroorat nahi|no need to return|return not needed|mujhe return nahi chahiye
+        wapas nahi chahiye|वापस नहीं चाहिए|रिटर्न की ज़रूरत नहीं|return rok do|hold the return
         keep it|mujhe rakhna hai|arre return cancel kar do yaar, mujhe chahiye
         by mistake|galti se bola|रिटर्न कैंसिल करो|ரிட்டர்ன் கேன்சல் பண்ணுங்க
         """
@@ -217,8 +219,10 @@ def test_who_repeats_the_return_agrees_to_it(words: str) -> None:
     assert [write.op.value for write in _reply(RETURN, words).writes] == ["rto"]
 
 
-def test_no_need_may_mean_both_so_the_return_is_shown_again() -> None:
-    decision = _reply(RETURN, "no need")
+@pytest.mark.parametrize("words", _each("no need|mat bhejo|मत भेजो|don't send it|venam|வேண்டாம்"))
+def test_what_may_mean_both_shows_the_return_again(words: str) -> None:
+    """Do not send the parcel, or do not send it back?"""
+    decision = _reply(RETURN, words)
     assert decision.writes == ()
     assert _keys(decision) == ["detail_return", "confirm"]
 
@@ -364,6 +368,37 @@ def test_an_order_is_switched_to_online_once(words: str) -> None:
 @pytest.mark.parametrize("words", _each("link nahi aaya|link not received|no link|लिंक नहीं आया"))
 def test_a_missing_link_needs_a_person(words: str) -> None:
     assert _keys(_reply(SWITCHED, words, CASH_AT_THE_DOOR)) == ["handover"]
+
+
+@pytest.mark.parametrize(
+    "words",
+    _each(
+        """
+        address sahi hai kal shaam ko bhej do|address same hai kal shaam ko bhej do
+        address is correct send tomorrow evening|mera address sahi hai kal shaam bhejo
+        address to sahi hi hai kal shaam aana|पता सही है कल शाम को भेज दो
+        """
+    ),
+)
+def test_two_sentences_without_a_full_stop(words: str) -> None:
+    """Nobody is asked for an address that they have just called right."""
+    assert _shown(_reply(WRONG_ADDRESS, words)) == ("2027-01-06", "evening")
+
+
+@pytest.mark.parametrize(
+    "words",
+    _each("address sahi nahi hai|address sahi hai kya|address correct karo|address is not right"),
+)
+def test_an_address_that_nobody_called_right(words: str) -> None:
+    assert _keys(_reply(WRONG_ADDRESS, words))[-1] == "ask_address"
+
+
+def test_this_number_and_not_that_one() -> None:
+    """The old number was silently kept, and the driver would have gone there again."""
+    decision = _reply(NOT_REACHED, "my flat number is 302 not 203, deliver tomorrow morning")
+    assert decision.writes == ()
+    assert decision.state.facts.address.line1 == "flat number 302"
+    assert _keys(decision) == ["ask_pincode"]
 
 
 def test_a_stop_is_never_rewritten() -> None:
