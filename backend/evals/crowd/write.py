@@ -32,7 +32,7 @@ from evals.crowd.situations import LANGUAGES, Situation, situation
 type Json = dict[str, Any]
 
 SET_FILE = Path(__file__).parents[1] / "sets" / "crowd.jsonl"
-WRITE_AT_ONCE, CHECK_AT_ONCE = 20, 32
+WRITE_AT_ONCE = 20
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +48,8 @@ class Model:
     price: tuple[float, float] = (0, 0)
     unit: str = ""
     key_header: str = "Authorization"
+    # How many chats it reads in one request. A service with a low limit for a minute gets fewer.
+    checks_at_once: int = 32
 
 
 _GROQ = "https://api.groq.com/openai/v1/chat/completions"
@@ -61,7 +63,7 @@ MODELS = {
         Model("gpt-oss-20b", "openai", _GROQ, "openai/gpt-oss-20b", "GROQ_API_KEY",
               _JSON | {"reasoning_effort": "low"}, 1.6),
         Model("gpt-oss-safeguard-20b", "openai", _GROQ, "openai/gpt-oss-safeguard-20b",
-              "GROQ_API_KEY", _JSON | {"reasoning_effort": "low"}, 1.6),
+              "GROQ_API_KEY", _JSON | {"reasoning_effort": "low"}, 0.9, checks_at_once=7),
         Model("qwen3.8-27b", "qwen", _GROQ, "qwen/qwen3.8-27b", "GROQ_API_KEY",
               _JSON | {"reasoning_effort": "none"}, 1.6),
         Model("gemma-4-26b", "google", _CLOUDFLARE, "@cf/google/gemma-4-26b-a4b-it",
@@ -174,7 +176,7 @@ def _for_checker(batch: Sequence[tuple[Situation, Sequence[str]]]) -> str:
 
 
 class DayIsOver(Exception):
-    """The service gives no more answers today, or our own limit is reached."""
+    """The service gives no more (useful) answers today, or our own limit is reached."""
 
 
 @dataclass
@@ -216,9 +218,9 @@ class Caller:
                     answer = json.loads(reply.read())
             except urllib.error.HTTPError as error:
                 text = error.read().decode(errors="replace")
-                if error.code == 429 and "per day" in text.lower():
+                if error.code == 429 and ("per day" in text.lower() or "daily" in text.lower()):
                     raise DayIsOver(text[:200]) from None
-                if error.code in (401, 402, 403):
+                if error.code in (401, 402, 403, 404, 410):  # 410: the model was taken away
                     raise DayIsOver(f"{error.code} {text[:200]}") from None
                 time.sleep(float(error.headers.get("Retry-After") or 5 * (attempt + 1)))
                 continue
@@ -394,10 +396,10 @@ def check(caller: Caller, folder: Path, writers: Sequence[str]) -> None:
         if row["number"] not in done
     ]
     out = folder / f"checked-{caller.model.name}.jsonl"
-    same = asked = 0
+    same = asked = useless = 0
     try:
-        for batch in _batches(todo, CHECK_AT_ONCE):
-            answer = caller.ask(_CHECKER, _for_checker(batch), 2_500, 0) or {}
+        for batch in _batches(todo, caller.model.checks_at_once):
+            answer = caller.ask(_CHECKER, _for_checker(batch), 300 + 70 * len(batch), 0) or {}
             rows: list[dict[str, Any]] = []
             for place, (one, _) in enumerate(batch, 1):
                 values = answer.get(str(place))
@@ -405,6 +407,9 @@ def check(caller: Caller, folder: Path, writers: Sequence[str]) -> None:
                     seen = dict(zip(_ANSWERS, values, strict=True))
                     rows.append({"number": one.number, "seen": seen, "same": agrees(one, seen)})
             _append(out, rows)
+            useless = 0 if rows else useless + 1
+            if useless == 3:
+                raise DayIsOver("three answers in a row that nobody can read")
             same += sum(bool(row["same"]) for row in rows)
             asked += len(rows)
             print(f"{caller.model.name}: {same} of {asked} confirmed", flush=True)
