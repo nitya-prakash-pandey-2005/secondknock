@@ -212,7 +212,6 @@ async def test_a_request_that_the_person_left_is_answered_by_the_bot(held: Held)
         ("tomorrow evening", "no wait, Wednesday evening"),
         # The yes is for the person. The day is for us, and still needs a yes.
         ("yes, Wednesday evening is fine",),
-        ("Wednesday evening", "hello?"),
         ("बुधवार शाम को भेज दीजिए",),
     ],
 )
@@ -223,6 +222,17 @@ async def test_everything_since_the_last_answer_counts(held: Held, words: tuple[
     assert await held.give_back()
     language = (await held.shop.row(held.chat)).language
     ask = said(("detail_reattempt", WEDNESDAY), "confirm", language=Language(language))
+    assert (await held.shop.bot_texts(held.chat))[1:] == [ask]
+    assert held.shop.done == []
+
+
+async def test_a_hello_is_greeted_and_the_day_before_it_still_counts(held: Held) -> None:
+    await held.write("Which day suits you?")
+    for one in ("Wednesday evening", "hello?"):
+        assert await held.shop.chat(held.chat, one) == []
+    assert await held.give_back()
+    who = ("answer_who_brand", {"brand": "Test Brand"})
+    ask = said(who, ("detail_reattempt", WEDNESDAY), "confirm")
     assert (await held.shop.bot_texts(held.chat))[1:] == [ask]
     assert held.shop.done == []
 
