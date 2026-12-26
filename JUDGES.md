@@ -15,6 +15,8 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 | 4 | [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) as `agent` with `second-knock-desk`. Open the conversation of minute 1 (after a STOP the desk can do nothing more) and look at "Decision receipts". Then press "Take over", and in "Act for the customer" change the delivery day | The customer's words, the yes, the key and the courier's confirmation, on one page. What a person books goes the same way, and its receipt names that person and the reason, not a yes |
 | 5 | The pages Metrics and Quality | Rescues, how many of them your team made, time to resolve, ₹ for each rescue with its formula, and the evaluation with its misses |
 
+If the courier's sandbox refuses writes on that day, as it did for hours on 26 December, the chat still works. After your yes it says that it has your request, and not that it is booked, because that would not be true. The worker keeps trying with the same key, and after about half an hour a person gets the case.
+
 ## Things to try that usually break a bot
 
 - `haan` as the very first message. It must not book anything.
