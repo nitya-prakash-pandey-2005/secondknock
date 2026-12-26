@@ -378,9 +378,30 @@ _WEEKDAYS_IN_SHORT = {
 }
 
 
+# "Ab aur message nahi" has no verb and means "send no more". Its "aur" would cut it in two. In "na
+# call aaya aur koi message nahi" the same words tell what did not come.
+_HINDI_LETTER = r"\w\u0900-\u097f"
+_NO_MORE_IN_HINDI = re.compile(
+    rf"(?<![{_HINDI_LETTER}])(?:(?:ab|अब|aage se|आगे से|bas|बस) (?:(?:aur|और) )?|(?:aur|और) )"
+    r"(?:(?:koi|कोई|bhi|भी) )*(?:messages?|msgs?|sms|मैसेज|मेसेज|मैसेजेस|संदेश|एसएमएस)"
+    r" (?:nahi|nahin|nhi|नहीं|नही)"
+    rf"(?= *(?:$|[,.!;।\n]|(?:please|pls|plz|ji|thanks|जी|प्लीज)(?![{_HINDI_LETTER}])))"
+)
+_SOMETHING_CAME = re.compile(
+    rf"(?<![{_HINDI_LETTER}])(?:aaya|aya|aayi|ayi|aaye|mila|mili|kiya|kia|tha|thi|call|phone"
+    rf"|आया|आयी|आई|आए|मिला|मिली|किया|था|थी|कॉल|फोन)(?![{_HINDI_LETTER}])"
+)
+
+
+def _with_a_verb(folded: str) -> str:
+    if _SOMETHING_CAME.search(folded):
+        return folded
+    return _NO_MORE_IN_HINDI.sub(" message mat bhejna ", folded)
+
+
 def _pieces(text: str, *, for_a_wish: bool = False) -> list[tuple[str, bool]]:
     """Cut at punctuation marks. The second value is True for a question."""
-    folded = _LEFT_OUT.sub("missed", fold(text))
+    folded = _with_a_verb(_LEFT_OUT.sub("missed", fold(text)))
     if for_a_wish:
         folded = plainer(folded)
     folded = hours_in_digits(dates_in_digits(folded))

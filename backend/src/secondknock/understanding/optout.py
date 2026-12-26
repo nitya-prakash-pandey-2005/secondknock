@@ -8,6 +8,7 @@ import re
 from collections.abc import Sequence
 from itertools import pairwise
 
+from secondknock.understanding.long_stops import has_enough_of_us, names_a_long_stop
 from secondknock.understanding.stop_sentences import is_a_stop, wants_peace
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
@@ -78,6 +79,8 @@ _AGREES = word_set("yes fine correct sure good bring send")
 _NEW_NUMBER = re.compile(
     r"(?<!\S)(?:new|another|other|different|naya|naye|nayi|dusra|doosra|नया|नये|नए|दूसरा|pudhu|puthu"
     r"|vera|புது|புதிய|வேற) (?:phone |mobile |whatsapp )?(?:number|no|num|nambar|one|नंबर|நம்பர்)"
+    # "Remove my number and use my wife's number"
+    r"|(?<!\S)(?:use|add|save|note|write) (?:\w+ ){0,3}?(?:number|num|nambar)(?!\S)"
 )
 
 
@@ -86,7 +89,16 @@ def is_opt_out(text: str) -> bool:
     if _NEW_NUMBER.search(" ".join(word for part in parts for word in part.words)):
         # "Mera number hata do aur naya number likho" is a correction.
         parts = tuple(part for part in parts if not _NUMBERS.intersection(part.words))
-    return any(map(asks_to_stop, parts))
+    return any(map(asks_to_stop, parts)) or _has_enough_of_us(parts)
+
+
+def _has_enough_of_us(parts: Sequence[Typed]) -> bool:
+    joined = tuple(map(_joined, parts))
+    # In "too many messages, stop them" the "them" are our messages.
+    others = _OTHERS - {"they", "them"}
+    if any(not others.isdisjoint(words) or _is_only_sometimes(words) for words in joined):
+        return False
+    return has_enough_of_us(joined)
 
 
 def asks_to_stop(part: Typed) -> bool:
@@ -133,12 +145,16 @@ def without_stop(parts: Sequence[Typed]) -> list[Typed]:
     return kept
 
 
+_YES_SIGNS = frozenset("👍👌✅🆗")
+
+
 def _where_a_stop_follows(part: Typed) -> int | None:
     words = part.words
     for i, word in enumerate(words[:-1]):
-        if word not in _JOINS:
+        if word not in _JOINS and word not in _YES_SIGNS:
             continue
-        before = words[:i]
+        # "👍 no more msgs after this": the sign is what stands before the STOP.
+        before = words[: i + (word in _YES_SIGNS)]
         rest = Typed(words[i + 1 :], previous=Typed(before, previous=part.previous))
         after = _joined(rest)
         if not after:
@@ -151,7 +167,7 @@ def _where_a_stop_follows(part: Typed) -> int | None:
         if meaning_of(after[0]) == "stop" and _AGREES.isdisjoint(_single_meanings(before)):
             # "Gate par stop" is a place.
             continue
-        return i
+        return len(before)
     return None
 
 
@@ -185,9 +201,23 @@ def _asks_to_stop(typed: tuple[str, ...]) -> bool:
         return True
     if _is_about_others(typed):
         return False
-    return is_a_stop(typed) or any(
-        says(typed) for says in (_says_stop, _says_band, _refuses_messages, _wants_number_deleted)
+    return (
+        is_a_stop(typed)
+        or any(
+            says(typed)
+            for says in (_says_stop, _says_band, _refuses_messages, _wants_number_deleted)
+        )
+        or (names_a_long_stop(typed) and not _is_only_sometimes(typed))
     )
+
+
+_AT_ONCE = word_set("now immediately asap abhi turant today अभी तुरंत udane உடனே")
+
+
+def _is_only_sometimes(typed: Sequence[str]) -> bool:
+    """ "Stop texting me at night" is about the night. "Stop texting me now" is a STOP."""
+    said = tuple(word for word in typed if word not in _AT_ONCE)
+    return _is_limited(said, _single_meanings(said))
 
 
 def _is_about_others(typed: tuple[str, ...]) -> bool:
@@ -241,9 +271,13 @@ def _without_saying(typed: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(word for word in typed if word not in _SAYING | _AROUND_SAYING)
 
 
+# "Why did you stop sending updates?" wants them back. "Why dont you stop" does not.
+_WHY_DID_IT_STOP = re.compile(r"(?<!\S)why (?:did|have|has|had) ")
+
+
 def _says_stop(typed: tuple[str, ...]) -> bool:
     typed = _without_saying(typed)
-    if _permits(typed):
+    if _permits(typed) or _WHY_DID_IT_STOP.search(" ".join(typed)):
         return False
     words = tuple(meanings(list(typed)))
     for i, word in enumerate(words):

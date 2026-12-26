@@ -185,6 +185,9 @@ def _look(
         return read
     if Intent.ABUSE in found:
         found.discard(Intent.OFF_TOPIC)
+    if before.needs_clarification:
+        # "Yes, Thursday 6th evening", and the 6th is a Wednesday: we show the day again.
+        found.discard(Intent.CONFIRM)
     if found >= {Intent.CANCEL, Intent.RESCHEDULE} and wants_it_after_all(text):
         found = found - {Intent.CANCEL} | {Intent.DENY}
     both_ways = Intent.CANCEL in found and bool(

@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 from secondknock.contracts import Slot, TemplateRef, WriteOp
 from secondknock.understanding import everyday
+from secondknock.understanding.complaints import without_grumbling
 from secondknock.understanding.dates import nearest_date
 from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.sounds import hindi_key, is_shortened, tamil_key
@@ -347,6 +348,7 @@ def _read(part: Typed, tamil: bool, shown: Shown) -> _Part:
     for i, text in enumerate(part.words):
         tag = everyday_tag(text, tamil)
         before = words[i - 1].tag if i else None
+        at_a_time = before == _TIME
         if _time_of(text) is not None:
             tag = None if _NOT_THE_TIME_ITSELF.search(text) else _TIME
         elif text == "k" and before not in (None, "yes", "fine"):
@@ -355,6 +357,9 @@ def _read(part: Typed, tamil: bool, shown: Shown) -> _Part:
         elif text == "can" and (part.words[i - 1] in _WHO_CAN or before in ("person", "any")):
             tag = "small" if i else None
         elif text in shown.address and tag is None:
+            tag = "small"
+        elif shown.day and re.fullmatch(rf"{shown.day.day}(?:st|nd|rd|th)?", text) and at_a_time:
+            # "Wednesday 6 evening": the date that we have shown, beside its weekday.
             tag = "small"
         elif text.isdigit():
             tag = "number"
@@ -664,9 +669,17 @@ _BEFORE_A_STOP = frozenset(
 _WHAT_ELSE = re.compile(r"[ ,]+(?:aur|or|और) (?:kya|क्या)[ .!]*$")
 
 
+# "Sure, because your timing is perfect": praise for the people who have just missed them.
+_MOCKS = re.compile(
+    r"(?<!\S)(?:because|bcoz|bcz|coz|cuz|since|as|kyunki|kyuki|क्योंकि|yena|yenna|ஏன்னா) "
+    r"(?:\S+ )?(?:you|u|your|ur|youre|aap|aapka|aapki|aapke|tum|tumhari|आप|आपका|आपकी|आपके"
+    r"|neenga|unga|நீங்க|உங்க)(?!\S)|(?<!\S)(?:your|such|what a|perfect|great) (?:\S+ )?timing(?!\S)"
+)
+
+
 def says_yes(text: str, shown: Shown, today: date) -> bool:
-    text = _WHAT_ELSE.sub("", fold(text))
-    if has_doubtful_sign(text) or _has_an_open_but(text):
+    text = without_grumbling(_WHAT_ELSE.sub("", fold(text)))
+    if _MOCKS.search(text) or has_doubtful_sign(text) or _has_an_open_but(text):
         return False
     if wants_the_opposite(text, shown):
         return False

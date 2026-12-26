@@ -53,7 +53,9 @@ service: properly actually really should must ensure make careful carefully safe
 yes: yessir yesh yus yse ys obviously exactly precisely totally naturally surely
 fine: happy glad acceptable satisfied okkay okok okkie
 go: conform confrm cnfrm confim proced procced
-small: above
+small: above yo chill vibe vibes tired exhausted helpful during proposed window entire
+person: husb
+trouble: prob probs
 thanks: thnx thanx thnks thanku thankq
 turnback: reject refuse cancelling returning
 detail: landmark pincode pin
@@ -344,6 +346,11 @@ yes: of course | why not | kyu nahi | kyun nahi | by all means | sure thing
 fine: that works | works for me | works for us | it works | sounds <fine> | looks <fine> | all set
 fine: that is it | thats it | details ~ <fine>
 be: will be here | be here | will be there | be there | would be there | is there | are there
+be: will be in $ | be in $ | is here | will be in then | be in then
+small: sorting this out | sorting it out | sorting out | for checking | quick update
+small: checking with me
+small: thak gaya hu | thak gayi hu | bahut thak gaya | bahut thak gayi | shubh din | aapki suvidha
+small: for the quick <fast> | my calendar | time window | delivery window
 small: have a <fine> day | god bless | god bless you | take care | see you
 noted: i see | i understand | i understood
 small: thanks a lot | from my side | by then | as you said | as i said | my bad | my mistake

@@ -173,7 +173,8 @@ _MY_NAME = _any(
 _DELETE = _any(
     """hata do|hatao|hata de|hata dena|hata dijiye|hataiye|hata dein|nikal do|nikaal do|nikal dena
     nikaal dena|nikalo|nikaalo|nikal dijiye|nikaal dijiye|हटा दो|हटाओ|हटा दे|हटा देना|हटा दीजिए
-    हटाइए
+    हटाइए|हटाइये|हटाएं|हटाये|हटा दीजिये|हटवा दो|हटवा दीजिए|मिटा दो|मिटा दीजिए|मिटाएं
+    hataiye|hataye|hatayein|hataen|hata dijiyega|hatwa do|mita do|mita dijiye
     हटा दें|निकाल दो|निकाल देना|निकालो|निकाल दीजिए|निकाल दें
     eduthudunga|eduthrunga|eduthirunga|edunga|neekkunga|neekidunga|neekkidunga|thookidunga
     எடுத்துடுங்க|எடுத்திடுங்க|எடுத்திருங்க|எடுங்க|நீக்குங்க|நீக்குங்கள்|நீக்கிடுங்க|நீக்கவும்
@@ -201,6 +202,8 @@ _STOPS = re.compile(
             rf"{_CONTACT} (?:{_HINDI_DONT}|{_HINDI_STOP}|{_HINDI_NO_NEED}|{_TAMIL_NO_CONTACT})",
             rf"(?:{_LIST} )?{_NUMBER}(?: {_LIST})? (?:{_DELETE}|{_DELETE_WITH_ENGLISH})"
             rf"(?: {_LIST})?",
+            # "Number delete karo. Bas.": whose number, if not their own.
+            rf"(?:number|nambar|नंबर|नम्बर|நம்பர்|நம்பரை) (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
             # "Take me off the list". The "me" is one of the small words.
             rf"(?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})(?: {_MY_NAME})?",
             rf"{_MY_NAME} (?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})",
@@ -230,6 +233,10 @@ _PEACE = re.compile(
             rf"{_BOTHER} (?:{_TAMIL_DONT}|{_ROMAN_TAMIL_DONT}|{_TAMIL_DONT_GIVE})",
             r"(?:dont|never|stop) (?:bother|disturb|trouble|pester|harass|irritate|annoy)(?:ing)?",
             r"leave alone",
+            # "Iske baad chup raho"
+            r"(?:chup|chupchap|shant|चुप|चुपचाप|शांत) (?:raho|rahiye|rahna|rehna|rahein|ho jao"
+            r"|ho jaiye|baitho|रहो|रहिए|रहना|रहें|हो जाओ|हो जाइए|बैठो)",
+            r"(?:be|stay|keep|remain) (?:quiet|silent)",
         )
     )
 )

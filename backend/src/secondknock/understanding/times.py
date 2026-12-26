@@ -194,6 +194,8 @@ _AFTER_A_TIME = _word_set(
 )
 
 _DAY_STARTS, _DAY_ENDS = 5, 21
+# "7 to 9" and "8 to 9" are said of a morning too.
+_MAY_BE_MORNING = 7
 
 
 def _first_word(text: str) -> str:
@@ -270,6 +272,9 @@ def _slot_words(match: re.Match[str]) -> str:
         first = _number(match["first"])
         # "11 to 1 pm" starts in the morning although only the end says pm.
         start = first if first > last or first >= 9 else hour24(first)
+        if start > end and first < _MAY_BE_MORNING:
+            # "Shaam 4 se 9 baje": nobody means nine in the morning.
+            end += 12
         hours = list(range(start, end)) or [start, end - 1]
     elif match["before"] in _UNTIL or match["until"]:
         hours = list(range(_DAY_STARTS, end)) or [end - 1]
