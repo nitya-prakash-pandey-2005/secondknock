@@ -5,18 +5,31 @@
 import { writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
+const MAP = { from: "journey/scene.ts", make: "createScene", width: 1120, height: 1120 };
 const PICTURES = [
-  { from: "journey/scene.ts", make: "createScene", to: "journey/still.webp", width: 1120, height: 1120 },
-  { from: "record/parcel.ts", make: "createParcel", to: "record/parcel.webp", width: 1000, height: 860 },
+  { ...MAP, to: "journey/still.webp", theme: "light" },
+  { ...MAP, to: "journey/still-dark.webp", theme: "dark" },
+  {
+    from: "record/parcel.ts",
+    make: "createParcel",
+    to: "record/parcel.webp",
+    width: 1000,
+    height: 860,
+    theme: "light",
+  },
 ];
 const HOME = "src/pages/landing";
 
-const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({
+  channel: process.env.CI ? undefined : "chrome",
+  args: ["--enable-unsafe-swiftshader"],
+});
 const page = await browser.newPage({ viewport: { width: 1200, height: 1200 }, reducedMotion: "reduce" });
 await page.goto(process.argv[2]);
-for (const { from, make, to, width, height } of PICTURES) {
+for (const { from, make, to, width, height, theme } of PICTURES) {
   const picture = await page.evaluate(
-    async ([module, name, w, h]) => {
+    async ([module, name, w, h, look]) => {
+      document.documentElement.dataset.theme = look;
       const canvas = document.createElement("canvas");
       canvas.style.cssText = `position:fixed;inset:0;width:${w}px;height:${h}px`;
       document.body.append(canvas);
@@ -28,7 +41,7 @@ for (const { from, make, to, width, height } of PICTURES) {
       canvas.remove();
       return url;
     },
-    [`/${HOME}/${from}`, make, width, height],
+    [`/${HOME}/${from}`, make, width, height, theme],
   );
   const bytes = Buffer.from(picture.split(",")[1], "base64");
   await writeFile(`${HOME}/${to}`, bytes);

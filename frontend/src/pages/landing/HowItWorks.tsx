@@ -1,6 +1,7 @@
-import { Check } from "lucide-react";
+import { Check, type LucideIcon, MessageCircle, PackageX, Truck } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useMotion } from "../../lib/motion";
+import { Disc, type Hue } from "../../ui";
 
 const FACTS = [
   { name: "Day", value: "Saturday 9 January" },
@@ -19,16 +20,22 @@ const ORDER = [
   { name: "Collect", value: "₹649.50 in cash" },
   { name: "The courier's answer", value: "Matches", good: true },
 ];
-const STEPS = [
+const STEPS: { icon: LucideIcon; hue: Hue; title: string; text: string }[] = [
   {
+    icon: PackageX,
+    hue: "coral",
     title: "A delivery fails",
     text: "The courier records why: nobody was reached, the address was unclear, or the cash was not ready.",
   },
   {
+    icon: MessageCircle,
+    hue: "sun",
     title: "The customer fixes it in chat",
     text: "They pick a new day, correct the address, switch to paying online, or cancel. In English, Hindi, Hinglish or Tamil.",
   },
   {
+    icon: Truck,
+    hue: "green",
     title: "The courier gets one clear instruction",
     text: "SecondKnock asks for a yes, writes the change to the courier system, checks it arrived, and then tells the customer.",
   },
@@ -152,8 +159,9 @@ export function HowItWorks() {
         </div>
       </div>
       <ol className="steps">
-        {STEPS.map(({ title, text }) => (
+        {STEPS.map(({ icon, hue, title, text }) => (
           <li key={title}>
+            <Disc icon={icon} hue={hue} />
             <h3>{title}</h3>
             <p>{text}</p>
           </li>

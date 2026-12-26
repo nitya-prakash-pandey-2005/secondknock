@@ -110,6 +110,3 @@ export function createStage(canvas: HTMLCanvasElement, { fov, exposure, place, p
     },
   };
 }
-
-/** The colours come from the page's tokens, so there is one place to change them. */
-export const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

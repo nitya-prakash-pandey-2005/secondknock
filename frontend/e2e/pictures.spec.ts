@@ -6,17 +6,20 @@ import { caseList, openCase, signIn, test } from "./screens";
 
 /**
  * Pictures of every screen, for people to look at. They are made when the variable PICTURES
- * names a folder. See playwright.config.ts.
+ * names a folder, and in the dark look when THEME is "dark". See playwright.config.ts.
  */
-test.use({ contextOptions: { reducedMotion: "reduce" } });
+const isDark = process.env.THEME === "dark";
+test.use({ contextOptions: { reducedMotion: "reduce" }, colorScheme: isDark ? "dark" : "light" });
 
 const sizeOf = (info: TestInfo) => (info.project.name === "phone" ? 390 : 1440);
+const fileOf = (name: string, info: TestInfo) =>
+  `${process.env.PICTURES}/w3-${name}-${sizeOf(info)}${isDark ? "-dark" : ""}.png`;
 const camera =
   (page: Page, info: TestInfo) =>
   async (name: string, fullPage = false) => {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${process.env.PICTURES}/w3-${name}-${sizeOf(info)}.png`, fullPage });
+    await page.screenshot({ path: fileOf(name, info), fullPage });
   };
 
 test("pictures of a call", async ({ page, context, mock }, info) => {
@@ -71,13 +74,15 @@ test("pictures of a busy desk", async ({ page, mock }, info) => {
   await page.goto("/desk");
   await caseList(page).getByRole("link", { name: "Divya" }).last().click();
   await save("busy-done");
-  // One case with all of its receipt, for the README.
-  if (info.project.name !== "phone") await page.setViewportSize({ width: 1240, height: 960 });
-  await page.goto("/desk?outcome=booked");
-  await openCase(page, "Asha");
-  await page.getByText("Evidence", { exact: true }).first().click();
-  await save("receipt-whole");
-  await page.setViewportSize({ width: sizeOf(info), height: info.project.name === "phone" ? 844 : 900 });
+  // One case with all of its receipt, for the README. A phone shows it on a tab of its own.
+  if (info.project.name !== "phone") {
+    await page.setViewportSize({ width: 1240, height: 960 });
+    await page.goto("/desk?outcome=booked");
+    await openCase(page, "Asha");
+    await page.getByText("Evidence", { exact: true }).first().click();
+    await save("receipt-whole");
+    await page.setViewportSize({ width: sizeOf(info), height: 900 });
+  }
   mock.runs = manyRuns();
   await page.goto("/quality");
   await page.getByRole("heading", { name: "Set C" }).first().waitFor();
@@ -144,7 +149,7 @@ test("pictures", async ({ page, mock }, info) => {
   await page.goto("/");
   await save("landing", true);
   await page.locator(".calculator").scrollIntoViewIfNeeded();
-  await page.locator(".calculator").screenshot({ path: `${process.env.PICTURES}/w3-calculator-${sizeOf(info)}.png` });
+  await page.locator(".calculator").screenshot({ path: fileOf("calculator", info) });
   await signIn(page, "asha");
   await caseList(page).waitFor();
   await page.getByRole("button", { name: "Filters" }).click();

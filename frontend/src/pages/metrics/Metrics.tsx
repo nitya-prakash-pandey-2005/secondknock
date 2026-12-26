@@ -1,4 +1,17 @@
-import { Download, RefreshCw } from "lucide-react";
+import {
+  BadgeCheck,
+  ChartColumn,
+  Download,
+  IndianRupee,
+  Languages,
+  MapPin,
+  PackageX,
+  PhoneCall,
+  RefreshCw,
+  Timer,
+  UserRoundX,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import { api, messageOf, type Period } from "../../lib/api";
@@ -73,7 +86,7 @@ function Rescue({ numbers }: { numbers: Numbers }) {
     <section className="deep rescue" aria-labelledby="rescue-title">
       <div>
         <h2 id="rescue-title">Rescue booked {includes_simulated && <Badge>Includes simulated customers</Badge>}</h2>
-        <p className="rescue-value">{show(rate, percent) ?? <NoData />}</p>
+        <p className="rescue-value word">{show(rate, percent) ?? <NoData />}</p>
         <p>
           {count(booked)} new {booked === 1 ? "attempt" : "attempts"} confirmed by the courier, out of{" "}
           {count(contacted)} {contacted === 1 ? "customer" : "customers"} contacted.
@@ -93,26 +106,36 @@ function Rescue({ numbers }: { numbers: Numbers }) {
 const factsOf = (m: Numbers): Fact[] => [
   {
     label: "Time until contacted",
+    icon: Zap,
+    hue: "sun",
     value: show(m.median_minutes_to_first_message, duration),
     note: "From the failed delivery to our message. Half of the cases were faster.",
   },
   {
     label: "Time to resolve",
+    icon: Timer,
+    hue: "violet",
     value: show(m.median_minutes_to_resolve, duration),
     note: "From the failed delivery to the courier's confirmation. Half of the cases were faster.",
   },
   {
     label: "Cases resolved",
+    icon: BadgeCheck,
+    hue: "green",
     value: count(m.resolved),
     note: "The courier confirmed a new attempt, a return or a stop to messages.",
   },
   {
     label: "Fixed, no day yet",
+    icon: MapPin,
+    hue: "coral",
     value: count(m.fixed_without_slot),
     note: "The new address or payment is saved, but no attempt is booked. Not counted as a rescue.",
   },
   {
     label: "Automated calls answered",
+    icon: PhoneCall,
+    hue: "teal",
     value: m.calls ? `${count(m.calls_answered)} of ${count(m.calls)}` : null,
     note: "One call for a customer who does not answer the reminder. It rings in the chat page.",
   },
@@ -323,10 +346,10 @@ export default function Metrics({ me }: { me: Me }) {
               {numbers.includes_simulated && <p className="quiet metrics-note">{SEEDED}</p>}
               {numbers.contacted > 0 ? (
                 <div className="metrics-top">
-                  <Card title="Contacted and booked, day by day" actions={mark}>
+                  <Card title="Contacted and booked, day by day" icon={ChartColumn} actions={mark}>
                     <DayChart rows={numbers.by_day} period={applied} />
                   </Card>
-                  <Card title="Visits that customers dispute" actions={mark}>
+                  <Card title="Visits that customers dispute" icon={UserRoundX} hue="coral" actions={mark}>
                     <Disputed numbers={numbers} href={disputedOnDesk} />
                   </Card>
                 </div>
@@ -338,13 +361,13 @@ export default function Metrics({ me }: { me: Me }) {
               <div className="metrics-more">
                 {numbers.contacted > 0 && (
                   <>
-                    <Card title="By reason of the failed delivery">
+                    <Card title="By reason of the failed delivery" icon={PackageX} hue="sun">
                       <Booked
                         label="Rescues by reason of the failed delivery"
                         groups={numbers.by_reason.map((r) => ({ ...r, key: r.reason, name: reasonLabel(r.reason) }))}
                       />
                     </Card>
-                    <Card title="By language of the customer">
+                    <Card title="By language of the customer" icon={Languages} hue="violet">
                       <Booked
                         label="Rescues by language of the customer"
                         groups={numbers.by_language.map((r) => ({
@@ -356,7 +379,7 @@ export default function Metrics({ me }: { me: Me }) {
                     </Card>
                   </>
                 )}
-                <Card title="Cost of one rescue" actions={mark}>
+                <Card title="Cost of one rescue" icon={IndianRupee} hue="pink" actions={mark}>
                   <Cost numbers={numbers} />
                 </Card>
               </div>

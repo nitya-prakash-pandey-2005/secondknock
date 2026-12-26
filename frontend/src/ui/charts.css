@@ -4,13 +4,18 @@
 /* ---------- the one dark picture of a page ---------- */
 .deep {
   min-width: 0;
-  padding: 20px 26px 16px;
-  border-radius: 20px;
-  background: var(--deep);
+  padding: 22px 26px 18px;
+  border: 1px solid var(--deep-line);
+  border-radius: 24px;
+  background: radial-gradient(70% 120% at 100% 0, var(--deep-glow), transparent 70%), var(--deep);
+  box-shadow: var(--shadow);
   color: var(--deep-text);
 }
 .deep h2 {
-  font-size: 22px;
+  font-size: 23px;
+}
+.deep .word {
+  background-image: var(--grad-word-deep);
 }
 .deep .quiet {
   color: var(--deep-muted);
@@ -25,39 +30,44 @@
   outline-color: var(--deep-text);
 }
 
-/* ---------- key numbers in one strip ---------- */
+/* ---------- key numbers ---------- */
 .facts {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  gap: 12px;
 }
 .fact {
   position: relative;
   min-width: 0;
-  padding: 14px 16px 13px;
-}
-.fact + .fact {
-  border-left: 1px solid var(--line);
+  padding: 14px 14px 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .fact dt {
-  color: var(--text-2);
-  font-size: 13.5px;
-  font-weight: 500;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 .fact-value,
 .fact-note {
   display: block;
 }
 .fact-value {
-  margin-top: 2px;
-  font-size: 27px;
-  font-weight: 600;
+  margin-top: 6px;
+  font-size: 30px;
+  font-weight: 640;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 .fact-value .quiet {
   font-size: 16px;
@@ -65,11 +75,12 @@
   letter-spacing: 0;
 }
 .fact-note {
+  margin-top: 2px;
   color: var(--muted);
   font-size: 13px;
 }
 .fact-link {
-  border-radius: 15px 0 0 15px;
+  border-color: var(--watch-line);
   background: var(--watch-soft);
 }
 .fact-link :is(dt, .fact-value, .fact-note) {
@@ -78,7 +89,7 @@
 .fact-link a {
   text-decoration: none;
 }
-/* The whole cell is the link. */
+/* The whole card is the link. */
 .fact-link a::after {
   content: "";
   position: absolute;
@@ -201,29 +212,13 @@
   .facts {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .fact {
-    padding: 11px 14px;
+    gap: 10px;
   }
   .fact-value {
-    font-size: 23px;
+    font-size: 27px;
   }
-  .fact + .fact {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-  /* An odd number of cells: one of them takes a whole row. */
+  /* An odd number of cards: one of them takes a whole row. */
   .fact:first-child:nth-last-child(odd) {
     grid-column: 1 / -1;
-  }
-  .fact:first-child:nth-last-child(odd) ~ .fact:nth-child(2n + 1),
-  .fact:first-child:nth-last-child(even) ~ .fact:nth-child(2n) {
-    border-left: 1px solid var(--line);
-  }
-  .fact:first-child:nth-last-child(even) + .fact {
-    border-top: 0;
-  }
-  .fact-link {
-    border-radius: 15px 15px 0 0;
   }
 }

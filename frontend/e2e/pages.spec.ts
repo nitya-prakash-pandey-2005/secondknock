@@ -2,25 +2,27 @@ import { LANGUAGES } from "./helpers";
 import { hostile, SCRIPT } from "./mock/data";
 import { caseList, expect, expectAccessible, expectNoSidewaysScroll, signIn, test } from "./screens";
 
+// The bar of a phone has shorter names than the rail, and the desk in its middle.
 const SCREENS = [
-  { path: "/desk", title: "Live desk" },
-  { path: "/metrics", title: "Metrics" },
-  { path: "/quality", title: "Quality" },
-  { path: "/settings", title: "Settings" },
-  { path: "/try", title: "Try as customer" },
+  { path: "/desk", title: "Live desk", link: /desk$/i },
+  { path: "/metrics", title: "Metrics", link: "Metrics" },
+  { path: "/quality", title: "Quality", link: "Quality" },
+  { path: "/settings", title: "Settings", link: "Settings" },
+  { path: "/try", title: "Try as customer", link: /^Try/ },
 ];
 
 test("the menu reaches every screen", async ({ page, isMobile }) => {
   await signIn(page, "guest");
   const menu = page.getByRole("navigation", { name: "Main" });
-  await expect(menu).toHaveCount(1); // the sidebar or the tab bar, never both
+  await expect(menu).toHaveCount(1); // the rail or the bar at the bottom, never both
   const links = menu.getByRole("link");
   await expect(links).toHaveCount(SCREENS.length);
-  for (const [i, { path, title }] of SCREENS.entries()) {
-    await links.nth(i).click();
+  for (const [i, { path, title, link }] of SCREENS.entries()) {
+    const place = menu.getByRole("link", { name: link });
+    await place.click();
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-    await expect(links.nth(i)).toHaveAttribute("aria-current", "page");
+    await expect(place).toHaveAttribute("aria-current", "page");
     if (i > 0) await expect(page.getByRole("main")).toBeFocused();
     await expect(page.getByRole("main").getByText("Loading")).toHaveCount(0);
     await expectNoSidewaysScroll(page);
@@ -29,6 +31,38 @@ test("the menu reaches every screen", async ({ page, isMobile }) => {
   const box = await links.first().boundingBox();
   if (isMobile) expect(box?.y).toBeGreaterThan(700);
   else expect(box?.x).toBeLessThan(248);
+});
+
+test("a narrow phone has room for every page and its top bar", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const check = async (path: string) => {
+    await page.goto(path);
+    const bar = page.locator(".phone-top, .site-head, .login > header");
+    await expect(bar.getByRole("button", { name: /^Switch to/ })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    // Names and buttons in the bar stand beside each other, and all of them are on the screen.
+    // The page may still put its own bar in the place of the first one, so a miss is looked at again.
+    await expect(async () => {
+      const boxes = await bar.evaluate((top) =>
+        [...top.querySelectorAll("a, button, .account > p")]
+          .map((e) => e.getBoundingClientRect())
+          .filter((box) => box.width > 1)
+          .map((box) => ({ left: Math.round(box.left), right: Math.round(box.right) }))
+          .sort((a, b) => a.left - b.left),
+      );
+      expect(boxes.length, path).toBeGreaterThan(1);
+      let free = 0;
+      for (const { left, right } of boxes) {
+        expect(left, `${path}: ${JSON.stringify(boxes)}`).toBeGreaterThanOrEqual(free);
+        free = right;
+      }
+      expect(free, path).toBeLessThanOrEqual(360);
+    }).toPass({ timeout: 10_000 });
+  };
+  for (const path of ["/", "/login", "/try"]) await check(path);
+  await signIn(page, "admin");
+  for (const { path } of SCREENS) await check(path);
 });
 
 test("the landing page leads to the real screens", async ({ page }) => {

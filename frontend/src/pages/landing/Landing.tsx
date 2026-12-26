@@ -1,8 +1,11 @@
-import { LayoutDashboard, MessageCircle } from "lucide-react";
+import { CircleCheckBig, IndianRupee, LayoutDashboard, MessageCircle, MessagesSquare, Workflow } from "lucide-react";
 import { useEffect } from "react";
+import { Link } from "wouter";
 import { Brand } from "../../app/Brand";
+import { ThemeToggle } from "../../app/ThemeToggle";
 import { ButtonLink } from "../../ui";
 import { Calculator } from "./Calculator";
+import { Choices } from "./Choices";
 import { ConsolePreview } from "./ConsolePreview";
 import { ExampleChat } from "./ExampleChat";
 import { HowItWorks } from "./HowItWorks";
@@ -11,6 +14,37 @@ import { LiveNumbers } from "./LiveNumbers";
 import { Promises } from "./Promises";
 import { ProofPicture } from "./ProofPicture";
 import { Record } from "./record/Record";
+
+/** The parts of this page. A desktop has them at the top, a phone in the floating bar. */
+const PARTS = [
+  { href: "#how", name: "How it works", short: "How", icon: Workflow },
+  { href: "#console", name: "Console", short: "Console", icon: MessagesSquare },
+  { href: "#proof", name: "Proof", short: "Proof", icon: CircleCheckBig },
+  { href: "#savings", name: "Savings", short: "Savings", icon: IndianRupee },
+];
+
+function PhoneBar() {
+  const links = PARTS.map(({ href, short, icon: Icon }) => (
+    <a key={href} href={href}>
+      <span className="nav-icon">
+        <Icon aria-hidden="true" />
+      </span>
+      <span>{short}</span>
+    </a>
+  ));
+  return (
+    <nav className="tabbar" aria-label="On this page">
+      {links.slice(0, 2)}
+      <Link href="/try" className="is-main">
+        <span className="nav-icon">
+          <MessageCircle aria-hidden="true" />
+        </span>
+        <span>Try it</span>
+      </Link>
+      {links.slice(2)}
+    </nav>
+  );
+}
 
 function Actions() {
   return (
@@ -38,11 +72,13 @@ export function Landing() {
       <header className="site-head">
         <Brand />
         <nav aria-label="On this page">
-          <a href="#how">How it works</a>
-          <a href="#console">Console</a>
-          <a href="#proof">Proof</a>
-          <a href="#savings">Savings</a>
+          {PARTS.map(({ href, name }) => (
+            <a key={href} href={href}>
+              {name}
+            </a>
+          ))}
         </nav>
+        <ThemeToggle />
         <ButtonLink to="/login" size="sm">
           Sign in
         </ButtonLink>
@@ -51,7 +87,9 @@ export function Landing() {
       <main id="main" tabIndex={-1}>
         <section className="hero">
           <div className="hero-text">
-            <h1>Rebook failed deliveries over chat</h1>
+            <h1>
+              Rebook failed deliveries <span className="word">over chat</span>
+            </h1>
             <p className="lead">
               When a cash-on-delivery parcel cannot be delivered, SecondKnock asks the customer in their own language,
               agrees a new time, and writes it to your courier.
@@ -65,6 +103,7 @@ export function Landing() {
         {/* The backend has no numbers to give yet, so this shows nothing. */}
         <LiveNumbers numbers={null} />
 
+        <Choices />
         <HowItWorks />
         <Record />
         <ConsolePreview />
@@ -99,6 +138,7 @@ export function Landing() {
           .
         </p>
       </footer>
+      <PhoneBar />
     </div>
   );
 }

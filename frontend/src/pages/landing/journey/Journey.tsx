@@ -5,7 +5,8 @@ import { useOnScreen } from "../../../lib/useOnScreen";
 import { Button } from "../../../ui";
 import { useScene } from "../three/useScene";
 import type { JourneyScene } from "./scene";
-import still from "./still.webp";
+import dark from "./still-dark.webp";
+import light from "./still.webp";
 import { END, momentAt, STAGES, STORY, STORY_LANGUAGES, type StoryLanguage, YES_AT } from "./story";
 
 const TICK_MS = 100;
@@ -16,7 +17,7 @@ export function Journey() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pin = useRef<HTMLParagraphElement>(null);
   const chat = useRef<HTMLDivElement>(null);
-  const { mode, canPlay, scene, toggle } = useScene<JourneyScene>(frame, async (onTooSlow) => {
+  const { mode, canPlay, scene, theme, toggle } = useScene<JourneyScene>(frame, async (onTooSlow) => {
     const { createScene } = await import("./scene");
     if (!canvas.current) return null;
     return createScene(canvas.current, {
@@ -61,13 +62,13 @@ export function Journey() {
     <figure className="journey" data-mode={mode}>
       <div className="journey-map" ref={frame}>
         <img
-          src={still}
+          src={theme === "dark" ? dark : light}
           width="1120"
           height="1120"
           alt="Map of India with parcels travelling between cities. The delivery in Patna is booked again."
           data-hidden={scene !== null || undefined}
         />
-        <canvas ref={canvas} aria-hidden="true" data-hidden={scene === null || undefined} />
+        <canvas key={theme} ref={canvas} aria-hidden="true" data-hidden={scene === null || undefined} />
         <p
           className="map-pin"
           ref={pin}

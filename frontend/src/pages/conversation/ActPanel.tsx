@@ -3,6 +3,7 @@ import {
   Banknote,
   CalendarDays,
   ChevronRight,
+  Hand,
   type LucideIcon,
   MapPin,
   MessageCircleOff,
@@ -71,7 +72,7 @@ export function ActPanel({ detail, put }: ActPanelProps) {
   const receipt = step.is === "result" && detail.receipts.find((r) => r.decision_id === step.decisionId);
 
   return (
-    <Card title="Act for the customer">
+    <Card title="Act for the customer" icon={Hand} hue="sun">
       <div className="act" id={PANEL} ref={place} tabIndex={-1}>
         {step.is === "choose" ? (
           <>

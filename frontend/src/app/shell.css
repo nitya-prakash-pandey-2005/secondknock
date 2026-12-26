@@ -14,82 +14,121 @@
   gap: 14px;
   min-width: 0;
 }
+
+/* A coloured frame, and the page as a rounded sheet inside it. */
 .shell {
   display: grid;
-  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  grid-template-columns: var(--rail) minmax(0, 1fr);
   min-height: 100vh;
+  background: var(--frame);
 }
-.sidebar {
+
+/* ---------- rail ---------- */
+.rail {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  align-items: center;
+  gap: 14px;
   height: 100vh;
-  padding: 20px 14px;
+  padding: 16px 8px 14px;
   overflow-y: auto;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
+  scrollbar-width: none;
+  background: radial-gradient(150px 190px at 50% 118px, var(--frame-glow), transparent), var(--frame);
+  color: var(--on-frame);
 }
-.sidebar .brand {
-  padding: 0 8px;
+.rail :focus-visible {
+  outline-color: var(--on-frame);
 }
-.sidebar nav {
+.rail .brand {
+  flex: none;
+  padding: 5px;
+  border-radius: var(--r);
+  background: var(--code-paper);
+}
+.rail .brand span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.rail nav {
   display: grid;
   gap: 4px;
-}
-.sidebar nav a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: var(--r);
-  color: var(--text-2);
-  font-weight: 500;
-  text-decoration: none;
-}
-.sidebar nav a:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-.sidebar nav a[aria-current] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-.sidebar svg {
-  width: 19px;
-  height: 19px;
-}
-.shell > main {
   width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 30px var(--gutter) 60px;
 }
-/* A page that is as tall as the window. Its parts scroll by themselves. */
-.shell-fill > main {
-  display: flex;
-  flex-direction: column;
-  max-width: none;
-  height: 100dvh;
-  padding: 20px var(--gutter);
-}
-.shell-fill > main > .page-head {
-  align-items: center;
-  margin-bottom: 14px;
-}
-.shell-fill > main > .page-head h1 {
-  font-size: 25px;
-}
-.account {
+.rail nav a,
+.theme-toggle {
   display: grid;
-  gap: 8px;
+  justify-items: center;
+  gap: 4px;
+  padding: 9px 4px 8px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--on-frame-2);
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--quick);
+}
+.rail nav a:hover,
+.rail .theme-toggle:hover {
+  background: var(--frame-hover);
+  color: var(--on-frame);
+}
+.rail nav a[aria-current] {
+  background: var(--frame-on);
+  color: var(--on-frame);
+}
+.nav-icon {
+  display: grid;
+  place-items: center;
+}
+.nav-icon svg,
+.theme-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+.is-main .nav-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  background: var(--grad-knock);
+  color: var(--on-knock);
+  transition: box-shadow var(--calm);
+}
+.is-main .nav-icon svg {
+  width: 26px;
+  height: 26px;
+}
+.is-main:is([aria-current], :hover) .nav-icon {
+  box-shadow: var(--glow-knock);
+}
+.rail nav a.is-main,
+.rail nav a.is-main:hover {
+  margin: 6px 0;
+  background: none;
+  color: var(--on-frame);
+}
+.rail .theme-toggle {
+  flex: none;
+  width: 100%;
   margin-top: auto;
-  padding: 14px 12px 4px;
-  border-top: 1px solid var(--line);
+}
+
+/* ---------- who is signed in ---------- */
+.account {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
 }
 .account p {
   display: grid;
@@ -100,15 +139,63 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.account span {
-  color: var(--muted);
+.rail .account {
+  flex: none;
+  flex-direction: column;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--frame-on);
+  text-align: center;
+}
+.rail .account p {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.rail .account p span {
+  color: var(--on-frame-2);
+  font-size: 12px;
+}
+/* The rail has room for the words. */
+.rail .account .btn > svg {
+  display: none;
+}
+.rail .account .btn {
+  padding-inline: 10px;
+  white-space: nowrap;
+  border-color: transparent;
+  background: var(--frame-on);
+  color: var(--on-frame);
   font-size: 13px;
 }
-.account .btn {
-  justify-self: start;
+.rail .account .btn:hover {
+  background: var(--frame-hover);
 }
-.account .btn-ghost {
-  margin-left: -12px;
+
+/* ---------- page ---------- */
+.shell > main {
+  --side: max(var(--gutter), calc((100% - 1304px) / 2));
+  min-width: 0;
+  margin: var(--edge) var(--edge) var(--edge) 0;
+  padding: 26px var(--side) 60px;
+  border-radius: var(--r-xl);
+  background: var(--wash), var(--bg);
+}
+/* A page that is as tall as the window. Its parts scroll by themselves. */
+.shell-fill > main {
+  --side: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 2 * var(--edge));
+  padding-block: 16px;
+  overflow: clip;
+}
+.shell-fill > main > .page-head {
+  align-items: center;
+  margin-bottom: 14px;
+}
+.shell-fill > main > .page-head h1 {
+  font-size: 27px;
 }
 .page-broken {
   display: grid;
@@ -128,7 +215,8 @@
   min-width: 0;
 }
 .page-head h1 {
-  font-size: 29px;
+  font-size: 32px;
+  letter-spacing: -0.03em;
 }
 .page-head p {
   max-width: 70ch;
@@ -140,25 +228,53 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+/* ---------- bars that a desktop does not have ---------- */
 .phone-top,
 .tabbar {
   display: none;
 }
+/* Round, wherever it is not in the rail. */
+:is(.phone-top, .site-head, .login > header) .theme-toggle {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  margin-left: auto;
+  padding: 0;
+  place-content: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+}
+:is(.phone-top, .site-head, .login > header) .theme-toggle:hover {
+  background: var(--hover);
+}
+:is(.phone-top, .site-head, .login > header) .theme-toggle span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 /* What a visitor sees: a plain page with one bar at the top. */
 .shell-open {
   display: block;
+  background: var(--wash), var(--bg);
 }
 .shell-open > .phone-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 72px;
-  padding: 0 max(var(--gutter), calc((100vw - 1040px) / 2));
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  gap: 12px;
+  height: 76px;
+  padding: 0 max(var(--gutter), calc((100vw - 1080px) / 2));
 }
 .shell-open > main {
-  max-width: calc(1040px + 2 * var(--gutter));
+  max-width: calc(1080px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 14px var(--gutter) 60px;
+  background: none;
 }
 
 @media (max-width: 900px) {
@@ -168,101 +284,134 @@
   }
   .shell {
     display: block;
+    background: var(--wash), var(--bg);
   }
-  .sidebar {
+  .rail {
     display: none;
   }
-  .phone-top {
+  .phone-top,
+  .shell-open > .phone-top {
     position: sticky;
     z-index: 40;
     top: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     height: var(--topbar);
     padding: 0 var(--gutter);
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
+    background: linear-gradient(color-mix(in srgb, var(--bg) 82%, transparent), transparent);
+    backdrop-filter: blur(16px);
   }
-  .phone-top > .btn {
+  .phone-top > .btn,
+  .phone-top .account .btn {
     flex: none;
   }
-  .phone-top .account {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
   .phone-top .account p {
-    text-align: right;
+    max-width: 84px;
     white-space: nowrap;
   }
   .phone-top .account p span {
     display: none;
   }
-  .phone-top .account .btn {
-    flex: none;
-    margin: 0;
-  }
-  .phone-top .account .btn:not(.btn-ghost) {
-    margin-left: 8px;
+  .phone-top .account .btn-ghost {
+    padding-inline: 8px;
   }
   .shell-fill > main {
     display: block;
     height: auto;
+    overflow: visible;
   }
   .shell > main {
-    padding: 20px var(--gutter) calc(var(--bottomnav) + 40px + env(safe-area-inset-bottom));
+    margin: 0;
+    background: none;
+    padding: 14px var(--gutter) calc(var(--bottomnav) + 34px + env(safe-area-inset-bottom));
   }
-  .page-head h1 {
-    font-size: 25px;
+  .shell-open > main {
+    padding-bottom: 40px;
   }
+  .page-head h1,
+  .shell-fill > main > .page-head h1 {
+    font-size: 28px;
+  }
+
+  /* ---------- the floating bar ---------- */
   .tabbar {
     position: fixed;
     z-index: 60;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 10px;
     display: grid;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    height: calc(var(--bottomnav) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--line);
-    background: var(--surface);
+    max-width: 520px;
+    height: 66px;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: 24px;
+    background: var(--grad-bar);
+    box-shadow:
+      inset 0 1px 0 var(--frame-on),
+      var(--shadow-bar);
   }
   .tabbar a {
     display: grid;
     place-content: center;
     justify-items: center;
     gap: 3px;
-    color: var(--muted);
+    border-radius: 18px;
+    color: var(--on-frame-2);
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.3;
     text-decoration: none;
   }
   .tabbar a:focus-visible {
+    outline-color: var(--on-frame);
     outline-offset: -3px;
   }
-  .tabbar svg {
-    width: 21px;
-    height: 21px;
+  .tabbar a[aria-current]:not(.is-main) {
+    background: var(--frame-on);
+    color: var(--on-frame);
   }
-  .tabbar a[aria-current] {
-    color: var(--accent);
+  /* The main button stands out of the bar. */
+  .tabbar .is-main {
+    align-content: end;
+    padding-bottom: 6px;
+    color: var(--on-frame);
   }
-  .tabbar a[aria-current] svg {
-    color: var(--accent);
+  .tabbar .is-main .nav-icon {
+    margin: -34px 0 0;
+    box-shadow: 0 0 0 5px var(--frame);
+  }
+  .tabbar .is-main[aria-current] .nav-icon {
+    box-shadow:
+      0 0 0 5px var(--frame),
+      var(--glow-knock);
   }
 }
 
 /* A narrow phone has room for the logo and the words of one button, not for its icon too. */
-@media (max-width: 400px) {
-  .phone-top > .btn svg {
+@media (max-width: 420px) {
+  .phone-top > .btn svg,
+  .phone-top .account .btn svg {
     display: none;
+  }
+  .phone-top .brand {
+    font-size: 18px;
+  }
+  .phone-top .btn {
+    padding-inline: 11px;
+  }
+}
+
+/* Many phones are only 360 wide. There the mark stands for the name. */
+@media (max-width: 379px) {
+  .phone-top .brand span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }

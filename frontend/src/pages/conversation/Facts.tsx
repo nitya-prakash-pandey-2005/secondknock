@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Lock, MessageCircle, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Detail } from "../../lib/contract";
 import { deliveryDay, exactRupees } from "../../lib/format";
@@ -37,7 +37,7 @@ export function CustomerFacts({ detail, masked }: { detail: Detail; masked: bool
   if (facts.cancel) rows.push(["Parcel", "Does not want it"]);
   if (facts.attempt_disputed) rows.push(["Last attempt", "Says that nobody came or called"]);
   return (
-    <Card title="What the customer told us">
+    <Card title="What the customer told us" icon={MessageCircle}>
       {rows.length ? <Pairs rows={rows} /> : <p className="quiet">Nothing yet.</p>}
       {masked && (
         <p className="masked">
@@ -60,7 +60,7 @@ export function CourierRecord({ shipment }: { shipment: Detail["shipment"] }) {
   if (Number.isFinite(amount) && amount > 0) rows.push(["Cash to collect", exactRupees(amount)]);
   if (shipment.opted_out) rows.push(["Messages", "Customer opted out"]);
   return (
-    <Card title="The courier's record">
+    <Card title="The courier's record" icon={Truck} hue="green">
       <Pairs rows={rows} />
     </Card>
   );

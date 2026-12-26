@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Timer } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Async,
@@ -92,7 +93,7 @@ describe("loading, empty and error", () => {
     render(
       <>
         <StatTile label="Rescued" value={ready(null)} />
-        <Facts facts={[{ label: "Time to answer", value: null, note: "" }]} />
+        <Facts facts={[{ label: "Time to answer", icon: Timer, hue: "blue", value: null, note: "" }]} />
       </>,
     );
     expect(screen.getAllByText("No data yet")).toHaveLength(2);
