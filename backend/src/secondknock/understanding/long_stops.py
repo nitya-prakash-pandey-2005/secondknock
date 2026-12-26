@@ -46,8 +46,9 @@ _NOT = _any("dont|not|never|no longer|not ever|dont ever|dont really")
 _WANT_TO = _any("want|wish|like|care|need|desire|intend|prefer") + " to(?: ever)?"
 _GET = _any("receive|receiving|get|getting|see|be sent|have|keep getting|keep receiving")
 _WRITING = _any(
-    """contacting|messaging|texting|spamming|pinging|whatsapping|bombarding|flooding|msging
-    messaging to|writing to|sending messages to|sending msgs to|sending texts to"""
+    """contacting|messaging|texting|txting|spamming|pinging|whatsapping|bombarding|flooding|msging
+    messaging to|writing to|writing me|writing us|sending messages to|sending msgs to
+    sending texts to"""
 )
 _END = _any("stop|cease|quit|end|halt|discontinue|refrain from|desist from")
 
@@ -67,7 +68,10 @@ _NO_LONGER = _one_of(
     rf"(?:cease|discontinue|halt|end|(?:refrain from|stop) sending(?: {_ME})?) {_MESSAGES}",
     r"(?:opt|opting) (?:me |us )?out",
 )
-_KEEP_ON = _one_of(r"(?:dont|not|never|didnt) (?:\w+ )?(?:stop|cease|quit|end)")
+_KEEP_ON = _one_of(
+    r"(?:dont|not|never|didnt) (?:\w+ )?(?:stop|cease|quit|end|cancel|turn|switch|shut|disable|mute"
+    r"|deactivate|pause|block|discontinue|revoke|withdraw)"
+)
 
 # "No further messages", as an order. "No more messages came" tells a story.
 _NO_MORE = _one_of(rf"no {_MORE_MESSAGES}")
@@ -79,6 +83,80 @@ _TOLD_AFTER = _one_of(
     r"|was|have|has|had|after (?!this|that|it))"
 )
 
+# --- other ways to say it --------------------------------------------------------------
+
+# Only what is sent again and again: "cancel delivery, message me" is about the parcel.
+_MANY_OF_THEM = _any(
+    """messages|msgs|mssgs|texts|text messages|smses|sms|whatsapps|notification|notifications
+    updates|alerts|reminders|communications|emails"""
+)
+_TO_ME = r"(?:(?:to )?(?:me|us|this number|my number|here))"
+_AT_THE_END = (
+    r"(?: (?:again|anymore|ever|please|pls|plz|now|ok|okay|thanks|bro|bhai|sir|immediately))*$"
+)
+_LEAVE = _any(
+    """permission|permision|consent|ijazat|ijaazat|izazat|anumati|अनुमति|इजाजत|इजाज़त|परमिशन|सहमति"""
+)
+_HINDI_NOT = _any("nahi|nahin|nhi|nai|नहीं|नही")
+_WRITE_US = (
+    _any("message|messages|msg|sms|whatsapp|contact|मैसेज|मेसेज|संदेश|संपर्क")
+    + " "
+    + _any("karne|krne|bhejne|करने|भेजने")
+)
+_OTHER_WAYS = _one_of(
+    # "Turn off notifications", "cancel these messages", "enough with the texts"
+    rf"(?:turn off|switch off|disable|deactivate|mute|cancel|pause|block|end) (?:{_KINDS} ){{0,3}}"
+    rf"(?:{_MANY_OF_THEM})",
+    rf"(?:turn|switch|shut) (?:{_KINDS} ){{0,3}}(?:{_MANY_OF_THEM}|this|these) off",
+    rf"enough (?:with|of) (?:{_KINDS} ){{0,3}}(?:{_MANY_OF_THEM})",
+    r"(?:cancel|end|stop) (?:my|this|the) (?:\w+ )?subscription(?= (?:to|of|for) |$)",
+    # "Don't write to me again"
+    rf"(?:dont|never) (?:ever )?write (?:{_TO_ME}|again|anymore){_AT_THE_END}",
+    rf"(?:stop|quit) sending (?:me|us)(?: (?:this|these|such|all|your|any))?"
+    rf"(?: (?:stuff|things|junk|crap|rubbish|nonsense|anything))?{_AT_THE_END}",
+    # The law calls it consent
+    r"(?:revoke|withdraw|revoking|withdrawing|take back|taking back|cancel)"
+    r" (?:(?:my|the|all|any) )*(?:consent|permission)",
+    r"(?:consent|permission) (?:(?:is|has been|was|now) )*(?:withdrawn|revoked|cancelled)",
+    rf"(?:dont|not|never|didnt|no longer) (?:(?:give|gave|given|have|had|you|my|any) )*"
+    rf"(?:consent|permission|agree)(?: \w+){{0,4}}? (?:{_MESSAGE}|{_WRITING}|contact|text)",
+    # "Aapko message karne ki permission nahi hai"
+    rf"{_WRITE_US} (?:ki|की) (?:\S+ ){{0,2}}?{_LEAVE} {_HINDI_NOT}",
+    rf"{_LEAVE} {_HINDI_NOT} (?:\S+ ){{0,3}}?{_WRITE_US}",
+    rf"{_LEAVE} {_any('wapas|vapas|waapas|वापस')}",
+    # "How do I make this stop"
+    rf"^how (?:do|can|could) (?:i|we) (?:make|get) (?:this|it|them|these|the)(?: {_MESSAGE})?"
+    r" (?:to )?stop$",
+)
+# What a "cancel" beside a STOP can be about, other than the order.
+_CANCELLED = _one_of(
+    rf"cancel (?:{_KINDS} ){{0,3}}(?:{_MANY_OF_THEM})",
+    rf"cancel (?:my|this|the) (?:\w+ )?subscription(?: (?:to|of|for) {_MESSAGES})?",
+    r"cancel (?:(?:my|the|all|any) )*(?:consent|permission)",
+    rf"(?:{_MESSAGE}|{_any('मैसेज|मेसेज|संदेश')}) {_any('cancel|कैंसल|कैंसिल')}"
+    rf" {_any('karo|kar do|kardo|kar dijiye|kijiye|करो|कर दो|कीजिए|कर दीजिए')}",
+)
+_WHOLE = re.compile(
+    r"(?:(?:please|pls|plz|kindly|just) )*"
+    r"(?:quit|cease|desist|discontinue|end|mute (?:this|these|it)"
+    r"|(?:remove|delete|erase|block) (?:this |the )?(?:number|num|contact)"
+    rf"(?: (?:from|off) (?:\w+ ){{0,3}}{_any('list|database|system|records')})?){_AT_THE_END}"
+)
+# "Why don't you stop messaging me" asks for it, and "why did you stop" does not.
+_WHY_NOT = re.compile(
+    r"^why (?:dont|wont|cant|not) (?:(?:you|u|we|just|please) )*(?=(?:stop|quit) )"
+)
+# "If you message me again I will complain"
+_ONCE_MORE = _one_of(
+    r"if (?:you|u|i|anyone|someone) (?:(?:ever|still|keep|dare|get|receive|see) )*(?:to )?"
+    rf"(?:{_WRITING}|message|text|msg|contact|write|whatsapp|call|ping|one more|another|any)"
+    rf"(?: \w+){{0,4}}? (?:again|anymore|once more|{_MESSAGE})"
+)
+_THREAT = _one_of(
+    _any(
+        "report|complain|complaint|block|sue|police|legal|court|consumer|cyber|cybercrime|fir|trai"
+    )
+)
 # --- "delete my number" ---------------------------------------------------------------
 
 _DELETE = _any("remove|delete|delte|dlete|erase|wipe|strike|scrub|lose|unregister|forget")
@@ -96,7 +174,7 @@ _OFF_THE_LIST = rf"(?:from|off|off of|out of) (?:\w+ ){{0,4}}?{_LIST}"
 _DELETES = _one_of(
     rf"{_DELETE} my (?:\w+ ){{0,2}}?{_NUMBER}",
     # "Remove my # from the list": the sign is not among the words.
-    rf"(?:{_DELETE}|take) (?:me|us|my|my (?:\w+ ){{0,2}}?(?:{_NUMBER}|{_DATA}))"
+    rf"(?:{_DELETE}|take|leave|keep) (?:me|us|my|my (?:\w+ ){{0,2}}?(?:{_NUMBER}|{_DATA}))"
     rf" (?:\w+ )?{_OFF_THE_LIST}",
     rf"my (?:\w+ ){{0,2}}?{_NUMBER} {_BE_OFF}",
     rf"my (?:\w+ ){{0,2}}?{_DATA} {_BE_OFF} {_OFF_THE_LIST}",
@@ -131,7 +209,14 @@ _ASKS = frozenset({"if", "unless", "when", "will", "did", "why", "how", "what"})
 def names_a_long_stop(words: tuple[str, ...]) -> bool:
     """`words` is one sentence with "do not" written as "dont"."""
     said = " ".join(words)
-    if not words or words[0] in _ASKS or "if" in words:
+    if asks_why_not := _WHY_NOT.search(said):
+        said = said[asks_why_not.end() :]
+        words = tuple(said.split())
+    if not words or (words[0] in _ASKS and not said.startswith("how ")) or "if" in words:
+        return False
+    if _WHOLE.fullmatch(said) or _OTHER_WAYS.search(said):
+        return _KEEP_ON.search(said) is None
+    if words[0] == "how":
         return False
     if _NO_LONGER.search(said):
         return _KEEP_ON.search(said) is None
@@ -139,6 +224,32 @@ def names_a_long_stop(words: tuple[str, ...]) -> bool:
         before, after = said[: no_more.start()], said[no_more.end() :].strip()
         return not _TOLD_BEFORE.search(before) and not _TOLD_AFTER.search(after)
     return _DELETES.search(said) is not None and _IS_REPLACED.search(said) is None
+
+
+def without_cancelled_messages(said: str) -> str:
+    """Leaves "cancel" in "cancel the order", and takes it out of "cancel these messages"."""
+    return _CANCELLED.sub(" ", said).strip()
+
+
+def warns_us(words: tuple[str, ...]) -> bool:
+    """ "If you text me again I will complain" """
+    said = " ".join(words)
+    return _ONCE_MORE.search(said) is not None and _THREAT.search(said) is not None
+
+
+# "Tell nobody" is not in it: a no sign beside "messages" is a STOP, and alone it may be a no.
+_SIGNS = re.compile(r"[🛑⛔]")
+_NO_SIGNS = re.compile(r"[🚫❌🛑⛔]")
+_LETTERS = re.compile(r"[^\W_]")
+
+
+def shows_a_stop_sign(text: str, words: tuple[str, ...]) -> bool:
+    """A stop sign and no word at all, or a no sign with "messages"."""
+    if not _LETTERS.search(text):
+        return _SIGNS.search(text) is not None
+    return (
+        _NO_SIGNS.search(text) is not None and re.fullmatch(_MESSAGES, " ".join(words)) is not None
+    )
 
 
 def has_enough_of_us(parts: tuple[tuple[str, ...], ...]) -> bool:

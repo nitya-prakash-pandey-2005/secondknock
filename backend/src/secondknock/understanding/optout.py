@@ -8,7 +8,12 @@ import re
 from collections.abc import Sequence
 from itertools import pairwise
 
-from secondknock.understanding.long_stops import has_enough_of_us, names_a_long_stop
+from secondknock.understanding.long_stops import (
+    has_enough_of_us,
+    names_a_long_stop,
+    shows_a_stop_sign,
+    warns_us,
+)
 from secondknock.understanding.stop_sentences import is_a_stop, wants_peace
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
@@ -80,16 +85,20 @@ _NEW_NUMBER = re.compile(
     r"(?<!\S)(?:new|another|other|different|naya|naye|nayi|dusra|doosra|नया|नये|नए|दूसरा|pudhu|puthu"
     r"|vera|புது|புதிய|வேற) (?:phone |mobile |whatsapp )?(?:number|no|num|nambar|one|नंबर|நம்பர்)"
     # "Remove my number and use my wife's number"
-    r"|(?<!\S)(?:use|add|save|note|write) (?:\w+ ){0,3}?(?:number|num|nambar)(?!\S)"
+    r"|(?<!\S)(?:use|add|save|note|write) (?:\w+ ){0,3}?(?:number|num|nambar|\d{6,})(?!\S)"
 )
 
 
-def is_opt_out(text: str) -> bool:
+def is_opt_out(text: str, *, is_whole: bool = True) -> bool:
+    """A lone stop sign counts only if `text` is all they wrote: "🛑 near the temple" is a place."""
     parts = typed_sentences(text)
     if _NEW_NUMBER.search(" ".join(word for part in parts for word in part.words)):
         # "Mera number hata do aur naya number likho" is a correction.
         parts = tuple(part for part in parts if not _NUMBERS.intersection(part.words))
-    return any(map(asks_to_stop, parts)) or _has_enough_of_us(parts)
+    signs = (
+        is_whole and len(parts) <= 1 and shows_a_stop_sign(text, _joined(parts[0]) if parts else ())
+    )
+    return signs or any(map(asks_to_stop, parts)) or _has_enough_of_us(parts)
 
 
 def _has_enough_of_us(parts: Sequence[Typed]) -> bool:
@@ -175,6 +184,8 @@ def _joined(part: Typed) -> tuple[str, ...]:
     """Write "do not" and "no need to" as one word, so the rules know only "dont"."""
     said = f" {' '.join(part.words)} "
     said = said.replace(" do not ", " dont ")
+    # "Msg mt kro". Not everywhere: Mt Road is a street in Chennai.
+    said = re.sub(r" mt (?=(?:k|bh|aa|dal|likh)\S*)", " mat ", said)
     # "I don't need to message you" is about the customer, not about us.
     said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
     for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN):
@@ -208,6 +219,7 @@ def _asks_to_stop(typed: tuple[str, ...]) -> bool:
             for says in (_says_stop, _says_band, _refuses_messages, _wants_number_deleted)
         )
         or (names_a_long_stop(typed) and not _is_only_sometimes(typed))
+        or warns_us(typed)
     )
 
 

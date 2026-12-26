@@ -110,7 +110,7 @@ message: email emails notification notifications notify contact contacting spam 
 message: reminders updates alert alerts msging mesage mesages
 stop: stop stopp stp stpo sotp
 unsubscribe: unsubscribe unsubscribed optout dnd unsubcribe unsuscribe unsubscibe
-unsubscribe: unsubscrbe unsubscribd
+unsubscribe: unsubscrbe unsubscribd unsub अनसब्सक्राइब अनसब्स्क्राइब அன்சப்ஸ்கிரைப் அன்சப்ஸ்க்ரைப்
 cancel: cancel cancle cancell cancal cncl kancel cansel canceling cancelling cancelation
 cancel: cancellation
 cancelled: cancelled canceled
@@ -499,6 +499,9 @@ nocome: mera order nahi mila | मेरा order nahi mila | order abhi tak nah
 nocome: havent got my order | havent got the order | have not got my order | didnt get my order
 nocome: did not get my order | didnt get the order | didnt receive my order | order hi nahi aaya
 insult: bhaad me jao | bhaad mein jao | teri maa | teri maa ki
+insult: this is spam | you are spamming | you are spamming me | you are a spammer | ye spam hai
+insult: i will block you | i am blocking you | will block you | block kar dunga | block kar dungi
+insult: block kar raha | block kar rahi
 wrongperson: wrong number | wrong person
 unavailable: at work
 unavailable: not home | not at home | not in town | not available | not there | not here

@@ -20,6 +20,7 @@ from secondknock.understanding.dates import (
     find_when,
 )
 from secondknock.understanding.language import detect_language
+from secondknock.understanding.long_stops import without_cancelled_messages
 from secondknock.understanding.optout import is_opt_out, without_stop
 from secondknock.understanding.questions import find_question
 from secondknock.understanding.the_rest import (
@@ -67,7 +68,7 @@ def understand_by_rules(
     question = find_question(rest)
 
     # Opt-out reads the whole message: an address must never hide a STOP.
-    opt_out = is_opt_out(rest) or is_opt_out(text)
+    opt_out = is_opt_out(rest, is_whole=False) or is_opt_out(text)
     found = _find_intents(rest, on_topic, when)
     if len(message) == 1:
         # "Are you a human?" does not ask for one, and "did you book it?" books nothing.
@@ -95,6 +96,8 @@ def understand_by_rules(
         found.add(Intent.OPT_OUT)
         if Intent.ABUSE in found and not _is_angry_beside_the_stop(rest):
             found.discard(Intent.ABUSE)
+        if Intent.CANCEL in found and _cancels_only_messages(rest):
+            found.discard(Intent.CANCEL)
     if not found:
         found.add(Intent.UNKNOWN)
 
@@ -353,6 +356,13 @@ def _is_angry_beside_the_stop(text: str) -> bool:
     """ "Haan, ab pareshan mat karna" holds no other anger than the STOP itself."""
     left = ". ".join(" ".join(part.words) for part in without_stop(typed_sentences(text)))
     return any(map(_is_abuse, sentences(left)))
+
+
+def _cancels_only_messages(text: str) -> bool:
+    """ "Cancel these messages" is a STOP, and the order stays."""
+    said = [" ".join(part.words) for part in typed_sentences(text)]
+    left = [without_cancelled_messages(part) for part in said]
+    return left != said and not any(map(_cancels, sentences(". ".join(left))))
 
 
 def _is_abuse(sentence: Sentence) -> bool:

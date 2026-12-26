@@ -31,7 +31,8 @@ _SMALL = folded_set(
     இனிமே இனிமேல் இனி தயவுசெய்து தயவு செய்து ப்ளீஸ் இந்த எந்த உங்க உங்கள் எனக்கு சார் அண்ணா ஒரு
     கூட எல்லாம் எல்லா
     inime inimel ini indha intha endha entha unga ungal enaku enakku oru kooda anna
-    ellam ella dhayavu senju or thanks dhanyavaad dhanyawad dhanyavad shukriya nandri thank
+    ellam ella podhum podum போதும் dhayavu senju or thanks
+    dhanyavaad dhanyawad dhanyavad shukriya nandri thank
     धन्यवाद शुक्रिया நன்றி idhoda ithoda இதோட இத்தோட இதோடு"""
 )
 
@@ -39,7 +40,7 @@ _MESSAGE = (
     r"(?:"
     + _any(
         # Not "update" alone: "update nahi chahiye" can be about the address.
-        """message|messages|msg|msgs|mesg|mssg|messege|messeges|massage|massages|sms|smses
+        """message|messages|msg|msgs|mesg|mssg|messege|messeges|massage|massages|sms|smses|spam|स्पैम
         text|texts|whatsapp|whatsap|watsapp|whatsapps|sandesh|notification|notifications|reminder
         reminders|updates|alerts
         मैसेज|मेसेज|मैसेजेस|मेसेजेस|मैसेजों|संदेश|संदेशे|सन्देश|एसएमएस|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप
@@ -73,7 +74,7 @@ _TAMIL_NO_CONTACT = (
 
 _SEND = _any("bhejna|karna|aana|dena|भेजना|करना|आना|देना|भेजने|आने|bhejne|karne|aane")
 _HINDI_DONT = (
-    _any("mat|na|मत|न|ना")
+    _any("mat|mt|matt|na|मत|न|ना")
     + " "
     + _any(
         """bhejna|bhejo|bheje|bhejein|bhejen|bhejiye|bhejiyega|bheja karo|karna|karo|kare
@@ -96,7 +97,8 @@ _END = _any(
     करो|कर दो|कर दे|कर देना|करना|करें|करे|कीजिए|कीजिये|कर दीजिए|कर दीजिये|कर दें|करवा दो"""
 )
 _HINDI_STOP = (
-    rf"(?:{_SEND} )?(?:{_any('band|bandh|bund|stop|बंद|बन्द|स्टॉप')} {_END}|"
+    rf"{_SEND} {_any('chhod do|chod do|chhodo|chodo|chhod dijiye|छोड़ दो|छोड़ो|छोड़ दीजिए')}|"
+    rf"(?:{_SEND} )?(?:{_any('band|bandh|bund|stop|off|cancel|बंद|बन्द|स्टॉप|ऑफ|कैंसल|कैंसिल')} {_END}|"
     + _any("rok do|roko|rokiye|rok dijiye|rok dena|रोक दो|रोको|रोकिए|रोकिये|रोक दीजिए|रोक देना")
     + ")"
 )
@@ -161,7 +163,7 @@ _NUMBER = (
 )
 # Without the "se", which is one of the small words.
 _LIST = _any(
-    """list|list me|system|database|लिस्ट|लिस्ट में|सूची|सिस्टम|list la irundhu
+    """list|list me|system|database|group|ग्रुप|लिस्ट|लिस्ट में|सूची|सिस्टम|list la irundhu
         list la irundu|listla irundhu|listla irundu|listla|லிஸ்ட்ல இருந்து
         லிஸ்ட்லேர்ந்து|லிஸ்ட்ல|பட்டியலில் இருந்து|பட்டியலிலிருந்து"""
 )
@@ -181,7 +183,7 @@ _DELETE = _any(
     நீக்கி விடுங்கள்|தூக்கிடுங்க"""
 )
 _DELETE_WITH_ENGLISH = (
-    _any("delete|remove|block|unsubscribe|डिलीट|रिमूव|ब्लॉक|டெலிட்|ரிமூவ்|பிளாக்")
+    _any("delete|remove|block|unsubscribe|डिलीट|रिमूव|ब्लॉक|டெலிட்|டெலீட்|ரிமூவ்|பிளாக்")
     + " (?:"
     + _END
     + "|"
@@ -199,6 +201,7 @@ _STOPS = re.compile(
             rf"(?:{_REFUSAL}) {_MESSAGES}",
             rf"{_ENGLISH} {_MESSAGES}",
             _WRITING_TO_ME,
+            rf"{_TAMIL_STOP}|{_ROMAN_TAMIL_STOP}",
             rf"{_CONTACT} (?:{_HINDI_DONT}|{_HINDI_STOP}|{_HINDI_NO_NEED}|{_TAMIL_NO_CONTACT})",
             rf"(?:{_LIST} )?{_NUMBER}(?: {_LIST})? (?:{_DELETE}|{_DELETE_WITH_ENGLISH})"
             rf"(?: {_LIST})?",
@@ -215,6 +218,19 @@ _STOPS = re.compile(
             rf"(?:i want to )?opt (?:{_MINE} )?out",
         )
     )
+)
+# "Don't write again". Without the "again" it may be about what the driver writes down.
+_NOT_AGAIN = re.compile(
+    r"(?:"
+    + _any("mujhe|mujhko|hume|please|plz|pls|kripya|मुझे|कृपया|ab|अब")
+    + " )*"
+    + _any(
+        "dobara|dubara|dobaara|phir|fir|phir se|fir se|kabhi|phir kabhi|दोबारा|दुबारा|फिर|फिर से|कभी"
+    )
+    + " (?:mujhe |मुझे )?"
+    + _any("mat|na|मत|न|ना")
+    + " "
+    + _any("likhna|likho|likhiye|likhiyega|likhe|likhein|लिखना|लिखो|लिखिए|लिखिएगा|लिखें")
 )
 # "Don't bother me", also "by sending messages again and again".
 _BOTHER = _any(
@@ -253,7 +269,7 @@ _SMALL_BESIDE_ME = _SMALL - {"me"}
 
 def is_a_stop(words: tuple[str, ...]) -> bool:
     """`words` is one sentence, with "do not" written as "dont"."""
-    return any(
+    return _NOT_AGAIN.fullmatch(" ".join(words)) is not None or any(
         _STOPS.fullmatch(" ".join(word for word in words if word not in small)) is not None
         for small in (_SMALL, _SMALL_BESIDE_ME)
     )
