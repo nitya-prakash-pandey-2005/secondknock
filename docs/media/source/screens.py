@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 MEDIA = Path(__file__).resolve().parents[1]
 THEMES = {
-    "light": ("", "#cbd5e6"),
-    "dark": ("-dark", "#33415f"),
+    "light": ("", "#cbd8d0"),
+    "dark": ("-dark", "#30483a"),
 }  # end of the file name, line
 WIDTH, HEIGHT, RADIUS, SHARP = 1000, 750, 22, 4
 
@@ -63,7 +63,7 @@ def put(stage: Image.Image, picture: Image.Image, at: tuple[int, int], radius: i
     shadow.paste(mask.point(lambda v: v * 0.42), (at[0], at[1] + 16))
     shadow = shadow.filter(ImageFilter.GaussianBlur(20))
     stage.alpha_composite(
-        Image.merge("RGBA", [Image.new("L", stage.size, c) for c in (8, 16, 44)] + [shadow])
+        Image.merge("RGBA", [Image.new("L", stage.size, c) for c in (4, 24, 14)] + [shadow])
     )
     top = picture.convert("RGBA")
     top.putalpha(mask)
@@ -90,7 +90,7 @@ def looks(folder: Path) -> Image.Image:
     for name, (theme, x, y, wide) in PHONES.items():
         tall = round(wide * PHONE[1] / PHONE[0])
         inside = screen(folder, name, PHONE[0], theme).crop((0, 0, *PHONE))
-        case = Image.new("RGB", (wide + 18, tall + 18), "#0a1128")
+        case = Image.new("RGB", (wide + 18, tall + 18), "#05170d")
         inside = inside.resize((wide, tall), Image.Resampling.LANCZOS)
         case.paste(inside, (9, 9), rounded(inside.size, 34))
         put(stage, case, (x - 9, y - 9), 43)

@@ -5,8 +5,8 @@
 <style>
 @font-face { font-family: Text; src: url(../../../film/fonts/hanken-grotesk-latin-wght-normal.woff2); font-weight: 100 900; }
 @font-face { font-family: Hindi; src: url(../../../film/fonts/noto-sans-devanagari-devanagari-wght-normal.woff2); font-weight: 100 900; }
-:root { --bg: #ffffff; --ink: #0b1733; --soft: #56637e; --line: #d8e0ee; --quiet: #dfe6f3; --blue: #1d4ed8; --amber: #ffb224; --amber-ink: #8a4b00; --card: #f4f7fc; --good: #0b7f58; }
-.dark { --bg: #0d1117; --ink: #f2f5fb; --soft: #a3aec4; --line: #2a3448; --quiet: #283247; --blue: #7ea2ff; --amber: #ffb224; --amber-ink: #ffc65c; --card: #151c2a; --good: #49c795; }
+:root { --bg: #ffffff; --ink: #00160a; --soft: #54695c; --line: #d8e3dc; --quiet: #dfe9e2; --brand: #00673f; --amber: #ffb224; --amber-ink: #8a4b00; --card: #f4f8f5; --good: #0b7f58; }
+.dark { --bg: #0d1117; --ink: #f2f6f3; --soft: #a2b3a8; --line: #29382f; --quiet: #26372d; --brand: #60af83; --amber: #ffb224; --amber-ink: #ffc65c; --card: #141f18; --good: #49c795; }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 500 17px/1.4 Text, Hindi, sans-serif; width: 860px; }
 body > section { display: none; }
@@ -28,11 +28,11 @@ b { font-weight: 750; }
 #path article { position: relative; min-height: 176px; padding: 18px 20px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.38; color: var(--soft); }
 #path h2 { font-size: 20px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 750; color: var(--ink); margin-bottom: 7px; }
 #path article > p + p { margin-top: 7px; }
-#path .say { display: inline-block; padding: 8px 14px; border-radius: 14px 14px 4px 14px; background: var(--blue); color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 9px; }
+#path .say { display: inline-block; padding: 8px 14px; border-radius: 14px 14px 4px 14px; background: var(--brand); color: #fff; font-size: 18px; font-weight: 600; margin-bottom: 9px; }
 .dark #path .say { color: #0d1117; }
 #path code { font: 600 13px/1.5 ui-monospace, Consolas, monospace; color: var(--ink); }
-#path .strong { background: #0b1733; border-color: #0b1733; color: #c3cee6; }
-.dark #path .strong { background: #1b2a52; border-color: #35508f; }
+#path .strong { background: #00160a; border-color: #00160a; color: #c1d3c8; }
+.dark #path .strong { background: #062c1a; border-color: #1c5639; }
 #path .strong h2, #path .strong code { color: #fff; }
 #path .proof { border: 2px solid var(--good); padding: 17px 19px 15px; }
 #path .arrow { position: absolute; width: 34px; height: 24px; top: calc(50% - 12px); right: -34px; fill: none; stroke: var(--soft); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -40,12 +40,12 @@ b { font-weight: 750; }
 #path .down { top: auto; bottom: -29px; right: calc(50% - 17px); transform: rotate(90deg); }
 
 /* What a messenger shows for a link to the site */
-#social { position: relative; width: 1200px; height: 630px; padding: 74px 0 0 80px; overflow: hidden; background: #0b1733; color: #fff; }
+#social { position: relative; width: 1200px; height: 630px; padding: 74px 0 0 80px; overflow: hidden; background: #00160a; color: #fff; }
 #social .name { font-size: 46px; font-weight: 750; letter-spacing: -0.025em; }
 #social h2 { width: 700px; margin-top: 62px; font-size: 82px; line-height: 1; letter-spacing: -0.04em; font-weight: 800; }
-#social p { width: 640px; margin-top: 34px; font-size: 31px; line-height: 1.35; color: #c3cee6; }
+#social p { width: 640px; margin-top: 34px; font-size: 31px; line-height: 1.35; color: #c1d3c8; }
 #social img { position: absolute; right: 74px; top: 60px; width: 400px; height: 400px; }
-#social .say { position: absolute; right: 66px; bottom: 58px; padding: 17px 30px; border-radius: 30px 30px 8px 30px; background: #fff; color: #0b1733; font-size: 34px; font-weight: 650; }
+#social .say { position: absolute; right: 66px; bottom: 58px; padding: 17px 30px; border-radius: 30px 30px 8px 30px; background: #fff; color: #00160a; font-size: 34px; font-weight: 650; }
 </style>
 
 <section id="social">
@@ -60,7 +60,7 @@ b { font-weight: 750; }
   <svg viewBox="0 0 424 300" id="street"></svg>
   <ul>
     <li><b>18</b><span>of 100 cash-on-delivery parcels <b>fail at the first attempt</b>.</span></li>
-    <li><b>6</b><span><i style="background:var(--blue)"></i>of these customers hear from the desk today, <b>usually after the parcel is marked for return</b>.</span></li>
+    <li><b>6</b><span><i style="background:var(--brand)"></i>of these customers hear from the desk today, <b>usually after the parcel is marked for return</b>.</span></li>
     <li><b>16</b><span>of the 18 failed for a reason that <b>one short chat can fix</b>.</span></li>
     <li><b>₹150</b><span style="padding-left:32px">to ₹200 is what each return costs the shop.</span></li>
   </ul>
@@ -87,7 +87,7 @@ document.getElementById(wanted[0]).style.display = wanted[0] === "problem" ? "gr
 // The brief says 18% and 35%, and 87% is counted in its sample: 0.35 x 18 = 6.3 and 0.87 x 18 = 15.7.
 const failed = [7, 12, 18, 23, 29, 34, 41, 46, 50, 55, 59, 63, 68, 74, 77, 82, 91, 96], heard = [18, 34, 50, 63, 82, 91];
 document.getElementById("street").innerHTML = Array.from({ length: 100 }, (_, n) => {
-  const x = (n % 20) * 21.3 + 1, y = Math.floor(n / 20) * 60 + 4, bad = failed.includes(n), fill = heard.includes(n) ? "var(--blue)" : bad ? "var(--amber)" : "var(--quiet)";
+  const x = (n % 20) * 21.3 + 1, y = Math.floor(n / 20) * 60 + 4, bad = failed.includes(n), fill = heard.includes(n) ? "var(--brand)" : bad ? "var(--amber)" : "var(--quiet)";
   return `<path d="M${x} ${y + 50}V${y + 9}a8.5 8.5 0 0 1 17 0V${y + 50}Z" fill="${fill}"/><circle cx="${x + 13}" cy="${y + 30}" r="1.7" fill="var(--bg)"/>`;
 }).join("");
 </script>
