@@ -8,6 +8,7 @@ a server is not interesting to look at.
 """
 
 import json
+import re
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -20,12 +21,12 @@ ROOT = Path(__file__).resolve().parents[3]
 FONT = ROOT / "film" / "fonts" / "hanken-grotesk-latin-wght-normal.woff2"
 INK, WHITE, SOFT, AMBER, LINE = "#0b1733", "#ffffff", "#8d9cc0", "#ffb224", "#2b3a63"
 PAUSE, SHORTEST, LAST = 1.3, 0.08, 2.6
-# The status colours of frontend/src/styles/tokens.css. They are small, and counting loses them.
+# The status colours of the app. They are small, and counting loses them.
 KEEP = [
-    *("#ffffff", "#f6f8fc", "#eff3fa", "#eaf1ff", INK),  # the page
-    *("#0a6b49", "#0b7f58", "#e8f6f0", "#a9dbc7"),  # booked
-    *("#8a4b00", "#e8860c", "#fff5e6", "#f3cf9b", "#ffb224"),  # waits
-    *("#b0271c", "#fdefed"),  # needs a person
+    *("bg", "surface", "surface-2", "ink", "frame", "accent-soft"),
+    *("good", "good-strong", "good-soft", "good-line"),  # booked
+    *("watch", "watch-soft", "watch-line"),  # waits
+    *("alert", "alert-soft"),  # needs a person
 ]
 SHARP = 3  # drawn larger and made smaller again, for smooth edges
 
@@ -44,6 +45,12 @@ DESK = [
     "The receipt: whose words, which yes, what the courier confirmed",
     "Not sure? A person takes over, and acts with the same proof",
 ]
+
+
+def kept_colours() -> list[str]:
+    """The values of KEEP in the light theme, which comes first in the file."""
+    tokens = (ROOT / "frontend" / "src" / "styles" / "tokens.css").read_text("utf-8")
+    return [re.search(rf"--{name}: (#[0-9a-f]{{6}});", tokens)[1] for name in KEEP]
 
 
 def font(size: float, weight: int) -> ImageFont.FreeTypeFont:
@@ -94,7 +101,9 @@ def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Imag
         now = number == step
         colour = WHITE if now else SOFT if number < step else "#5d6c93"
         draw.rounded_rectangle(
-            [v * SHARP for v in (48, y + 4, 53, y + 96)], 3 * SHARP, fill=AMBER if now else LINE
+            [v * SHARP for v in (48, y + 4, 53, y + 96)],
+            3 * SHARP,
+            fill=AMBER if now else LINE,
         )
         draw.text((76 * SHARP, y * SHARP), title, font=big, fill=colour)
         body = wrapped(draw, text, small, 350)
@@ -103,7 +112,10 @@ def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Imag
         y += 124
     draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, fill="#04091a")
     draw.rounded_rectangle(
-        [v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, outline="#41527f", width=2 * SHARP
+        [v * SHARP for v in (487, 18, 813, 662)],
+        40 * SHARP,
+        outline="#41527f",
+        width=2 * SHARP,
     )
     return stage.resize((860, 680), Image.Resampling.LANCZOS)
 
@@ -132,12 +144,19 @@ def colours_of(pictures: list[Image.Image]) -> Image.Image:
     swatch.putdata(dots)
     found = swatch.quantize(256 - len(KEEP), Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     table = (found.getpalette() or [])[: 3 * (256 - len(KEEP))]
-    found.putpalette([*table, *(part for colour in KEEP for part in ImageColor.getrgb(colour))])
+    kept = [part for colour in kept_colours() for part in ImageColor.getrgb(colour)]
+    found.putpalette([*table, *kept])
     return found
 
 
 def make(
-    folder: Path, out: Path, stage, faces, size: tuple[int, int], at: tuple[int, int], radius: int
+    folder: Path,
+    out: Path,
+    stage,
+    faces,
+    size: tuple[int, int],
+    at: tuple[int, int],
+    radius: int,
 ) -> None:
     mask, stages = rounded(size, radius), {}
     pictures, steps, times = [], [], []
@@ -164,7 +183,12 @@ def make(
     ends = [round(sum(times[: n + 1]) * 100) * 10 for n in range(len(times))]
     lengths = [max(20, end - start) for start, end in zip([0, *ends], ends, strict=False)]
     flat[0].save(
-        out, save_all=True, append_images=flat[1:], duration=lengths, loop=0, optimize=False
+        out,
+        save_all=True,
+        append_images=flat[1:],
+        duration=lengths,
+        loop=0,
+        optimize=False,
     )
     print(
         out.name,
@@ -177,15 +201,14 @@ def make(
 
 if __name__ == "__main__":
     source, media = Path(sys.argv[1]), ROOT / "docs" / "media"
-    make(
-        source / "customer",
-        media / "customer.gif",
-        customer_stage,
-        (font(26, 750), font(18, 500)),
-        (306, 629),
-        (497, 25),
-        32,
-    )
-    make(
-        source / "desk", media / "desk.gif", desk_stage, (font(20, 650),), (836, 512), (12, 66), 12
-    )
+    big, small, line = font(26, 750), font(18, 500), font(20, 650)
+    films = {
+        "customer": (customer_stage, (big, small), (306, 629), (497, 25), 32),
+        "desk": (desk_stage, (line,), (836, 512), (12, 66), 12),
+    }
+    for name, options in films.items():
+        # A recording that broke off has no list of its pictures. The film we have stays.
+        if (source / name / "frames.json").exists():
+            make(source / name, media / f"{name}.gif", *options)
+        else:
+            print(name, "was not recorded")

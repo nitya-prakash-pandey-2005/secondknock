@@ -14,54 +14,62 @@ import { api, ApiError, messageOf } from "../../lib/api";
 import type { Chat, Language, Reason } from "../../lib/contract";
 import { LANGUAGES } from "../../lib/labels";
 import { forgetStart, startId } from "./startId";
-import { Button, Segmented } from "../../ui";
+import { Button, Disc, type Hue, Segmented } from "../../ui";
 
-const CASES: { reason: Reason; icon: LucideIcon; title: string; text: string }[] = [
+const CASES: { reason: Reason; icon: LucideIcon; hue: Hue; title: string; text: string }[] = [
   {
     reason: "CUSTOMER_NOT_REACHABLE",
     icon: DoorClosed,
+    hue: "blue",
     title: "You were not at home",
     text: "Nobody opened and nobody answered the phone.",
   },
   {
     reason: "ADDRESS_ISSUE",
     icon: MapPinOff,
+    hue: "coral",
     title: "The address was unclear",
     text: "The courier could not find your door.",
   },
   {
     reason: "COD_NOT_READY",
     icon: Banknote,
+    hue: "green",
     title: "The cash was not ready",
     text: "You wanted to pay in cash and had none at hand.",
   },
   {
     reason: "FUTURE_DELIVERY_REQUESTED",
     icon: CalendarClock,
+    hue: "violet",
     title: "You asked for another day",
     text: "The courier should come back later.",
   },
   {
     reason: "CUSTOMER_REFUSED",
     icon: PackageX,
+    hue: "sun",
     title: "You did not take it",
     text: "The courier says that you refused the parcel.",
   },
 ];
 
-const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
+const STEPS: { icon: LucideIcon; hue: Hue; title: string; text: string }[] = [
   {
     icon: MessageCircle,
+    hue: "blue",
     title: "The assistant writes to you",
     text: "In the language you choose, about the problem you pick here.",
   },
   {
     icon: ListChecks,
+    hue: "sun",
     title: "You agree on something",
     text: "A new day, a better address or a return. Nothing goes to the courier before you say yes.",
   },
   {
     icon: Truck,
+    hue: "green",
     title: "The courier's record changes",
     text: "It is beside the chat, as the courier's test system has confirmed it.",
   },
@@ -113,7 +121,7 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
               <strong>{c.title}</strong>
               <span>{c.text}</span>
             </span>
-            <c.icon aria-hidden="true" />
+            <Disc icon={c.icon} hue={c.hue} />
           </label>
         ))}
       </fieldset>
@@ -150,7 +158,7 @@ export function StartForm({ onStart }: { onStart: (chat: Chat, language: Languag
         <ol>
           {STEPS.map((step) => (
             <li key={step.title}>
-              <step.icon aria-hidden="true" />
+              <Disc icon={step.icon} hue={step.hue} />
               <h3>{step.title}</h3>
               <p>{step.text}</p>
             </li>

@@ -21,7 +21,8 @@ import {
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { createStage, type Stage, token } from "../three/stage";
+import { createStage, type Stage } from "../three/stage";
+import { token } from "../../../lib/theme";
 import { INDIA } from "./india";
 
 export interface JourneyScene extends Pick<Stage, "play" | "pause" | "dispose"> {
@@ -94,8 +95,13 @@ function isInside(x: number, y: number): boolean {
 
 function buildLand(map: Group) {
   const shapes = INDIA.map((ring) => new Shape(ring.map(([x, y]) => new Vector2(x * SCALE, y * SCALE))));
-  const top = new MeshPhysicalMaterial({ color: "#dfe9ff", roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.35 });
-  const side = new MeshPhysicalMaterial({ color: "#1f55e0", roughness: 0.34, clearcoat: 0.7 });
+  const top = new MeshPhysicalMaterial({
+    color: token("--map-top"),
+    roughness: 0.5,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.35,
+  });
+  const side = new MeshPhysicalMaterial({ color: token("--map-side"), roughness: 0.34, clearcoat: 0.7 });
   const bevel = { bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 };
   const land = new Mesh(new ExtrudeGeometry(shapes, { depth: DEPTH, ...bevel }), [top, side]);
   land.rotation.x = -Math.PI / 2;
@@ -115,7 +121,7 @@ function buildLand(map: Group) {
   }
   const dots = new InstancedMesh(
     new CylinderGeometry(0.021, 0.021, 0.012, 10),
-    new MeshStandardMaterial({ color: "#6f94e8", roughness: 0.7 }),
+    new MeshStandardMaterial({ color: token("--map-dot"), roughness: 0.7 }),
     spots.length,
   );
   spots.forEach((spot, i) => dots.setMatrixAt(i, spot));
@@ -134,7 +140,7 @@ function buildRoute(map: Group, from: string, to: string, color: string, lift: n
   map.add(new Mesh(shape, paint));
   const parcel = new Mesh(
     new RoundedBoxGeometry(0.11, 0.085, 0.1, 3, 0.012),
-    new MeshStandardMaterial({ color: "#c47a2c", roughness: 0.7 }),
+    new MeshStandardMaterial({ color: token("--map-parcel"), roughness: 0.7 }),
   );
   parcel.castShadow = true;
   map.add(parcel);
@@ -190,11 +196,11 @@ export function createScene(canvas: HTMLCanvasElement, { onTooSlow, onPin }: Cal
   scene.add(map);
   buildLand(map);
 
-  const failed = token("--watch-strong");
-  const good = token("--good-strong");
+  const failed = token("--map-failed");
+  const good = token("--map-booked");
   const marked = new MeshPhysicalMaterial({ color: failed, roughness: 0.35, clearcoat: 0.6 });
-  const hub = new MeshPhysicalMaterial({ color: "#071d66", roughness: 0.3, clearcoat: 0.8 });
-  const plain = new MeshPhysicalMaterial({ color: "#1450f5", roughness: 0.3, clearcoat: 0.8 });
+  const hub = new MeshPhysicalMaterial({ color: token("--map-hub"), roughness: 0.3, clearcoat: 0.8 });
+  const plain = new MeshPhysicalMaterial({ color: token("--map-city"), roughness: 0.3, clearcoat: 0.8 });
   const columns = Object.entries(CITIES).map(([name, [, , height]]) => {
     const shape = new RoundedBoxGeometry(0.15, height, 0.15, 4, 0.03).translate(0, height / 2, 0);
     const column = new Mesh(shape, name === MARKED ? marked : HUBS.includes(name) ? hub : plain);
@@ -205,7 +211,8 @@ export function createScene(canvas: HTMLCanvasElement, { onTooSlow, onPin }: Cal
     return column;
   });
 
-  const others = ROUTES.map(([a, b], i) => buildRoute(map, a, b, i % 2 ? "#0b3bd1" : "#2f6bff", 1));
+  const lines = [token("--map-route-2"), token("--map-route")] as const;
+  const others = ROUTES.map(([a, b], i) => buildRoute(map, a, b, lines[i % 2 ? 1 : 0], 1));
   const rescue = buildRoute(map, "Kolkata", MARKED, good, 1.5);
   const routes = [...others, rescue];
 
@@ -215,11 +222,14 @@ export function createScene(canvas: HTMLCanvasElement, { onTooSlow, onPin }: Cal
   ring.position.copy(mark).setY(mark.y + 0.012);
   map.add(ring);
 
-  const floor = new Mesh(new PlaneGeometry(60, 60), new ShadowMaterial({ opacity: 0.17, color: "#1b3a8c" }));
+  const floor = new Mesh(
+    new PlaneGeometry(60, 60),
+    new ShadowMaterial({ opacity: 0.17, color: token("--map-shadow") }),
+  );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.34;
   floor.receiveShadow = true;
-  scene.add(floor, new HemisphereLight("#ffffff", "#7f9ff0", 0.8));
+  scene.add(floor, new HemisphereLight("#ffffff", token("--map-sky"), 0.8));
   const sun = new DirectionalLight("#fff1de", 2.7);
   sun.position.set(-6, 9, 3.5);
   sun.castShadow = true;

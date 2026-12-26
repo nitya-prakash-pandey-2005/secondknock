@@ -1,4 +1,4 @@
-import { Moon, Send, Trash2 } from "lucide-react";
+import { Moon, Package, Send, Timer, Trash2, Truck, UserRound } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import {
@@ -12,8 +12,10 @@ import {
   type Column,
   DataTable,
   Dialog,
+  Disc,
   Facts,
   FilterBar,
+  type Hue,
   ItemList,
   ready,
   Segmented,
@@ -25,6 +27,8 @@ import {
   Timeline,
   useToast,
 } from "../../ui";
+
+const HUES: Hue[] = ["blue", "violet", "teal", "green", "sun", "coral", "pink"];
 
 interface Row {
   id: string;
@@ -125,12 +129,28 @@ export default function Gallery() {
           </div>
         </Card>
 
-        <Card title="Key numbers in one strip">
+        <Card title="Round icons">
+          <div className="page-actions">
+            {HUES.map((hue) => (
+              <Disc key={hue} icon={Package} hue={hue} />
+            ))}
+            <Disc icon={Truck} small />
+          </div>
+        </Card>
+
+        <Card title="Key numbers">
           <Facts
             facts={[
-              { label: "Need a person", value: "3", note: "This one is a link", href: "/dev/components" },
-              { label: "Contacted", value: "128", note: "Since yesterday" },
-              { label: "Time to answer", value: null, note: "Not the same as zero" },
+              {
+                label: "Need a person",
+                icon: UserRound,
+                hue: "sun",
+                value: "3",
+                note: "This one is a link",
+                href: "/dev/components",
+              },
+              { label: "Contacted", icon: Send, hue: "blue", value: "128", note: "Since yesterday" },
+              { label: "Time to answer", icon: Timer, hue: "violet", value: null, note: "Not the same as zero" },
             ]}
           />
         </Card>

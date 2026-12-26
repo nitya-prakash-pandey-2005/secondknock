@@ -63,22 +63,26 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 
 <h2 align="center" id="what-it-looks-like">What it looks like</h2>
 
+<p align="center"><img src="docs/media/looks.webp" width="860" alt="The delivery desk on a computer, one half in the light theme and one half in the dark one. In front of it are two phones: the home page in light, and a customer's chat in dark."></p>
+
+<p align="center"><b>Light or dark, on a computer or a phone.</b> It follows the device, and one button on every page changes it.</p>
+
 <p align="center"><img src="docs/media/customer.gif" width="860" alt="A phone. The first message says whose parcel it is and what is to pay. The customer writes kal subah bhej do. The bot says that there is no delivery on Sunday, offers Monday, and asks if that is correct. The customer writes haan, and the courier's record changes from not booked to booked."></p>
 
 <p align="center"><img src="docs/media/desk.gif" width="860" alt="The desk of the delivery team. A click on Booked lists those parcels. Another click opens one: the chat, the courier's record, and the receipt with the customer's words, the yes, the key and the courier's confirmation. Then a person takes over a case that nobody could confirm, and books the day."></p>
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>The day at a glance.</b> What became of every failed delivery. Each band opens its cases.<br><img src="docs/media/screen-desk.png" alt="The desk: bands from failed deliveries to booked, with a person, and still waiting"></td>
-<td width="50%" valign="top"><b>A receipt for each change.</b> Whose word, which key, what the courier confirmed.<br><img src="docs/media/screen-receipt.png" alt="A receipt with the customer's words, the yes, the key and the courier's values"></td>
+<td width="50%" valign="top"><b>The day at a glance.</b> What became of every failed delivery. Each band opens its cases.<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/screen-desk-dark.webp"><img src="docs/media/screen-desk-light.webp" alt="The desk: bands from failed deliveries to booked, with a person, and still waiting"></picture></td>
+<td width="50%" valign="top"><b>A receipt for each change.</b> Whose word, which key, what the courier confirmed.<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/screen-receipt-dark.webp"><img src="docs/media/screen-receipt-light.webp" alt="A receipt with the customer's words, the yes, the key and the courier's values"></picture></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><b>Metrics.</b> Rescues, time to resolve, and ₹ for each rescue with its formula.<br><img src="docs/media/screen-metrics.png" alt="The metrics page"></td>
-<td width="50%" valign="top"><b>Settings for each brand.</b> Tone, languages, allowed actions, limits.<br><img src="docs/media/screen-settings.png" alt="The settings page with a neutral and a warm tone and an example of each"></td>
+<td width="50%" valign="top"><b>Metrics.</b> Rescues, time to resolve, and ₹ for each rescue with its formula.<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/screen-metrics-dark.webp"><img src="docs/media/screen-metrics-light.webp" alt="The metrics page"></picture></td>
+<td width="50%" valign="top"><b>Settings for each brand.</b> Tone, languages, allowed actions, limits.<br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/screen-settings-dark.webp"><img src="docs/media/screen-settings-light.webp" alt="The settings page with a neutral and a warm tone and an example of each"></picture></td>
 </tr>
 </table>
 
-<sub>The chat is a recording from 26 December 2026, with the answers of the live server. Waiting times are cut. The desk and the four pictures show the app with the sample data of its browser tests, so that no stranger's words appear here. <a href="docs/media/source">How they are made</a>.</sub>
+<sub>The chat is a recording of the live server from 26 December 2026, shortly before the app got its new look. Waiting times are cut. The desk and the other pictures show the app with the sample data of its browser tests, so that no stranger's words appear here. <a href="docs/media/source">How they are made</a>.</sub>
 
 <h2 align="center" id="one-question-eight-answers">One question, eight answers</h2>
 

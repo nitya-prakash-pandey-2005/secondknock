@@ -1,3 +1,4 @@
+import { BadgeCheck, IndianRupee, MessageCircleReply, Send, UserRound } from "lucide-react";
 import type { Flow, Outcome, Overview as Data } from "../../lib/contract";
 import { count, rupees, shortTime } from "../../lib/format";
 import type { Async } from "../../ui";
@@ -29,6 +30,8 @@ export function Overview({ value, brief, chosen, hrefOf, waitingHref }: Overview
               facts={[
                 {
                   label: "Need a person now",
+                  icon: UserRound,
+                  hue: "sun",
                   value: count(waiting.count),
                   note: waiting.longest_since
                     ? `Longest since ${shortTime(waiting.longest_since)}`
@@ -37,13 +40,29 @@ export function Overview({ value, brief, chosen, hrefOf, waitingHref }: Overview
                 },
                 {
                   label: "Contacted today",
+                  icon: Send,
+                  hue: "blue",
                   value: count(today.contacted),
                   note: `${count(period.contacted)} in 7 days`,
                 },
-                { label: "Answered today", value: count(today.answered), note: `${count(period.answered)} in 7 days` },
-                { label: "Booked today", value: count(bookedOf(today)), note: `${count(bookedOf(period))} in 7 days` },
+                {
+                  label: "Answered today",
+                  icon: MessageCircleReply,
+                  hue: "violet",
+                  value: count(today.answered),
+                  note: `${count(period.answered)} in 7 days`,
+                },
+                {
+                  label: "Booked today",
+                  icon: BadgeCheck,
+                  hue: "green",
+                  value: count(bookedOf(today)),
+                  note: `${count(bookedOf(period))} in 7 days`,
+                },
                 {
                   label: "Value booked",
+                  icon: IndianRupee,
+                  hue: "pink",
                   value: worth(today) ?? "None yet",
                   note: worth(period) ? `${worth(period)} in 7 days` : "No amounts yet",
                 },

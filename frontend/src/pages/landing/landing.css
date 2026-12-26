@@ -3,7 +3,7 @@
   --column: 1240px;
   --side: max(var(--gutter), calc((100vw - var(--column)) / 2));
   overflow: clip;
-  background: var(--surface);
+  background: var(--bg);
 }
 .landing section {
   padding: 104px var(--side);
@@ -12,8 +12,8 @@
 .landing h2 {
   max-width: 21ch;
   font-size: clamp(32px, 3.7vw, 52px);
-  font-weight: 560;
-  letter-spacing: -0.034em;
+  font-weight: 620;
+  letter-spacing: -0.036em;
   line-height: 1.06;
 }
 .section-lead {
@@ -41,7 +41,7 @@
   left: 0;
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 12px;
   min-height: 84px;
   padding: 0 var(--side);
 }
@@ -51,18 +51,16 @@
   margin-left: auto;
 }
 .site-head nav a {
-  padding: 10px 13px;
-  border-radius: var(--r-sm);
+  padding: 9px 15px;
+  border-radius: var(--round);
   font-weight: 500;
   text-decoration: none;
 }
 .site-head nav a:hover {
   background: var(--surface);
 }
-.site-head .btn {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--on-accent);
+.site-head nav + .theme-toggle {
+  margin-left: 6px;
 }
 
 /* ---------- hero ---------- */
@@ -74,15 +72,15 @@
   padding-top: 96px;
   padding-bottom: 36px;
   background:
-    radial-gradient(max(46vw, 260px) max(46vw, 260px) at 82% 3%, var(--glow-cool), transparent 68%),
-    radial-gradient(max(30vw, 200px) max(28vw, 200px) at 98% 98%, var(--glow-warm), transparent 68%),
-    linear-gradient(180deg, var(--well), var(--surface));
+    radial-gradient(max(52vw, 320px) max(48vw, 320px) at 80% 0, var(--glow-cool), transparent 70%),
+    radial-gradient(max(34vw, 260px) max(34vw, 260px) at 0 40%, var(--glow-soft), transparent 72%),
+    radial-gradient(max(34vw, 240px) 300px at 98% calc(100% - 218px), var(--glow-warm), transparent 72%);
 }
 .hero h1 {
-  font-size: clamp(42px, 4.4vw, 64px);
-  font-weight: 560;
-  line-height: 1.02;
-  letter-spacing: -0.038em;
+  font-size: clamp(44px, 4.7vw, 68px);
+  font-weight: 660;
+  line-height: 1.01;
+  letter-spacing: -0.045em;
 }
 .lead {
   max-width: 44ch;
@@ -142,8 +140,8 @@
   align-items: center;
   gap: 7px;
   padding: 5px 11px;
-  border-radius: var(--r-sm);
-  background: var(--surface);
+  border-radius: var(--round);
+  background: var(--raised);
   box-shadow: var(--shadow);
   font-size: 14px;
   font-weight: 600;
@@ -171,10 +169,18 @@
 }
 .story-phone,
 .story-result {
-  border: 1px solid var(--surface);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  border-radius: 24px;
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+/* The bright edge marks the place where somebody writes. */
+.story-phone {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--grad-ring) border-box;
+  box-shadow: var(--glow-ring);
 }
 .story-head {
   display: flex;
@@ -196,12 +202,12 @@
 .story-face {
   display: grid;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border-radius: 9px;
-  background: var(--grad-action);
-  color: var(--on-accent);
+  border-radius: 50%;
+  background: var(--grad-knock);
+  color: var(--on-knock);
 }
 .story-face svg {
   width: 20px;
@@ -216,7 +222,7 @@
 .story-languages button {
   min-height: 36px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--round);
   background: none;
   color: var(--text-2);
   font-size: 14.5px;
@@ -241,8 +247,8 @@
 .story-chat li {
   flex: none;
   max-width: 87%;
-  padding: 8px 13px;
-  border-radius: 13px;
+  padding: 8px 14px;
+  border-radius: 18px;
   font-size: 15px;
   line-height: 1.45;
   animation: arrive 0.4s ease-out;
@@ -279,13 +285,13 @@
 .story-chat [data-from="assistant"],
 .story-chat .story-writing {
   align-self: flex-start;
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: 6px;
   background: var(--surface-2);
 }
 .story-chat [data-from="customer"] {
   align-self: flex-end;
-  border-bottom-right-radius: 4px;
-  background: var(--accent);
+  border-bottom-right-radius: 6px;
+  background: var(--grad-action);
   color: var(--on-accent);
 }
 .story-chat .story-writing {
@@ -307,7 +313,7 @@
   width: 100%;
   min-height: 44px;
   border: 1.5px solid var(--info-line);
-  border-radius: var(--r);
+  border-radius: var(--round);
   background: var(--surface);
   color: var(--accent);
   font-weight: 600;
@@ -348,7 +354,7 @@
   height: 20px;
   padding: 3px;
   border-radius: 50%;
-  background: var(--good-strong);
+  background: var(--good-fill);
   color: var(--on-accent);
   stroke-width: 3.5;
 }
@@ -422,11 +428,17 @@
 }
 
 /* ---------- how it works ---------- */
+/* One coloured sheet with the page's soft background around it. */
 .landing .how {
-  --line: rgb(255 255 255 / 0.16);
-  --text-2: #c0cff2;
-  background: var(--grad-deep);
-  color: var(--on-accent);
+  margin: 0 calc(var(--side) - 56px);
+  padding: 84px 56px;
+  border-radius: 40px;
+  background: radial-gradient(56% 70% at 88% 0, var(--frame-glow), transparent 72%), var(--frame);
+  box-shadow: var(--shadow);
+  color: var(--on-frame);
+}
+.how :is(.section-lead, .steps p, .flow h3) {
+  color: var(--on-frame-2);
 }
 .flow {
   position: relative;
@@ -448,43 +460,42 @@
   height: auto;
   background: none;
   fill: none;
-  stroke: var(--on-accent);
+  stroke: var(--on-frame);
   stroke-width: 1.8;
   opacity: 0.75;
 }
 .flow circle {
-  fill: var(--on-accent);
+  fill: var(--on-frame);
 }
 .flow path[data-kind="0"] {
-  stroke: #ffbe6b;
+  stroke: var(--wire-1);
 }
 .flow path[data-kind="1"] {
-  stroke: #8fb4ff;
+  stroke: var(--wire-2);
 }
 .flow path[data-kind="2"] {
-  stroke: #6fe0b4;
+  stroke: var(--wire-3);
 }
 .flow circle[data-kind="0"] {
-  fill: #ffbe6b;
+  fill: var(--wire-1);
 }
 .flow circle[data-kind="1"] {
-  fill: #8fb4ff;
+  fill: var(--wire-2);
 }
 .flow circle[data-kind="2"] {
-  fill: #6fe0b4;
+  fill: var(--wire-3);
 }
 .flow h3 {
   margin-bottom: 14px;
-  color: var(--text-2);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 560;
   letter-spacing: 0;
 }
 .flow-said,
 .flow-order {
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--surface);
-  color: var(--ink);
+  color: var(--text);
 }
 .flow-said {
   padding: 18px 20px;
@@ -492,14 +503,14 @@
   font-weight: 500;
 }
 .flow-said mark {
-  background: linear-gradient(transparent 62%, #ffd79b 62%);
+  background: linear-gradient(transparent 62%, var(--pen-1) 62%);
   color: inherit;
 }
 .flow-said mark:nth-of-type(2) {
-  background: linear-gradient(transparent 62%, #b9d0ff 62%);
+  background: linear-gradient(transparent 62%, var(--pen-2) 62%);
 }
 .flow-said mark:nth-of-type(3) {
-  background: linear-gradient(transparent 62%, #b4e6d0 62%);
+  background: linear-gradient(transparent 62%, var(--pen-3) 62%);
 }
 .flow-facts {
   display: grid;
@@ -507,15 +518,15 @@
 }
 .flow-fact,
 .flow-rules {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.08);
+  border: 1px solid var(--panel-line);
+  border-radius: 20px;
+  background: var(--panel);
 }
 .flow-fact {
   padding: 11px 18px;
 }
 .flow-fact dt {
-  color: var(--text-2);
+  color: var(--on-frame-2);
   font-size: 14.5px;
   line-height: 1.35;
 }
@@ -534,14 +545,14 @@
   line-height: 1.4;
 }
 .flow-rules li + li {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--panel-line);
 }
 .flow-rules svg {
   width: 20px;
   height: 20px;
   flex: none;
   margin-top: 1px;
-  color: #6fe0b4;
+  color: var(--wire-3);
 }
 .flow-order {
   display: grid;
@@ -549,7 +560,7 @@
   padding: 18px 20px;
 }
 .flow-order dt {
-  color: #44536f;
+  color: var(--text-2);
   font-size: 14px;
   line-height: 1.3;
 }
@@ -565,16 +576,18 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 48px;
-  margin-top: 76px;
-  padding-top: 32px;
-  border-top: 1px solid var(--line);
+  margin-top: 64px;
+  padding-top: 36px;
+  border-top: 1px solid var(--panel-line);
+}
+.steps .disc {
+  margin-bottom: 14px;
 }
 .steps h3 {
-  font-size: 19px;
+  font-size: 20px;
 }
 .steps p {
   margin-top: 8px;
-  color: var(--text-2);
 }
 
 /* ---------- the record of one parcel ---------- */
@@ -637,7 +650,7 @@
 
 /* ---------- the console ---------- */
 .landing .preview {
-  background: linear-gradient(var(--surface), var(--accent-soft) 60%, var(--surface));
+  background: linear-gradient(transparent, var(--accent-soft) 60%, transparent);
 }
 .preview .section-lead {
   max-width: 68ch;
@@ -651,9 +664,9 @@
   grid-template-columns: minmax(0, 1fr) 360px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 28px;
   background: var(--surface);
-  box-shadow: 0 60px 120px -50px rgb(20 45 110 / 0.45);
+  box-shadow: var(--shadow);
   transform-origin: 50% 0;
 }
 .preview-bar {
@@ -676,9 +689,9 @@
 }
 .preview-bar button {
   min-height: 40px;
-  padding: 6px 13px;
+  padding: 6px 15px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--round);
   background: none;
   color: var(--text-2);
   font-size: 15px;
@@ -830,8 +843,8 @@
 }
 .chat-window {
   overflow: hidden;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  border-radius: 28px;
   background: var(--solid);
   box-shadow: var(--shadow);
 }
@@ -865,8 +878,8 @@
 }
 .proof {
   margin-top: 32px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  border-radius: 28px;
   background: var(--solid);
   box-shadow: var(--shadow);
 }
@@ -957,7 +970,7 @@
   height: 26px;
   padding: 4px;
   border-radius: 50%;
-  background: var(--alert);
+  background: var(--alert-fill);
   color: var(--on-accent);
   transform: translate(-50%, -50%);
 }
@@ -970,7 +983,7 @@
   gap: 12px;
   padding: 18px 26px;
   border-top: 1px solid var(--good-line);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  border-radius: 0 0 27px 27px;
   background: var(--good-soft);
 }
 .proof figcaption svg {
@@ -980,25 +993,65 @@
   color: var(--good-strong);
 }
 
-/* ---------- never ---------- */
+/* ---------- cards with a round icon ---------- */
+.choices,
 .never {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px;
+  gap: 14px;
   margin-top: 40px;
 }
+.choices li,
+.never li {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+/* Soft light behind the cards, in the colours of the brand. */
+.landing :is(#choices, #promises) {
+  background:
+    radial-gradient(max(30vw, 260px) 300px at 12% 56%, var(--glow-cool), transparent 72%),
+    radial-gradient(max(30vw, 260px) 300px at 90% 52%, var(--glow-soft), transparent 72%);
+}
+.landing #savings {
+  background: radial-gradient(max(40vw, 300px) 520px at 92% 54%, var(--glow-warm), transparent 72%);
+}
+/* The words on the left, the icon on the right. */
+.choices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 20px 22px;
+}
+.choices h3 {
+  font-size: 18px;
+}
+.choices .disc {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  width: 52px;
+  height: 52px;
+}
+.choices .disc svg {
+  width: 25px;
+  height: 25px;
+}
+.choices p {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.never li {
+  padding: 24px;
+}
 .never h3 {
+  margin-top: 16px;
   font-size: 20px;
 }
 .never p {
   margin-top: 8px;
   color: var(--text-2);
-}
-.never svg {
-  width: 28px;
-  height: 28px;
-  margin-bottom: 14px;
-  color: var(--alert);
 }
 
 /* ---------- calculator ---------- */
@@ -1007,8 +1060,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   margin-top: 30px;
   overflow: hidden;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  border-radius: 28px;
   background: var(--solid);
   box-shadow: var(--shadow);
 }
@@ -1057,7 +1110,7 @@
   display: grid;
   align-content: center;
   padding: 30px 34px;
-  background: var(--deep);
+  background: radial-gradient(80% 60% at 100% 0, var(--deep-glow), transparent 72%), var(--deep);
   color: var(--deep-text);
 }
 .waiting {
@@ -1131,15 +1184,15 @@
   gap: 40px;
   margin: 0 var(--side) 64px;
   padding: 64px;
-  border-radius: 22px;
-  background:
-    radial-gradient(70% 150% at 96% 0, #ffb566, transparent 60%), linear-gradient(110deg, #0f2255, var(--accent) 78%);
-  color: var(--on-accent);
+  border-radius: 40px;
+  background: radial-gradient(60% 150% at 100% 0, var(--wire-1), transparent 62%), var(--grad-bar);
+  box-shadow: var(--shadow-bar);
+  color: var(--on-frame);
 }
 .closing p {
   max-width: 44ch;
   margin-top: 14px;
-  color: var(--on-accent-2);
+  color: var(--on-frame-2);
   font-size: 18px;
 }
 .closing .actions {
@@ -1147,21 +1200,21 @@
   margin: 0;
 }
 .closing .btn-primary {
-  background: var(--surface);
-  box-shadow: none;
-  color: var(--ink);
+  background: var(--grad-knock) border-box;
+  box-shadow: var(--glow-knock);
+  color: var(--on-knock);
 }
 .closing .btn-secondary {
-  border-color: rgb(255 255 255 / 0.6);
-  background: #14317f;
-  color: var(--on-accent);
+  border-color: var(--on-frame-2);
+  background: var(--frame);
+  color: var(--on-frame);
 }
 .site-foot {
   display: grid;
   gap: 8px;
   padding: 24px var(--side) 40px;
   border-top: 1px solid var(--line);
-  color: var(--muted);
+  color: var(--text-2);
   font-size: 14.5px;
 }
 .site-foot p {
@@ -1213,12 +1266,21 @@
   .site-head nav {
     display: none;
   }
-  .site-head .btn {
+  .site-head nav + .theme-toggle {
     margin-left: auto;
   }
   .landing .hero {
-    padding-top: 92px;
+    padding-top: 88px;
     padding-bottom: 40px;
+  }
+  .hero-text {
+    text-align: center;
+  }
+  .hero .lead {
+    margin-inline: auto;
+  }
+  .site-foot {
+    padding-bottom: calc(var(--bottomnav) + 26px + env(safe-area-inset-bottom));
   }
   .section-lead,
   .lead {
@@ -1243,10 +1305,40 @@
   .journey-buttons {
     margin-top: 10px;
   }
+  .landing .how {
+    margin: 0 10px;
+    padding: 52px 18px;
+    border-radius: 32px;
+  }
   .steps,
   .never {
     grid-template-columns: minmax(0, 1fr);
     gap: 26px;
+  }
+  .never {
+    gap: 12px;
+  }
+  /* Two in a row, with the icon above the words. */
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .choices li {
+    display: block;
+    padding: 16px;
+  }
+  .choices .disc {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 14px;
+  }
+  .choices h3 {
+    font-size: 16.5px;
+  }
+  .choices p {
+    margin-top: 3px;
+    font-size: 14px;
   }
   .steps {
     margin-top: 48px;
@@ -1284,8 +1376,9 @@
     flex-direction: column;
     align-items: stretch;
     gap: 26px;
-    margin-bottom: 40px;
-    padding: 36px 24px;
+    margin: 0 10px 34px;
+    padding: 36px 22px;
+    border-radius: 32px;
   }
   .split,
   .calculator {

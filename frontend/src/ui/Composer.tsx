@@ -1,4 +1,4 @@
-import { SendHorizontal } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useRef } from "react";
 import { Button } from "./Button";
 
@@ -79,8 +79,8 @@ export function Composer({
           onKeyDown={onKeyDown}
         />
       </span>
-      <Button type="submit" variant="primary" icon={SendHorizontal} disabled={!value.trim() || isTooLong}>
-        Send
+      <Button type="submit" variant="primary" icon={ArrowUp} disabled={!value.trim() || isTooLong}>
+        <span className="sr-only">Send</span>
       </Button>
       {note && (
         <p id={`${id}-hint`} className={isTooLong ? "field-error" : "field-hint"}>

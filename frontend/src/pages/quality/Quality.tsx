@@ -1,3 +1,4 @@
+import { Lock, type LucideIcon, MessagesSquare, Users } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import { api } from "../../lib/api";
@@ -5,20 +6,26 @@ import type { EvalRun, Tally } from "../../lib/contract";
 import { count, dayAndYear, percent } from "../../lib/format";
 import { inWords, languageLabel } from "../../lib/labels";
 import { useLoad } from "../../lib/useLoad";
-import { AsyncView, BarList, Card, DataTable, EmptyState, ready, Segmented } from "../../ui";
+import { AsyncView, BarList, Card, DataTable, EmptyState, type Hue, ready, Segmented } from "../../ui";
 import "./quality.css";
 
-const SETS: Record<string, { title: string; text: string }> = {
+const SETS: Record<string, { title: string; text: string; icon: LucideIcon; hue: Hue }> = {
   "Set A": {
     title: "Known conversations",
+    icon: MessagesSquare,
+    hue: "blue",
     text: "300 examples from the client. We used some of them to build the assistant, so this shows that solved cases stay solved.",
   },
   "Set B": {
     title: "Hard new conversations",
+    icon: Lock,
+    hue: "violet",
     text: "300 unusual ones, locked away before the assistant was tuned. This is the honest number for new customers.",
   },
   "Set C, held back": {
     title: "Customers in other words",
+    icon: Users,
+    hue: "teal",
     text: "Our code set the situation and the right result. AI models of four other makers wrote the messages, and a second model agreed. Nobody read this half before it was measured.",
   },
 };
@@ -152,9 +159,9 @@ function TestSet({ name, runs }: { name: string; runs: EvalRun[] }) {
     { caption: "By expected outcome", rows: by_outcome, label: outcomeLabel },
   ].filter((group) => group.rows.length > 0);
   const set = titleOf(name);
-  const text = SETS[name]?.text;
+  const { text, icon, hue } = SETS[name] ?? {};
   return (
-    <Card title={set}>
+    <Card title={set} icon={icon} hue={hue}>
       <div className="run">
         <div className="run-text">
           {runs.length > 1 && (

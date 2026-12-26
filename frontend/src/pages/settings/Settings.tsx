@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Hand, Languages, ListChecks, Lock, MessageSquareHeart, Store } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { AppShell } from "../../app/AppShell";
 import { api, messageOf } from "../../lib/api";
@@ -6,7 +6,7 @@ import type { Brand, BrandSettings, Language, Me, WriteOp } from "../../lib/cont
 import { LANGUAGES, OPS, TONE_SAMPLES } from "../../lib/labels";
 import { mayChangeSettings } from "../../lib/session";
 import { useLoad } from "../../lib/useLoad";
-import { AsyncView, Button, Card, EmptyState, Segmented, SelectField, Switch, useToast } from "../../ui";
+import { AsyncView, Button, Card, Disc, EmptyState, Segmented, SelectField, Switch, useToast } from "../../ui";
 import "./settings.css";
 
 const ACTIONS: Record<WriteOp, string> = {
@@ -70,10 +70,12 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
   };
 
   return (
-    <Card title={brand.name}>
+    <Card title={brand.name} icon={Store} hue="sun">
       <form className="brand-form" onSubmit={(e) => void save(e)} aria-label={`Settings of ${brand.name}`}>
         <fieldset disabled={locked || saving}>
-          <legend>Tone</legend>
+          <legend>
+            <Disc icon={MessageSquareHeart} hue="pink" small /> Tone
+          </legend>
           <p className="field-hint">
             Both wordings are approved and say the same facts. In a call the assistant always sounds neutral.
           </p>
@@ -93,7 +95,9 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
           </div>
         </fieldset>
         <fieldset disabled={locked || saving}>
-          <legend>Languages</legend>
+          <legend>
+            <Disc icon={Languages} hue="violet" small /> Languages
+          </legend>
           <p className="field-hint">The assistant writes to customers in these.</p>
           <div className="brand-switches">
             {Object.entries(LANGUAGES).map(([id, { english }]) => (
@@ -107,7 +111,9 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
           </div>
         </fieldset>
         <fieldset disabled={locked || saving}>
-          <legend>What the assistant may do</legend>
+          <legend>
+            <Disc icon={ListChecks} hue="green" small /> What the assistant may do
+          </legend>
           <p className="field-hint">When a customer asks for something that is off, your team gets the conversation.</p>
           <div className="brand-switches">
             {(Object.keys(ACTIONS) as WriteOp[]).map((op) => (
@@ -123,7 +129,9 @@ function BrandForm({ brand, locked, onSaved }: { brand: Brand; locked: boolean; 
           </div>
         </fieldset>
         <fieldset disabled={locked || saving}>
-          <legend>When a person takes over</legend>
+          <legend>
+            <Disc icon={Hand} hue="teal" small /> When a person takes over
+          </legend>
           <div className="brand-numbers">
             <SelectField
               label="Changes of a booked slot"

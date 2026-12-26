@@ -3,7 +3,8 @@ import { LayoutDashboard } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import { AccountBar } from "./Account";
 import { Brand } from "./Brand";
-import { NAV, type NavItem } from "./nav";
+import { NAV, type NavItem, TABS } from "./nav";
+import { ThemeToggle } from "./ThemeToggle";
 import { useKeepFocus } from "./useKeepFocus";
 import { usePageTitle } from "./usePageTitle";
 import { useSession } from "../lib/session";
@@ -28,14 +29,16 @@ function NavLink({ item, text }: { item: NavItem; text: string }) {
   const [active] = useRoute(`${item.to}/*?`);
   const Icon = item.icon;
   return (
-    <Link href={item.to} aria-current={active ? "page" : undefined}>
-      <Icon aria-hidden="true" />
+    <Link href={item.to} className={item.isMain ? "is-main" : undefined} aria-current={active ? "page" : undefined}>
+      <span className="nav-icon">
+        <Icon aria-hidden="true" />
+      </span>
       <span>{text}</span>
     </Link>
   );
 }
 
-/** Sidebar on a desktop, tab bar at the bottom on a phone. CSS shows one of the two. */
+/** A coloured rail on a desktop, a floating bar at the bottom of a phone. CSS shows one of the two. */
 export function AppShell({
   title,
   subtitle,
@@ -55,18 +58,20 @@ export function AppShell({
         Skip to content
       </a>
       {!isVisitor && (
-        <aside className="sidebar">
+        <aside className="rail">
           <Brand />
           <nav aria-label="Main">
             {NAV.map((item) => (
               <NavLink key={item.to} item={item} text={item.label} />
             ))}
           </nav>
+          <ThemeToggle />
           <AccountBar />
         </aside>
       )}
       <header className="phone-top">
         <Brand />
+        <ThemeToggle />
         {isVisitor ? (
           <ButtonLink to="/desk" size="sm" icon={LayoutDashboard}>
             View the console
@@ -87,7 +92,7 @@ export function AppShell({
       </main>
       {!isVisitor && (
         <nav className="tabbar" aria-label="Main">
-          {NAV.map((item) => (
+          {TABS.map((item) => (
             <NavLink key={item.to} item={item} text={item.tab} />
           ))}
         </nav>
