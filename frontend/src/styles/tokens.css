@@ -6,41 +6,41 @@
 :root {
   color-scheme: light;
 
-  /* Brand: the blue door and the marigold knock. */
-  --accent: #1d4ed8;
-  --accent-strong: #173fb0;
-  --accent-soft: #e6eeff;
-  --ink: #0b1733;
+  /* Brand: the green door and the marigold knock. */
+  --accent: #00673f;
+  --accent-strong: #005231;
+  --accent-soft: #e5f2e9;
+  --ink: #00160a;
 
   /* Surfaces */
-  --bg: #f3f6ff;
+  --bg: #f2f8f4;
   --surface: #ffffff;
-  --surface-2: #eef2fb;
-  --well: #f4f7fd;
+  --surface-2: #edf4f0;
+  --well: #f4f8f5;
   --solid: #ffffff;
   --raised: #ffffff;
-  --hover: #f1f5fe;
-  --line: #e0e6f4;
-  --line-2: #c9d3e8;
+  --hover: #f0f7f3;
+  --line: #dfe9e2;
+  --line-2: #c8d7cd;
   /* Edges of inputs need 3:1 against the page to be found by people with low vision. */
-  --line-input: #7a88a5;
+  --line-input: #788e80;
 
   /* A QR code is dark on white in every theme, or cameras do not read it. */
   --code-paper: #ffffff;
-  --code-ink: #0b1733;
+  --code-ink: #00160a;
 
   /* Text. All of these pass 4.5:1 on every surface above. */
   --text: var(--ink);
-  --text-2: #44536f;
-  --muted: #56637d;
+  --text-2: #43594b;
+  --muted: #54695c;
   --on-accent: #ffffff;
-  --on-accent-2: #dfe8ff;
+  --on-accent-2: #dcede2;
 
   /* What a colour means. The word or icon beside it always says the same. */
-  --good: #0a6b49;
-  --good-strong: #0a7b55;
-  --good-soft: #e3f6ee;
-  --good-line: #a3dac4;
+  --good: #4a6500;
+  --good-strong: #577800;
+  --good-soft: #eff8d3;
+  --good-line: #c3da83;
   --watch: #8a4b00;
   --watch-strong: #e8860c;
   --watch-soft: #fff3e0;
@@ -48,56 +48,56 @@
   --alert: #b0271c;
   --alert-soft: #ffeceb;
   --alert-line: #f1b4ae;
-  --info: #1d4ed8;
-  --info-soft: #e6eeff;
-  --info-line: #b4c9fa;
-  --special: #5b3fc4;
+  --info: #00673f;
+  --info-soft: #e5f2e9;
+  --info-line: #a3c9b2;
+  --special: #00653d;
 
   /* Filled shapes with white on them. They are dark enough for that in both themes. */
-  --fill: #1d4ed8;
-  --good-fill: #0b7f58;
+  --fill: #00673f;
+  --good-fill: #567300;
   --alert-fill: #c0342a;
 
   /* The one dark picture of a page. Its bands: the way to a yes, a booking, a person, the rest. */
-  --deep: #0f1d44;
-  --deep-glow: #1f3f9c;
-  --deep-line: #2b3d73;
-  --deep-text: #f4f7ff;
-  --deep-muted: #b4c1e2;
-  --flow-main: #3a6af0;
-  --flow-booked: #1fa97c;
+  --deep: #072117;
+  --deep-glow: #095138;
+  --deep-line: #224435;
+  --deep-text: #f3f9f6;
+  --deep-muted: #aec9bc;
+  --flow-main: #2a9367;
+  --flow-booked: #b7dc4a;
   --flow-person: #e09a32;
-  --flow-rest: #34477f;
-  --flow-rest-mark: #7486b8;
+  --flow-rest: #2b4e3e;
+  --flow-rest-mark: #6d8a7b;
 
   /* Bars of a chart. A track is what is left to the whole. */
-  --bar: #2a5ce3;
-  --bar-2: #9db9f8;
-  --bar-track: #e6ecf7;
+  --bar: #007447;
+  --bar-2: #8abd9e;
+  --bar-track: #e6eee9;
 
   /* The frame around the app: the rail on a desktop, the floating bar on a phone. */
-  --frame: #1a40c2;
-  --frame-glow: #3f74ff;
+  --frame: #005c40;
+  --frame-glow: #2c8f6a;
   --on-frame: #ffffff;
-  --on-frame-2: #dbe5ff;
+  --on-frame-2: #d8ebdf;
   --frame-hover: rgb(255 255 255 / 0.12);
   --frame-on: rgb(255 255 255 / 0.2);
-  --grad-bar: linear-gradient(115deg, #2757e3, #1637ab);
+  --grad-bar: linear-gradient(115deg, #007552, #005037);
   --grad-knock: linear-gradient(145deg, #ffd873, #ff9f1c);
-  --on-knock: #0b1733;
+  --on-knock: #00160a;
   --glow-knock: 0 0 0 5px rgb(255 190 70 / 0.3), 0 12px 26px -6px rgb(255 150 20 / 0.6);
 
   /* Gradients */
-  --grad-action: linear-gradient(180deg, #2a5ce3, #1d4ed8);
-  --grad-deep: linear-gradient(160deg, #0a1636, #12296b 62%, #1c46a8);
+  --grad-action: linear-gradient(180deg, #007447, #00673f);
+  --grad-deep: linear-gradient(160deg, #041910, #033423 62%, #0c583e);
   /* The edge of the box that somebody writes in, and the glow under it. */
-  --grad-ring: linear-gradient(110deg, #ffb224, #ff6f7d 32%, #7f63ff 64%, #2f7bff);
-  --glow-ring: 0 18px 50px -20px rgb(96 80 255 / 0.5);
+  --grad-ring: linear-gradient(110deg, #ffb224, #ff8a5c 32%, #8ccb3f 64%, #1fa56c);
+  --glow-ring: 0 18px 50px -20px rgb(0 127 78 / 0.5);
   /* For the one large word of a page. Every step of it passes 3:1. */
-  --grad-word: linear-gradient(95deg, #1d4ed8, #7a3fe4 42%, #d0336b 74%, #c2570a);
-  --grad-word-deep: linear-gradient(95deg, #8fb2ff, #c0a6ff 42%, #ff9fba 72%, #ffc861);
-  --glow-cool: #d3e1ff;
-  --glow-soft: #ebe2ff;
+  --grad-word: linear-gradient(95deg, #0b6b45, #3f7a12 42%, #94700a 74%, #c2570a);
+  --grad-word-deep: linear-gradient(95deg, #86e8b8, #c3ec86 42%, #ffe08a 74%, #ffb35c);
+  --glow-cool: #d1e7d9;
+  --glow-soft: #f0f7d2;
   --glow-warm: #ffe4c2;
   --wash:
     radial-gradient(56vw 46vh at 100% 0, var(--glow-cool), transparent 72%),
@@ -105,39 +105,39 @@
     radial-gradient(60vw 48vh at 62% 100%, var(--glow-warm), transparent 72%);
 
   /* The colours of the round icons. They sort things at a glance and never carry a meaning alone. */
-  --hue-blue: linear-gradient(145deg, #6c9bff, #1d4ed8);
-  --hue-violet: linear-gradient(145deg, #a78bff, #5b3fc4);
-  --hue-teal: linear-gradient(145deg, #43cfdc, #0a7690);
-  --hue-green: linear-gradient(145deg, #4bd6a2, #0b7f58);
+  --hue-brand: linear-gradient(145deg, #50a979, #00673f);
+  --hue-violet: linear-gradient(145deg, #a78bff, #00653d);
+  --hue-teal: linear-gradient(145deg, #8b9bff, #3f3fc4);
+  --hue-green: linear-gradient(145deg, #c9e65a, #5f8a08);
   --hue-sun: linear-gradient(145deg, #ffd873, #ff9f1c);
   --hue-coral: linear-gradient(145deg, #ff9a86, #d3372f);
   --hue-pink: linear-gradient(145deg, #ff93c6, #b82a76);
   --on-hue: #ffffff;
-  --shadow-hue: 0 8px 18px -8px rgb(11 23 51 / 0.45);
+  --shadow-hue: 0 8px 18px -8px rgb(7 24 17 / 0.45);
 
   /* Paper and pens of the example on the home page. */
   --pen-1: #ffd79b;
-  --pen-2: #b9d0ff;
-  --pen-3: #b4e6d0;
+  --pen-2: #aacfb8;
+  --pen-3: #d5e99a;
   --wire-1: #ffbe6b;
-  --wire-2: #8fb4ff;
-  --wire-3: #6fe0b4;
+  --wire-2: #7cba96;
+  --wire-3: #c3e05e;
   --panel: rgb(255 255 255 / 0.08);
   --panel-line: rgb(255 255 255 / 0.16);
 
   /* The map of the home page. scene.ts reads these. */
-  --map-top: #dfe9ff;
-  --map-side: #1f55e0;
-  --map-dot: #6f94e8;
-  --map-hub: #071d66;
-  --map-city: #1450f5;
-  --map-route: #0b3bd1;
-  --map-route-2: #2f6bff;
+  --map-top: #ddeee3;
+  --map-side: #006e43;
+  --map-dot: #569e76;
+  --map-hub: #002b1c;
+  --map-city: #007145;
+  --map-route: #005a36;
+  --map-route-2: #008653;
   --map-parcel: #c47a2c;
   --map-failed: #e8860c;
-  --map-booked: #0b7f58;
-  --map-shadow: #1b3a8c;
-  --map-sky: #7f9ff0;
+  --map-booked: #6d9c0c;
+  --map-shadow: #0b4833;
+  --map-sky: #65a882;
 
   /* Shape and space */
   --r-sm: 10px;
@@ -152,11 +152,11 @@
   --topbar: 64px;
   /* The floating bar of a phone, with the space below it. */
   --bottomnav: 94px;
-  --shadow-sm: 0 1px 2px rgb(11 23 51 / 0.04), 0 10px 26px -18px rgb(20 45 110 / 0.35);
-  --shadow: 0 1px 2px rgb(11 23 51 / 0.06), 0 24px 60px -24px rgb(20 45 110 / 0.32);
-  --shadow-bar: 0 18px 40px -12px rgb(14 40 140 / 0.6);
-  --shadow-action: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 10px 22px -10px rgb(29 78 216 / 0.65);
-  --backdrop: rgb(11 23 51 / 0.45);
+  --shadow-sm: 0 1px 2px rgb(7 24 17 / 0.04), 0 10px 26px -18px rgb(8 55 38 / 0.35);
+  --shadow: 0 1px 2px rgb(7 24 17 / 0.06), 0 24px 60px -24px rgb(8 55 38 / 0.32);
+  --shadow-bar: 0 18px 40px -12px rgb(0 61 41 / 0.6);
+  --shadow-action: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 10px 22px -10px rgb(0 107 75 / 0.65);
+  --backdrop: rgb(7 24 17 / 0.45);
 
   /* Type */
   --font-ui:
@@ -177,29 +177,29 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --accent: #93b4ff;
-  --accent-strong: #b4caff;
-  --accent-soft: #1c2c5c;
+  --accent: #7ebb97;
+  --accent-strong: #a2cbb2;
+  --accent-soft: #00301b;
 
-  --bg: #0a0f1e;
-  --surface: #141a2d;
-  --surface-2: #1e263f;
-  --well: #0f1525;
-  --solid: #141a2d;
-  --raised: #29334f;
-  --hover: #1b2339;
-  --line: #252e49;
-  --line-2: #37425f;
-  --line-input: #7483ab;
+  --bg: #07130c;
+  --surface: #101f16;
+  --surface-2: #192c21;
+  --well: #0c1912;
+  --solid: #101f16;
+  --raised: #243a2d;
+  --hover: #17291e;
+  --line: #203529;
+  --line-2: #32493c;
+  --line-input: #678673;
 
-  --text: #eff3ff;
-  --text-2: #bac5df;
-  --muted: #9dabca;
+  --text: #edf6f0;
+  --text-2: #b7cbbf;
+  --muted: #9ab2a3;
 
-  --good: #63d9ac;
-  --good-strong: #38c491;
-  --good-soft: #0f2e29;
-  --good-line: #236350;
+  --good: #c2e36c;
+  --good-strong: #a9d043;
+  --good-soft: #262f10;
+  --good-line: #526524;
   --watch: #ffc46f;
   --watch-strong: #ffab33;
   --watch-soft: #322611;
@@ -207,32 +207,32 @@
   --alert: #ffa196;
   --alert-soft: #371b20;
   --alert-line: #7c3a3a;
-  --info: #93b4ff;
-  --info-soft: #18254b;
-  --info-line: #385393;
+  --info: #7ebb97;
+  --info-soft: #032716;
+  --info-line: #1f5a3c;
   --special: #bfadff;
 
-  --fill: #2858e0;
+  --fill: #007145;
 
-  --deep: #101f4c;
-  --deep-glow: #23459f;
-  --deep-line: #30447f;
+  --deep: #062519;
+  --deep-glow: #14553d;
+  --deep-line: #274c3c;
 
-  --bar: #5c89ff;
-  --bar-2: #34508f;
-  --bar-track: #232d49;
+  --bar: #2a9e68;
+  --bar-2: #1c5639;
+  --bar-track: #1e3427;
 
-  --frame: #0f2063;
-  --frame-glow: #2c56cc;
+  --frame: #002c1d;
+  --frame-glow: #156d4e;
   --frame-hover: rgb(255 255 255 / 0.1);
   --frame-on: rgb(255 255 255 / 0.16);
-  --grad-bar: linear-gradient(115deg, #2046bd, #10246f);
+  --grad-bar: linear-gradient(115deg, #005f42, #003221);
   --glow-knock: 0 0 0 5px rgb(255 190 70 / 0.24), 0 10px 34px -4px rgb(255 160 40 / 0.6);
 
   --grad-word: var(--grad-word-deep);
-  --glow-ring: 0 18px 60px -18px rgb(108 92 255 / 0.55);
-  --glow-cool: #1c3aa0a6;
-  --glow-soft: #2a1d5c66;
+  --glow-ring: 0 18px 60px -18px rgb(0 136 84 / 0.55);
+  --glow-cool: #004b2ca6;
+  --glow-soft: #3a441266;
   --glow-warm: #3a271266;
   --wash:
     radial-gradient(90vw 52vh at 62% -8%, var(--glow-cool), transparent 72%),
@@ -241,26 +241,26 @@
   --shadow-hue: 0 8px 20px -8px rgb(0 0 0 / 0.7);
 
   --pen-1: #8a5a12;
-  --pen-2: #2c4c9e;
-  --pen-3: #17664d;
+  --pen-2: #005835;
+  --pen-3: #4b6210;
 
-  --map-top: #233a86;
-  --map-side: #2f6bff;
-  --map-dot: #6f97ff;
+  --map-top: #004528;
+  --map-side: #008653;
+  --map-dot: #4ba777;
   --map-hub: #ffffff;
-  --map-city: #7fa6ff;
-  --map-route: #8fb2ff;
-  --map-route-2: #5f8dff;
+  --map-city: #66b187;
+  --map-route: #7ab994;
+  --map-route-2: #34a06b;
   --map-parcel: #ffb224;
   --map-failed: #ffab33;
-  --map-booked: #38d39c;
+  --map-booked: #bfe34f;
   --map-shadow: #000000;
-  --map-sky: #4f6fd0;
+  --map-sky: #227f53;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.8);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -20px rgb(0 0 0 / 0.8);
   --shadow-bar: 0 18px 40px -10px rgb(0 0 0 / 0.8);
-  --backdrop: rgb(3 6 14 / 0.66);
+  --backdrop: rgb(2 8 5 / 0.66);
 }
 
 @media (max-width: 900px) {

@@ -20,7 +20,7 @@ const CASES: { reason: Reason; icon: LucideIcon; hue: Hue; title: string; text: 
   {
     reason: "CUSTOMER_NOT_REACHABLE",
     icon: DoorClosed,
-    hue: "blue",
+    hue: "brand",
     title: "You were not at home",
     text: "Nobody opened and nobody answered the phone.",
   },
@@ -57,7 +57,7 @@ const CASES: { reason: Reason; icon: LucideIcon; hue: Hue; title: string; text: 
 const STEPS: { icon: LucideIcon; hue: Hue; title: string; text: string }[] = [
   {
     icon: MessageCircle,
-    hue: "blue",
+    hue: "brand",
     title: "The assistant writes to you",
     text: "In the language you choose, about the problem you pick here.",
   },

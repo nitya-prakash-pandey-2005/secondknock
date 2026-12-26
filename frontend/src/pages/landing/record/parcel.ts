@@ -83,7 +83,7 @@ function label(pen: CanvasRenderingContext2D) {
     pen.font = `${weight} ${size}px ${FONT}, sans-serif`;
     pen.fillText(text, x, y);
   };
-  const [ink, soft] = ["#0b1733", "#3d4a66"];
+  const [ink, soft] = ["#00160a", "#3a5043"];
   pen.fillStyle = "#fdfdfb";
   pen.fillRect(0, 0, width, height);
   pen.fillStyle = ink;
@@ -112,9 +112,9 @@ function label(pen: CanvasRenderingContext2D) {
 
 function softShadow(pen: CanvasRenderingContext2D) {
   const fade = pen.createRadialGradient(128, 128, 30, 128, 128, 128);
-  fade.addColorStop(0, "rgb(20 28 60 / 0.62)");
-  fade.addColorStop(0.55, "rgb(20 34 90 / 0.22)");
-  fade.addColorStop(1, "rgb(20 40 110 / 0)");
+  fade.addColorStop(0, "rgb(16 38 27 / 0.62)");
+  fade.addColorStop(0.55, "rgb(14 54 36 / 0.22)");
+  fade.addColorStop(1, "rgb(14 62 42 / 0)");
   pen.fillStyle = fade;
   pen.fillRect(0, 0, 256, 256);
 }
@@ -183,7 +183,7 @@ export function createParcel(canvas: HTMLCanvasElement, onTooSlow?: () => void):
   contact.position.y = -0.752;
   parcel.add(contact);
 
-  const floor = new Mesh(new PlaneGeometry(30, 30), new ShadowMaterial({ opacity: 0.12, color: "#132c74" }));
+  const floor = new Mesh(new PlaneGeometry(30, 30), new ShadowMaterial({ opacity: 0.12, color: "#00351e" }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.755;
   floor.receiveShadow = true;
@@ -193,7 +193,7 @@ export function createParcel(canvas: HTMLCanvasElement, onTooSlow?: () => void):
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
   sun.shadow.radius = 8;
-  const back = new DirectionalLight("#6e9bff", 1.1);
+  const back = new DirectionalLight("#51a97a", 1.1);
   back.position.set(-5, 2, -3);
   scene.add(floor, sun, back, new HemisphereLight("#ffffff", "#a59cae", 0.95));
 

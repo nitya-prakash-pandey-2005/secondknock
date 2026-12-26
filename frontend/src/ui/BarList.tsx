@@ -16,7 +16,7 @@ interface BarListProps {
   rows: BarRow[];
   /** What the two parts of a bar mean: the strong one, then the rest. */
   parts: [strong: string, rest: string];
-  /** `booked`: green on blue, as on the desk. `right`: blue, and what is missing in amber. */
+  /** `booked`: lime on green, as on the desk. `right`: green, and what is missing in amber. */
   look: "booked" | "right";
 }
 

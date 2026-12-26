@@ -2,7 +2,7 @@ import { BellOff, CalendarDays, CreditCard, Headset, type LucideIcon, MapPin, Pa
 import { Disc, type Hue } from "../../ui";
 
 const CHOICES: { icon: LucideIcon; hue: Hue; title: string; text: string }[] = [
-  { icon: CalendarDays, hue: "blue", title: "Pick another day", text: "Morning, afternoon or evening" },
+  { icon: CalendarDays, hue: "brand", title: "Pick another day", text: "Morning, afternoon or evening" },
   { icon: MapPin, hue: "coral", title: "Correct the address", text: "With a landmark, if it helps" },
   { icon: CreditCard, hue: "green", title: "Pay online instead", text: "No cash needed at the door" },
   { icon: PackageX, hue: "sun", title: "Send it back", text: "When they no longer want it" },

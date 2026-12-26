@@ -41,7 +41,7 @@ export function Overview({ value, brief, chosen, hrefOf, waitingHref }: Overview
                 {
                   label: "Contacted today",
                   icon: Send,
-                  hue: "blue",
+                  hue: "brand",
                   value: count(today.contacted),
                   note: `${count(period.contacted)} in 7 days`,
                 },

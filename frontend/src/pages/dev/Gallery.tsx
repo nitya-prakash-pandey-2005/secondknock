@@ -28,7 +28,7 @@ import {
   useToast,
 } from "../../ui";
 
-const HUES: Hue[] = ["blue", "violet", "teal", "green", "sun", "coral", "pink"];
+const HUES: Hue[] = ["brand", "violet", "teal", "green", "sun", "coral", "pink"];
 
 interface Row {
   id: string;
@@ -149,7 +149,7 @@ export default function Gallery() {
                 note: "This one is a link",
                 href: "/dev/components",
               },
-              { label: "Contacted", icon: Send, hue: "blue", value: "128", note: "Since yesterday" },
+              { label: "Contacted", icon: Send, hue: "brand", value: "128", note: "Since yesterday" },
               { label: "Time to answer", icon: Timer, hue: "violet", value: null, note: "Not the same as zero" },
             ]}
           />

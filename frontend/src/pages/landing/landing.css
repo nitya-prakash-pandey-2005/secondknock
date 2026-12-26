@@ -1091,7 +1091,7 @@
   border: 3px solid var(--surface);
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 1px 4px rgb(11 23 51 / 0.35);
+  box-shadow: 0 1px 4px rgb(6 28 17 / 0.35);
 }
 .calculator input[type="range"]::-moz-range-thumb {
   width: 16px;
@@ -1099,7 +1099,7 @@
   border: 3px solid var(--surface);
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 1px 4px rgb(11 23 51 / 0.35);
+  box-shadow: 0 1px 4px rgb(6 28 17 / 0.35);
 }
 .calculator-buttons {
   display: flex;

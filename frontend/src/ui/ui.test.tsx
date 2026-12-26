@@ -93,7 +93,7 @@ describe("loading, empty and error", () => {
     render(
       <>
         <StatTile label="Rescued" value={ready(null)} />
-        <Facts facts={[{ label: "Time to answer", icon: Timer, hue: "blue", value: null, note: "" }]} />
+        <Facts facts={[{ label: "Time to answer", icon: Timer, hue: "brand", value: null, note: "" }]} />
       </>,
     );
     expect(screen.getAllByText("No data yet")).toHaveLength(2);
