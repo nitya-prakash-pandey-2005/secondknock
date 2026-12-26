@@ -108,18 +108,23 @@ _ANOTHER_TIME = _table(
     not tomorrow: வேற நாள் | வேற டைம் | வேறு நாள்
     """
 )
-# "Cancel" alone repeats the wish. "Cancel the return" takes it back.
 _NO_RETURN = _table(
     """
-    return mat karo: cancel return | cancel the return | cancel my return | return cancel
-    return mat karo: cancel return request | cancel the return request | stop the return
-    return mat karo: return cancel karo | return cancel kar do | return cancel karna hai
-    return mat karo: return cancel kardo | return cancel pannunga | return ah cancel pannunga
-    return mat karo: रिटर्न कैंसिल करो | रिटर्न कैंसिल कर दो | रिटर्न कैंसल कर दो
-    return mat karo: ரிட்டர்ன் கேன்சல் பண்ணுங்க
+    wait: no need | not necessary | zaroorat nahi | jarurat nahi | koi zaroorat nahi
+    no: keep it | i will keep it | ill keep it | rakhna hai | mujhe rakhna hai | rakh lunga
     no: by mistake | mistake | my mistake | said by mistake | typed by mistake | oops | wrong button
     no: galti se bola | galti se likha | galti se likh diya | galti ho gayi | गलती से लिखा
     """
+)
+_NOT_ONLINE = (
+    "not online | no online | no online payment | online nahi | online nahi karna"
+    " | online nahi karunga | online nahi karungi | online payment nahi | online payment nahi karna"
+    " | online payment nahi karunga | online payment nahi karungi | i dont want to pay online"
+    " | dont want to pay online | i dont want online payment | dont want online payment"
+    " | i will not pay online | i wont pay online | i cant pay online | cancel online payment"
+    " | cancel the online payment | online payment cancel karo | cancel payment | dont send link"
+    " | dont send the link | link mat bhejo | dont want link | never mind | online venam"
+    " | online vendam | ऑनलाइन नहीं | ऑनलाइन नहीं करना | ஆன்லைன் வேண்டாம்"
 )
 _NO_LINK = _table(
     """
@@ -161,6 +166,8 @@ _BY_QUESTION: tuple[tuple[frozenset[str], dict[str, str]], ...] = (
     (frozenset({"open_refused", "ask_deliver_or_return"}), _NOT_WANTED),
     (frozenset({"open_refused", "ask_deliver_or_return"}), _DELIVER_OR_RETURN),
     (frozenset({"open_cod", "ask_payment_or_day"}), _ONLINE_OR_CASH),
+    (frozenset({"open_cod", "ask_payment_or_day"}), _table(f"cash: {_NOT_ONLINE}")),
+    (frozenset({"detail_prepaid"}), _table(f"no: {_NOT_ONLINE}")),
     (_FOR_THE_ADDRESS, _SAME_ADDRESS),
     (_FOR_THE_ADDRESS, _ADDRESS_FOLLOWS),
     (
@@ -170,6 +177,29 @@ _BY_QUESTION: tuple[tuple[frozenset[str], dict[str, str]], ...] = (
     (frozenset({"detail_return", "done_return", "return_already_sent"}), _NO_RETURN),
     (frozenset({"detail_prepaid", "done_prepaid"}), _HOW_TO_PAY),
     (frozenset({"done_prepaid"}), _NO_LINK),
+)
+
+# "Cancel" and "I don't want it" ask for a return. "Cancel the return" and "I don't want to
+# return it" take it back, and there the same words must never count as a yes.
+_CANCEL = r"(?:cancel|cancle|cansel|cancell?ed|stop|कैंसिल|कैंसल|केंसल|கேன்சல்)"
+_RETURN = r"(?:return|returns|returning|रिटर्न|ரிட்டர்ன்|ரிட்டன்)"
+_DO = (
+    r"(?: (?:karo|kar do|kardo|krdo|kr do|kar dijiye|kar dena|karna hai|karna|karwa do|pannunga"
+    r"|pannidunga|करो|कर दो|कर दीजिए|करना है|பண்ணுங்க|பண்ணிடுங்க))?"
+)
+_NO_MORE_RETURN = re.compile(
+    r"(?<!\w)(?:"
+    rf"(?<!dont )(?<!don't )(?<!don’t )(?<!not ){_CANCEL}(?: (?:the|this|that|my|your))? {_RETURN}"
+    rf"(?: (?:request|order|process))?{_DO}(?! (?:it|the|my|this))"
+    rf"|{_RETURN}(?: (?:request|order|process|ko|ka|wala|ah|को|ஐ))* {_CANCEL}{_DO}"
+    r"(?! (?:mat|nahi|nahin|nhi|na|मत|नहीं))"
+    r"|(?:don['’]?t|do not|didn['’]?t|did not|never) (?:want|need|wish|wanna|ask|asked|say|said)"
+    r"(?:(?: (?:to|for|a|the|any|you))* (?:return|returning|send (?:it )?back)"
+    r"|(?: (?:it|this|that|to|be))+ (?:returned|sent back))(?: (?:it|this))?"
+    r"|(?:return|ரிட்டர்ன்|ரிட்டன்) (?:ah )?(?:venam|vendam|vendaam|venda|pannadhinga|pannathinga"
+    r"|pannadheenga|pannatheenga|வேண்டாம்|வேணாம்|பண்ணாதீங்க|பண்ண வேண்டாம்)"
+    r")(?!\w)",
+    re.IGNORECASE,
 )
 
 _HOURS = re.compile(
@@ -182,7 +212,11 @@ _DATE = re.compile(r"(\d{1,2})(?: (?:ko|tarikh|tareekh|tarikh ko|को|ता�
 
 
 def in_full(text: str, question: Sequence[TemplateRef]) -> str:
-    """ "3-5" as "3 se 5 baje" if we have asked for a time. Any other message as it is."""
+    """ "3-5" as "3 se 5 baje" if we have asked for a time.
+
+    "Cancel the return" means the same after every question. Any other message stays as it is.
+    """
+    text = _NO_MORE_RETURN.sub("return mat karo", text)
     asked = {ref.key for ref in question}
     said = _plain(text)
     for keys, table in _BY_QUESTION:

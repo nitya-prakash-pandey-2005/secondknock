@@ -188,6 +188,10 @@ ONLINE = _reply(NO_MONEY, "pay online", CASH_AT_THE_DOOR)
     _each(
         """
         cancel return|cancel the return|return cancel karo|return cancel kar do|stop the return
+        please cancel the return|i want to cancel the return|return request cancel kar do
+        i don't want to return it|I do not want to return this|I don’t want it returned
+        never asked to return|dont want it sent back|return venam|ரிட்டர்ன் வேண்டாம்
+        keep it|mujhe rakhna hai|arre return cancel kar do yaar, mujhe chahiye
         by mistake|galti se bola|रिटर्न कैंसिल करो|ரிட்டர்ன் கேன்சல் பண்ணுங்க
         """
     ),
@@ -199,9 +203,24 @@ def test_cancel_the_return_sends_nothing_back(words: str) -> None:
     assert _keys(decision) == ["ask_day_slot"]
 
 
-@pytest.mark.parametrize("words", _each("cancel|cancel it|yes return|haan wapas|return kar do"))
+@pytest.mark.parametrize(
+    "words",
+    _each(
+        """
+        cancel|cancel it|yes return|haan wapas|return kar do|cancel, return it|cancel and return
+        cancel the order and return it|i dont want it return it|dont want it, please return
+        nahi chahiye, return kar do
+        """
+    ),
+)
 def test_who_repeats_the_return_agrees_to_it(words: str) -> None:
     assert [write.op.value for write in _reply(RETURN, words).writes] == ["rto"]
+
+
+def test_no_need_may_mean_both_so_the_return_is_shown_again() -> None:
+    decision = _reply(RETURN, "no need")
+    assert decision.writes == ()
+    assert _keys(decision) == ["detail_return", "confirm"]
 
 
 @pytest.mark.parametrize(
@@ -243,6 +262,29 @@ def test_an_answer_that_only_fits_our_question(
     decision = _reply(asked, words, CASH_AT_THE_DOOR)
     assert decision.writes == ()
     assert _keys(decision) == keys
+
+
+@pytest.mark.parametrize(
+    "words",
+    _each(
+        """
+        dont want to pay online|online nahi|no online|online payment nahi karunga|link mat bhejo
+        i will not pay online|cancel online payment|ऑनलाइन नहीं|ஆன்லைன் வேண்டாம்
+        """
+    ),
+)
+def test_who_will_not_pay_online_pays_at_the_door(words: str) -> None:
+    for asked in (NO_MONEY, ONLINE):
+        decision = _reply(asked, words, CASH_AT_THE_DOOR)
+        assert decision.writes == ()
+        assert _keys(decision) == ["ask_day_slot"]
+
+
+@pytest.mark.parametrize(
+    "words", _each("self pickup|I will collect it from your hub|hub se le lunga")
+)
+def test_who_fetches_it_themselves_needs_a_person(words: str) -> None:
+    assert _keys(_reply(SHALL_WE, words)) == ["handover"]
 
 
 @pytest.mark.parametrize(

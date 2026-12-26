@@ -41,7 +41,8 @@ later|ok later|not now|not right now|not yet|busy|I am busy|busy right now|drivi
 let me think|let me check and tell you|let me ask my wife|I need some time|give me some time
 I will tell you later|tell you later|I'll let you know|will let you know tomorrow
 I will confirm later|will confirm in the evening|I'll get back to you|not sure|not sure yet
-I don't know|I dont know yet|no idea|haven't decided|I have to ask my husband
+maybe|shayad|let me see|I don't know|I dont know yet|no idea|haven't decided
+I have to ask my husband
 ruko|rukiye|ruko zara|ek minute|ek minute ruko|thodi der ruko|haan ruko|abhi nahi|abhi busy hoon
 baad mein|baad me|baad mein batata hoon|main baad mein batati hoon bhai|kal bataunga
 kal tak batata hu|shaam ko batata hu|thodi der mein batata hu|1 ghante baad batata hu
@@ -57,7 +58,8 @@ naalaikku solren|veetla kettu solren|theriyala|busy ah iruken|konjam time kudung
 AWAY = """
 I am not at home|im not home|not at home|nobody at home|no one is at home|I am out of station
 out of station|sorry, I am out of town|I am outside right now|travelling|I am travelling
-I will not be home|nobody will be home|ghar pe nahi rahunga|not this week|is hafte nahi
+I can't|nahi ho payega|busy that day|us din busy hu|I will not be home|nobody will be home
+ghar pe nahi rahunga|not this week|is hafte nahi
 I am at work|at work|I am in office|I am on leave|not available
 ghar pe nahi hu|main ghar par nahi hoon|abhi ghar pe nahi hu|ghar pe koi nahi hai
 main bahar hu|abhi bahar hoon|bahar gaya hu|gaon gaya hu|gaon me hu|office me hu
@@ -77,7 +79,7 @@ sorry, I missed the call
 call miss ho gaya|phone nahi utha paya|network nahi tha|no signal here
 battery dead
 main ghar pe hi tha|mai to ghar pe hi tha|acha acha|because I was at work
-quality kharab hai|quality was bad|price zyada tha|the size is wrong|colour accha nahi hai
+quality kharab hai|quality was bad|price zyada tha|colour accha nahi hai
 phone off la irundhuchu|மொபைல் ஆஃப்ல இருந்துச்சு|मेरा फोन बंद था
 as you wish|you decide|up to you|aap dekh lo|aap bata do|aap hi bata do|jaisa aap chahe|आप देख लो
 urgent|urgent hai|very urgent|asap|as soon as possible|jaldi|jaldi karo|right now

@@ -116,6 +116,9 @@ _FOR_A_PERSON = _any(
     | (?:என்|என்னோட|போன்|மொபைல்) ~ நம்பர+ ~ (?:மாறி+|மாத்தி+|மாத்து+|புதுசு) | புது நம்பர+
     | (?:rude|rudely|misbehav+|shouted|shouting|unprofessional|complain|complaint|complaints)
     | bad (?:behaviour|behavior) | abused me
+    | self - (?:pickup|pick up|collect|collection)
+    | (?:collect|pick|pickup|take) ~ from ~ (?:hub|warehouse|branch|depot)
+    | (?:hub|warehouse|branch|depot) (?:se|la|le) ~ (?:le|lunga|lungi|collect|pick|utha|eduthuk+)
     | (?:spoke|spoken|talk|talked|behaved|behave) ~ (?:badly|rude|rudely)
     | (?:badt?ameezi|badtamizi|batameezi|shikayat|shikaayat|gaali|gaaliyan|gaaliyaan|गाली|गालियां)
     | (?:बदतमीजी|शिकायत|कंप्लेंट|कंप्लेन|कम्प्लेंट) | (?:pugaar|pukaar|mariyaa?dhai illa+)

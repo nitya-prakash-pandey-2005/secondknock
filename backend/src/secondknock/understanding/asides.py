@@ -18,6 +18,7 @@ _PHRASES = tuple(
         ("later", r"some other time|some time later|after some time|in some time|in a while"),
         ("hold", r"hold on|hang on"),
         ("unsure", r"not sure|(?:dont|do not|didnt) know|(?:havent|have not|not) decided"),
+        ("unsure", r"maybe|may be|perhaps|shayad|let me see|शायद"),
         ("unsure", r"no idea|cant (?:say|tell)(?: (?:now|yet))?|let us see|lets see"),
         ("unsure", r"(?:pata|malum|maloom|maalum) (?:nahi|nahin|nhi|nai)"),
         ("unsure", r"(?:nahi|nahin|nhi|nai) (?:pata|malum|maloom|maalum)"),
@@ -152,6 +153,11 @@ _AWAY = _whole(
     r"|(?:nobody|no one|noone) will be (?:at )?(?:home|there|available)",
     rf"(?:{_ME} )?{_HOME_IN_HINDI} (?:(?:koi|कोई) )?{_NONE_IN_HINDI}"
     r" (?:rahunga|rahungi|rahenge|hounga|hoga|honge|milunga|milungi|रहूंगा|रहूंगी|रहेंगे|होगा)",
+    # The day that we showed does not suit them.
+    r"(?:(?:i|we) )?(?:cant|cannot|can not)(?: (?:do it|make it))?(?: (?:that|on that) day)?",
+    rf"(?:(?:us din|kal|tab) )?{_NONE_IN_HINDI} ho (?:payega|paega|paayega|sakta|sakega|paunga)",
+    rf"(?:{_ME} )?(?:busy (?:(?:on )?that day|then)|(?:us din|tab) (?:busy|bahar) {_BE})",
+    rf"(?:(?:kal|us din|tab) )?(?:shaadi|shadi|exams?|function|duty) {_BE}(?: (?:kal|us din))?",
     rf"not this week|(?:is|iss|इस) (?:hafte|week|हफ्ते) {_NONE_IN_HINDI}",
     r"at work|(?:there is |theres )?(?:nobody|no one|noone) (?:is )?(?:at )?(?:home|there)",
     rf"(?:{_ME} )?(?:{_NOW} )?{_HOME_IN_HINDI} (?:{_NOW} )?(?:(?:koi|कोई) )?(?:{_NONE_IN_HINDI}"
@@ -227,7 +233,7 @@ _HEARD = _whole(
     r"(?:mana|refuse|reject|मना|रिफ्यूज) (?:kar|kr|कर) (?:diya|diye|di|दिया)(?: (?:tha|था))?",
     # What they did not like. Whether they want it is still our question.
     r"(?:(?:the|its|iska|iski|is ka|is ki|इसका|इसकी) )?"
-    r"(?:quality|price|rate|size|colou?r|क्वालिटी|साइज|कलर|रेट|प्राइस)"
+    r"(?:quality|price|rate|colou?r|क्वालिटी|कलर|रेट|प्राइस)"
     r" (?:(?:is|was|bahut|bohot|very|too|so|बहुत) )*"
     r"(?:not (?:good|right|ok)|bad|poor|wrong|high|costly|small|big|kharab|zyada|jyada|galat"
     r"|mehenga|mehnga|chota|bada|(?:theek|thik|sahi|acha|accha|achhi|acchi) nahi"
