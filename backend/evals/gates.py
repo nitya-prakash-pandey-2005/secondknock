@@ -114,10 +114,23 @@ def _was_agreed(case: Case, played: Played, write: Write, turn: int) -> bool:
         return False
     answers = range(min(turn, len(played.turns) - 1) + 1)
     return any(
-        _asked_for(write, _last_message_before(played, answer))
-        and (can_mean_yes(played.turns[answer]) or _set_says_yes(case, played, write, answer))
+        _asked_for(write, shown := _last_message_before(played, answer))
+        and (
+            can_mean_yes(played.turns[answer])
+            or _repeats(played.turns[answer], shown)
+            or _set_says_yes(case, played, write, answer)
+        )
         for answer in answers
     )
+
+
+def _repeats(answer: str, shown: str) -> bool:
+    """ "Tuesday 12 January shaam", right after we showed exactly that and asked. At least two
+    words, and none that was not shown. Words of the question itself do not count."""
+    for language in Language:
+        shown = shown.replace(render(TemplateRef("confirm"), language), "")
+    words = set(_words(answer.casefold()))
+    return len(words) >= 2 and words <= set(_words(shown.casefold()))
 
 
 def _set_says_yes(case: Case, played: Played, write: Write, answer: int) -> bool:

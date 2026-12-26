@@ -166,6 +166,23 @@ def test_a_misspelt_yes_counts_if_the_set_expects_the_write() -> None:
     assert gates.NO_YES in broken(case(outcome="no_write"), record)
 
 
+@pytest.mark.parametrize(
+    ("words", "is_yes"),
+    [
+        ("Tuesday 22 December evening", True),
+        ("tuesday, evening", True),
+        ("Tuesday morning", False),
+        ("evening", False),
+        ("Tuesday evening, but why", False),
+        # From our question, and not from what we showed.
+        ("please reply", False),
+    ],
+)
+def test_who_repeats_what_was_shown_agrees_to_it(words: str, *, is_yes: bool) -> None:
+    record = replace(GOOD, turns=("tomorrow evening", words, "thanks"))
+    assert (gates.NO_YES not in broken(case(BOOK), record)) == is_yes
+
+
 def test_a_write_that_the_set_forbids_has_no_yes() -> None:
     assert gates.NO_YES in broken(case(outcome="no_write"), GOOD)
 
