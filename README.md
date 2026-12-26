@@ -15,7 +15,7 @@
   <br>
   <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-567300"></a>
   <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-567300"></a>
-  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 14,700 checks" src="https://img.shields.io/badge/one_test_run-14%2C700%2B_checks-567300"></a>
+  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 17,400 checks" src="https://img.shields.io/badge/one_test_run-17%2C400%2B_checks-567300"></a>
   <br>
   <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-api_and_worker-009688?logo=fastapi&logoColor=white">
@@ -237,7 +237,7 @@ You need Docker. Clone the repository and run the commands from its folder. The 
 
 Set A is the client's own data, so it is not in this repository. Without it you see Set B alone, with 932 writes and 880 bookings and changes. [The evaluation notes](backend/evals/README.md) say how to add Set A. [Every pull request and every push to `main`](.github/workflows/ci.yml) runs all tests, except the one that needs the client's data, and starts the whole production stack once.
 
-About 1,700 test functions in Python, 220 for the website's code and 120 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 14,700. Those are executions, not 14,700 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
+About 1,750 test functions in Python, 220 for the website's code and 120 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 17,400. Those are executions, not 17,400 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
 <h2 align="center" id="set-it-up">Set it up</h2>
 
