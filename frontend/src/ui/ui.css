@@ -116,7 +116,7 @@
   height: 42px;
   place-items: center;
   border-radius: 50%;
-  background: var(--hue-blue);
+  background: var(--hue-brand);
   box-shadow: var(--shadow-hue);
   color: var(--on-hue);
 }

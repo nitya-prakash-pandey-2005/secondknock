@@ -19,7 +19,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[3]
 FONT = ROOT / "film" / "fonts" / "hanken-grotesk-latin-wght-normal.woff2"
-INK, WHITE, SOFT, AMBER, LINE = "#0b1733", "#ffffff", "#8d9cc0", "#ffb224", "#2b3a63"
+INK, WHITE, SOFT, AMBER, LINE = "#00160a", "#ffffff", "#7e9a88", "#ffb224", "#183b29"
 PAUSE, SHORTEST, LAST = 1.3, 0.08, 2.6
 # The status colours of the app. They are small, and counting loses them.
 KEEP = [
@@ -99,7 +99,7 @@ def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Imag
     y = 104
     for number, (title, text) in enumerate(CUSTOMER):
         now = number == step
-        colour = WHITE if now else SOFT if number < step else "#5d6c93"
+        colour = WHITE if now else SOFT if number < step else "#4d6b59"
         draw.rounded_rectangle(
             [v * SHARP for v in (48, y + 4, 53, y + 96)],
             3 * SHARP,
@@ -110,11 +110,11 @@ def customer_stage(step: int, faces: tuple[ImageFont.FreeTypeFont, ...]) -> Imag
         place = (76 * SHARP, (y + 42) * SHARP)
         draw.multiline_text(place, body, font=small, fill=colour, spacing=5 * SHARP)
         y += 124
-    draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, fill="#04091a")
+    draw.rounded_rectangle([v * SHARP for v in (487, 18, 813, 662)], 40 * SHARP, fill="#020d06")
     draw.rounded_rectangle(
         [v * SHARP for v in (487, 18, 813, 662)],
         40 * SHARP,
-        outline="#41527f",
+        outline="#2f543f",
         width=2 * SHARP,
     )
     return stage.resize((860, 680), Image.Resampling.LANCZOS)

@@ -129,7 +129,7 @@ function Squares({ percent }: { percent: number }) {
           <span key={i} style={{ "--part": `${Math.min(1, Math.max(0, percent - i)) * 100}%` } as CSSProperties} />
         ))}
       </div>
-      <p>Each square is 1% of your failed deliveries. The green ones are rescued.</p>
+      <p>Each square is 1% of your failed deliveries. The bright ones are rescued.</p>
     </div>
   );
 }

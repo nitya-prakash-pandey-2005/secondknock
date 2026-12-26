@@ -13,7 +13,7 @@ const SETS: Record<string, { title: string; text: string; icon: LucideIcon; hue:
   "Set A": {
     title: "Known conversations",
     icon: MessagesSquare,
-    hue: "blue",
+    hue: "brand",
     text: "300 examples from the client. We used some of them to build the assistant, so this shows that solved cases stay solved.",
   },
   "Set B": {

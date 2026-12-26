@@ -21,7 +21,7 @@ function put(el, { x = 0, y = 0, s = 1, r = 0, o } = {}) {
 }
 const show = (el, visible) => (el.style.visibility = visible ? "visible" : "hidden");
 
-/** `|` starts a new row, `*` makes the rest of a row gold and `~` blue. Every word gets its own mask. */
+/** `|` starts a new row, `*` makes the rest of a row gold and `~` green. Every word gets its own mask. */
 function splitWords(h1) {
   const rows = h1.innerHTML.split("|").map((row) => {
     const holder = document.createElement("div");
@@ -30,7 +30,7 @@ function splitWords(h1) {
     const words = [...holder.childNodes].flatMap((node) =>
       node.nodeType === 3
         ? node.data.split(/\s+/).filter(Boolean).map((word) => {
-            const mark = { "*": "gold", "~": "blue" }[word[0]];
+            const mark = { "*": "gold", "~": "brand" }[word[0]];
             if (mark) tone = mark;
             const rest = mark ? word.slice(1) : word;
             return rest ? `<span class="w ${tone}"><i>${rest}</i></span>` : "";
@@ -65,7 +65,7 @@ const drift = (cam, t, length, more = 0.035, y = 0) => put(cam, { s: 1 + (more *
 // --- The doorway ---------------------------------------------------------------------------
 
 function doorway(section, isMorning) {
-  const wall = isMorning ? "#ffc247" : "#1d4ed8";
+  const wall = isMorning ? "#ffc247" : "#006f44";
   let flowers = "";
   for (let n = 0; n <= 30; n++) {
     const x = 1140 + n * 18, y = 118 + 40 * Math.abs(Math.sin((n / 30) * Math.PI * 3));
@@ -75,14 +75,14 @@ function doorway(section, isMorning) {
   section.style.background = wall;
   section.innerHTML = `<div class="cam">
     ${isMorning ? '<svg viewBox="0 0 1920 1080" style="inset:0"><g class="sun"></g></svg>' : ""}
-    <div class="floor" style="background:${isMorning ? "linear-gradient(#e89a1c,#c97a0c)" : "linear-gradient(#163fb4,#0f2f8d)"}"></div>
+    <div class="floor" style="background:${isMorning ? "linear-gradient(#e89a1c,#c97a0c)" : "linear-gradient(#005b37,#004528)"}"></div>
     <div class="frame"></div>
     <div class="inside"><svg viewBox="0 0 496 800" style="inset:0">
       <rect x="40" y="90" width="150" height="190" fill="#fff6de"/><path d="M115 90 V280 M40 185 H190" stroke="#e9b95a" stroke-width="8"/>
       <rect y="700" width="496" height="100" fill="#d98a3a"/>
       <g class="meera">
         <path d="M150 330 Q120 190 250 184 Q380 190 352 330 L372 520 Q330 560 250 556 Q170 560 128 520z" fill="#20151f"/>
-        <path d="M112 800 Q108 520 186 462 L314 462 Q392 520 388 800z" fill="#0b7f58"/>
+        <path d="M112 800 Q108 520 186 462 L314 462 Q392 520 388 800z" fill="#567300"/>
         <path d="M186 462 Q210 640 330 800 H388 Q392 520 314 462z" fill="#ff8a1f"/>
         <path d="M212 400 H288 V470 Q250 510 212 470z" fill="#a8683a"/>
         <path d="M172 300 Q172 214 250 214 Q328 214 328 300 L322 360 Q310 432 250 436 Q190 432 178 360z" fill="#c98a56"/>
@@ -90,19 +90,19 @@ function doorway(section, isMorning) {
         <g stroke="#20151f" stroke-width="7" stroke-linecap="round" fill="none"><path d="M196 306 Q210 296 226 304"/><path d="M274 304 Q290 296 304 306"/><path class="smile" d="M218 384 Q250 412 282 384" stroke="#7d2f1c"/></g>
         <circle cx="212" cy="330" r="8" fill="#20151f"/><circle cx="288" cy="330" r="8" fill="#20151f"/><circle cx="250" cy="262" r="6" fill="#d9481c"/>
         <circle cx="172" cy="372" r="8" fill="#ffc233"/><circle cx="328" cy="372" r="8" fill="#ffc233"/>
-        <g class="arms"><path d="M150 520 Q90 610 170 668 L262 660" stroke="#0b7f58" stroke-width="58" stroke-linecap="round" fill="none"/><path d="M350 520 Q420 610 350 668 L292 662" stroke="#ff8a1f" stroke-width="58" stroke-linecap="round" fill="none"/><circle cx="262" cy="660" r="30" fill="#c98a56"/><circle cx="300" cy="664" r="30" fill="#c98a56"/></g>
+        <g class="arms"><path d="M150 520 Q90 610 170 668 L262 660" stroke="#567300" stroke-width="58" stroke-linecap="round" fill="none"/><path d="M350 520 Q420 610 350 668 L292 662" stroke="#ff8a1f" stroke-width="58" stroke-linecap="round" fill="none"/><circle cx="262" cy="660" r="30" fill="#c98a56"/><circle cx="300" cy="664" r="30" fill="#c98a56"/></g>
       </g></svg></div>
     <div class="hinge"><div class="leaf"><svg viewBox="0 0 496 800" style="inset:0">
-      <g fill="none" stroke="#2c4687" stroke-width="7"><rect x="46" y="56" width="182" height="270"/><rect x="268" y="56" width="182" height="270"/><rect x="46" y="430" width="182" height="310"/><rect x="268" y="430" width="182" height="310"/></g>
-      <rect x="174" y="354" width="148" height="50" rx="4" fill="#ffb224"/><text x="248" y="391" font-family="Head" font-size="36" text-anchor="middle" fill="#0b1733">302</text>
+      <g fill="none" stroke="#165536" stroke-width="7"><rect x="46" y="56" width="182" height="270"/><rect x="268" y="56" width="182" height="270"/><rect x="46" y="430" width="182" height="310"/><rect x="268" y="430" width="182" height="310"/></g>
+      <rect x="174" y="354" width="148" height="50" rx="4" fill="#ffb224"/><text x="248" y="391" font-family="Head" font-size="36" text-anchor="middle" fill="#031c0f">302</text>
       <circle cx="464" cy="390" r="17" fill="#ffb224"/><rect x="456" y="418" width="16" height="30" rx="8" fill="#ffb224"/></svg></div></div>
     <svg viewBox="0 0 1920 1080" style="inset:0">
       ${flowers}
       <g class="arcs" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M1472 356 Q1444 414 1466 476"/><path d="M1432 330 Q1388 414 1424 502"/><path d="M1392 304 Q1332 414 1382 528"/></g>
       <g class="parcel"><g transform="translate(1000 800)"><path d="M0 34 L150 0 L286 30 L136 70z" fill="#e2ad6b"/><path d="M0 34 L136 70 V196 L0 156z" fill="#b97a37"/><path d="M286 30 L136 70 V196 L286 150z" fill="#cf9048"/>
-        <path d="M66 18 L206 52 V96 L180 104 V60 L42 25z" fill="#f4dfb5"/><path d="M166 104 L262 77 V126 L166 155z" fill="#fff"/><path d="M178 112 V142 M186 110 V140 M196 107 V137 M202 105 V135 M214 102 V132 M220 100 V130 M232 97 V127 M242 94 V124" stroke="#0b1733" stroke-width="4"/></g></g>
-      <g class="arm"><path d="M2700 900 L2700 700 L1716 404 Q1676 396 1662 432 L1650 470 Q1644 502 1676 514z" fill="#ffb224" ${isMorning ? 'style="fill:#1d4ed8"' : ""}/>
-        <path d="M1716 404 Q1676 396 1662 432 L1650 470 Q1644 502 1676 514 L1712 526 L1752 416z" fill="${isMorning ? "#12318f" : "#e8860c"}"/>
+        <path d="M66 18 L206 52 V96 L180 104 V60 L42 25z" fill="#f4dfb5"/><path d="M166 104 L262 77 V126 L166 155z" fill="#fff"/><path d="M178 112 V142 M186 110 V140 M196 107 V137 M202 105 V135 M214 102 V132 M220 100 V130 M232 97 V127 M242 94 V124" stroke="#031c0f" stroke-width="4"/></g></g>
+      <g class="arm"><path d="M2700 900 L2700 700 L1716 404 Q1676 396 1662 432 L1650 470 Q1644 502 1676 514z" fill="#ffb224" ${isMorning ? 'style="fill:#006f44"' : ""}/>
+        <path d="M1716 404 Q1676 396 1662 432 L1650 470 Q1644 502 1676 514 L1712 526 L1752 416z" fill="${isMorning ? "#00472a" : "#e8860c"}"/>
         <path d="M1674 412 L1600 372 Q1556 350 1540 384 L1524 424 Q1512 462 1550 476 L1654 508z" fill="#8d5524"/>
         <path d="M1540 384 Q1522 388 1520 406 Q1504 410 1508 432 Q1500 446 1514 458 Q1520 478 1550 476" fill="#7a481d"/>
         <path d="M1540 408 L1580 420 M1532 432 L1574 444 M1536 456 L1566 464" stroke="#5f3714" stroke-width="5" stroke-linecap="round"/></g>
@@ -252,7 +252,7 @@ const DRAW = {
       const at = t - (63 - x) / 60;
       const value = at < c.up ? 0 : Math.max(0, ...WAVE.slice(Math.max(0, Math.floor(at * 60) - 1), Math.floor(at * 60) + 2));
       const high = 8 + 210 * value ** 0.8;
-      paint.fillStyle = isCustomer ? "#ffb224" : "#6f93ff";
+      paint.fillStyle = isCustomer ? "#ffb224" : "#4ead7b";
       paint.globalAlpha = 0.25 + (0.75 * x) / 63;
       paint.fillRect(800 + x * 16.4, 830 - high / 2, 9, high);
     }
@@ -268,8 +268,8 @@ const DRAW = {
       const from = c.flap + n * 0.1, old = "400001"[n], fresh = "400069"[n];
       const isRolling = t > from && t < from + 0.5 && old !== fresh;
       flap.textContent = isRolling ? (Math.floor(t * 24) + n * 3) % 10 : t >= from + 0.5 ? fresh : old;
-      flap.style.background = isDone && n > 3 ? "#ffb224" : t > c.bad && t <= from && n > 3 ? "#d9481c" : "#0b1733";
-      flap.style.color = isDone && n > 3 ? "#0b1733" : "#fff";
+      flap.style.background = isDone && n > 3 ? "#ffb224" : t > c.bad && t <= from && n > 3 ? "#d9481c" : "#031c0f";
+      flap.style.color = isDone && n > 3 ? "#031c0f" : "#fff";
     });
     const bubbles = $$(".bubble", el);
     [c.bad + 0.25, c.flap, c.ok].forEach((at, n) => appear(bubbles[n], t, at));
@@ -327,7 +327,7 @@ const DRAW = {
       const share = go(t, at, 1.3, line) * all;
       $$(".cells i", box).forEach((cell, n) => {
         cell.style.background = n < Math.min(share, right) ? colour : "transparent";
-        cell.style.boxShadow = `inset 0 0 0 3px ${n < share ? colour : "#24386e"}`;
+        cell.style.boxShadow = `inset 0 0 0 3px ${n < share ? colour : "#10442b"}`;
       });
     };
     fill(a, c.a, 279, 279, "#fff");
@@ -348,8 +348,8 @@ const DRAW = {
       const enter = go(t, 0.15 + k * 0.08, 0.35, back), fixed = go(t, c.ok + k * 0.07, 0.2, line);
       put(step, { y: 260 * (1 - enter) });
       const isHere = isCut && Math.floor(n / 2) === k && age < 0.22;
-      step.style.borderColor = fixed > 0.5 ? "#2fc48d" : isHere ? "#ffb224" : "#24386e";
-      step.style.background = fixed > 0.5 ? "#0b7f58" : isHere ? "#3a2606" : "#0b1733";
+      step.style.borderColor = fixed > 0.5 ? "#a9d043" : isHere ? "#ffb224" : "#10442b";
+      step.style.background = fixed > 0.5 ? "#567300" : isHere ? "#3a2606" : "#031c0f";
       $("svg", step).style.opacity = fixed;
     });
     const bolt = $(".bolt", el), k = clamp(n, 0, cuts - 1);
@@ -434,7 +434,7 @@ window.seek = (time) => {
     if (n === now) dark = Number(el.dataset.dark ?? 0);
   });
   $("#tag").textContent = TAG[SCENES[now].id] ?? "Demo data";
-  $("#tag").style.color = ["chat", "desk", "home"].includes(SCENES[now].id) || (SCENES[now].id === "rules" && t - SCENES[now].at > SCENES[now].cues.refund && t - SCENES[now].at < SCENES[now].cues.mask) ? "#0b1733" : "#fff";
+  $("#tag").style.color = ["chat", "desk", "home"].includes(SCENES[now].id) || (SCENES[now].id === "rules" && t - SCENES[now].at > SCENES[now].cues.refund && t - SCENES[now].at < SCENES[now].cues.mask) ? "#031c0f" : "#fff";
   $("#tag").style.zIndex = 5;
   $("#shade").style.zIndex = 6;
   $("#shade").style.opacity = Math.max(dark, 1 - go(t, 0, 0.25, line), go(t, LENGTH - 0.35, 0.3, line));

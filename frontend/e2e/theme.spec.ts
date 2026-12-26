@@ -16,7 +16,7 @@ test("the look follows the computer, and a choice stays", async ({ page }) => {
   await expect(toLight(page)).toBeVisible();
   expect(await theme(page)).toBe("dark");
   const bar = page.locator('meta[name="theme-color"]');
-  await expect(bar).toHaveAttribute("content", "#0a0f1e");
+  await expect(bar).toHaveAttribute("content", "#07130c");
 
   // The choice counts on every page and after a reload.
   await page.goto("/login");
@@ -36,7 +36,7 @@ test("the dark look is there before the app has loaded", async ({ page }) => {
   await expect.poll(() => theme(page)).toBe("dark");
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor))
-    .toBe("rgb(10, 15, 30)");
+    .toBe("rgb(7, 19, 12)"); // --bg of the dark theme in tokens.css
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 

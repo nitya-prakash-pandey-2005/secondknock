@@ -5,22 +5,22 @@
 
 <p align="center"><b>A failed delivery gets one message. The customer answers in their own words.<br>One yes becomes one booking, and the courier's own record proves it.</b></p>
 
-<p align="center"><img src="docs/media/hero.gif" width="860" alt="A courier knocks and nobody is home. Four minutes later a message arrives. The customer answers in Hinglish, and the new delivery is booked."></p>
+<p align="center"><img src="docs/media/hero.webp" width="860" alt="A courier knocks and nobody is home. Four minutes later a message arrives. The customer answers in Hinglish, and the new delivery is booked."></p>
 
 <p align="center">
   <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-1d4ed8"></a>
-  <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-0b1733">
+  <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-00673f"></a>
+  <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-00160a">
   <a href="LICENSE.md"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm_Noncommercial-ffb224"></a>
   <br>
-  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-0b7f58"></a>
-  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-0b7f58"></a>
-  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 14,700 checks" src="https://img.shields.io/badge/one_test_run-14%2C700%2B_checks-0b7f58"></a>
+  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-567300"></a>
+  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-567300"></a>
+  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 14,700 checks" src="https://img.shields.io/badge/one_test_run-14%2C700%2B_checks-567300"></a>
   <br>
   <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-api_and_worker-009688?logo=fastapi&logoColor=white">
   <img alt="Postgres 18" src="https://img.shields.io/badge/Postgres-18-4169e1?logo=postgresql&logoColor=white">
-  <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React_19-TypeScript-0b1733?logo=react&logoColor=61dafb">
+  <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React_19-TypeScript-00160a?logo=react&logoColor=61dafb">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-one_command-2496ed?logo=docker&logoColor=white">
 </p>
 
@@ -67,7 +67,7 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 
 <p align="center"><b>Light or dark, on a computer or a phone.</b> It follows the device, and one button on every page changes it.</p>
 
-<p align="center"><img src="docs/media/customer.gif" width="860" alt="A phone. The first message says whose parcel it is and what is to pay. The customer writes kal subah bhej do. The bot says that there is no delivery on Sunday, offers Monday, and asks if that is correct. The customer writes haan, and the courier's record changes from not booked to booked."></p>
+<p align="center"><img src="docs/media/customer.gif" width="860" alt="A phone. The bot writes that the parcel could not be handed over, and asks for a day and a time. The customer writes kal subah bhej do. The bot says that there is no delivery on Sunday, offers Monday, and asks if that is correct. The customer writes haan, and the courier's record changes from not booked to booked."></p>
 
 <p align="center"><img src="docs/media/desk.gif" width="860" alt="The desk of the delivery team. A click on Booked lists those parcels. Another click opens one: the chat, the courier's record, and the receipt with the customer's words, the yes, the key and the courier's confirmation. Then a person takes over a case that nobody could confirm, and books the day."></p>
 
@@ -82,7 +82,7 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 </tr>
 </table>
 
-<sub>The chat is a recording of the live server from 26 December 2026, shortly before the app got its new look. Waiting times are cut. The desk and the other pictures show the app with the sample data of its browser tests, so that no stranger's words appear here. <a href="docs/media/source">How they are made</a>.</sub>
+<sub>The chat is a recording of the app started with <code>compose.demo.yaml</code>, where a stand-in plays the courier. Waiting times are cut. The desk and the other pictures show the app with the sample data of its browser tests, so that no stranger's words appear here. <a href="docs/media/source">How they are made</a>.</sub>
 
 <h2 align="center" id="one-question-eight-answers">One question, eight answers</h2>
 
@@ -105,7 +105,7 @@ This table cannot go out of date: [a test](backend/tests/repo/test_readme_answer
 
 Understanding "kal subah bhej do" is the easy half. The hard half comes after the yes, when the courier does the work and its answer gets lost. A simple retry books a second visit: on the client's sandbox, the same booking sent twice was recorded twice. So each decision gets one key, a random number that goes with every try. The courier sees the same key and does the work only once.
 
-<p align="center"><img src="docs/media/one-booking.gif" width="860" alt="Left: the answer got lost, a simple retry books twice. Right: the retry repeats the same key, the courier's record is read back, and there is one booking with proof."></p>
+<p align="center"><img src="docs/media/one-booking.webp" width="860" alt="Left: the answer got lost, a simple retry books twice. Right: the retry repeats the same key, the courier's record is read back, and there is one booking with proof."></p>
 
 | The customer said yes once, and then | A simple client | SecondKnock | Proof |
 |---|---|---|---|

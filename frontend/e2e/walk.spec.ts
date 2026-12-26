@@ -107,7 +107,7 @@ test.describe("the desk, with the sample data of the tests", () => {
         margin: "-11px",
         borderRadius: "50%",
         background: "#ffb224",
-        border: "3px solid #0b1733",
+        border: "3px solid #00160a",
         zIndex: "9999",
         pointerEvents: "none",
         transition: "left .5s ease, top .5s ease",
