@@ -99,7 +99,7 @@ from secondknock.conversation import calls, staff, store
 from secondknock.conversation.couriers import Couriers
 from secondknock.conversation.ledger import DatabaseLedger
 from secondknock.conversation.opening import open_for
-from secondknock.conversation.staff import StaffAction
+from secondknock.conversation.staff import CannotAct, StaffAction
 from secondknock.conversation.store import Arrival, Said, UnknownConversation
 from secondknock.db.engine import session_factory
 from secondknock.db.models import (
@@ -1153,7 +1153,14 @@ class Engine:
             row = await session.get_one(Conversation, conversation_id)
             is_new = not await staff.is_known(session, row, action)
             if is_new:
-                await staff.check(session, row, action, version, self._clock.now())
+                try:
+                    await staff.check(session, row, action, version, self._clock.now())
+                except CannotAct:
+                    # A second click must not be refused because the first one was saved just
+                    # after we had looked.
+                    if not await staff.is_known(session, row, action):
+                        raise
+                    is_new = False
         if is_new:
             pincode = await self._must_be_served(row.tenant_id, action.write, end)
             async with self._sessions.begin() as session:

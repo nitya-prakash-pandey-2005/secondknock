@@ -18,6 +18,8 @@ from integration.engine_support import NEW_ADDRESS, TOMORROW, said
 from integration.outbox_support import always
 from integration.real_desk import Case, RealDesk, open_real_desk
 from secondknock.contracts import Language
+from secondknock.conversation import staff
+from secondknock.conversation.engine import Engine
 from secondknock.db.models import (
     Channel,
     ConfirmedDecision,
@@ -342,6 +344,39 @@ async def test_a_double_click_is_one_action(desk: RealDesk) -> None:
     assert await case.bot_texts() == [BOOKED_WEDNESDAY]
     mine = ConfirmedDecision.conversation_id == case.chat
     assert await desk.shop.count(ConfirmedDecision, mine) == 1
+
+
+async def test_a_click_that_is_saved_while_we_check_its_twin_is_no_conflict(
+    desk: RealDesk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The twin was told "still writing" about its own booking, once in many runs."""
+    case = await desk.case()
+    press = {"version": (await case.detail())["version"], "action_id": str(uuid.uuid4())}
+    saved, may_send = asyncio.Event(), asyncio.Event()
+    twins: list[asyncio.Task[Any]] = []
+    check, finish = staff.check, Engine._finish_writes
+
+    async def check_after_the_twin(*given: Any) -> Any:
+        if twins:
+            return await check(*given)
+        twins.append(asyncio.create_task(case.act("reattempt", **WEDNESDAY, **press)))
+        await saved.wait()
+        try:
+            return await check(*given)
+        finally:
+            may_send.set()
+
+    async def finish_when_allowed(*given: Any) -> Any:
+        saved.set()
+        await may_send.wait()
+        return await finish(*given)
+
+    monkeypatch.setattr(staff, "check", check_after_the_twin)
+    monkeypatch.setattr(Engine, "_finish_writes", finish_when_allowed)
+    answers = [await case.act("reattempt", **WEDNESDAY, **press), await twins[0]]
+    assert [answer.status_code for answer in answers] == [200, 200]
+    assert case.done == [("reattempt", WEDNESDAY)]
+    assert await case.bot_texts() == [BOOKED_WEDNESDAY]
 
 
 async def test_two_open_tabs_make_one_booking(desk: RealDesk) -> None:
