@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from secondknock.contracts import WriteIntent, WriteOp
 from secondknock.outbox.store import (
+    FIRST_PAUSE_SECONDS,
     Claim,
     Delay,
     Doubt,
@@ -205,7 +206,9 @@ class Outbox:
         conversation_id: str | None = None,
     ) -> None:
         """Send until nothing is left or the deadline comes. For one conversation this also
-        waits for the next try. The worker (no conversation) comes back later instead."""
+        waits for the next try, if that is the short first pause: a customer who hears "not
+        confirmed yet" now is better off than one who waits a minute for the same words. The
+        worker (no conversation) comes back later instead."""
         while deadline - self._timer() >= SHORTEST_ROUND_SECONDS:
             end = min(deadline, self._timer() + ROUND_SECONDS)
             seconds = end - self._timer() + CLAIM_MARGIN_SECONDS
@@ -213,8 +216,9 @@ class Outbox:
             if claim is None:
                 return
             if isinstance(claim, Wait):
-                too_late = self._timer() + (claim.seconds or 0) > deadline - SHORTEST_ROUND_SECONDS
-                if conversation_id is None or too_late:
+                pause = claim.seconds or 0
+                too_late = self._timer() + pause > deadline - SHORTEST_ROUND_SECONDS
+                if conversation_id is None or too_late or pause > FIRST_PAUSE_SECONDS:
                     return
                 # Look again soon, because another process may finish the write.
                 await self._sleep(min(claim.seconds or POLL_SECONDS, POLL_SECONDS))

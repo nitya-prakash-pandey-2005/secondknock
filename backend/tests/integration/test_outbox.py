@@ -587,6 +587,27 @@ async def test_a_waiting_customer_shortens_the_pause(engine: AsyncEngine) -> Non
         assert pauses == pytest.approx([5, 5], abs=0.1)
 
 
+async def test_an_answer_does_not_wait_for_a_late_try(engine: AsyncEngine) -> None:
+    """The courier refuses every write. After two rounds the customer hears how it stands, and
+    the worker goes on: a minute of silence would not make the answer better."""
+    async with desk(engine, always(Fault.ERROR_BEFORE, Operation.REATTEMPT)) as shop:
+        decision = await shop.confirm(MORNING)
+        timer = shop.tms.time.timer
+        started = timer()
+        assert await shop.drain() == (Unresolved(decision, handed_over=False),)
+        assert timer() - started < 30
+        [row] = await shop.rows()
+        assert row.attempts == 2
+        # The next try is ten seconds away, so another answer comes at once.
+        started = timer()
+        assert await shop.drain() == (Unresolved(decision, handed_over=False),)
+        assert timer() - started < 1
+        shop.tms.app._picker = FaultPicker(FaultPlan())
+        shop.wait(301)
+        assert await shop.recover_until_done() == [Settled(decision)]
+        assert shop.done == wanted(MORNING)
+
+
 async def test_a_withdrawn_write_that_nobody_can_look_up_goes_to_a_person(
     engine: AsyncEngine,
 ) -> None:
