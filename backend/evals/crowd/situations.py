@@ -44,7 +44,7 @@ LANGUAGES: Mapping[str, tuple[str, str]] = {
 }
 _LANGUAGE_SHARES = {"en": 27, "hinglish": 27, "hi": 22, "ta": 14, "roman_tamil": 10}
 
-_PEOPLE = (
+PEOPLE = (
     "a student who types fast and shortens words",
     "a retired teacher who writes full, polite sentences",
     "a shop owner between two customers, very few words",
@@ -704,7 +704,7 @@ def situation(number: int, seed: int = 1) -> Situation:
         number=number,
         kind=kind,
         language=language,
-        person=chance.choice(_PEOPLE),
+        person=chance.choice(PEOPLE),
         reason=plan.reason,
         city=city,
         brand=chance.choice(_BRANDS),

@@ -326,7 +326,9 @@ def _clean(turns: Any) -> list[str] | None:
 def _fits(one: Situation, turns: Sequence[str]) -> bool:
     if len(turns) != len(one.steps) or not all(turns) or max(map(len, turns)) > 400:
         return False
-    if not _in_right_script(one, turns) or any("shall i" in turn.casefold() for turn in turns):
+    if not in_right_script(one.language, turns) or any(
+        "shall i" in turn.casefold() for turn in turns
+    ):
         return False
     return all(
         _plain(part) in _plain(turn)
@@ -338,14 +340,14 @@ def _fits(one: Situation, turns: Sequence[str]) -> bool:
 _SCRIPTS = {"hi": ("\u0900", "\u097f"), "ta": ("\u0b80", "\u0bff")}
 
 
-def _in_right_script(one: Situation, turns: Sequence[str]) -> bool:
+def in_right_script(language: str, turns: Sequence[str]) -> bool:
     """English words between Hindi or Tamil ones are normal. A message without any is not."""
     letters = [c for c in "".join(turns) if c.isalpha()]
     counts = {
         name: sum(first <= c <= last for c in letters) for name, (first, last) in _SCRIPTS.items()
     }
-    if one.language in counts:
-        return 2 * counts[one.language] > len(letters)
+    if language in counts:
+        return 2 * counts[language] > len(letters)
     return sum(counts.values()) == 0
 
 
