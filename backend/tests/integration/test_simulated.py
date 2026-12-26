@@ -18,10 +18,10 @@ from secondknock.contracts import Language, Reason
 from secondknock.conversation import store
 from secondknock.db.engine import session_factory
 from secondknock.db.models import Channel, Conversation, NdrEvent, NdrSource, Tenant
-from secondknock.ingest.intake import OLD_SIMULATED_NAME, SIMULATED_NAMES, VISITOR_NAMES
+from secondknock.ingest.intake import OLD_SIMULATED_NAME, SIMULATED_NAMES, VISITOR_NAMES, pick
 from secondknock.tms.errors import TmsUnavailable
 from secondknock.workers.main import JobName
-from secondknock.workers.scripts import _SCRIPTS, _TEXTS, Line, next_line, pick
+from secondknock.workers.scripts import _SCRIPTS, _TEXTS, Line, next_line
 from secondknock.workers.simulated import SimulatedCustomers
 from tms_simulator.faults import Fault, Operation
 

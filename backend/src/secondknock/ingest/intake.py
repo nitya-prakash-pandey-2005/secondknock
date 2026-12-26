@@ -144,9 +144,13 @@ def made_by_us(event: NdrEvent) -> bool:
     return event.customer.name in MADE_UP_NAMES
 
 
+def pick(seed: str, count: int) -> int:
+    """A number below `count` that depends only on the seed, in every process."""
+    return int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8]) % count
+
+
 def one_of(names: Sequence[str], seed: str) -> str:
-    """The same name for the same seed, in every process."""
-    return names[int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8]) % len(names)]
+    return names[pick(seed, len(names))]
 
 
 def shown_name(name: str | None, awb: str) -> str | None:

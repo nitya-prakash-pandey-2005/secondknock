@@ -1,11 +1,11 @@
 """What the simulated customers write. All of it is invented, and the rules read all of it, so
 no simulated customer ever costs a call to a language model."""
 
-import hashlib
 from collections.abc import Mapping
 from enum import StrEnum
 
 from secondknock.contracts import Language, Reason
+from secondknock.ingest.intake import pick
 
 
 class Line(StrEnum):
@@ -87,8 +87,3 @@ def next_line(reason: Reason, language: Language, conversation_id: str, said: in
     scripts = _SCRIPTS[reason]
     script = scripts[pick(conversation_id, len(scripts))]
     return _TEXTS[language][script[said]] if said < len(script) else None
-
-
-def pick(seed: str, count: int) -> int:
-    """A number below `count` that depends only on the seed, in every process."""
-    return int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8]) % count

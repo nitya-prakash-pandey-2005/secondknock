@@ -7,7 +7,7 @@ and only then lets time pass.
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
@@ -84,11 +84,12 @@ class Office:
 
     def add_old(self, count: int, days: float = 3) -> list[str]:
         """Failed deliveries from before we had anything to do with this courier."""
-        assert self.shop.time
-        clock = self.shop.time.clock
-        now, clock.at = clock.at, clock.at - timedelta(days=days)
         awbs = [self.shop.new_shipment() for _ in range(count)]
-        clock.at = now
+        failed_at = self.now - timedelta(days=days)
+        for awb in awbs:
+            shipment = self.courier_shipments[awb]
+            shipment.ndr = replace(shipment.ndr, attempted_at=failed_at)
+            shipment.timeline = [replace(shipment.timeline[0], at=failed_at)]
         return awbs
 
     def move_to_front(self, awb: str) -> None:

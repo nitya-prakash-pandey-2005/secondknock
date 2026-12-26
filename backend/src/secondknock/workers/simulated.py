@@ -32,11 +32,11 @@ from secondknock.db.models import (
 )
 from secondknock.db.models import NdrEvent as NdrEventRow
 from secondknock.ingest.background import own_tenants
-from secondknock.ingest.intake import SIMULATED_NAMES, made_by_us, one_of, unknown
-from secondknock.ingest.poller import pages_in
+from secondknock.ingest.intake import SIMULATED_NAMES, one_of, pick
+from secondknock.ingest.waiting import waiting
 from secondknock.tms.models import NdrEvent
 from secondknock.tms.port import Courier, PracticeCourier
-from secondknock.workers.scripts import next_line, pick
+from secondknock.workers.scripts import next_line
 from secondknock.workers.timers import WAITING_FOR_THE_CUSTOMER
 
 # They need a minute to type.
@@ -45,8 +45,6 @@ THINKING = timedelta(minutes=1)
 SHORTEST_GAP = timedelta(minutes=10)
 START_SECONDS = 40.0
 ANSWER_SECONDS = 60.0
-# Seeded failures are old. A younger one may belong to a visitor who is just opening it.
-SEEDED_AFTER = timedelta(days=1)
 
 _REASONS = tuple(Reason)
 _LANGUAGES = tuple(Language)
@@ -225,21 +223,8 @@ class SimulatedCustomers:
 
     async def _find(self, tenant_id: uuid.UUID, client: Courier, seed: str) -> NdrEvent | None:
         """One of the seeded failures that nobody has talked about yet."""
-        first = await client.list_ndrs(1, deadline=self._deadline())
-        number = 1 + pick(f"page {seed}", pages_in(first.total))
-        page = first if number == 1 else await client.list_ndrs(number, deadline=self._deadline())
-        before = self._clock.now() - SEEDED_AFTER
-        old = [
-            event
-            for event in page.events
-            if event.status == "open"
-            and not made_by_us(event)
-            and event.attempted_at
-            and event.attempted_at < before
-        ]
-        async with self._sessions() as session:
-            free = await unknown(session, tenant_id, old)
-        return free[pick(f"event {seed}", len(free))] if free else None
+        now, end = self._clock.now(), self._deadline()
+        return next(iter(await waiting(self._sessions, client, tenant_id, seed, now, end)), None)
 
     def _deadline(self) -> float:
         return self._engine.couriers.times.timer() + START_SECONDS

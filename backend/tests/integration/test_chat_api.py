@@ -28,7 +28,8 @@ from secondknock.api.chat import _Limits
 from secondknock.channels.visitor import Visitors
 from secondknock.contracts import Language, Reason
 from secondknock.conversation.engine import Engine
-from secondknock.db.models import Channel, Conversation, NdrSource
+from secondknock.db.models import Channel, Conversation, NdrEvent, NdrSource
+from secondknock.ingest.intake import VISITOR_NAMES
 from tms_simulator.faults import Fault, Operation
 
 type OpenOffice = Callable[..., AbstractAsyncContextManager[Office]]
@@ -251,6 +252,79 @@ async def test_a_shipment_whose_answer_was_lost_is_no_silent_customer(office: Of
     await office.worker.newest()
     await office.worker.sweep()
     assert await office.started_awbs() & made == {chat["awb"]}
+
+
+# As on 26 December 2026: for hours the sandbox answered every write with 500, and could be read.
+TAKES_NOTHING = always(
+    Fault.ERROR_BEFORE,
+    Operation.CREATE_NDR,
+    Operation.ADDRESS,
+    Operation.PREPAID,
+    Operation.REATTEMPT,
+    Operation.RTO,
+    Operation.OPT_OUT,
+)
+
+
+async def test_a_visitor_can_chat_while_the_courier_takes_nothing_new(office: Office) -> None:
+    waiting = office.add_old(3)
+    office.shop.faults(TAKES_NOTHING)
+    chat = await open_chat(office, language="hinglish")
+    assert chat["awb"] in waiting
+    await say(office, chat["id"], "kal shaam ko bhej do")
+    answer = await say(office, chat["id"], "haan")
+    # Received, and not yet booked: nobody says it is done before the courier has it.
+    assert answer["messages"][-1]["text"] == said("received", language=Language.HINGLISH)
+    assert (answer["courier"]["status"], office.shop.done_for(chat["awb"])) == ("NDR", [])
+
+    office.shop.faults()
+    await office.shop.worker(passes=2)
+    assert office.shop.done_for(chat["awb"]) == [BOOK_TOMORROW]
+    booked = await office.shop.browser.get(f"{CHAT}/{chat['id']}")
+    done = said(("done_reattempt", TOMORROW), language=Language.HINGLISH)
+    assert booked.json()["messages"][-1]["text"] == done
+
+
+async def test_a_failure_that_waited_has_no_made_up_person_and_no_made_up_time(
+    office: Office,
+) -> None:
+    office.add_old(1)
+    office.shop.faults(TAKES_NOTHING)
+    chat = await open_chat(office)
+    row = await office.shop.row(chat["id"])
+    async with office.shop.api.state.sessions() as session:
+        event = await session.get_one(NdrEvent, row.ndr_event_id)
+        assert (event.attempted_at, event.source) == (None, NdrSource.SANDBOX)
+    assert (await office.shop.shipment(chat["id"])).customer_name in VISITOR_NAMES
+
+
+async def test_two_visitors_never_share_a_failure_that_waits(offices: OpenOffice) -> None:
+    async with offices(real_time=True) as office:
+        waiting = office.add_old(3)
+        office.shop.faults(TAKES_NOTHING)
+        chats = await asyncio.gather(*(open_chat(office) for _ in range(3)))
+        assert {chat["awb"] for chat in chats} == set(waiting)
+        assert len({chat["id"] for chat in chats}) == 3
+        # And nothing is left for a fourth.
+        answer = await office.shop.browser.post(CHAT, json=new_chat())
+        assert code(answer) == (503, "courier_unavailable")
+
+
+async def test_the_failure_that_waits_has_the_reason_of_the_visitor(office: Office) -> None:
+    office.add_old(3)
+    office.shop.faults(TAKES_NOTHING)
+    answer = await office.shop.browser.post(CHAT, json=new_chat(reason="ADDRESS_ISSUE"))
+    assert code(answer) == (503, "courier_unavailable")
+
+
+async def test_the_same_request_finds_the_same_failure_again(office: Office) -> None:
+    office.add_old(3)
+    office.shop.faults(TAKES_NOTHING)
+    body = new_chat(language="ta")
+    first = (await office.shop.browser.post(CHAT, json=body)).json()
+    restart(office)
+    assert (await office.shop.browser.post(CHAT, json=body)).json() == first
+    assert len(await office.conversations()) == 1
 
 
 async def test_polling_finds_the_visitor_s_shipment_before_or_after(
