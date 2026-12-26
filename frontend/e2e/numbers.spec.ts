@@ -104,6 +104,15 @@ test.describe("quality", () => {
     await expect(page.getByText("No test results yet")).toBeVisible();
   });
 
+  test("keeps the sets in one order, whichever was measured last", async ({ page, mock }) => {
+    mock.runs = manyRuns().reverse();
+    await signIn(page, "guest", "/quality");
+    const summary = page.getByRole("region", { name: "Conversations that ended with the right outcome" });
+    await expect(summary.getByRole("listitem")).toHaveCount(4);
+    const names = await summary.getByRole("list").evaluateAll((all) => all.map((e) => e.getAttribute("aria-label")));
+    expect(names).toEqual(["Known conversations", "Hard new conversations", "Set C"]);
+  });
+
   test("shows any number of sets, and no column of a table is cut off", async ({ page, mock }) => {
     mock.runs = manyRuns();
     await signIn(page, "guest", "/quality");

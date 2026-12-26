@@ -60,9 +60,12 @@ const titleOf = (set: string) => SETS[set]?.title ?? set;
 const approachLabel = (run: EvalRun) => APPROACHES[run.approach] ?? run.approach;
 const keyOf = (run: EvalRun) => `${run.set_name} ${run.approach} ${run.code_version}`;
 
-/** The sets in the order of the server, each with all approaches that were measured on it. */
+/** The sets in the order of SETS, each with all approaches that were measured on it. Others come after them. */
 function setsOf(runs: EvalRun[]): { name: string; runs: EvalRun[] }[] {
-  const names = [...new Set(runs.map((run) => run.set_name))];
+  const place = (name: string) => (name in SETS ? Object.keys(SETS).indexOf(name) : Infinity);
+  const names = [...new Set(runs.map((run) => run.set_name))].sort((one, other) =>
+    place(one) === place(other) ? 0 : place(one) - place(other),
+  );
   return names.map((name) => ({ name, runs: runs.filter((run) => run.set_name === name) }));
 }
 
