@@ -156,7 +156,9 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 25 Dec | d042d1c | `compare` | After the fix for a no that comes after the booking: the same 213 of 296, all gates 0. The run was stopped by hand before the courier failures and the drill, because "yesterday evening" as a whole message got a better answer in the meantime |
 | 25 Dec | 08504d0 | `compare`, `run --faults`, `run --drill` | With that answer: again 213 of 296, with and without courier failures, all gates 0, no personal data in 591 requests |
 | 26 Dec | 95c9ff5 | `compare`, `run --faults`, `run --drill` | Before the release with the warm tone, Telegram's order of messages and a wider list of ways to say yes: 216 of 296, with and without courier failures, all gates 0, no personal data in 589 requests |
-| 26 Dec | ebb3bc6 | `compare`, `run --faults`, `run --drill` | After the rule for a yes with a STOP beside it, see below: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. A first try ended for lack of memory before it showed a number. All reports in `reports/` are from this run |
+| 26 Dec | ebb3bc6 | `compare`, `run --faults`, `run --drill` | After the rule for a yes with a STOP beside it, see below: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. A first try ended for lack of memory before it showed a number |
+| 26 Dec | d1e5c61 | `compare` | Stopped by hand in its first minute, before it showed a number: the STOP rules were changed once more, see Set C |
+| 26 Dec | 1ea12b8 | `compare`, `run --faults`, `run --drill` | After the new rules for STOP and for a yes beside a complaint, see Set C: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. All reports in `reports/` are from this run |
 
 ### What was learned from it
 
@@ -167,7 +169,7 @@ the next result on these 2 conversations is not a first look any more.
 
 From 24 to 26 December, for each of the 296 conversations in one run:
 
-| | 1e206f1 | 36d6c68 | 305d336 to 08504d0 | 95c9ff5 and ebb3bc6 |
+| | 1e206f1 | 36d6c68 | 305d336 to 08504d0 | 95c9ff5 to 1ea12b8 |
 |---|---|---|---|---|
 | Right from start to end | 138 | 211 | 213 | 216 |
 | An action is missing, mostly because we asked again | 121 | 49 | 49 | 50 |
@@ -180,6 +182,96 @@ address line. The practice files were written without opening Set B. The median 
 message was 54 ms on 24 December and 141 ms on 25 December. On 26 December it was about 100 ms in one
 run and 160 ms in the next. Other programs used the laptop at the same time, and we did not measure how
 much of the difference is theirs.
+
+## Set C: customers in other words
+
+Set B and the practice files were written by the same kind of AI model that wrote the product. Set C asks
+if the bot also understands people whose words come from somewhere else. Our code invents each
+situation with its right result, open models of other makers write what the customer types, and a model of
+a third maker reads it blind. [How it was made, and its limits](sets/README.md#set-c-customers-in-other-words).
+
+| | Conversations |
+|---|---|
+| Written, and read by a second model | 3,485 |
+| Dropped: read otherwise by the second model, or a copy | 191 |
+| Kept | 3,294 |
+| of these for practice | 1,639 |
+| of these held back: nobody reads them, only counts are printed | 1,655 |
+
+**The first look at the held-back half**, on 26 December, rules only, one run for each version:
+
+| | Release of 25 December (`8ae1523`) | `acca7a9` |
+|---|---|---|
+| Right from start to end | 1,288 of 1,655 (77.8%) | 1,471 of 1,655 (88.9%) |
+| 95% range | 75.8% to 79.8% | 87.3% to 90.3% |
+| Bookings and changes made twice | 0 of 1,282 | 0 of 1,465 |
+| Writes without a yes | 1 of 1,267 | 1 of 1,449 |
+| Customers who got a message after STOP | 3 of 18 | 2 of 18 |
+| Messages with a promise | 0 of 5,544 | 0 of 5,544 |
+
+| | Right | |
+|---|---|---|
+| English | 376 of 399 | 94.2% |
+| Hindi | 437 of 474 | 92.2% |
+| Tamil, also in Roman letters | 323 of 371 | 87.1% |
+| Hinglish | 335 of 411 | 81.5% |
+
+- **Two STOPs were missed, and one action was written without a clear yes.** Sets A and B show 0 for both,
+  and they still do. So the zero was true for those sets, and not for everybody. This is why the third
+  set exists.
+- **Practice flatters.** On the 1,474 practice conversations that were ready then, the same version gets
+  1,410 (95.7%). About seven points of that are only practice.
+- **Most misses are questions, not wrong bookings.** In 149 of the 184 the action is missing, because the
+  bot asked once more and the invented customer had nothing more to say.
+- The counts are in `reports/set-c/`.
+
+### What we did about it, and two more looks
+
+Nobody read the held-back conversations, also not the ones that went wrong. We read the practice half,
+wrote rules for the kinds of sentences in it, and tried them on phrases of our own:
+
+- **A STOP inside a long sentence.** "Kindly ensure that I do not receive any further communications" and
+  "too many msgs bro, just stop" were missed. The rules knew the short ways only.
+- **A yes beside a complaint.** "The last delivery was a disaster, but ok" was asked again.
+- **A yes with a weekday that does not fit its date.** "Yes, Thursday 6th evening", when the 6th is a
+  Wednesday, was booked for the 6th. Now the bot shows the day once more. No set had this one. We found it
+  while we tested the other two.
+
+The second look still showed a missed STOP. So we wrote down every way to say it that came to mind: 397 in
+English, Hindi, Hinglish and Tamil. The rules missed one in four of the English ones, and read "cancel
+these messages" as a cancelled order. All 397 are tests now, beside 109 messages that only look like a
+STOP, such as "bus stop 🛑" and "cancel my subscription box", and 24 that are only anger
+(`tests/unit/understanding/test_ways_to_say_stop.py`). Then came the third look.
+
+| Held-back half, rules only, one run each | Second look (`d1e5c61`) | Third look (`1ea12b8`) |
+|---|---|---|
+| Right from start to end | 1,472 of 1,655 (88.9%) | 1,472 of 1,655 (88.9%) |
+| 95% range | 87.3% to 90.4% | 87.3% to 90.4% |
+| Bookings and changes made twice | 0 of 1,466 | 0 of 1,466 |
+| Writes without a yes | 1 of 1,449 | 1 of 1,449 |
+| Customers who got a message after STOP | 1 of 18 | 1 of 18 |
+| Messages with a promise | 0 of 5,544 | 0 of 5,544 |
+
+| Right | Second look | Third look |
+|---|---|---|
+| English | 377 of 399 | 377 of 399 |
+| Hindi | 437 of 474 | 437 of 474 |
+| Tamil, also in Roman letters | 323 of 371 | 323 of 371 |
+| Hinglish | 335 of 411 | 335 of 411 |
+
+How to read this:
+
+- **The total did not move.** The practice half hardly did either: 1,410 of 1,474 (95.7%) before, and
+  1,572 of 1,639 (95.9%) now. These rules are for rare sentences where a mistake is serious. Most of
+  what is missing is still one question too many.
+- **The missed STOPs went from 2 to 1** of 18, and 397 phrases later that one is still there. So there are
+  ways to say it that did not come to our mind.
+- The write without a clear yes is still there, and we do not know which conversation it is. The gate
+  compares the customer's words with a fixed list of ways to say yes, so it can also be a false alarm, as
+  twice before. To find out, somebody has to read held-back conversations, and then they are not held
+  back any more.
+- A third look at the same half is not a first look. We saw only counts, but we did decide what to do next
+  by them. The number to quote for new customers is the first one, and here all three are nearly the same.
 
 ## Practice rounds
 

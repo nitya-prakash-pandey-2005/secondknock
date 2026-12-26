@@ -15,7 +15,7 @@
   <br>
   <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-0b7f58"></a>
   <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-0b7f58"></a>
-  <a href="#check-every-number-yourself"><img alt="One full test run makes about 14,000 checks" src="https://img.shields.io/badge/one_test_run-about_14%2C000_checks-0b7f58"></a>
+  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 14,700 checks" src="https://img.shields.io/badge/one_test_run-14%2C700%2B_checks-0b7f58"></a>
   <br>
   <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-api_and_worker-009688?logo=fastapi&logoColor=white">
@@ -153,16 +153,19 @@ Then open http://localhost:8080. It is the whole product, with the same logins. 
 
 <h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `ebb3bc6`, 4 runs with the same result:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `1ea12b8`. Sets A and B were played 4 times with the same result, Set C once:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
 | Set A: the client's conversations | 279 of 279 (100%) | 0 of 896 writes | 0 |
 | Set B: 300 hard ones, locked before the rules were tuned | 216 of 296 (73.0%) | 0 of 932 writes | 0 |
+| Set C: 1,655 customers written by AI models of four other makers, held back | 1,472 of 1,655 (88.9%) | 0 of 1,466 writes | 1 |
 
-<sub>The writes are counted over all 4 runs. In 21 conversations of Set A and 4 of Set B the customer never answers, so there is nothing to score.</sub>
+<sub>The writes are counted over all runs. In 21 conversations of Set A and 4 of Set B the customer never answers, so there is nothing to score.</sub>
 
-**Please read both lines together.** The first shows that known cases stay solved. The second is the honest one for new customers. It was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations. Set B was opened once, on 24 December, to check the scorer and not to change the product, and [every run on it is written down](backend/evals/README.md#runs-on-set-b).
+**Please read all three lines together.** The first shows that known cases stay solved. The second is made of hard cases. The third is ordinary customers in words that are not ours: our code set each situation and its right result, models by Google, Alibaba, OpenAI and Sarvam AI wrote what the customer types, a model of another maker read it blind, and nobody read this half. [How it was made](backend/evals/sets/README.md#set-c-customers-in-other-words).
+
+Set B was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations. Set B was opened once, on 24 December, to check the scorer and not to change the product, and [every run on it is written down](backend/evals/README.md#runs-on-set-b).
 
 <details>
 <summary><b>What goes wrong in the other 80</b></summary>
@@ -186,7 +189,7 @@ Measured on whole conversations against a simulated courier, by reading what the
 | Send personal data to an LLM | A message that may hold an address is never sent to one. The rest is masked, and a second check blocks what still looks personal | 0 in 589 requests, with names and phone numbers mixed in on purpose |
 | Rewrite history | The database refuses it, even to our own app | [test](backend/tests/integration/test_database_roles.py) |
 
-The counts are from both sets of conversations, each played four times. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
+The counts are from Sets A and B, each played four times. **Set C is not all zeros:** one of its 1,449 bookings and changes had no clear yes, and 1 of the 18 who asked for silence still got one more message. That is why we made it, and [the evaluation notes](backend/evals/README.md#what-we-did-about-it-and-two-more-looks) say what we did about it. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
 
 <h2 align="center" id="how-it-works">How it works</h2>
 
@@ -227,12 +230,13 @@ You need Docker. Clone the repository and run the commands from its folder. The 
 | All backend tests, with a Postgres of their own | `docker compose -f compose.dev.yaml run --rm dev uv run pytest -q` |
 | All website checks: lint, types, unit tests, build, browser tests | `docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"` |
 | 216 of 296, and the zeros beside it | `docker compose -f compose.dev.yaml run --rm dev uv run python -m evals.run` |
+| 1,472 of 1,655 on Set C | The same, with `--sets c --runs 1` |
 | No personal data in what an LLM would receive | The same, with `--drill` |
 | The same results while the courier fails | The same, with `--faults` |
 
 Set A is the client's own data, so it is not in this repository. Without it you see Set B alone, with 932 writes and 880 bookings and changes. [The evaluation notes](backend/evals/README.md) say how to add Set A. [Every pull request and every push to `main`](.github/workflows/ci.yml) runs all tests, except the one that needs the client's data, and starts the whole production stack once.
 
-About 1,600 test functions in Python, 200 for the website's code and 110 in a real browser. Many run with a table of cases or with generated input, so one full run executes about 14,000. Those are executions, not 14,000 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
+About 1,700 test functions in Python, 220 for the website's code and 120 in a real browser. Many run with a table of cases or with generated input, so one full run executes more than 14,700. Those are executions, not 14,700 written tests. They run against a real Postgres and a courier simulator that loses answers, fails before or after the write, and limits calls.
 
 <h2 align="center" id="set-it-up">Set it up</h2>
 
@@ -280,7 +284,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 <h2 align="center" id="ai-usage-log">AI usage log</h2>
 
-**Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side. An AI model also wrote the conversations of Set B, and the 320 recordings of the voice call are a computer voice by Sarvam AI.
+**Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side. An AI model also wrote the conversations of Set B. Gemma 4, Qwen 3.8, gpt-oss-120b and Sarvam 105B wrote the customers of Set C and read each other's. The 320 recordings of the voice call are a computer voice by Sarvam AI.
 
 **What I decided:** that code and not the LLM takes the decision; what is built and in which order; the name, the licence and the server; that every number here must be measured; and that the first design was not good enough and had to be made again.
 
@@ -290,6 +294,7 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 |---|---|
 | Rules that scored 98.6% on the client's conversations got 46.6% on new ones | We locked a second set before tuning. Without it, this page would have said 98.6%. After a round of practice on other conversations, the locked set gave 73.0% |
 | The first STOP rules missed two customers of Set B, who then got one more message | The safety gate "messages after STOP" counted them. A missed STOP is a legal problem, so the rules were widened the same day, and the evaluation log says why |
+| All safety counts were 0 on Sets A and B, and we believed them | Models of four other makers wrote 3,294 more customers. In the half that nobody read, 2 of 18 STOPs were missed. We wrote down 397 ways to say STOP, and one in four of the English ones was missed too. They are tests now |
 | With more than 8,000 green tests, "ok morning bhejo" still booked the evening: "ok morning" counted as a greeting, and "bhejo" as a yes | We sent about 32,000 invented answers to our own questions and looked for actions that nobody had asked for. 321 of them are tests now |
 | "Flat 302, Andheri East pe bhej do" was saved without Andheri East, and "Budhwar Peth" became "Peth", because Budhwar is Wednesday | We put 232 well-known areas of ten cities into ordinary sentences. More than half came out wrong. Now all are right |
 | The live desk stayed almost empty: our polling started nobody from the courier's real list, although every test passed | The rows of the real list do not say that they are open, and our courier simulator did say it. Corrected to answer like the real one, it made 26 tests fail at once. The check after each release now reads the real list too |

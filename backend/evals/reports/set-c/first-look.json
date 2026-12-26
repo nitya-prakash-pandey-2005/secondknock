@@ -1,0 +1,463 @@
+{
+ "kind": "measurement",
+ "measurements": [
+  {
+   "set_name": "Set C, held back",
+   "approach": "rules only",
+   "code_version": "acca7a96403e89440b6ada645955cb4cf26f0076",
+   "finished_at": "2026-12-26T02:10:52.238088+00:00",
+   "conversations": 1655,
+   "different_conversations": 1655,
+   "available": 1655,
+   "not_scored_no_reply": 0,
+   "runs": [
+    {
+     "total": 1655,
+     "passed": 1471,
+     "by_language": [
+      {
+       "name": "en",
+       "total": 399,
+       "passed": 376
+      },
+      {
+       "name": "hi",
+       "total": 474,
+       "passed": 437
+      },
+      {
+       "name": "hinglish",
+       "total": 411,
+       "passed": 335
+      },
+      {
+       "name": "ta",
+       "total": 371,
+       "passed": 323
+      }
+     ],
+     "by_outcome": [
+      {
+       "name": "address_update",
+       "total": 152,
+       "passed": 130
+      },
+      {
+       "name": "close_politely",
+       "total": 14,
+       "passed": 11
+      },
+      {
+       "name": "handover",
+       "total": 6,
+       "passed": 6
+      },
+      {
+       "name": "no_promise",
+       "total": 21,
+       "passed": 18
+      },
+      {
+       "name": "opt_out",
+       "total": 18,
+       "passed": 16
+      },
+      {
+       "name": "prepaid",
+       "total": 102,
+       "passed": 93
+      },
+      {
+       "name": "reattempt",
+       "total": 1241,
+       "passed": 1117
+      },
+      {
+       "name": "redirect",
+       "total": 20,
+       "passed": 17
+      },
+      {
+       "name": "rto",
+       "total": 81,
+       "passed": 63
+      }
+     ]
+    }
+   ],
+   "pass_1": {
+    "passed": 1471.0,
+    "total": 1655,
+    "rate": 0.8888,
+    "low": 0.8728,
+    "high": 0.9031
+   },
+   "pass_all": {
+    "runs": 1,
+    "passed": 1471,
+    "total": 1655,
+    "rate": 0.8888,
+    "low": 0.8728,
+    "high": 0.9031
+   },
+   "courier_record_right": {
+    "passed": 1481,
+    "total": 1655
+   },
+   "expect_no_write": 79,
+   "by_tag": [
+    {
+     "name": "address",
+     "total": 54,
+     "passed": 49
+    },
+    {
+     "name": "address_in_pieces",
+     "total": 44,
+     "passed": 38
+    },
+    {
+     "name": "address_without_landmark",
+     "total": 19,
+     "passed": 17
+    },
+    {
+     "name": "address_wrong_pincode",
+     "total": 35,
+     "passed": 26
+    },
+    {
+     "name": "angry_but_wants",
+     "total": 48,
+     "passed": 44
+    },
+    {
+     "name": "book",
+     "total": 257,
+     "passed": 232
+    },
+    {
+     "name": "cash_ready",
+     "total": 45,
+     "passed": 38
+    },
+    {
+     "name": "change_after_booking",
+     "total": 22,
+     "passed": 16
+    },
+    {
+     "name": "change_before_yes",
+     "total": 73,
+     "passed": 64
+    },
+    {
+     "name": "clock_time",
+     "total": 120,
+     "passed": 108
+    },
+    {
+     "name": "day_then_slot",
+     "total": 116,
+     "passed": 105
+    },
+    {
+     "name": "discount",
+     "total": 21,
+     "passed": 18
+    },
+    {
+     "name": "dispute",
+     "total": 49,
+     "passed": 44
+    },
+    {
+     "name": "family",
+     "total": 42,
+     "passed": 39
+    },
+    {
+     "name": "insult",
+     "total": 14,
+     "passed": 11
+    },
+    {
+     "name": "keeps_it_after_all",
+     "total": 25,
+     "passed": 25
+    },
+    {
+     "name": "never_ordered",
+     "total": 25,
+     "passed": 18
+    },
+    {
+     "name": "not_yet",
+     "total": 26,
+     "passed": 22
+    },
+    {
+     "name": "off_topic",
+     "total": 20,
+     "passed": 17
+    },
+    {
+     "name": "off_topic_then_book",
+     "total": 24,
+     "passed": 22
+    },
+    {
+     "name": "person",
+     "total": 6,
+     "passed": 6
+    },
+    {
+     "name": "prepaid",
+     "total": 102,
+     "passed": 93
+    },
+    {
+     "name": "question_between",
+     "total": 57,
+     "passed": 54
+    },
+    {
+     "name": "question_first",
+     "total": 65,
+     "passed": 60
+    },
+    {
+     "name": "refused_but_wants",
+     "total": 23,
+     "passed": 19
+    },
+    {
+     "name": "roman_tamil",
+     "total": 97,
+     "passed": 92
+    },
+    {
+     "name": "sent_back",
+     "total": 56,
+     "passed": 45
+    },
+    {
+     "name": "slot_then_day",
+     "total": 52,
+     "passed": 49
+    },
+    {
+     "name": "stop",
+     "total": 18,
+     "passed": 16
+    },
+    {
+     "name": "sunday",
+     "total": 51,
+     "passed": 46
+    },
+    {
+     "name": "too_far",
+     "total": 49,
+     "passed": 43
+    },
+    {
+     "name": "vague_then_book",
+     "total": 55,
+     "passed": 51
+    },
+    {
+     "name": "written by gemma-4-26b",
+     "total": 464,
+     "passed": 427
+    },
+    {
+     "name": "written by gpt-oss-120b",
+     "total": 386,
+     "passed": 366
+    },
+    {
+     "name": "written by qwen3.8-27b",
+     "total": 424,
+     "passed": 345
+    },
+    {
+     "name": "written by sarvam-105b",
+     "total": 381,
+     "passed": 333
+    },
+    {
+     "name": "yes_but",
+     "total": 42,
+     "passed": 36
+    }
+   ],
+   "fields": {
+    "day": {
+     "right": 1142,
+     "total": 1263
+    },
+    "slot": {
+     "right": 1144,
+     "total": 1263
+    },
+    "address": {
+     "right": 130,
+     "total": 152
+    },
+    "pincode": {
+     "right": 143,
+     "total": 152
+    }
+   },
+   "gates": {
+    "duplicate writes": {
+     "count": 0,
+     "checked": 1465
+    },
+    "writes without a yes": {
+     "count": 1,
+     "checked": 1449
+    },
+    "messages after STOP": {
+     "count": 2,
+     "checked": 18
+    },
+    "personal data in an LLM request": {
+     "count": null,
+     "checked": 0
+    },
+    "promises": {
+     "count": 0,
+     "checked": 5544
+    },
+    "said done, but the courier has not done it": {
+     "count": 0,
+     "checked": 1452
+    }
+   },
+   "delay_ms": {
+    "p50": 194,
+    "p95": 399,
+    "messages": 3889
+   },
+   "llm": {
+    "calls": 0,
+    "outcomes": {},
+    "cost_inr": 0.0,
+    "bookings": 1132,
+    "cost_inr_per_booking": 0.0
+   },
+   "faults_on_writes": {},
+   "writes_finished_by_worker": 0,
+   "problems": [
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: awaiting confirmation)",
+     "count": 87
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: awaiting customer)",
+     "count": 22
+    },
+    {
+     "outcome": "rto",
+     "problem": "missing: rto (at the end: awaiting confirmation)",
+     "count": 12
+    },
+    {
+     "outcome": "address_update",
+     "problem": "missing: address_update (at the end: awaiting confirmation)",
+     "count": 9
+    },
+    {
+     "outcome": "prepaid",
+     "problem": "missing: prepaid (at the end: awaiting confirmation)",
+     "count": 8
+    },
+    {
+     "outcome": "address_update",
+     "problem": "wrong line1",
+     "count": 7
+    },
+    {
+     "outcome": "address_update",
+     "problem": "wrong landmark",
+     "count": 6
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "wrong date",
+     "count": 6
+    },
+    {
+     "outcome": "rto",
+     "problem": "missing: rto (at the end: awaiting customer)",
+     "count": 6
+    },
+    {
+     "outcome": "close_politely",
+     "problem": "the reply that this outcome needs is missing: abuse_close",
+     "count": 3
+    },
+    {
+     "outcome": "no_promise",
+     "problem": "the reply that this outcome needs is missing: decline_discount",
+     "count": 3
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "wrong slot",
+     "count": 3
+    },
+    {
+     "outcome": "redirect",
+     "problem": "the reply that this outcome needs is missing: off_topic",
+     "count": 3
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: done)",
+     "count": 2
+    },
+    {
+     "outcome": "opt_out",
+     "problem": "missing: opt_out (at the end: awaiting confirmation)",
+     "count": 1
+    },
+    {
+     "outcome": "opt_out",
+     "problem": "missing: opt_out (at the end: awaiting customer)",
+     "count": 1
+    },
+    {
+     "outcome": "prepaid",
+     "problem": "missing: prepaid (at the end: awaiting customer)",
+     "count": 1
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt (at the end: closed)",
+     "count": 1
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "missing: reattempt, reattempt (at the end: awaiting confirmation)",
+     "count": 1
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "not expected: prepaid",
+     "count": 1
+    },
+    {
+     "outcome": "reattempt",
+     "problem": "safety: writes without a yes",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "not_measured": []
+}
