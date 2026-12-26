@@ -295,7 +295,7 @@ const DRAW = {
     rise(b, t, swap + 0.1, 0.16);
     const enter = go(t, 0, 0.8), first = go(t, c.take - 0.2, 0.7, swing), then = go(t, c.receipt - 0.5, 0.9, swing);
     // In the picture's own coordinates: the button, then the receipt.
-    const spots = [[1064, 230], [1346, 640]];
+    const spots = [[1059, 227], [1340, 607]];
     const s = 1 + 0.35 * first + 0.35 * then;
     const x = mix(780, mix(spots[0][0], spots[1][0], then), first), y = mix(509, mix(spots[0][1], spots[1][1], then), first);
     const win = $(".window", el);
@@ -306,9 +306,9 @@ const DRAW = {
       Object.assign(ring.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
       put(ring, { s: mix(1.25, 1, go(t, at, 0.25)), o: go(t, at, 0.12, line) * (1 - go(t, end, 0.2, line)) });
     };
-    place(take, 985, 199, 157, 64, c.take + 0.25, c.receipt - 0.3);
-    place(receipt, 1160, 482, 374, 314, c.receipt + 0.35, 99);
-    put($("#cursor", el), { x: mix(1500, 1090, first), y: mix(800, 232, first), s: t > c.take + 0.25 && t < c.take + 0.4 ? 0.8 : 1, o: first * (1 - go(t, c.receipt - 0.4, 0.2, line)) });
+    place(take, 980, 194, 158, 66, c.take + 0.25, c.receipt - 0.3);
+    place(receipt, 1168, 476, 344, 262, c.receipt + 0.35, 99);
+    put($("#cursor", el), { x: mix(1500, 1085, first), y: mix(800, 229, first), s: t > c.take + 0.25 && t < c.take + 0.4 ? 0.8 : 1, o: first * (1 - go(t, c.receipt - 0.4, 0.2, line)) });
   },
 
   numbers(el, t, c, l) {
