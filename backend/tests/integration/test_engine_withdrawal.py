@@ -308,6 +308,22 @@ async def test_a_no_after_the_courier_has_confirmed_goes_to_a_person_too(
     assert shop.done == [BOOK_TOMORROW]
 
 
+async def test_a_no_before_anything_is_booked_is_understood(shop: Shop) -> None:
+    """It was answered with "sorry, I did not understand" on the live site."""
+    either = {said("ask_deliver_or_return", language=language) for language in Language}
+    for words in ("ruko, mat bhejo", "wait, don't send it", "मत भेजो"):
+        conversation = await shop.start()
+        await shop.say(conversation, "tomorrow evening")
+        [answer] = await shop.say(conversation, words)
+        assert answer in either, words
+        # An "ok" to that is no yes to the day that they have refused.
+        await shop.say(conversation, "ok")
+        assert shop.done == []
+    await shop.say(conversation, "tomorrow evening")
+    await shop.say(conversation, "yes")
+    assert shop.done == [BOOK_TOMORROW]
+
+
 async def test_another_day_after_the_booking_is_still_a_change(shop: Shop) -> None:
     conversation = await shop.start()
     await shop.say(conversation, "tomorrow evening")

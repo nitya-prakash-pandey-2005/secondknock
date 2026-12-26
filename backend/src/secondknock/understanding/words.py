@@ -393,6 +393,15 @@ _SOMETHING_CAME = re.compile(
 )
 
 
+# "Guard ke paas chor do" asks to leave it there. The same letters are a thief: "tum chor ho".
+_LEAVE = re.compile(
+    rf"(?<![{_HINDI_LETTER}])(?:(?:chhor|chhorr|chorr)(?= )|cho+r(?= (?:do|dena|dene|dijiye"
+    r"|dijiyega|dijie|dijiega|de|dein|den|diya|diye|dete|doge|denge|dunga|sakte|ke ja|kar ja"
+    rf"|jana|jaana|jao|jaiye)(?![{_HINDI_LETTER}])))"
+)
+_LEAVE_IT = re.compile(rf"(?<![{_HINDI_LETTER}])ch+oro(?![{_HINDI_LETTER}])")
+
+
 def _with_a_verb(folded: str) -> str:
     if _SOMETHING_CAME.search(folded):
         return folded
@@ -402,6 +411,7 @@ def _with_a_verb(folded: str) -> str:
 def _pieces(text: str, *, for_a_wish: bool = False) -> list[tuple[str, bool]]:
     """Cut at punctuation marks. The second value is True for a question."""
     folded = _with_a_verb(_LEFT_OUT.sub("missed", fold(text)))
+    folded = _LEAVE_IT.sub("chhodo", _LEAVE.sub("chhod", folded))
     if for_a_wish:
         folded = plainer(folded)
     folded = hours_in_digits(dates_in_digits(folded))

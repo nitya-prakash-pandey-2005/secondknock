@@ -13,7 +13,7 @@ _: i im ive ill me my we us our you your youre u ur the a an it its this these t
 _: am be been being of for to at in on by with as just only also very really please plz pls plss
 _: kindly sir madam maam mam bro dear hello hi hey thanks thank thx thankyou there here would could
 _: shall should may lets let some any all again exactly soon quickly asap know get
-_: got same like day days date time around about between slot week number hii god
+_: got same like day days date time around about between slot week number hii god itself
 parcel: package parcel parcels product item items shipment goods stuff thing courier delivery
 _: one more anymore that thats per he she they them his her guy boy agent man
 _: driver partner ahead go going still ready able u'll myself

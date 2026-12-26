@@ -18,11 +18,17 @@ def _is_tamil(word: str) -> bool:
 
 
 class Family:
-    """Words for one thing in all four languages."""
+    """Words for one thing in all four languages.
 
-    def __init__(self, english: str = "", hindi: str = "", tamil: str = "") -> None:
+    `as_typed` holds words that sound like an everyday word. They count only as they are written.
+    """
+
+    def __init__(
+        self, english: str = "", hindi: str = "", tamil: str = "", as_typed: str = ""
+    ) -> None:
         self._plain = {
-            tuple(entry.split("_")) for entry in fold(f"{english} {hindi} {tamil}").split()
+            tuple(entry.split("_"))
+            for entry in fold(f"{english} {hindi} {tamil} {as_typed}").split()
         }
         self._hindi = {tuple(map(hindi_key, e.split("_"))) for e in fold(hindi).split()}
         self._tamil = {tuple(map(tamil_key, e.split("_"))) for e in fold(tamil).split()}
@@ -269,11 +275,15 @@ ABUSE = Family(
     """idiot idiots stupid stupids useless fraudsters cheaters cheats thieves thief liars moron
     morons bloody fools rubbish nonsense pathetic shameless crooks scammers losers dumb clown
     incompetent clowns joker jokers fraud frauds disgusting go_to_hell get_lost shut_up""",
-    """nikamma nikamme nikammi nalayak nalaayak bakwas bakwaas chor choron faltu ghatiya kamina
-    kamine gadhe gadha ullu bewakoof badtameez haramkhor harami kutte kutta saale besharam
-    dhokebaaz lootere dimag_mat dimaag_mat sar_mat bhaad_mein bhaad_me""",
+    """nikamma nikamme nikammi nalayak nalaayak bakwas bakwaas faltu ghatiya kamina
+    kamine ullu bewakoof badtameez haramkhor harami kutte kutta besharam
+    dhokebaaz lootere dimag_mat dimaag_mat""",
     """thirudan* thiruttu thirutu muttaal muttaal* loosu naaye naayinga porukki
     porukkinga pongadaa pongada podaa poda daridram kevalam kevalamaana urupada* uruppada*""",
+    # "Baad mein" is "later", "chhor do" is "leave it there", "sale" is a sale, and "sir, mat
+    # bhejo" is as polite as it gets.
+    """bhaad_mein bhaad_me bhad_mein bhad_me भाड़_में chor choron चोर चोरों saale saaley साले gadhe
+    gadha गधे गधा sar_mat_kha sar_mat_khao sar_mat_khaiye सर_मत_खा सर_मत_खाओ""",
 )
 
 # "Shaadi mein tha" is why nobody was at home. Only a question about it is something else.

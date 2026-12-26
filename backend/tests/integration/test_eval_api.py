@@ -196,6 +196,20 @@ async def test_an_answer_never_takes_longer_than_the_deadline(shop: Shop) -> Non
     assert shop.time.timer() - before <= shop.settings.eval_deadline_seconds
 
 
+async def test_a_courier_that_refuses_every_write_costs_no_minute(shop: Shop) -> None:
+    """As on 26 December: reads work, and every write is answered with a 500."""
+    assert shop.time
+    conversation = await shop.start()
+    await shop.say(conversation, "tomorrow evening")
+    shop.faults(always(Fault.ERROR_BEFORE, Operation.REATTEMPT, Operation.OPT_OUT))
+    for words in ("yes", "when will it come?", "STOP"):
+        before = shop.time.timer()
+        answer = await shop.say(conversation, words)
+        assert shop.time.timer() - before < 30, words
+        assert BOOKED not in answer
+    assert shop.done == []
+
+
 async def test_a_start_survives_lost_answers_and_says_so_when_it_cannot(shop: Shop) -> None:
     shop.faults(failing(Fault.LOST_RESPONSE, [1, 2]))
     assert (await shop.post_start()).status_code == 200
@@ -470,11 +484,16 @@ async def test_a_conversation_of_another_channel_is_unknown_here(shop: Shop) -> 
     assert answer.status_code == 404
 
 
-@pytest.mark.parametrize("words", ["", "   \n\t", "\u200b", "\u0000", "🙏🙏"])
+@pytest.mark.parametrize("words", ["", "   \n\t", "\u200b", "\u0000", "¿¿"])
 async def test_nothing_readable_is_asked_again(shop: Shop, words: str) -> None:
     conversation = await shop.start()
     asked = [said("not_understood", "ask_day_slot")]
     assert await shop.say(conversation, words) == asked
+
+
+async def test_folded_hands_are_no_riddle(shop: Shop) -> None:
+    conversation = await shop.start()
+    assert await shop.say(conversation, "🙏🙏") == [said("ask_day_slot")]
 
 
 @pytest.mark.parametrize(

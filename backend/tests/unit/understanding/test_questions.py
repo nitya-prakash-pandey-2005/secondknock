@@ -153,7 +153,7 @@ def test_a_question_is_understood_and_asks_for_nothing(text: str, question: Ques
         "kitni baar bola",
         "5 baje aana",
         "tomorrow any time",
-        "call me",
+        "call me tomorrow evening",
         "nobody called me",
         "why did nobody call",
         "don't call me before coming",

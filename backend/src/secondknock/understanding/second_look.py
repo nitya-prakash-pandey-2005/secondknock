@@ -72,7 +72,7 @@ from secondknock.understanding.families import (
     time_by_sound,
 )
 from secondknock.understanding.phrasing import talk_on_the_phone
-from secondknock.understanding.rules import wants_it_after_all
+from secondknock.understanding.rules import never_refused, wants_it_after_all
 from secondknock.understanding.stories import (
     Story,
     far_day,
@@ -85,6 +85,7 @@ from secondknock.understanding.words import (
     Clause,
     Typed,
     fold,
+    folded_set,
     is_time_word,
     sentences,
     typed_sentences,
@@ -131,7 +132,10 @@ def _look(
     question: Sequence[TemplateRef],
     expecting_address: bool,
 ) -> Understanding:
-    if Intent.OPT_OUT in read.intents or read.question is not None:
+    if Intent.OPT_OUT in read.intents or read.question is not None or read.aside:
+        return read
+    if read.intents == {Intent.ATTEMPT_DISPUTED} and never_refused(text):
+        # Its "refuse" is what they deny.
         return read
     if read.address is not None:
         # A street can be called "Sunday Market Road".
@@ -604,9 +608,17 @@ def _sends_it_back(text: str) -> bool:
     )
 
 
+_TRY = folded_set("try ट्राई koshish कोशिश")
+_TRY_AGAIN = re.compile(
+    r"(?<!\S)(?:phir|fir|phr|फिर) (?:se|से) (?:(?:ek baar|एक बार) )?(?:try|koshish|ट्राई|कोशिश)(?!\S)"
+)
+
+
 def _wants_it_sent_again(text: str) -> bool:
     return any(
-        SEND.is_in(part.words) and AGAIN.is_in(part.words) and not NOT.is_in(part.words)
+        (SEND.is_in(part.words) or not _TRY.isdisjoint(part.words))
+        and (AGAIN.is_in(part.words) or _TRY_AGAIN.search(fold(text)))
+        and not NOT.is_in(part.words)
         for part in typed_sentences(text)
     )
 

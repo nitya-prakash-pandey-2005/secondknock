@@ -219,12 +219,12 @@ def test_a_weak_yes_never_confirms(text: str) -> None:
     "text",
     [
         "",
-        "???",
+        "?!x",
         "asdf qwer",
-        "hmm",
+        "hmm hai na",
         "my bewakoof order",
         "12",
-        "cash nahi hai",
+        "cash wala bag",
     ],
 )
 def test_what_the_rules_do_not_know_is_unknown(text: str) -> None:

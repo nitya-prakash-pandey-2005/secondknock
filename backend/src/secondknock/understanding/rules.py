@@ -12,6 +12,7 @@ from itertools import pairwise
 from secondknock.contracts import AddressDraft, Intent, Language, Question, Understanding
 from secondknock.understanding.address import split_address
 from secondknock.understanding.answers import everyday_tag
+from secondknock.understanding.asides import aside
 from secondknock.understanding.dates import (
     NEGATIVE_AFTER,
     NEGATIVE_BEFORE,
@@ -48,6 +49,8 @@ _NO = word_set("no nahi illa not na mat")
 _YES_THEN_STOP = word_set("yes correct fine stop")
 _COMING_DAYS = TIME_WORDS - {"kal", "parso", "today", "morning", "afternoon", "evening", "night"}
 _DELIVER = word_set("bring send come aana dena")
+# What the rules may find in an aside. A no, a return or a STOP beside it counts more.
+_MAY_BE_AN_ASIDE = frozenset({Intent.UNKNOWN, Intent.CONFIRM, Intent.RESCHEDULE, Intent.ADDRESS})
 # "Send the link" and "when will it come?" do not ask us to bring the parcel.
 _OTHER_WISHES = _QUESTION_WORDS | word_set("what kab link upi message call discount")
 _NOT_A_DELIVERY = word_set(
@@ -70,6 +73,8 @@ def understand_by_rules(
     # Opt-out reads the whole message: an address must never hide a STOP.
     opt_out = is_opt_out(rest, is_whole=False) or is_opt_out(text)
     found = _find_intents(rest, on_topic, when)
+    if never_refused(rest):
+        found = found - {Intent.DENY, Intent.CANCEL} | {Intent.ATTEMPT_DISPUTED}
     if len(message) == 1:
         # "Are you a human?" does not ask for one, and "did you book it?" books nothing.
         if question in (Question.WHO, Question.CALL):
@@ -100,6 +105,10 @@ def understand_by_rules(
             found.discard(Intent.CANCEL)
     if not found:
         found.add(Intent.UNKNOWN)
+    if address is None and found <= _MAY_BE_AN_ASIDE and (told := aside(text)):
+        # "Kal bataunga" names the day of an answer, and "pata nahi" is no address.
+        nothing = frozenset({Intent.UNKNOWN})
+        return Understanding(nothing, "rule", language=_language(text, text), aside=told)
 
     has_a_time = bool(when.day or when.on_date or when.slot)
     # A question that we can answer was understood, although it asks for nothing.
@@ -122,6 +131,20 @@ def understand_by_rules(
         declines_a_time=Intent.CANCEL not in found
         and (when.declined or (Intent.DENY in found and not has_a_time and _names_a_time(message))),
     )
+
+
+# The courier wrote "refused", and they say that this is not true.
+_NEVER_REFUSED = re.compile(
+    r"(?<!\w)(?:(?:i|we|they) (?:have |had )?(?:never|didnt|did not|havent|have not|not)"
+    r"|(?:nobody|no one|noone)(?: has| had)?) (?:refused?|rejected?|denied|deny)(?!\w)"
+    r"|(?<!\S)(?:mana|refuse|reject|मना|रिफ्यूज|रिजेक्ट) (?:hi |to |ही |तो )?"
+    r"(?:nahi|nahin|nhi|nai|नहीं|नही) (?:kiya|kia|kiye|ki|किया|की)(?!\S)"
+    r"|(?:refuse|reject|ரெஃப்யூஸ்|ரிஜெக்ட்) (?:pannala|pannalai|pannave illa|பண்ணல|பண்ணலை|பண்ணவே இல்ல)"
+)
+
+
+def never_refused(text: str) -> bool:
+    return bool(_NEVER_REFUSED.search(fold(text).replace("'", "")))
 
 
 def _names_a_time(message: Sequence[Sentence]) -> bool:

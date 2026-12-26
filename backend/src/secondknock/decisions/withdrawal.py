@@ -39,6 +39,8 @@ from secondknock.decisions.decide import (
     _done,
     _hand_over,
     _note_talk,
+    _offer,
+    decide,
 )
 from secondknock.decisions.plan import booking_write, has_time, make_plan
 from secondknock.decisions.state import (
@@ -91,6 +93,13 @@ _TIME_LIMIT = word_set("before after until pehle baad")
 _SENTENCE = re.compile(r"[^.!?;,\n]+[.!?;,\n]*")
 
 
+# "Wapas mat bhejo" and "thiruppi anuppadhinga": do not send it back to the shop.
+_NOT_BACK = re.compile(
+    r"(?<!\S)(?:(?:wapas|vapas|vaapas|waapas|wapis|vapis|वापस|वापिस) (?:mat|na|nahi|मत|न|नहीं)"
+    r" (?:bhej|kar|le ja|भेज|कर|ले जा)|(?:thiruppi|thirupi|திருப்பி) (?:anup|அனுப்))"
+)
+
+
 class Refusal(StrEnum):
     VISIT = "visit"  # "don't book it", "mat bhejo"
     RETURN = "return"  # "don't cancel it"
@@ -102,8 +111,11 @@ def what_is_refused(text: str) -> Refusal | None:
     miss it means to send a van to someone who said no. Being too careful costs the customer one
     more message.
     """
-    if any(map(_refuses_visit, _SENTENCE.findall(text))):
+    refused = [part for part in _SENTENCE.findall(text) if _refuses_visit(part)]
+    if any(not _NOT_BACK.search(fold(part)) for part in refused):
         return Refusal.VISIT
+    if refused:
+        return Refusal.RETURN
     return Refusal.RETURN if any(map(_refuses_return, sentences(text))) else None
 
 
@@ -282,6 +294,34 @@ def refused_after_booking(
     state = _note_talk(state, u, ctx.policy)
     lead = (_done(booking_write(day, slot)),)
     return _hand_over(state, HandoverReason.WITHDRAWN_TOO_LATE, lead)
+
+
+def refused_before_booking(
+    state: ConversationState, u: Understanding, ctx: DecisionContext, refused: Refusal | None
+) -> Decision | None:
+    """ "Wait, don't send it" to an open question, when nothing is booked and nothing is being
+    written. The rules call it unknown, but here it can only be a no. None if `decide` has the
+    better answer.
+    """
+    open_ops = pending_ops(state)
+    is_open = state.lifecycle in (Lifecycle.AWAITING_CUSTOMER, Lifecycle.AWAITING_CONFIRMATION)
+    if refused is None or not is_open or is_booked(state) or WriteOp.RTO in open_ops:
+        # To "Shall we send it back?" a "don't send it" may mean both.
+        return None
+    if not u.intents <= {Intent.UNKNOWN, Intent.DENY} or u.question or u.declines_a_time:
+        return None
+    if refused is Refusal.RETURN:
+        # "Don't send it back": they want it, so ask for the day.
+        keeps = state.lifecycle is Lifecycle.AWAITING_CUSTOMER and not open_ops
+        wish = replace(u, intents=frozenset({Intent.RESCHEDULE}), needs_clarification=False)
+        return decide(state, wish, ctx) if keeps else None
+    if WriteOp.REATTEMPT in open_ops:
+        # They may want another day, or not want it at all.
+        state = replace(_note_talk(state, u, ctx.policy), not_understood=0)
+        return _ask(state, (_offer("ask_deliver_or_return", ctx.policy),))
+    return decide(
+        state, replace(u, intents=frozenset({Intent.DENY}), needs_clarification=False), ctx
+    )
 
 
 def _needs_slot(state: ConversationState) -> bool:

@@ -4,11 +4,19 @@ A question is found only if every word around it is known to belong to it. "Who 
 one of ours, but "who placed this order?" is not, and then a person or the LLM must read it.
 """
 
+import re
 from dataclasses import dataclass
 
 from secondknock.contracts import Question
-from secondknock.understanding.words import Typed, folded_set, meaning_of, typed_sentences
-from secondknock.understanding.yes import POLITE
+from secondknock.understanding.words import (
+    Typed,
+    fold,
+    folded_set,
+    meaning_of,
+    split_words,
+    typed_sentences,
+)
+from secondknock.understanding.yes import JI, POLITE
 
 # --- word lists -----------------------------------------------------------------------
 
@@ -143,6 +151,67 @@ _THANKS_BESIDE = POLITE | folded_set(
 )
 
 
+# A greeting and "haan, boliye" want to hear who we are and what it is about.
+_HELLO = folded_set(
+    """hi hii hiii hie hello helo hallo hlo hllo hey heya hola namaste namaskar namaskaram pranam
+    vanakkam salam salaam adaab नमस्ते नमस्कार प्रणाम हेलो हैलो हाय सलाम
+    வணக்கம் ஹலோ ஹாய்"""
+)
+_GREETS = re.compile(
+    r"(?<!\w)(?:very )?(?:good|gud|gd|shubh|शुभ|गुड) ?(?:morning|mrng|afternoon|evening|evng|prabhat"
+    r"|मॉर्निंग|इवनिंग|ईवनिंग|आफ्टरनून|प्रभात)(?!\w)"
+    r"|(?<!\w)(?:ram ram|radhe radhe|jai (?:shri|shree|sri) (?:ram|krishna)|राम राम|राधे राधे)(?!\w)"
+)
+_GO_ON = folded_set(
+    """bolo boliye boliyega kahiye kahiyega batao bataiye bataiyega speaking sollunga sollungal
+    बोलो बोलिए बोलिये कहिए कहिये बताओ बताइए बताइये சொல்லுங்க சொல்லுங்கள்"""
+)
+_GO_ON_IN_ENGLISH = frozenset({("tell",), ("go", "on"), ("im", "listening")})
+_TITLES = folded_set(
+    """sir madam maam mam bro dear ji jee bhai bhaiya bhaiyya yaar anna akka ayya amma there team
+    जी भाई भैया सर मैडम அண்ணா அக்கா சார் ஐயா மேடம்"""
+)
+_WITH_GO_ON = _YES | folded_set("haan han ha haa aama ama hmm हाँ हां ஆமா ஆமாம் ji जी main mai me मैं")
+
+
+# "Call me", as the whole message.
+_CALL_ME = _CALL | folded_set("callback कॉलबैक")
+_BESIDE_CALL_ME = (
+    _TITLES
+    | POLITE
+    | folded_set(
+        """me us back once ek baar please can could you u want need a mujhe mujhko hume humko hame
+        kar karo kro karna karke karwa do dena dijiye dijiyega lo lena kijiye kijiyega pe par on to
+        pannunga panna sollunga oru thadava enakku ennakku pannu
+        मुझे हमें एक बार कर करो करना कर दो देना दीजिए लो कीजिए कीजिएगा पर पे
+        பண்ணுங்க பண்ண சொல்லுங்க ஒரு தடவை எனக்கு"""
+    )
+)
+
+
+def _wants_a_call(words: set[str]) -> bool:
+    return not _CALL_ME.isdisjoint(words) and words <= _CALL_ME | _BESIDE_CALL_ME
+
+
+def _greets(text: str) -> bool:
+    """True if the whole message is "hello ji", or "haan, boliye".
+
+    "Hello, yes" is a yes, so a yes may stand only beside the "go on".
+    """
+    folded = fold(text)
+    greeting = _GREETS.sub(" ", folded)
+    words = tuple(split_words(greeting.replace("'", "")))
+    left = set(words) - _HELLO - _TITLES
+    greets = greeting != folded or not _HELLO.isdisjoint(words)
+    if not left:
+        # "Sir ji" calls us. "Ji" and "ji sir" are a yes.
+        return greets or (len(words) > 0 and words[0] in _TITLES - JI)
+    said = tuple(
+        w for w in words if w in left and w not in _WITH_GO_ON and meaning_of(w) not in _YES
+    )
+    return said in _GO_ON_IN_ENGLISH or (bool(said) and _GO_ON.issuperset(said))
+
+
 # --- the questions --------------------------------------------------------------------
 
 
@@ -211,6 +280,10 @@ def find_question(text: str) -> Question | None:
     said = {word for part in parts for word in part.words}
     if said & _THANKS and said <= _THANKS_BESIDE:
         return Question.THANKS
+    if _greets(text):
+        return Question.WHO
+    if _wants_a_call(said):
+        return Question.CALL
     return next((found for part in parts if (found := _question_in(part))), None)
 
 

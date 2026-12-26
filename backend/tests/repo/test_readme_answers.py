@@ -1,4 +1,4 @@
-"""The README shows one question and eight answers to it. Here the product answers each of them."""
+"""The README shows one question and nine answers to it. Here the product answers each of them."""
 
 import re
 from datetime import datetime
@@ -41,8 +41,8 @@ def answer(text: str) -> Decision:
     return said
 
 
-def test_the_readme_has_all_eight() -> None:
-    assert len(rows()) == 8
+def test_the_readme_has_all_nine() -> None:
+    assert len(rows()) == 9
     assert {outcome for _, outcome in rows()} == set(MEANS)
 
 

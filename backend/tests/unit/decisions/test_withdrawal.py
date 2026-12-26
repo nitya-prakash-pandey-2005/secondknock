@@ -30,6 +30,7 @@ from secondknock.decisions.withdrawal import (
     let_go,
     on_withdrawn,
     refused_after_booking,
+    refused_before_booking,
     undo,
     what_is_refused,
     withdrawal,
@@ -115,6 +116,72 @@ def test_every_other_message_after_a_booking_is_for_decide(
     state: ConversationState, u: Understanding, refused: Refusal | None
 ) -> None:
     assert refused_after_booking(state, u, CTX, refused) is None
+
+
+OPEN = replace(writing(), lifecycle=Lifecycle.AWAITING_CUSTOMER, pending=None)
+ASKED = replace(writing(EVENING), lifecycle=Lifecycle.AWAITING_CONFIRMATION)
+
+
+@pytest.mark.parametrize("intent", [Intent.UNKNOWN, Intent.DENY])
+def test_do_not_send_it_answers_an_open_question(intent: Intent) -> None:
+    """Nothing is booked yet, so nobody has to undo anything, and nothing may be booked now."""
+    for state in (OPEN, replace(ASKED, not_understood=2)):
+        decision = refused_before_booking(state, meaning(intent, unclear=True), CTX, Refusal.VISIT)
+        assert decision
+        assert [ref.key for ref in decision.replies] == ["ask_deliver_or_return"]
+        assert decision.writes == ()
+        assert decision.state.lifecycle is Lifecycle.AWAITING_CUSTOMER
+        assert decision.state.not_understood == 0
+
+
+def test_do_not_send_it_to_a_parcel_that_was_refused_offers_the_return() -> None:
+    state = replace(OPEN, reason=Reason.REFUSED)
+    decision = refused_before_booking(state, meaning(Intent.UNKNOWN), CTX, Refusal.VISIT)
+    assert decision
+    assert [ref.key for ref in decision.replies] == ["detail_return", "confirm"]
+    assert decision.writes == ()
+
+
+def test_do_not_send_it_back_keeps_the_parcel() -> None:
+    state = replace(OPEN, reason=Reason.REFUSED)
+    for intent in (Intent.UNKNOWN, Intent.DENY):
+        decision = refused_before_booking(state, meaning(intent), CTX, Refusal.RETURN)
+        assert decision
+        assert [ref.key for ref in decision.replies] == ["ask_day_slot"]
+
+
+@pytest.mark.parametrize(
+    ("state", "u", "refused"),
+    [
+        (ASKED, meaning(Intent.UNKNOWN), None),
+        # They named another time, asked for a person or a return, or said STOP.
+        (ASKED, meaning(Intent.RESCHEDULE, slot=Slot.MORNING), Refusal.VISIT),
+        (ASKED, meaning(Intent.HUMAN), Refusal.VISIT),
+        (ASKED, meaning(Intent.CANCEL), Refusal.VISIT),
+        (ASKED, meaning(Intent.OPT_OUT), Refusal.VISIT),
+        (ASKED, replace(meaning(Intent.DENY), declines_a_time=True), Refusal.VISIT),
+        # To "Shall we send it back?" it may mean both.
+        (replace(ASKED, pending=Pending((RTO,))), meaning(Intent.UNKNOWN), Refusal.VISIT),
+        # Something is booked or being written, or we no longer answer.
+        (BOOKED, meaning(Intent.UNKNOWN), Refusal.VISIT),
+        (replace(ASKED, facts=BOOKED.facts), meaning(Intent.UNKNOWN), Refusal.VISIT),
+        (writing(EVENING), meaning(Intent.UNKNOWN), Refusal.VISIT),
+        (replace(OPEN, lifecycle=Lifecycle.HANDED_OVER), meaning(Intent.UNKNOWN), Refusal.VISIT),
+        (replace(OPEN, lifecycle=Lifecycle.OPTED_OUT), meaning(Intent.UNKNOWN), Refusal.VISIT),
+    ],
+)
+def test_every_other_message_before_a_booking_is_for_decide(
+    state: ConversationState, u: Understanding, refused: Refusal | None
+) -> None:
+    assert refused_before_booking(state, u, CTX, refused) is None
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["wapas mat bhejo", "वापस मत भेजो", "please wapas mat karna", "thiruppi anuppadhinga"],
+)
+def test_do_not_send_it_back_refuses_no_visit(words: str) -> None:
+    assert what_is_refused(words) is not Refusal.VISIT
 
 
 @pytest.mark.parametrize(

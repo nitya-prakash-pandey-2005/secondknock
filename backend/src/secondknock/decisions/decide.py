@@ -19,6 +19,7 @@ from secondknock.clock import IST
 from secondknock.contracts import (
     AddressDraft,
     AddressPart,
+    Aside,
     BrandPolicy,
     ConversationState,
     Decision,
@@ -50,6 +51,7 @@ from secondknock.decisions.state import (
     IN_FLIGHT,
     HandoverReason,
     as_pending,
+    expects_address,
     is_booked,
     is_complete,
     pending_ops,
@@ -175,6 +177,16 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _continue(plan, u, ctx, lead)
 
     # 6. Messages without a request.
+    if u.aside is Aside.NOT_NOW and _may_wait(state):
+        return _ask(state, (*lead, TemplateRef("slot_later")))
+    if u.aside is Aside.CASH and state.lifecycle is Lifecycle.AWAITING_CUSTOMER:
+        # They pay at the door, so only the day is missing.
+        return _ask_next(state, ctx, lead, wants_parcel=True)
+    if u.aside is Aside.NO_CASH and _pays_at_the_door(state, ctx) and _may_wait(state):
+        return _ask(state, (*lead, _offer("ask_payment_or_day", ctx.policy)))
+    if u.aside is Aside.AWAY and pending_ops(state) <= {WriteOp.REATTEMPT}:
+        # Like "tomorrow is not possible": it speaks against the day, not against the parcel.
+        return _after_no(plan, replace(u, declines_a_time=True), ctx, lead)
     if Intent.DENY in u.intents and Intent.CONFIRM not in u.intents:
         return _after_no(plan, u, ctx, lead)
     if Intent.DISCOUNT_DEMAND in u.intents:
@@ -273,8 +285,21 @@ _ONLY_ABUSE = frozenset({Intent.ABUSE, Intent.OFF_TOPIC, Intent.UNKNOWN})
 _NOT_A_YES = frozenset({Intent.DENY, Intent.DISCOUNT_DEMAND, Intent.HUMAN, Intent.UNKNOWN})
 
 
+def _may_wait(state: ConversationState) -> bool:
+    """ "No delivery day is booked yet" is true, and the day is what we were asking for."""
+    is_open = state.lifecycle in (Lifecycle.AWAITING_CUSTOMER, Lifecycle.AWAITING_CONFIRMATION)
+    return is_open and not is_booked(state) and not expects_address(state)
+
+
+def _pays_at_the_door(state: ConversationState, ctx: DecisionContext) -> bool:
+    return ctx.cod_amount is not None or state.reason is Reason.COD
+
+
 def _was_unclear(u: Understanding) -> bool:
-    says_something = u.rest_is_right or u.has_no_landmark or u.wrong_part is not None
+    says_something = u.rest_is_right or u.has_no_landmark or u.aside or u.wrong_part is not None
+    if _only_hours(u) or u.intents == {Intent.ATTEMPT_DISPUTED}:
+        # "Why didn't you come?" is noted, and the reply says so.
+        return False
     unclear = u.needs_clarification or bool(u.intents & {Intent.UNKNOWN, Intent.DENY})
     return unclear and not says_something
 
@@ -346,6 +371,11 @@ def _supported(language: Language, policy: BrandPolicy) -> Language:
     return language if language in policy.languages else Language.EN
 
 
+def _only_hours(u: Understanding) -> bool:
+    """ "3 to 5" touches two parts of the day, so the part has to be asked."""
+    return u.names_an_hour and not has_time(u) and u.intents == {Intent.UNKNOWN}
+
+
 def _lead(u: Understanding, policy: BrandPolicy) -> Replies:
     """Lines that come before the question, whatever the question is."""
     lines = []
@@ -355,7 +385,7 @@ def _lead(u: Understanding, policy: BrandPolicy) -> Replies:
         lines.append(TemplateRef("decline_discount"))
     if Intent.PREPAID in u.intents and WriteOp.PREPAID not in policy.allowed_ops:
         lines.append(TemplateRef("prepaid_not_available"))
-    if u.names_an_hour and has_time(u) and u.question is None:
+    if u.names_an_hour and u.question is None and (has_time(u) or _only_hours(u)):
         lines.append(TemplateRef("no_exact_hour"))
     return tuple(lines)
 

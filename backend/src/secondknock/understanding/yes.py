@@ -91,6 +91,15 @@ _HARMLESS_SIGNS = frozenset(
     "🏠🏡📦🚚🛵🚀📱📞💵💰💳📍🗓📅⏰🕐🌅🌄🌇🌆🌙🌞☀"
 )
 
+# "Ji" is a yes as the first word. After another one it is a courtesy: "hello ji", "Sharma ji ka
+# parcel". Beside a real yes nothing is lost: "haan ji" is still a "haan".
+_POLITE_JI = re.compile(r"(?<=\S)([\s,.!।]+)(?:ji|jee|jii|जी)(?![\w\u0900-\u0963])")
+
+
+def without_a_polite_ji(text: str) -> str:
+    return _POLITE_JI.sub(r"\1", fold(text))
+
+
 # After we asked "shall we send it back?", "yes, cancel it" says the same thing twice.
 _RETURNING = folded_set("cancel return back send dena")
 _RETURNING_PHRASES = _phrases(
@@ -236,7 +245,7 @@ _SHORT_YES = _phrases(
     புக் பண்ணுங்க
     """
 )
-_JI = folded_set("ji jee जी")
+JI = folded_set("ji jee जी")
 _BESIDE_SHORT_YES = folded_set(
     "please pls plz sir madam bro bhai bhaiya yaar thanks भाई सर anna akka அண்ணா சார்"
 )
@@ -248,8 +257,8 @@ def is_short_yes(text: str) -> bool:
     if not parts or any(part.question for part in parts) or has_doubtful_sign(text):
         return False
     words = tuple(word for part in parts for word in part.words)
-    if words[0] in _JI and set(words) <= _JI | _BESIDE_SHORT_YES:
+    if words[0] in JI and set(words) <= JI | _BESIDE_SHORT_YES:
         return True
     return words in _SHORT_YES or (
-        tuple(word for word in words if word not in _BESIDE_SHORT_YES | _JI) in _SHORT_YES
+        tuple(word for word in words if word not in _BESIDE_SHORT_YES | JI) in _SHORT_YES
     )

@@ -84,13 +84,14 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 
 <sub>The chat is a recording of the app started with <code>compose.demo.yaml</code>, where a stand-in plays the courier. Waiting times are cut. The desk and the other pictures show the app with the sample data of its browser tests, so that no stranger's words appear here. <a href="docs/media/source">How they are made</a>.</sub>
 
-<h2 align="center" id="one-question-eight-answers">One question, eight answers</h2>
+<h2 align="center" id="one-question-nine-answers">One question, nine answers</h2>
 
 The bot has just asked: *"Delivery: Wednesday, 30 December, subah. Kya yeh sahi hai?"* (Is this correct?) People rarely answer with a clean yes or no.
 
 | The customer answers | At the courier | Why |
 |---|---|---|
 | `haan` | **Booked** | A clear yes, to exactly the day on the screen |
+| `hello ji` | **Nothing yet** | `ji` alone is a yes. After a greeting it is only polite. It says who is writing, and asks again |
 | `haan par shaam ko` | **Nothing yet** | "Yes, but in the evening" is a new wish. It shows the evening and asks again |
 | `kal nahi parso` | **Nothing yet** | Not tomorrow, the day after. New date, same question |
 | `haan, par pehle phone karna` | **Nothing yet** | A yes with a condition that we cannot promise: "call me first" |

@@ -97,6 +97,16 @@ class Question(StrEnum):
     THANKS = "thanks"
 
 
+class Aside(StrEnum):
+    """Something the customer tells us that asks for nothing and answers no question."""
+
+    NOT_NOW = "not_now"  # busy now, I will tell you later
+    AWAY = "away"  # I am out of station
+    CASH = "cash"  # the cash is ready, I will pay cash
+    NO_CASH = "no_cash"  # I have no cash now
+    HEARD = "heard"  # I was at work, my phone was off, it is urgent, you decide
+
+
 class WriteOp(StrEnum):
     """Courier actions. Each value is the last path segment of the TMS endpoint."""
 
@@ -173,6 +183,8 @@ class Understanding:
     names_an_hour: bool = False
     # "Tomorrow is not possible" refuses a day, not the parcel.
     declines_a_time: bool = False
+    # Like a question, it comes with UNKNOWN and was understood, and it asks for nothing.
+    aside: Aside | None = None
     # "Deliver it to my office": nothing of the address that the courier has fits any more.
     another_place: bool = False
     # Only beside HUMAN. It tells the desk what to look at first.

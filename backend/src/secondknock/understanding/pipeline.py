@@ -45,8 +45,10 @@ from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
 from secondknock.understanding.rules import understand_by_rules
 from secondknock.understanding.second_look import look_again
+from secondknock.understanding.short_answers import in_full
 from secondknock.understanding.times import MONTHS
 from secondknock.understanding.words import fold, split_words
+from secondknock.understanding.yes import without_a_polite_ji
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +79,7 @@ class MessageContext:
 async def understand(
     text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
 ) -> Understanding:
+    text = in_full(text, context.question)
     rules, agreed = _look_for_a_yes(
         text, context.expecting_address, context.today, context.question
     )
@@ -152,6 +155,7 @@ def read_with_rules(
     text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
 ) -> Understanding:
     """The rules, and for the answer to "Shall I book this?" a closer look for a yes."""
+    text = in_full(text, question)
     rules, agreed = _look_for_a_yes(text, expecting_address, today, question)
     if agreed is Agreement.PLAIN:
         return rules
@@ -173,6 +177,11 @@ def _look_for_a_yes(
     text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
 ) -> tuple[Understanding, Agreement]:
     rules = understand_by_rules(text, expecting_address, today)
+    shown = what_we_showed(question)
+    if rules.aside and not (shown and WriteOp.PREPAID in shown.ops):
+        # "Haan, baad mein batata hoon" agrees to nothing. "Cash" refuses an online payment, so
+        # there the question decides.
+        return rules, Agreement.NONE
     if house := _only_a_house_number(text, rules, question):
         address = AddressDraft(line1=house)
         return replace(
@@ -184,7 +193,7 @@ def _look_for_a_yes(
         ), Agreement.NONE
     if _is_a_known_yes(text, rules, today, question):
         return _only_yes(rules), Agreement.PLAIN
-    if shown := what_we_showed(question):
+    if shown:
         rules, is_settled = _without_a_loose_yes(text, rules, shown)
         if is_settled:
             return rules, Agreement.NONE
@@ -199,7 +208,7 @@ def _look_for_a_yes(
         read = replace(rules, day=alone.day, on_date=alone.on_date, slot=alone.slot)
     else:
         read = rules
-    agreed = agreement(text, read)
+    agreed = agreement(without_a_polite_ji(text), read)
     if agreed is Agreement.PLAIN:
         read = _as_yes(read)
     return (rules if agreed is Agreement.NONE else read), agreed
@@ -233,7 +242,7 @@ def _is_a_known_yes(
         return False
     if rules.question not in (None, Question.THANKS):
         return False
-    return says_yes(text, shown, today or SystemClock().now().date())
+    return says_yes(without_a_polite_ji(text), shown, today or SystemClock().now().date())
 
 
 def _without_a_loose_yes(

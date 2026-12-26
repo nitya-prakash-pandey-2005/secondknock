@@ -148,6 +148,7 @@ from secondknock.decisions.withdrawal import (
     let_go,
     on_withdrawn,
     refused_after_booking,
+    refused_before_booking,
     refused_for_good,
     undo,
     what_is_refused,
@@ -745,7 +746,11 @@ class Engine:
         context = await store.context_of(session, row, self._clock.now(), pincode)
         if refused and await store.has_open_decision(session, row.id):
             refused = None  # We do not know yet what is booked.
-        decision = refused_after_booking(state, u, context, refused) or decide(state, u, context)
+        decision = (
+            refused_after_booking(state, u, context, refused)
+            or refused_before_booking(state, u, context, refused)
+            or decide(state, u, context)
+        )
         claims = any(ref.key in _CLAIMS for ref in decision.replies)
         if claims and await store.has_open_decision(session, row.id):
             decision = _without_claims(decision)
@@ -1108,8 +1113,10 @@ class Engine:
             if (wish := left_for_the_bot(u)) is None:
                 continue
             refused = what_is_refused(message.text)
-            decision = refused_after_booking(state, wish, context, refused) or decide(
-                state, wish, context
+            decision = (
+                refused_after_booking(state, wish, context, refused)
+                or refused_before_booking(state, wish, context, refused)
+                or decide(state, wish, context)
             )
             state = decision.state
             store.mark_read(session, row, message.id, wish)

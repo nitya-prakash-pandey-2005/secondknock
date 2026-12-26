@@ -103,6 +103,7 @@ person: husband wife beti bachche bachcha saas sasur bahu dadi dada nani nana ch
 person: bua devar devrani jeth jethani dost parivar family log nanad nand jija jijaji jiju saali
 person: bhanja bhanji bhatija bhatiji pota poti damaad naukar naukrani kaamwali ammi abbu abba
 person: ladka ladki
+person: sharma sharmaa sarma sharda sarita saritha yash yashu pakhi seth sriya
 person: dadaji dadiji nanaji naniji chachaji chachiji mausiji buaji bhabhiji taiji taauji mama mami
 person: bete bitiya bachchi rishtedaar kirayedaar khala phupho
 you: bhai bhaiya bhaisahab sahab sar sir madam medam yaar beta baba boss mitra
