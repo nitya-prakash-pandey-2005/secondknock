@@ -132,3 +132,33 @@ that mistake separately.
 - There are no conversations without a reply, because an evaluation has no timer to test them.
 - Answers that the design does not decide were left out, for example "yes, but call me before you
   come" and "yes, after 7 pm".
+
+# Set C: customers in other words
+
+Set B and the practice files were written by the same kind of AI model that wrote the product. So
+`crowd.jsonl` asks: does the bot also understand people whose words come from somewhere else?
+
+1. **Our code invents the situation and the right result.** `crowd/situations.py` has 32 kinds, such as
+   a booking, a change of mind, an address in pieces, a refusal, STOP, or a hunt for a discount. Each
+   gets a date, a city, a person and a way of writing: English, Hindi, Hinglish, Tamil, or Tamil in
+   Roman letters. So an expected answer never comes from a model.
+2. **Open models of other makers write what the customer types**: Gemma 4 (Google), Qwen 3.8 (Alibaba),
+   gpt-oss-120b (OpenAI) and Sarvam 105B (Sarvam AI). They get the situation. They never see our rules.
+3. **A model of another maker reads each conversation blind** and says what the customer wants, for
+   which day, and whether they said yes. The conversation is kept only if that is what the situation
+   asked for.
+4. **Half is held back.** `part` is `practice` for odd numbers and `held_back` for even ones. Nobody
+   reads the text of the held-back half, and only its counts are printed.
+
+The fields are those of Set B, and also `writer`, `checker` and `part`. The first of the `tags` is the
+kind of situation. The file is made by `python -m evals.crowd.write join` and never changed by hand:
+`tests/evals/test_crowd.py` invents each situation again and compares.
+
+**Limits**
+
+- It is easier than Set B. Set B was made to be hard, and this one has ordinary customers in many voices.
+- Step 3 drops what a second model did not understand. Some of that was badly written, and some was only
+  unusual. So what is left is a little clearer than real life.
+- Both halves have the same 32 kinds, and we practised on one of them. So the held-back half measures
+  new words in known situations, and not new situations.
+- These are models and not customers, and native speakers have not checked the Hindi and Tamil.
