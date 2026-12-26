@@ -88,7 +88,7 @@
   gap: 8px 12px;
   padding: 10px 12px 10px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--r);
+  border-radius: 18px;
   background: var(--surface);
   font-size: 14px;
 }
@@ -149,7 +149,7 @@
 .case-chat .bubble-customer {
   justify-self: start;
   border-color: var(--line-2);
-  border-radius: 16px 16px 16px 4px;
+  border-radius: 20px 20px 20px 6px;
   background: var(--surface);
   color: var(--text);
 }
@@ -159,7 +159,7 @@
 }
 .case-chat .bubble-agent:not(.bubble-failed) {
   border-color: transparent;
-  background: var(--accent);
+  background: var(--grad-action) border-box;
   color: var(--on-accent);
 }
 .case-chat .bubble-agent:not(.bubble-failed) :is(.bubble-meta, .bubble-name) {
@@ -171,7 +171,7 @@
 .case-chat .bubble-bot,
 .case-chat .bubble-agent {
   justify-self: end;
-  border-radius: 16px 16px 4px;
+  border-radius: 20px 20px 6px;
 }
 /* All of it can be read and copied, however long it is. */
 .kept-text {
@@ -185,9 +185,9 @@
   display: flex;
   align-items: center;
   gap: 8px 12px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border: 1px dashed var(--line-2);
-  border-radius: var(--r);
+  border-radius: 18px;
   font-size: 14px;
 }
 .suggestion > svg {
@@ -219,11 +219,12 @@
 /* One sheet with four parts. The timeline starts on it without scrolling. */
 .case-side {
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  border-radius: 24px;
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .case-side .card {
-  padding: 13px 16px 14px;
+  padding: 14px 18px 15px;
   border: 0;
   border-radius: 0;
   background: none;
@@ -233,13 +234,19 @@
   border-top: 1px solid var(--line);
 }
 .case-side .card-head {
-  margin-bottom: 7px;
+  gap: 9px;
+  margin-bottom: 9px;
 }
 .case-side .card-head h2 {
-  font-size: 14.5px;
+  font-size: 15px;
 }
-.case-side .card-head svg {
-  display: none;
+.case-side .disc {
+  width: 28px;
+  height: 28px;
+}
+.case-side .disc svg {
+  width: 15px;
+  height: 15px;
 }
 .case-side .quiet {
   font-size: 14px;
@@ -393,7 +400,7 @@
     flex-basis: 300px;
   }
   .case-chat .composer {
-    bottom: calc(var(--bottomnav) + 8px + env(safe-area-inset-bottom));
+    bottom: calc(12px + env(safe-area-inset-bottom));
   }
   /* The whole text is one tap away: "Use it" puts it into the box. */
   .suggestion p {

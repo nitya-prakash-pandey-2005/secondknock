@@ -15,7 +15,7 @@ export function Record() {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const events = useRef<HTMLOListElement>(null);
-  const { scene } = useScene<ParcelScene>(frame, async (onTooSlow) => {
+  const { scene, theme } = useScene<ParcelScene>(frame, async (onTooSlow) => {
     const { createParcel } = await import("./parcel");
     return canvas.current && createParcel(canvas.current, onTooSlow);
   });
@@ -36,11 +36,11 @@ export function Record() {
           src={still}
           width="1000"
           height="860"
-          loading="lazy"
+          fetchPriority="low"
           alt="A parcel whose label shows the new time: Saturday 9 January, evening"
           data-hidden={scene !== null || undefined}
         />
-        <canvas ref={canvas} aria-hidden="true" data-hidden={scene === null || undefined} />
+        <canvas key={theme} ref={canvas} aria-hidden="true" data-hidden={scene === null || undefined} />
       </div>
       <div>
         <h2>Every parcel keeps its own record</h2>

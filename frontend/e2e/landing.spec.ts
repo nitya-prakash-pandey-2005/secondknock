@@ -45,6 +45,28 @@ test("a link to the site has a picture, and every icon is there", async ({ page 
   }
 });
 
+test("a phone can put the desk on its home screen", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The same file for both.");
+  await page.goto("/");
+  const cdp = await page.context().newCDPSession(page);
+  // The browser itself reads the file here, under the security policy of the page.
+  const { url, errors, data } = await cdp.send("Page.getAppManifest");
+  expect(url).toMatch(/\/manifest\.webmanifest$/);
+  expect(errors).toEqual([]);
+  const { icons, start_url } = JSON.parse(data ?? "{}") as {
+    start_url: string;
+    icons: { src: string; sizes: string; type: string }[];
+  };
+  expect(start_url).toBe("/desk");
+  for (const { src, sizes, type } of icons) {
+    const answer = await page.request.get(src);
+    expect(answer.headers()["content-type"], src).toContain(type);
+    if (type !== "image/png") continue;
+    const picture = await answer.body();
+    expect(`${picture.readUInt32BE(16)}x${picture.readUInt32BE(20)}`, src).toBe(sizes);
+  }
+});
+
 test("each language is drawn with our own font", async ({ page }) => {
   await page.goto("/");
   const cdp = await page.context().newCDPSession(page);

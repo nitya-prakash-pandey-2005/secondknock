@@ -4,6 +4,7 @@
   box-sizing: border-box;
 }
 html {
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -74,6 +75,26 @@ main:focus {
 /* Hinglish is Hindi in Roman letters, so it keeps the normal spacing. */
 :lang(hi-Latn) {
   line-height: var(--leading);
+}
+/* The one large word of a page, in the colours of the brand. */
+.word {
+  padding-bottom: 0.08em;
+  background-image: var(--grad-word);
+  background-clip: text;
+  box-decoration-break: clone;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .word {
+    background: none;
+    color: CanvasText;
+  }
+}
+/* The new look opens as a circle over the old one, which stays still. See ThemeToggle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 .sr-only {
   position: absolute;

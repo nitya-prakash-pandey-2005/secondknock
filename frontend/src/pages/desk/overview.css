@@ -2,7 +2,7 @@
 .overview {
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -131,8 +131,8 @@
   align-items: center;
   gap: 8px;
   min-height: 34px;
-  padding: 2px 10px 2px 8px;
-  border-radius: var(--r-sm);
+  padding: 2px 12px 2px 10px;
+  border-radius: var(--round);
   color: var(--deep-text);
   font-size: 14.5px;
   text-decoration: none;
@@ -172,8 +172,9 @@
   min-width: 0;
   padding: 20px 26px 8px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 24px;
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .decisions > h2 {
   font-size: 19px;
@@ -270,14 +271,14 @@
   background: var(--line-2);
 }
 .proof-route > .proof-agreed::before {
-  background: var(--accent);
+  background: var(--fill);
 }
 .proof-route > .proof-done::before {
   top: 1px;
   width: 18px;
   height: 18px;
   border: 0;
-  background: var(--good-strong);
+  background: var(--good-fill);
 }
 .proof-done > svg {
   position: absolute;
@@ -312,7 +313,10 @@
 }
 
 @media (min-width: 1280px) {
+  /* It scrolls under the edge of the page, and the shadows of the cards have room. */
   .overview {
+    margin: -6px -20px -16px;
+    padding: 6px 20px 26px;
     overflow-y: auto;
     scrollbar-width: thin;
   }

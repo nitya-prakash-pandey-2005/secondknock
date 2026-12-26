@@ -91,7 +91,7 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
 /** One decision, at most one courier action, with proof. */
 export function Receipts({ receipts }: { receipts: Receipt[] }) {
   return (
-    <Card title="Decision receipts" icon={ReceiptText}>
+    <Card title="Decision receipts" icon={ReceiptText} hue="violet">
       {receipts.length === 0 ? (
         <p className="quiet">
           No decision yet. A receipt appears here after the customer says yes, or when you act for them.

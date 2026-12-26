@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { useTheme } from "../../../lib/theme";
 import { useOnScreen } from "../../../lib/useOnScreen";
 import { chooseView } from "../journey/chooseView";
 import { readDevice } from "../journey/readDevice";
@@ -46,6 +47,9 @@ export function useScene<S extends Playable>(
   const [canDraw, setCanDraw] = useState(false);
   const onScreen = useOnScreen(frame, 0.15);
   const [scene, setScene] = useState<S | null>(null);
+  // The colours are in the scene, so the other theme needs a new one. It gets a new canvas too.
+  const theme = useTheme();
+  useEffect(() => () => setScene(null), [theme]);
   // Someone who pressed Play gets the animation even on a slow device.
   const asked = useRef(false);
   const fetchScene = useRef(load);
@@ -88,7 +92,7 @@ export function useScene<S extends Playable>(
     return () => {
       cancelled = true;
     };
-  }, [running, canDraw, scene]);
+  }, [running, canDraw, scene, theme]);
 
   useEffect(() => () => scene?.dispose(), [scene]);
 
@@ -96,5 +100,5 @@ export function useScene<S extends Playable>(
     asked.current = mode !== "playing";
     setMode(mode === "playing" ? "paused" : "playing");
   };
-  return { mode, canPlay, scene, toggle };
+  return { mode, canPlay, scene, theme, toggle };
 }

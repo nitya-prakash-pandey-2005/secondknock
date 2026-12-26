@@ -1,26 +1,27 @@
 /*
- * The whole look is set here. Change a value and every page follows.
- * Pages use these names and never a colour of their own; styles.test.ts checks that.
+ * The whole look is set here, once for light and once for dark. Change a value and every page
+ * follows. Pages use these names and never a colour of their own; styles.test.ts checks that, and
+ * that every text stays easy to read in both.
  */
 :root {
   color-scheme: light;
 
-  /* Brand. These four carry the identity. */
+  /* Brand: the blue door and the marigold knock. */
   --accent: #1d4ed8;
   --accent-strong: #173fb0;
-  --accent-soft: #eaf1ff;
+  --accent-soft: #e6eeff;
   --ink: #0b1733;
 
   /* Surfaces */
-  --bg: #f6f8fc;
+  --bg: #f3f6ff;
   --surface: #ffffff;
-  --surface-2: #eff3fa;
-  --well: #f4f7fc;
+  --surface-2: #eef2fb;
+  --well: #f4f7fd;
   --solid: #ffffff;
   --raised: #ffffff;
-  --hover: #f3f6fc;
-  --line: #e1e7f2;
-  --line-2: #cbd5e6;
+  --hover: #f1f5fe;
+  --line: #e0e6f4;
+  --line-2: #c9d3e8;
   /* Edges of inputs need 3:1 against the page to be found by people with low vision. */
   --line-input: #7a88a5;
 
@@ -28,63 +29,132 @@
   --code-paper: #ffffff;
   --code-ink: #0b1733;
 
-  /* Text. All three pass 4.5:1 on every surface above. */
+  /* Text. All of these pass 4.5:1 on every surface above. */
   --text: var(--ink);
   --text-2: #44536f;
-  --muted: #58657f;
+  --muted: #56637d;
   --on-accent: #ffffff;
   --on-accent-2: #dfe8ff;
 
   /* What a colour means. The word or icon beside it always says the same. */
   --good: #0a6b49;
-  --good-strong: #0b7f58;
-  --good-soft: #e8f6f0;
-  --good-line: #a9dbc7;
+  --good-strong: #0a7b55;
+  --good-soft: #e3f6ee;
+  --good-line: #a3dac4;
   --watch: #8a4b00;
   --watch-strong: #e8860c;
-  --watch-soft: #fff5e6;
-  --watch-line: #f3cf9b;
+  --watch-soft: #fff3e0;
+  --watch-line: #f2ca90;
   --alert: #b0271c;
-  --alert-soft: #fdefed;
-  --alert-line: #efb8b2;
+  --alert-soft: #ffeceb;
+  --alert-line: #f1b4ae;
   --info: #1d4ed8;
-  --info-soft: #eaf1ff;
-  --info-line: #b9cdf9;
+  --info-soft: #e6eeff;
+  --info-line: #b4c9fa;
   --special: #5b3fc4;
 
-  /* The one dark picture of the desk. Its bands: the way to a yes, a booking, a person, the rest. */
+  /* Filled shapes with white on them. They are dark enough for that in both themes. */
+  --fill: #1d4ed8;
+  --good-fill: #0b7f58;
+  --alert-fill: #c0342a;
+
+  /* The one dark picture of a page. Its bands: the way to a yes, a booking, a person, the rest. */
   --deep: #0f1d44;
+  --deep-glow: #1f3f9c;
   --deep-line: #2b3d73;
   --deep-text: #f4f7ff;
-  --deep-muted: #aebbdc;
+  --deep-muted: #b4c1e2;
   --flow-main: #3a6af0;
   --flow-booked: #1fa97c;
   --flow-person: #e09a32;
   --flow-rest: #34477f;
   --flow-rest-mark: #7486b8;
 
-  /* Bars of a light chart. A track is what is left to the whole. */
-  --bar: #2f62ee;
+  /* Bars of a chart. A track is what is left to the whole. */
+  --bar: #2a5ce3;
   --bar-2: #9db9f8;
   --bar-track: #e6ecf7;
 
+  /* The frame around the app: the rail on a desktop, the floating bar on a phone. */
+  --frame: #1a40c2;
+  --frame-glow: #3f74ff;
+  --on-frame: #ffffff;
+  --on-frame-2: #dbe5ff;
+  --frame-hover: rgb(255 255 255 / 0.12);
+  --frame-on: rgb(255 255 255 / 0.2);
+  --grad-bar: linear-gradient(115deg, #2757e3, #1637ab);
+  --grad-knock: linear-gradient(145deg, #ffd873, #ff9f1c);
+  --on-knock: #0b1733;
+  --glow-knock: 0 0 0 5px rgb(255 190 70 / 0.3), 0 12px 26px -6px rgb(255 150 20 / 0.6);
+
   /* Gradients */
-  --grad-action: linear-gradient(180deg, #2f62ee, #1d4ed8);
+  --grad-action: linear-gradient(180deg, #2a5ce3, #1d4ed8);
   --grad-deep: linear-gradient(160deg, #0a1636, #12296b 62%, #1c46a8);
-  --glow-cool: #a9c6ff;
-  --glow-warm: #ffd3a3;
+  /* The edge of the box that somebody writes in, and the glow under it. */
+  --grad-ring: linear-gradient(110deg, #ffb224, #ff6f7d 32%, #7f63ff 64%, #2f7bff);
+  --glow-ring: 0 18px 50px -20px rgb(96 80 255 / 0.5);
+  /* For the one large word of a page. Every step of it passes 3:1. */
+  --grad-word: linear-gradient(95deg, #1d4ed8, #7a3fe4 42%, #d0336b 74%, #c2570a);
+  --grad-word-deep: linear-gradient(95deg, #8fb2ff, #c0a6ff 42%, #ff9fba 72%, #ffc861);
+  --glow-cool: #d3e1ff;
+  --glow-soft: #ebe2ff;
+  --glow-warm: #ffe4c2;
+  --wash:
+    radial-gradient(56vw 46vh at 100% 0, var(--glow-cool), transparent 72%),
+    radial-gradient(48vw 44vh at 0 34%, var(--glow-soft), transparent 74%),
+    radial-gradient(60vw 48vh at 62% 100%, var(--glow-warm), transparent 72%);
+
+  /* The colours of the round icons. They sort things at a glance and never carry a meaning alone. */
+  --hue-blue: linear-gradient(145deg, #6c9bff, #1d4ed8);
+  --hue-violet: linear-gradient(145deg, #a78bff, #5b3fc4);
+  --hue-teal: linear-gradient(145deg, #43cfdc, #0a7690);
+  --hue-green: linear-gradient(145deg, #4bd6a2, #0b7f58);
+  --hue-sun: linear-gradient(145deg, #ffd873, #ff9f1c);
+  --hue-coral: linear-gradient(145deg, #ff9a86, #d3372f);
+  --hue-pink: linear-gradient(145deg, #ff93c6, #b82a76);
+  --on-hue: #ffffff;
+  --shadow-hue: 0 8px 18px -8px rgb(11 23 51 / 0.45);
+
+  /* Paper and pens of the example on the home page. */
+  --pen-1: #ffd79b;
+  --pen-2: #b9d0ff;
+  --pen-3: #b4e6d0;
+  --wire-1: #ffbe6b;
+  --wire-2: #8fb4ff;
+  --wire-3: #6fe0b4;
+  --panel: rgb(255 255 255 / 0.08);
+  --panel-line: rgb(255 255 255 / 0.16);
+
+  /* The map of the home page. scene.ts reads these. */
+  --map-top: #dfe9ff;
+  --map-side: #1f55e0;
+  --map-dot: #6f94e8;
+  --map-hub: #071d66;
+  --map-city: #1450f5;
+  --map-route: #0b3bd1;
+  --map-route-2: #2f6bff;
+  --map-parcel: #c47a2c;
+  --map-failed: #e8860c;
+  --map-booked: #0b7f58;
+  --map-shadow: #1b3a8c;
+  --map-sky: #7f9ff0;
 
   /* Shape and space */
-  --r-sm: 8px;
-  --r: 10px;
-  --r-lg: 16px;
+  --r-sm: 10px;
+  --r: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --round: 99px;
   --gap: 16px;
-  --gutter: 32px;
-  --sidebar: 244px;
+  --gutter: 28px;
+  --rail: 104px;
+  --edge: 10px;
   --topbar: 64px;
-  --bottomnav: 64px;
-  --shadow-sm: 0 1px 2px rgb(11 23 51 / 0.05);
+  /* The floating bar of a phone, with the space below it. */
+  --bottomnav: 94px;
+  --shadow-sm: 0 1px 2px rgb(11 23 51 / 0.04), 0 10px 26px -18px rgb(20 45 110 / 0.35);
   --shadow: 0 1px 2px rgb(11 23 51 / 0.06), 0 24px 60px -24px rgb(20 45 110 / 0.32);
+  --shadow-bar: 0 18px 40px -12px rgb(14 40 140 / 0.6);
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 10px 22px -10px rgb(29 78 216 / 0.65);
   --backdrop: rgb(11 23 51 / 0.45);
 
@@ -93,7 +163,7 @@
     "Hanken Grotesk Variable", "Noto Sans Devanagari Variable", "Noto Sans Tamil Variable", system-ui, sans-serif;
   --font-display: var(--font-ui);
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
-  --weight-title: 600;
+  --weight-title: 640;
   --leading: 1.5;
   /* Vowel signs sit above and below the letters in Devanagari and Tamil. */
   --leading-indic: 1.75;
@@ -103,9 +173,99 @@
   --calm: 0.5s;
 }
 
+/* Dark is chosen step by step, not turned around. public/theme.js sets the attribute. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --accent: #93b4ff;
+  --accent-strong: #b4caff;
+  --accent-soft: #1c2c5c;
+
+  --bg: #0a0f1e;
+  --surface: #141a2d;
+  --surface-2: #1e263f;
+  --well: #0f1525;
+  --solid: #141a2d;
+  --raised: #29334f;
+  --hover: #1b2339;
+  --line: #252e49;
+  --line-2: #37425f;
+  --line-input: #7483ab;
+
+  --text: #eff3ff;
+  --text-2: #bac5df;
+  --muted: #9dabca;
+
+  --good: #63d9ac;
+  --good-strong: #38c491;
+  --good-soft: #0f2e29;
+  --good-line: #236350;
+  --watch: #ffc46f;
+  --watch-strong: #ffab33;
+  --watch-soft: #322611;
+  --watch-line: #6d5020;
+  --alert: #ffa196;
+  --alert-soft: #371b20;
+  --alert-line: #7c3a3a;
+  --info: #93b4ff;
+  --info-soft: #18254b;
+  --info-line: #385393;
+  --special: #bfadff;
+
+  --fill: #2858e0;
+
+  --deep: #101f4c;
+  --deep-glow: #23459f;
+  --deep-line: #30447f;
+
+  --bar: #5c89ff;
+  --bar-2: #34508f;
+  --bar-track: #232d49;
+
+  --frame: #0f2063;
+  --frame-glow: #2c56cc;
+  --frame-hover: rgb(255 255 255 / 0.1);
+  --frame-on: rgb(255 255 255 / 0.16);
+  --grad-bar: linear-gradient(115deg, #2046bd, #10246f);
+  --glow-knock: 0 0 0 5px rgb(255 190 70 / 0.24), 0 10px 34px -4px rgb(255 160 40 / 0.6);
+
+  --grad-word: var(--grad-word-deep);
+  --glow-ring: 0 18px 60px -18px rgb(108 92 255 / 0.55);
+  --glow-cool: #1c3aa0a6;
+  --glow-soft: #2a1d5c66;
+  --glow-warm: #3a271266;
+  --wash:
+    radial-gradient(90vw 52vh at 62% -8%, var(--glow-cool), transparent 72%),
+    radial-gradient(48vw 44vh at 0 52%, var(--glow-soft), transparent 74%),
+    radial-gradient(60vw 44vh at 100% 100%, var(--glow-warm), transparent 72%);
+  --shadow-hue: 0 8px 20px -8px rgb(0 0 0 / 0.7);
+
+  --pen-1: #8a5a12;
+  --pen-2: #2c4c9e;
+  --pen-3: #17664d;
+
+  --map-top: #233a86;
+  --map-side: #2f6bff;
+  --map-dot: #6f97ff;
+  --map-hub: #ffffff;
+  --map-city: #7fa6ff;
+  --map-route: #8fb2ff;
+  --map-route-2: #5f8dff;
+  --map-parcel: #ffb224;
+  --map-failed: #ffab33;
+  --map-booked: #38d39c;
+  --map-shadow: #000000;
+  --map-sky: #4f6fd0;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  --shadow-bar: 0 18px 40px -10px rgb(0 0 0 / 0.8);
+  --backdrop: rgb(3 6 14 / 0.66);
+}
+
 @media (max-width: 900px) {
   :root {
-    --gutter: 18px;
-    --topbar: 56px;
+    --gutter: 16px;
+    --topbar: 60px;
   }
 }

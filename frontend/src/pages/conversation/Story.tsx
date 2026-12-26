@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { api } from "../../lib/api";
@@ -20,7 +21,7 @@ export function Story({ detail }: { detail: Detail }) {
 
   const entries = entriesOf(detail, value.status === "ready" ? value.data : undefined);
   return (
-    <Card title="Timeline">
+    <Card title="Timeline" icon={History} hue="teal">
       {value.status === "error" && (
         <div className="story-missing">
           <p>What happened before this conversation could not be loaded.</p>

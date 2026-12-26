@@ -2,12 +2,13 @@ import { Eye } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Redirect, useLocation, useSearch } from "wouter";
 import { Brand } from "../../app/Brand";
+import { ThemeToggle } from "../../app/ThemeToggle";
 import { usePageTitle } from "../../app/usePageTitle";
 import { api, ApiError, messageOf } from "../../lib/api";
 import type { Me } from "../../lib/contract";
 import { loadSession, safeNext, signIn, useSession } from "../../lib/session";
 import { Button, ButtonLink, TextField } from "../../ui";
-import map from "../landing/journey/still.webp";
+import map from "../landing/journey/still-dark.webp";
 import "./login.css";
 
 function explain(error: unknown): string {
@@ -65,9 +66,12 @@ export default function Login() {
     <div className="login">
       <header>
         <Brand />
+        <ThemeToggle />
       </header>
       <main id="main" tabIndex={-1}>
-        <h1>Open the desk</h1>
+        <h1>
+          Open the <span className="word">desk</span>
+        </h1>
         {session.status === "out" && session.why === "ended" && (
           <p className="login-note" role="status">
             Your session has ended. Sign in again and you are back where you were.

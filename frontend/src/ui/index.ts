@@ -7,6 +7,7 @@ export { ChatBubble, type ChatMessage, ChatThread } from "./Chat";
 export { Composer } from "./Composer";
 export { type Column, DataTable } from "./DataTable";
 export { Dialog } from "./Dialog";
+export { Disc, type Hue } from "./Disc";
 export { type Option, Segmented, SelectField, Switch, TextArea, TextField } from "./fields";
 export { type Fact, Facts } from "./Facts";
 export { type Filter, FilterBar } from "./FilterBar";
