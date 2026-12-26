@@ -109,7 +109,7 @@ A courier may do the work and then lose its answer. A simple retry would book a 
 
 The process may die between any two steps. `test_engine_crashes.py` and `test_outbox_crashes.py` kill it there and check that the work ends correctly.
 
-**When the courier is down.** On 26 December the sandbox answered every write with an error for hours, while its reads worked. A yes given in such a time is saved, and the customer reads that we have the request. The worker tries again with growing pauses, 12 rounds in about half an hour, and then a person gets the case. The public chat needs a fresh failed delivery, and making one is a write too. So it takes one that already waits at the courier, that nobody talked about and that is older than a day (`ingest/waiting.py`). Two visitors never get the same one.
+**When the courier is down.** On 26 December the sandbox answered every write with an error for more than eleven hours, while its reads worked. A yes given in such a time is saved, and the customer reads that we have the request. The worker tries again with growing pauses, 12 rounds in about half an hour, and then a person gets the case. The public chat needs a fresh failed delivery, and making one is a write too. So it takes one that already waits at the courier, that nobody talked about and that is older than a day (`ingest/waiting.py`). Two visitors never get the same one.
 
 **What we do not claim.** This is not "guaranteed exactly once". The last step relies on the courier honouring its idempotency key.
 
