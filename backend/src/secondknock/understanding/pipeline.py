@@ -41,6 +41,7 @@ from secondknock.understanding.answers import (
 )
 from secondknock.understanding.dates import DateOffer, resolve
 from secondknock.understanding.language import detect_language
+from secondknock.understanding.latin import in_known_spelling, names_two_parts_of_the_day
 from secondknock.understanding.llm import LlmEvent, LlmProvider
 from secondknock.understanding.llm_answer import NOT_UNDERSTOOD, limit_powers
 from secondknock.understanding.llm_ledger import LlmLedger
@@ -80,7 +81,8 @@ class MessageContext:
 async def understand(
     text: str, context: MessageContext, provider: LlmProvider, ledger: LlmLedger
 ) -> Understanding:
-    full = in_full(text, context.question)
+    plain = in_known_spelling(text, context.question, expecting_address=context.expecting_address)
+    full = in_full(plain, context.question)
     return _in_their_words(text, full, await _understand(full, context, provider, ledger))
 
 
@@ -167,7 +169,8 @@ def read_with_rules(
     text: str, expecting_address: bool, today: date | None, question: Sequence[TemplateRef]
 ) -> Understanding:
     """The rules, and for the answer to "Shall I book this?" a closer look for a yes."""
-    full = in_full(text, question)
+    plain = in_known_spelling(text, question, expecting_address=expecting_address)
+    full = in_full(plain, question)
     rules, agreed = _look_for_a_yes(full, expecting_address, today, question)
     if agreed is not Agreement.PLAIN:
         rules = _second_look(full, rules, expecting_address, today, question)
@@ -205,6 +208,12 @@ def _look_for_a_yes(
         ), Agreement.NONE
     if _is_a_known_yes(text, rules, today, question):
         return _only_yes(rules), Agreement.PLAIN
+    if rules.slot is None and names_two_parts_of_the_day(text):
+        # "Tomorrow evening is fine and morning" leaves open which one.
+        rest = rules.intents - {Intent.CONFIRM}
+        unclear = rules.needs_clarification or not rest
+        rules = replace(rules, intents=rest or NOT_UNDERSTOOD.intents, needs_clarification=unclear)
+        return rules, Agreement.NONE
     if shown:
         rules, is_settled = _without_a_loose_yes(text, rules, shown)
         if is_settled:

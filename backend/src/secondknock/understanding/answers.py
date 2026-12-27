@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from secondknock.contracts import Slot, TemplateRef, WriteOp
-from secondknock.understanding import everyday
+from secondknock.understanding import everyday, everyday_latin
 from secondknock.understanding.complaints import without_grumbling
 from secondknock.understanding.dates import nearest_date
 from secondknock.understanding.optout import asks_to_stop, without_stop
@@ -88,11 +88,15 @@ def _by_key(table: Mapping[str, str], key: Callable[[str], str]) -> dict[str, st
     tags: dict[str, set[str]] = {}
     for word, tag in table.items():
         tags.setdefault(key(word), set()).add(tag)
+    for found in tags.values():
+        if "small" in found:
+            # Both are small talk, and the older list comes first.
+            found.discard("talk")
     return {said: tag for said, (tag, *others) in tags.items() if not others}
 
 
-_ENGLISH = _table(everyday.ENGLISH)
-_HINDI = _table(everyday.HINDI)
+_ENGLISH = _table(everyday.ENGLISH + everyday_latin.ENGLISH)
+_HINDI = _table(everyday.HINDI + everyday_latin.HINDI)
 _TAMIL = _table(everyday.TAMIL)
 _HINDI_KEYS = _by_key(_HINDI, hindi_key)
 _TAMIL_KEYS = _by_key(_TAMIL, tamil_key)
@@ -133,7 +137,8 @@ def everyday_tag(word: str, tamil: bool) -> str | None:
         # The vocabulary knows it, and it is no friendly word.
         return None
     for _, by_key, key in ways:
-        found = {tag for full, tag in by_key.items() if is_shortened(key(word), full)}
+        said = key(word)
+        found = {tag for full, tag in by_key.items() if is_shortened(said, full)}
         if len(found) == 1 and found <= _WORTH_GUESSING:
             return found.pop()
     if len(word) < _SHORTEST_TYPO:
@@ -219,7 +224,7 @@ def _pattern(phrase: str) -> _Pattern:
 
 def _together() -> list[tuple[_Pattern, str]]:
     patterns = []
-    for line in everyday.TOGETHER.strip().splitlines():
+    for line in (everyday.TOGETHER + everyday_latin.TOGETHER).strip().splitlines():
         tag, _, phrases = line.partition(":")
         patterns += [(_pattern(phrase), tag) for phrase in phrases.split("|")]
     # The longest first, so that a short one does not cut it. "Enga amma" is harmless and "amma
@@ -228,6 +233,8 @@ def _together() -> list[tuple[_Pattern, str]]:
 
 
 _TOGETHER = _together()
+# What must be in a message for each of them. Most phrases are ruled out by this at once.
+_NEEDED = [tuple(word.sounds for word in pattern if word.sounds) for pattern, _ in _TOGETHER]
 
 
 def _match(words: Sequence[_Word], at: int, pattern: _Pattern) -> int | None:
@@ -269,8 +276,14 @@ def _joined(words: list[_Word]) -> list[_Word]:
     words send the parcel to the sister, although "enga akka" alone is harmless. Twice, because
     "problem illa" may stand inside something longer.
     """
+    heard = frozenset(sound for word in words for sound in word.sounds)
+    fitting = [
+        entry
+        for entry, needed in zip(_TOGETHER, _NEEDED, strict=True)
+        if not any(sounds.isdisjoint(heard) for sounds in needed)
+    ]
     for _ in range(2):
-        for pattern, tag in _TOGETHER:
+        for pattern, tag in fitting:
             words = _with_one_word_for(pattern, tag, words)
     return words
 
@@ -373,6 +386,9 @@ def _read(part: Typed, tamil: bool, shown: Shown) -> _Part:
     return _Part(tuple(_joined(words)))
 
 
+_WAITING = frozenset({"wait", "waiting", "intezaar"})
+
+
 def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> bool:
     """Whether the word at `i` leaves a yes as it is. Some words need others beside them."""
     word, tags = part.words[i], part.tags
@@ -381,9 +397,16 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
     if returns and not _keys(word.text).isdisjoint(_ABOUT_THE_PARCEL):
         # "Delivery karo" and "order confirm" beside "Shall I send it back?"
         return bool(message & {"turnback", "unwanted"})
+    if returns and not _WAITING.isdisjoint(word.text.split()):
+        # "Yes, I will wait" to "Shall I send it back?" waits for the parcel.
+        return bool(message & {"turnback", "unwanted"})
     match word.tag:
         case "bring" | "want" | "kept" | "take" | "payer" if returns:
             return False
+        case "be" if returns and " " in word.text:
+            # Who waits for the doorbell wants the parcel, unless they say otherwise too. A single
+            # word, as in "theek rahega", tells nothing about it.
+            return bool(message & {"turnback", "unwanted", "drop"})
         case "reason" | "drop" | "soon" if returns:
             return True
         case "soon":
@@ -416,7 +439,11 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             # "Main Priya bol rahi hu, bhej dijiye". A name is a word that we cannot check.
             return bool(message & {"go", "bring", "turnback"})
         case "meet":
-            return _TIME in tags
+            # "Yes, see you" and "see you in the evening"
+            return _TIME in tags or (not returns and bool(message & {"yes", "fine"}))
+        case "talk":
+            # "Yes, it is a gift" and "yes, once more" want the parcel, not its return.
+            return not returns or bool(message & {"turnback", "unwanted", "drop", "seller"})
         case "perhaps":
             # "See you tomorrow evening" agrees. "Naalaikku paakkalaam" may put it off.
             return sum(w.tag == _TIME for w in part.words) > 1 or bool(message & {"go", "bring"})

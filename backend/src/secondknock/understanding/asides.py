@@ -9,7 +9,13 @@ import re
 
 from secondknock.contracts import Aside
 from secondknock.understanding.who_ordered import says_who_ordered
-from secondknock.understanding.words import fold, folded_set, split_words
+from secondknock.understanding.words import (
+    TIME_WORDS,
+    fold,
+    folded_set,
+    meaning_of,
+    split_words,
+)
 
 # Phrases with a "no" or a "give" in them. They become one word, so that no list needs a bare
 # "not", and "don't wait" stays out.
@@ -37,6 +43,12 @@ _PHRASES = tuple(
         (
             "minute",
             r"(?:thoda|thodi|kuch|kuchh|aur|थोड़ा|थोडा|कुछ|और) (?:time|waqt|samay|टाइम|वक्त|समय)",
+        ),
+        # They wait for the parcel, and do not ask us to wait.
+        (
+            "waiting-for-it",
+            r"(?:wait|intezaar|intezar|intjar) (?:karunga|karungi|karenge|karta|karti|rahega|hai"
+            r"|kar raha|kar rahi|kar rahe|kr raha|kr rahi|krunga|krungi)",
         ),
         ("minute", r"(?:konjam|koncham|கொஞ்சம்) (?:time|neram|டைம்|நேரம்)"),
     )
@@ -113,6 +125,7 @@ _WHEN = folded_set(
 )
 # "Later" alone, and "in a while" in Hindi and Tamil.
 _LATER = folded_set("baad badme बाद apram apuram appuram aprom piragu அப்புறம் அப்பறம் பிறகு")
+_WITH_A_DAY = folded_set("hi din tarikh baje tarikhko only")
 _LONGEST = 14
 
 
@@ -158,7 +171,9 @@ _AWAY = _whole(
     r"(?:(?:i|we) )?(?:cant|cannot|can not)(?: (?:do it|make it))?(?: (?:that|on that) day)?",
     rf"(?:(?:us din|kal|tab) )?{_NONE_IN_HINDI} ho (?:payega|paega|paayega|sakta|sakega|paunga)",
     rf"(?:{_ME} )?(?:busy (?:(?:on )?that day|then)|(?:us din|tab) (?:busy|bahar) {_BE})",
-    rf"(?:(?:kal|us din|tab) )?(?:shaadi|shadi|exams?|function|duty) {_BE}(?: (?:kal|us din))?",
+    rf"(?:(?:kal|us din|tab|aaj|parso) )?(?:(?:meri|mera|ghar me|ghar mein) )?"
+    r"(?:shaadi|shadi|exams?|function|duty|match|puja|pooja|interview|paper"
+    rf"|party|sagai|mundan|operation|surgery|viva|flight) {_BE}(?: (?:kal|us din))?",
     rf"not this week|(?:is|iss|इस) (?:hafte|week|हफ्ते) {_NONE_IN_HINDI}",
     r"at work|(?:there is |theres )?(?:nobody|no one|noone) (?:is )?(?:at )?(?:home|there)",
     rf"(?:{_ME} )?(?:{_NOW} )?{_HOME_IN_HINDI} (?:{_NOW} )?(?:(?:koi|कोई) )?(?:{_NONE_IN_HINDI}"
@@ -314,6 +329,14 @@ _BYE = frozenset({"bye", "bye bye", "byee", "goodbye", "good night", "gn", "tata
 _ONLY_A_SIGN = re.compile(r"[?!.\u2026\s\U0001f64f\U0001f3fb-\U0001f3ff]+")
 
 
+_CALL_ME_THEN = re.compile(
+    rf"(?:(?:{_SOFTLY}|mujhe|muje|aap|ap|ek baar|pehle|phir|fir) )*(?:[^ ]+ ){{1,4}}?"
+    r"(?:(?:ko|me|mein|hi|ek baar|phir se|wapas) )*(?:call|phone|fone|fon)"
+    r" (?:kar ?na|karo|kr ?na|kro|kar lena|kr lena|kar dena|kariye|kariyega|kijiye|kijiyega|karein"
+    rf"|kar lijiye)(?: (?:mujhe|muje|please|plz|pls|{_SOFTLY}))*"
+)
+
+
 def aside(text: str) -> Aside | None:
     folded = fold(text)
     said = split_words(folded.replace("'", ""))
@@ -332,6 +355,9 @@ def aside(text: str) -> Aside | None:
         return Aside.NO_CASH
     if says_who_ordered(sentence):
         return Aside.ORDERED
+    if _CALL_ME_THEN.fullmatch(sentence) and any(meaning_of(w) in TIME_WORDS for w in said):
+        # "Kal subah call karna": they want to talk then, and name no day for the parcel.
+        return Aside.NOT_NOW
     # "Haan, ghar pe hu" is a yes.
     if _AGREES.isdisjoint(said) and (
         _HEARD.fullmatch(sentence) or _says_only(said, _HURRY, _BESIDE_HURRY)
@@ -349,5 +375,7 @@ def _asks_for_time(sentence: str) -> bool:
         sentence = " ".join(phrase.sub(word, sentence).split())
     said = set(sentence.split())
     if said & _I_TELL or (said & _MAY_TELL and said & _WILL):
+        # "Friday ko subah hi bata dunga": in any spelling of a day, the day is that of the answer.
+        said -= {word for word in said if meaning_of(word) in TIME_WORDS} | _WITH_A_DAY
         return said <= _WAIT | _I_TELL | _MAY_TELL | _BESIDE | _WHEN
     return bool(said & (_WAIT | _LATER)) and said <= _WAIT | _MAY_TELL | _BESIDE
