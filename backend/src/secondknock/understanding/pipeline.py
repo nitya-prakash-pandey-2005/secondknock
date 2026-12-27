@@ -6,6 +6,7 @@ stands, and that already asks the customer to be clearer.
 """
 
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
@@ -185,7 +186,26 @@ def _second_look(
 ) -> Understanding:
     today = today or SystemClock().now().date()
     read = look_again(text, rules, today, question, expecting_address)
+    read = _with_what_they_keep(text, read, what_we_showed(question))
     return _with_the_cash(text, read, what_we_showed(question))
+
+
+_KEEPS_IT = re.compile(
+    r"(?<!dont think )(?<!don t think )(?<!\S)"
+    r"(?:i|we) ?(?:will|ll|would like to|want to) (?:just )?keep"
+    r" (?:it|this|the (?:parcel|order|item|product))(?!\S)"
+)
+
+
+def _with_what_they_keep(text: str, read: Understanding, shown: Shown | None) -> Understanding:
+    """ "Changed my mind, I'll keep it", after "Shall we send it back?". A return cannot be undone,
+    so it needs a message that does not speak against it."""
+    if shown is None or WriteOp.RTO not in shown.ops or Intent.CANCEL not in read.intents:
+        return read
+    if not _KEEPS_IT.search(" ".join(split_words(fold(text).replace("'", " ")))):
+        return read
+    keeps = read.intents - {Intent.CANCEL, Intent.CONFIRM, Intent.UNKNOWN} | {Intent.DENY}
+    return replace(read, intents=keeps, needs_clarification=False)
 
 
 # Beside these the rest of the message counts more than how they pay.

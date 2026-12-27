@@ -68,7 +68,7 @@ def _phrase_list(text: str) -> Iterator[tuple[str, ...]]:
         yield tuple(split_words(fold(phrase)))
 
 
-_HINDI_SIDES = """paas pass pas samne saamne samney saamney piche peeche pichhe peechhe pichey
+_HINDI_SIDES = """paas pass pas samne saamne saame samney saamney piche peeche pichhe peechhe pichey
     bagal bagl baju baaju upar uper oopar niche neeche aage nazdeek najdik nazdik karib kareeb
     opposite पास सामने पीछे बगल बाजू ऊपर नीचे आगे नजदीक करीब"""
 _TAMIL_SIDES = """arugil aruge arugila arukil pakkathula pakkathil pakathula pakkathile pakkathla
@@ -127,7 +127,8 @@ _LIVES = _folded(
 _NEVER_A_PLACE = _LIVES | _folded(
     """add put write use instead likh likho likhna likhiye likhlo urgent emergency important
     kku nu nnu kondu maathunga mathunga maatunga maathu mathidunga maathidunga
-    க்கு னு கொண்டு மாத்துங்க மாத்துங்கள் மாற்றுங்கள் மாத்தணும்"""
+    க்கு னு கொண்டு மாத்துங்க மாத்துங்கள் மாற்றுங்கள் மாத்தணும்
+    matlab yaani मतलब यानी यानि adhavadhu athavathu அதாவது யானி தப்பா எழுதிட்டேன்"""
 )
 # In a sentence these stand right behind an address: "Andheri East pe bhej do".
 _BEHIND_A_PLACE = _folded(
