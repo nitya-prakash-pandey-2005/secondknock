@@ -10,7 +10,7 @@ _HINDI = """0:shunya shuny sunya zero|1:ek|2:do|3:teen|4:chaar|5:paanch
 |6:chhe chhah chhai छः|7:saat|8:aath|9:nau|10:das dus|11:gyarah|12:baarah"""
 _TAMIL = """0:poojyam zero saibar saiber|1:onnu ondru onru oru|2:rendu irandu|3:moonu moondru
 |4:naalu naangu|5:anju ainthu aindhu|6:aaru|7:ezhu|8:ettu|9:ombodhu onbadhu ombadhu
-|10:pathu paththu|11:padhinonnu padhinondru padhinoru|12:pannendu pannirendu pannirandu"""
+|10:pathu paththu|11:padhinonnu padhinondru|12:pannendu pannirendu pannirandu"""
 
 
 def _numbers(table: str) -> dict[str, int]:
@@ -24,10 +24,6 @@ def _numbers(table: str) -> dict[str, int]:
 _BY_WORD = {word: number for number, word in enumerate(_ENGLISH.split())}
 _BY_HINDI = {hindi_key(word): number for word, number in _numbers(_HINDI).items()}
 _BY_TAMIL = {tamil_key(word): number for word, number in _numbers(_TAMIL).items()}
-# "Aararai mani" is half past six.
-_HALF_PAST_IN_TAMIL = {
-    f"{key[:-1]}{half}": number for key, number in _BY_TAMIL.items() for half in ("arai", "ara")
-}
 
 
 def number_of(word: str) -> int | None:
@@ -55,7 +51,7 @@ def hours_in_digits(folded: str) -> str:
         if words[i].group() not in _HOUR_WORDS:
             continue
         last = words[i - 1]
-        hour = number_of(last.group()) or _HALF_PAST_IN_TAMIL.get(tamil_key(last.group()))
+        hour = number_of(last.group())
         if not hour:
             continue
         start, spelled = last.start(), str(hour)
@@ -82,13 +78,6 @@ _TENS_OF_A_MONTH_IN_TAMIL = {tamil_key("irubathi"): 20, tamil_key("muppathi"): 3
 _LARGE_BY_HINDI = {hindi_key(word): number for word, number in _numbers(_LARGE_HINDI).items()}
 _LARGE_BY_TAMIL = {tamil_key(word): number for word, number in _numbers(_LARGE_TAMIL).items()}
 _BY_ORDINAL = {word: number for number, word in enumerate(_ORDINALS.split(), 1)}
-# "ஆறாம் தேதி" and "aaravadhu thethi". The last "u" of the number gives way to the ending.
-_BY_TAMIL_ORDINAL = {
-    f"{key[:-1]}{ending}": number
-    for key, number in (_BY_TAMIL | _LARGE_BY_TAMIL).items()
-    if key.endswith("u")
-    for ending in ("am", "avatu")
-}
 _A_DATE_WORD = re.compile(DATE_WORD)
 _LONGEST_MONTH = 31
 
@@ -101,7 +90,6 @@ def _day_number(word: str) -> int | None:
         or (int(_LARGE[word]) if word in _LARGE else None)
         or _LARGE_BY_HINDI.get(hindi_key(word))
         or _LARGE_BY_TAMIL.get(tamil_key(word))
-        or _BY_TAMIL_ORDINAL.get(tamil_key(word))
     )
 
 

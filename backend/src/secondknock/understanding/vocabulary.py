@@ -311,8 +311,6 @@ illa: illa illai ille இல்லை இல்ல இல்லீங்க
 venam: venam vendam venaam vendaam venda வேண்டாம் வேணாம் வேண்டா
 maaten: maaten maatten matten maattom maatom mudiyadhu mudiyathu mudiyaadhu மாட்டேன் மாட்டோம்
 maaten: முடியாது முடியலை முடியல
-maaten: மாட்டாங்க மாட்டாங்கள் மாட்டார் மாட்டார்கள் maattaanga maattanga mattaanga mattanga matanga
-maaten: maataanga
 want: venum vendum venu வேண்டும் வேணும்
 why: yen edhukku ஏன் எதுக்கு
 who: யார்
@@ -394,7 +392,7 @@ message: மெசேஜ்* செய்தி* மெசேஜு* குற�
 stop: niruthu nirutthu niruthunga niruthungal niruththu niruthavum nirutthunga நிறுத்து
 stop: நிறுத்துங்கள்
 stop: நிறுத்துங்க நிறுத்தவும் நிறுத்திடு நிறுத்திடுங்க நிறுத்திவிடுங்கள் ஸ்டாப்
-parcel: பார்சல்* டெலிவரி* டெலிவர்* பொருள்*
+parcel: பார்சல்* டெலிவரி* பொருள்*
 cancel: raththu rathu ரத்து* கேன்சல்* கான்சல்* கேன்சல
 back: thiruppi thirupi tirupi tiruppi thiruppii thirippi திருப்பி திரும்பி
 backagain: திரும்ப*
@@ -516,7 +514,6 @@ unavailable: nobody at home | nobody is home | nobody will be home | iruka maate
 unavailable: இருக்க maaten | out of station | out of town | out of city | koi nahi hoga
 unavailable: available nahi
 unavailable: home koi nahi | home par koi nahi | home pe koi nahi | home yaarum illa
-unavailable: home पर ताला | home पे ताला | home में ताला
 unavailable: home yaarum irukka maaten | home पर koi nahi | not be home | not be at home
 unavailable: not be available | not be there | not free | nahi hoga | nahi available
 unavailable: phone band | call band | not reachable

@@ -73,7 +73,6 @@ from secondknock.understanding.families import (
     Family,
     time_by_sound,
 )
-from secondknock.understanding.indic_forms import without_who_is_in
 from secondknock.understanding.phrasing import talk_on_the_phone
 from secondknock.understanding.rules import never_refused, wants_it_after_all
 from secondknock.understanding.stories import (
@@ -90,7 +89,6 @@ from secondknock.understanding.words import (
     fold,
     folded_set,
     is_time_word,
-    meaning_of,
     sentences,
     typed_sentences,
     word_set,
@@ -381,8 +379,7 @@ def _plainly(clause: Clause, tamil: bool) -> list[str]:
             continue
         tag = everyday_tag(said, tamil)
         tags = {"bring": "send", "be": "available", "take": "take", "fine": "fine", "not": "nahi"}
-        # "மதியத்துக்கு மாத்துங்க" asks for the afternoon.
-        tags |= {"go": "karo", "change": "karo", "dont": "mat"}
+        tags["go"] = "karo"
         plain.append(time_by_sound(said, tamil) or tags.get(tag or "", word))
     return plain
 
@@ -468,7 +465,7 @@ def _settle[Value: (date, Slot)](
 
 def _wishes(text: str, read: Understanding) -> set[Intent]:
     found: set[Intent] = set()
-    parts = typed_sentences(without_who_is_in(talk_on_the_phone(fold(text))))
+    parts = typed_sentences(talk_on_the_phone(fold(text)))
     whole = Typed(tuple(word for part in parts for word in part.words))
     talks_of_cash = CASH.is_in(whole.words)
     for part in parts:
@@ -666,7 +663,7 @@ def _is_about_something_else(text: str) -> bool:
         return False
     if OCCASIONS.is_in(words) and _asks_in_tamil(words[-1]):
         return not OUR_BUSINESS.is_in(words)
-    if _names_another_thing(words) and not OUR_PARCEL.is_in(words):
+    if OTHER_THINGS.is_in(words) and not OUR_PARCEL.is_in(words):
         # "Mujhe loan chahiye" and "book me a cab" ask for it without a question.
         asks = asks or _asks_in_tamil(words[-1])
         asks = asks or WANT.is_in(words) or ACT.is_in(words) or SEND.is_in(words)
@@ -680,12 +677,7 @@ def _asks_for_another_thing(text: str) -> bool:
     if SEND.is_in(words) and any(is_time_word(word) for part in parts for word in part.meanings):
         # "I was at a wedding, send it the day after tomorrow"
         return False
-    return _names_another_thing(words) and _is_about_something_else(text)
-
-
-def _names_another_thing(words: Sequence[str]) -> bool:
-    """ "மாலை" is the evening. It has the sounds of "மழை", the rain."""
-    return OTHER_THINGS.is_in([word for word in words if meaning_of(word) not in TIME_WORDS])
+    return OTHER_THINGS.is_in(words) and _is_about_something_else(text)
 
 
 def _asks_in_tamil(last: str) -> bool:
