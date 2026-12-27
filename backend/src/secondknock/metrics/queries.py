@@ -19,10 +19,11 @@ part of the same group and can never pass 1.
     calls                voice calls that rang, and those that the customer answered
     disputed             the customer says that nobody came. It is their word and no proof
     first message        minutes from the failed attempt to our first message
+    within 30 minutes    the share of these times that kept what the client asked for
     time to resolve      minutes from the failed attempt to the first confirmation that resolves
 
-The two times leave out the demo's simulated customers whose failure came with the courier's
-sandbox: the sandbox made its time up, so the time since then says nothing about us.
+The two times and the share leave out the demo's simulated customers whose failure came with the
+courier's sandbox: the sandbox made its time up, so the time since then says nothing about us.
 
 The reason is the one of the failed attempt: the customer may change the topic, the event stays.
 """
@@ -42,6 +43,9 @@ from secondknock.db.models import Call, LlmCall, SpeechCall, Tenant
 from secondknock.metrics.groups import contacted, results
 from secondknock.metrics.period import Period
 from secondknock.metrics.rates import HOSTING_INR_PER_DAY, MESSAGE_INR
+
+# "Within 30 minutes of the failed attempt, the customer gets a WhatsApp", says the client.
+IN_TIME_MINUTES = 30
 
 
 class CostParts(BaseModel):
@@ -89,6 +93,7 @@ class Metrics(BaseModel):
     calls_answered: int
     disputed: int
     median_minutes_to_first_message: float | None
+    within_30_minutes_rate: float | None
     median_minutes_to_resolve: float | None
     cost_per_rescue_inr: float | None
     cost_parts: CostParts
@@ -117,6 +122,7 @@ async def read_metrics(
     booked = func.count().filter(found.c.booked)
     disputed = func.count().filter(group.c.disputed)
     day = func.date(func.timezone(IST.key, group.c.contacted_at))
+    first_message = _minutes(group.c.attempted_at, group.c.contacted_at)
     totals = select(
         everyone.label("contacted"),
         # Whoever agreed has answered, also if we lost the message.
@@ -128,8 +134,11 @@ async def read_metrics(
         func.count()
         .filter(found.c.fixed, found.c.has_slot.is_(False), found.c.returned.is_(False))
         .label("fixed"),
-        _median_minutes(group.c.attempted_at, group.c.contacted_at).label("to_first_message"),
-        _median_minutes(group.c.attempted_at, found.c.resolved_at).label("to_resolve"),
+        _median(first_message).label("to_first_message"),
+        func.avg(
+            case((first_message <= IN_TIME_MINUTES, 1), (first_message > IN_TIME_MINUTES, 0))
+        ).label("in_time"),
+        _median(_minutes(group.c.attempted_at, found.c.resolved_at)).label("to_resolve"),
         func.coalesce(func.sum(group.c.sent), 0).label("sent"),
         func.coalesce(func.sum(costs.c.cost), 0).label("llm"),
         func.count(voice.c.conversation_id).label("calls"),
@@ -187,6 +196,7 @@ async def read_metrics(
         calls_answered=total.calls_answered,
         disputed=total.disputed,
         median_minutes_to_first_message=_rounded(total.to_first_message, 1),
+        within_30_minutes_rate=_rounded(total.in_time, 4),
         median_minutes_to_resolve=_rounded(total.to_resolve, 1),
         cost_per_rescue_inr=(
             _rounded(sum(parts.values()) / total.booked, 4) if total.booked else None
@@ -235,12 +245,16 @@ def _calls(tenant_id: uuid.UUID) -> CTE:
     )
 
 
-def _median_minutes(start: ColumnElement[Any], end: ColumnElement[Any]) -> ColumnElement[Any]:
-    """Without a start or an end the row gives null, which a median leaves out. The courier's
-    clock can be a little ahead of ours, and that must not give a negative time."""
+def _minutes(start: ColumnElement[Any], end: ColumnElement[Any]) -> ColumnElement[Any]:
+    """Without a start or an end the row gives null, which a median and a share leave out. The
+    courier's clock can be a little ahead of ours, and that must not give a negative time."""
     minutes = func.greatest(extract("epoch", end - start), 0) / 60
     known = and_(start.is_not(None), end.is_not(None))
-    return func.percentile_cont(0.5).within_group(case((known, minutes)))
+    return case((known, minutes))
+
+
+def _median(minutes: ColumnElement[Any]) -> ColumnElement[Any]:
+    return func.percentile_cont(0.5).within_group(minutes)
 
 
 async def _share_of_hosting(

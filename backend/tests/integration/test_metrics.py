@@ -23,6 +23,7 @@ D belongs to a second brand. Its last message was written by a person.
     rescue booked        2: A and I, so the rate is 2/6. No return came after them
     fixed without slot   1: C. I was also fixed, but it has a slot
     first message        0, 10, 20, 30, 40 minutes, so the median is 20. D is unknown
+    within 30 minutes    4 of these 5
     time to resolve      50 (A), 60 (I), 120 (B), so the median is 60. D is unknown
     LLM                  0.40 + 0.60 = 1.00
     messages             10 x 0.115 = 1.15
@@ -60,6 +61,7 @@ NOTHING: dict[str, Any] = {
     "calls_answered": 0,
     "disputed": 0,
     "median_minutes_to_first_message": None,
+    "within_30_minutes_rate": None,
     "median_minutes_to_resolve": None,
     "cost_per_rescue_inr": None,
     "cost_parts": {"llm": None, "messages": None, "voice": None, "hosting": None},
@@ -203,6 +205,8 @@ async def test_the_numbers_of_the_table(team: Team) -> None:
         "calls_answered": 0,
         "disputed": 2,
         "median_minutes_to_first_message": 20,
+        # 0, 10, 20, 30 and 40 minutes. Exactly 30 is still in time.
+        "within_30_minutes_rate": 0.8,
         "median_minutes_to_resolve": 60,
         "cost_per_rescue_inr": 51.075,
         "cost_parts": {"llm": 1.0, "messages": 1.15, "voice": 0.0, "hosting": 100.0},
@@ -304,6 +308,7 @@ async def test_without_the_scripted_customers(team: Team) -> None:
     assert (numbers["contacted"], numbers["rescue_booked"]) == (5, 2)
     assert numbers["rescue_booked_rate"] == 0.4
     assert numbers["median_minutes_to_first_message"] == 25
+    assert numbers["within_30_minutes_rate"] == 0.75
     parts = {"llm": 1.0, "messages": 1.035, "voice": 0.0, "hosting": 83.3333}
     assert numbers["cost_parts"] == parts
     assert numbers["cost_per_rescue_inr"] == 42.6842
@@ -317,6 +322,7 @@ async def test_only_the_scripted_customers(team: Team) -> None:
         "contacted": 1,
         "rescue_booked_rate": 0.0,
         "median_minutes_to_first_message": 0.0,
+        "within_30_minutes_rate": 1.0,
         "cost_parts": {"llm": 0.0, "messages": 0.115, "voice": 0.0, "hosting": 16.6667},
         "answered": 1,
         "agreed": 1,
@@ -335,6 +341,7 @@ async def test_a_time_that_the_sandbox_made_up_is_not_measured(team: Team) -> No
     numbers = await ask(team)
     assert (numbers["contacted"], numbers["resolved"], numbers["rescue_booked"]) == (1, 1, 1)
     assert numbers["median_minutes_to_first_message"] is None
+    assert numbers["within_30_minutes_rate"] is None
     assert numbers["median_minutes_to_resolve"] is None
 
     real = await contact(team, at(20, "10:02"), failed=at(20, "10:00"))
@@ -342,6 +349,7 @@ async def test_a_time_that_the_sandbox_made_up_is_not_measured(team: Team) -> No
     numbers = await ask(team)
     assert (numbers["contacted"], numbers["rescue_booked"]) == (2, 2)
     assert numbers["median_minutes_to_first_message"] == 2
+    assert numbers["within_30_minutes_rate"] == 1
     assert numbers["median_minutes_to_resolve"] == 12
 
 

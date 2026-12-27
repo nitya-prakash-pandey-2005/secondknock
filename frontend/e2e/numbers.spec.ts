@@ -13,6 +13,7 @@ test.describe("metrics", () => {
     await expect(main).toContainText("From the failed delivery to the courier's confirmation.");
     await expect(main.getByText("Includes simulated customers")).toBeVisible();
     await expect(main.getByText("24 sec")).toBeVisible();
+    await expect(main).toContainText("Half of the cases were faster, and 96% took 30 minutes or less.");
     await expect(main.getByText("2 h 15 min")).toBeVisible();
     await expect(main.getByText("₹1.40")).toBeVisible();
     await expect(main.getByRole("list", { name: /Rescues by reason/ })).toContainText("12 of 21 booked");

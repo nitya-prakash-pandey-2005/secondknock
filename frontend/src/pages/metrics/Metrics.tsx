@@ -103,13 +103,16 @@ function Rescue({ numbers }: { numbers: Numbers }) {
   );
 }
 
+/** The client asked for the first message within 30 minutes. */
+const inTime = (share: number | null) => (share === null ? "" : `, and ${percent(share)} took 30 minutes or less`);
+
 const factsOf = (m: Numbers): Fact[] => [
   {
     label: "Time until contacted",
     icon: Zap,
     hue: "sun",
     value: show(m.median_minutes_to_first_message, duration),
-    note: "From the failed delivery to our message. Half of the cases were faster.",
+    note: `From the failed delivery to our message. Half of the cases were faster${inTime(m.within_30_minutes_rate)}.`,
   },
   {
     label: "Time to resolve",

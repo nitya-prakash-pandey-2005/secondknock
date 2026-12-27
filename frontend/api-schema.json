@@ -1234,6 +1234,17 @@
             ],
             "title": "Median Minutes To First Message"
           },
+          "within_30_minutes_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within 30 Minutes Rate"
+          },
           "median_minutes_to_resolve": {
             "anyOf": [
               {
@@ -1298,6 +1309,7 @@
           "calls_answered",
           "disputed",
           "median_minutes_to_first_message",
+          "within_30_minutes_rate",
           "median_minutes_to_resolve",
           "cost_per_rescue_inr",
           "cost_parts",

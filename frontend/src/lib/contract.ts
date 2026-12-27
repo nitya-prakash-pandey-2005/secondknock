@@ -260,6 +260,8 @@ export interface Metrics {
   /** The customer says that nobody came. It is their word, and no proof. */
   disputed: number;
   median_minutes_to_first_message: number | null;
+  /** The share of first messages that went out within 30 minutes, between 0 and 1. */
+  within_30_minutes_rate: number | null;
   median_minutes_to_resolve: number | null;
   cost_per_rescue_inr: number | null;
   cost_parts: { llm: number | null; messages: number | null; voice: number | null; hosting: number | null };
