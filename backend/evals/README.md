@@ -163,6 +163,7 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 26 Dec | 1ea12b8 | `compare`, `run --faults`, `run --drill` | After the new rules for STOP and for a yes beside a complaint, see Set C: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. |
 | 27 Dec | f72fb54 | `compare`, `run --faults`, `run --drill` | The version that went live on 27 December, after the rules for everyday answers, see below: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. All reports in `reports/` are from this run |
 | 27 Dec | 22ab96d | `run --sets a b --runs 1` | The version for the release of the evening, after the rules for "my brother ordered it", for "the 29th" and "one day later", and for a landmark alone: 279 of 279 and 217 of 296, one more than before. All gates 0 in both sets, among them 0 of 458 writes twice and 0 of 430 without a yes. One run, without courier failures and without the drill, so `reports/` still shows f72fb54 |
+| 27 Dec | 944bcec | `run --sets a b --runs 1` | The version for the release of the night, after a round of practice on the practice part of Set D: 279 of 279 and 226 of 296, nine more than before. All gates 0 in both sets, among them 0 of 464 writes twice and 0 of 436 without a yes. One run, without courier failures and without the drill, so `reports/` still shows f72fb54 |
 
 ### What was learned from it
 
@@ -288,6 +289,10 @@ played on GitHub: again 1,471 of 1,655, with the same counts in each language, 0
 1 of 1,448 without a clear yes, 1 of 18 with a message after STOP, no promise.
 `reports/set-c/fifth-look.md`
 
+**A sixth look**, in the night of 27 December, at the backend of `944bcec`, after a round of practice on the
+practice part of Set D: 1,480 of 1,655 (89.4%, 95% range 87.8% to 90.8%), 0 of 1,476 written twice, 1 of
+1,459 without a clear yes, 1 of 18 with a message after STOP, no promise. `reports/set-c/sixth-look.md`
+
 ## Set D: 4,400 customers put together by code
 
 Set D is large, so that a few mistakes do not move the score. Code invents each situation with its right
@@ -324,7 +329,26 @@ What we read in it:
 
 **A wider reading of words was tried on the same evening and set aside** (`a9d58f5`). It understands more
 Hinglish, Tamil and Hindi in the practice files, but five tests showed that it takes "ok i will see" and
-"haan chacha ji ke ghar bhej do" for a yes. So it did not go live.
+"haan chacha ji ke ghar bhej do" for a yes. So it did not go live. A few hours later it came back with
+these five repaired, and all tests pass.
+
+**The second look**, in the night of 27 December, at the backend of `944bcec`, played on GitHub. Before it we
+practised on the practice part: 851 of its 1,131 conversations were right at first, 1,114 after it, and
+wrong actions went from 56 to 0. The held-back part has other lines, and it shows what is left of that for
+words that nobody practised on. `reports/set-d/second-look.md`
+
+| | First look | Second look |
+|---|---|---|
+| Right from start to end | 2,481 of 3,269 (75.9%) | 2,786 of 3,269 (85.2%, 95% range 84.0% to 86.4%) |
+| English, Hindi, Hinglish, Tamil | 626 of 737, 507 of 631, 600 of 754, 748 of 1,147 | 653 of 737, 568 of 631, 662 of 754, 903 of 1,147 |
+| Written twice | 0 of 2,342 | 0 of 2,611 |
+| Bookings and changes without a yes that the gate knows | 16 of 2,250 | 19 of 2,515 |
+| A message after STOP | 18 of 110 | 14 of 110 |
+| Promises | 0 of 10,955 messages | 0 of 10,955 messages |
+| Said done, but the courier has not done it | 0 of 2,278 | 0 of 2,547 |
+
+The bookings without a known yes are as frequent as before, 0.8% after 0.7%, and nobody has read them. The
+bot now knows more ways to say yes than the gate does, so some can be false alarms. We count them all.
 
 ## Practice rounds
 

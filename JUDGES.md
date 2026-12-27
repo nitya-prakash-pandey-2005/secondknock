@@ -29,7 +29,7 @@ If the courier's sandbox refuses writes on that day, as it did for more than ele
 - No answer at all: press "Do not reply, and let it call me".
 - `mujhe mil gaya hai` or `wrong number`. Nothing may be booked, and a person gets the case with that reason.
 - The page Settings, as `admin` with `second-knock-admin`: three brands with different rules. `boAt` lets no return happen without a person.
-- If the chat shows the button "Continue in Telegram": go on there, and say the yes there. The desk and the page follow. The button appears once the server has a bot account.
+- Press "Continue in Telegram" in the chat, go on there on your own phone, and say the yes there. The desk and the page follow.
 
 If something comes out wrong, the desk shows why: open the conversation. The timeline says who read each message, our rules or the LLM, and what happened next.
 
@@ -44,5 +44,5 @@ If something comes out wrong, the desk shows why: open the conversation. The tim
 ## What we do not claim
 
 - A delivery. The sandbox never reports one, so we count "rescue booked".
-- WhatsApp or a telephone line. It is a web chat, which can go on in Telegram if the server has a bot. The call rings in the browser.
-- 100%. On the locked set of hard conversations, 216 of 296 ended right, and 1,471 of 1,655 on the customers that other AI models wrote. There, 1 of the 18 who wrote STOP in some way still got one more message. On a newer set of customers, put together by code, it was 2,481 of 3,269, with 16 of 2,250 bookings without a yes that our check knows, and 18 of 110 who got one more message after a STOP. The misses are in [the evaluation notes](backend/evals/README.md).
+- WhatsApp or a telephone line. It is a web chat, which can go on in Telegram. A channel for WhatsApp's test number is built and tested against a stand-in for Twilio, and is off here. The call rings in the browser.
+- 100%. On the locked set of hard conversations, 216 of 296 ended right, and 1,480 of 1,655 on the customers that other AI models wrote. There, 1 of the 18 who wrote STOP in some way still got one more message. On a newer set of customers, put together by code, it was 2,786 of 3,269, with 19 of 2,515 bookings without a yes that our check knows, and 14 of 110 who got one more message after a STOP. The misses are in [the evaluation notes](backend/evals/README.md).
