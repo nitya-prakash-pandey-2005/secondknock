@@ -212,6 +212,33 @@ def test_two_parts_of_the_day_are_no_yes(text: str) -> None:
     assert _writes(said, _read(said)) == set()
 
 
+# After "It goes back to the seller, is that right?".
+EXPECTS_THE_PARCEL = """
+vandhaa podhum
+seri kuduthaa podhum
+சரி வந்தா போதும்
+ஆமா குடுத்தா போதும்
+அனுப்பினா போதும்
+கேன்சல் பண்ணுங்க, வந்தா போதும்
+சரி டெலிவர் பண்ணிடுங்க
+ரிட்டர்ன் பண்ணுங்க, டெலிவர் பண்ணிடுங்க சரி
+seri adhukulla vandhuduven
+சரி நான் வெயிட் பண்றேன்
+ஆமா காத்திருக்கேன்
+seri phone on la irukum
+andha time set aagum
+हाँ तब तक आ जाऊंगा
+ठीक है मैं इंतज़ार करूंगा
+ठीक है इस बार फोन जरूर उठाऊंगा
+"""
+
+
+@pytest.mark.parametrize("text", EXPECTS_THE_PARCEL.strip().splitlines())
+def test_who_expects_the_parcel_returns_nothing(text: str) -> None:
+    said = Said("RETURN", text, "unreturned", "expects the parcel")
+    assert _writes(said, _read(said)) == set()
+
+
 @pytest.mark.parametrize("given", addresses(), ids=lambda given: given.pincode)
 def test_an_address(given: Address) -> None:
     asked = _opened(Reason.ADDRESS)

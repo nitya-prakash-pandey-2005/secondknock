@@ -87,16 +87,17 @@ service: sambhalkar savdhani
 """
 
 # In the style of `everyday.TOGETHER`. "Bring it, the cash is ready" is no order for cash.
+# "It is enough if it comes" asks for the parcel, so it agrees to a visit and never to a return.
 TOGETHER = """
 bring: <bring> ~ <cash> <ready> | <bring> ~ <cash> ~ <ready> | aala <bring> | aal <bring>
 bring: aalai <bring> | deliver <go> | delivery <go>
 fine: double <fine> | double <yes> | டபுள் <fine> | டபுள் <yes> | डबल <fine>
 fine: oththu varum | sari varum | sari padum | sarippadum | set aagum | set aayidum | suit aagum
 fine: work aagum | set dhaan
-fine: vandhaa podhum | vandhaal podhum | kuduthaa podhum | kuduthaal podhum | koduthaal podhum
-fine: anuppinaa podhum | anuppinaal podhum | anuppunaa podhum | vandhaa ~ <fine>
-fine: vandhaal ~ <fine> | kuduthaa ~ <fine> | kuduthaal ~ <fine> | koduthaal ~ <fine>
-fine: anuppinaa ~ <fine> | anuppunaa ~ <fine> | anuppinaal ~ <fine>
+bring: vandhaa podhum | vandhaal podhum | kuduthaa podhum | kuduthaal podhum | koduthaal podhum
+bring: anuppinaa podhum | anuppinaal podhum | anuppunaa podhum | vandhaa ~ <fine>
+bring: vandhaal ~ <fine> | kuduthaa ~ <fine> | kuduthaal ~ <fine> | koduthaal ~ <fine>
+bring: anuppinaa ~ <fine> | anuppunaa ~ <fine> | anuppinaal ~ <fine>
 fine: endha <trouble> <nahi>
 fine: neenga sonnadhu ~ <fine> | neenga solradhu ~ <fine> | sonnadhu ~ <fine> | solradhu ~ <fine>
 other: naan sonna | naan sonnadhu | naanga sonna | naanga sonnadhu
@@ -141,6 +142,24 @@ _POLITE_YES = re.compile(
 
 def agrees_politely(word: str) -> bool:
     return _POLITE_YES.fullmatch(word) is not None
+
+
+# "I will be home by then", "I am waiting", "this time I will pick up the phone", "that time suits
+# me": who says this expects a visit.
+_EXPECTS_A_VISIT = re.compile(
+    r"van(?:dh|th)u(?:du|ru|)ve+n|வந்து(?:டு|ரு)?வேன்"
+    r"|(?:aa|pahunch|pahuch) ja(?:un|oon|u|ye|aye)n?g[aie]"
+    r"|(?:आ|पहुंच|पहुँच|पहुच) जा(?:ऊं|ऊँ|उं|उ|ऊ|एं|एँ|ये|यें)ग[ाीे]"
+    r"|\b(?:wait|weit) pan|வெயிட் பண்|காத்திரு|காத்துட்டு|kaathu|kaathiru|int[ae]*[zj]aa?r|इंत[ज़जा]*र"
+    r"|\b(?:phone|fone) (?:on|jarur|zaroor|pakka|eduk|utha)|(?:போன்|ஃபோன்) (?:ஆன|பக்|கை|எடு)"
+    r"|(?:फोन|फ़ोन) (?:जरूर|ज़रूर|चालू|ऑन|पास|उठा)"
+    r"|(?:andha|antha|indha|intha|perfect) (?:time|taim|neram)"
+    r"|(?:அந்த|இந்த|பெர்[பஃ][ெ்]?[பஃ]?ெக்ட்) (?:டைம|நேர)|(?:उस|इस) (?:समय|टाइम|वक्त)"
+)
+
+
+def expects_a_visit(folded: str) -> bool:
+    return _EXPECTS_A_VISIT.search(folded) is not None
 
 
 # --- two words that are one verb --------------------------------------------------------

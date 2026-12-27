@@ -18,7 +18,7 @@ from secondknock.contracts import Slot, TemplateRef, WriteOp
 from secondknock.understanding import everyday, indic_forms
 from secondknock.understanding.complaints import without_grumbling
 from secondknock.understanding.dates import nearest_date
-from secondknock.understanding.indic_forms import agrees_politely
+from secondknock.understanding.indic_forms import agrees_politely, expects_a_visit
 from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.sounds import hindi_key, is_shortened, tamil_key
 from secondknock.understanding.times import calendar_parts, is_calendar
@@ -751,6 +751,7 @@ def wants_the_opposite(text: str, shown: Shown) -> bool:
         everyday_tag(word, tamil) == "be" and _keys(word).isdisjoint(_WILL_BE_FINE)
         for word in words
     )
+    at_home = at_home or expects_a_visit(fold(text))
     waits = joined & {"bring", "want"} or tags & {"bring", "want", "cash"}
     return at_home or bool(waits) or _has_sound(words, _DELIVERY | _TO_TAKE)
 
