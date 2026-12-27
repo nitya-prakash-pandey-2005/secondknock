@@ -95,6 +95,7 @@ service: sambhalkar savdhani
 
 # In the style of `everyday.TOGETHER`. "Bring it, the cash is ready" is no order for cash.
 # "It is enough if it comes" asks for the parcel, so it agrees to a visit and never to a return.
+# "OK, take it away" agrees to a return, and "take it away to my home" wants the parcel.
 TOGETHER = """
 bring: <bring> ~ <cash> <ready> | <bring> ~ <cash> ~ <ready> | aala <bring> | aal <bring>
 bring: aalai <bring> | deliver <go> | delivery <go>
@@ -139,8 +140,10 @@ small: nu sonnen la | nu sonnenla | nu sonnene | nu solliten la | nu sollitten l
 thanks: kadavul aasirvaadham | kadavul aasirvadham | kadavul aaseervaadham | kadavul punniyam
 thanks: unga udhavikku nandri | udhavikku nandri | unga udhavikku thanks | udhavikku thanks
 thanks: jeete raho | jite raho | khush raho | khush rahiye | sukhi raho | bhagwan bhala kare
-perhaps: paarppom | paarpom | paarkkalaam
-turnback: eduthuttu ponga | eduthuttu poidunga | eduthukittu ponga | eduthuttu pongo
+seeyou: paarppom | paarpom | paarkkalaam
+turnback: <yes> eduthuttu ponga $ | <fine> eduthuttu ponga $ | <yes> eduthuttu poidunga $
+turnback: <fine> eduthuttu poidunga $ | <fine> <you> eduthuttu ponga $
+turnback: <yes> <you> eduthuttu ponga $
 turnback: <back> eduthuttu ponga | <back> eduthukittu ponga | <turnback> eduthukonga
 turnback: <turnback> eduthukkonga | <back> eduthuttu poidunga | <turnback> eduthuttu ponga
 """
@@ -268,12 +271,14 @@ _OTHER_N = re.compile(r"(?<![\w\u0b80-\u0bff])பன்னு(?=ங்க|டா
 # "Anuppuga" and "vetla" each lack a letter. "Amma vetla kudunga" must stay "at my mother's".
 _LACKS_AN_N = re.compile(r"(?<!\w)(anup+u|pan+u)ga(?!\w)")
 _LACKS_AN_E = re.compile(r"(?<!\w)vetla(?!\w)")
+# "Sari aana" and "aama le, aana" are "yes, but", and "aana" and "le aana" bring it in Hindi.
+_YES_BUT = re.compile(r"(?<!\w)(a+ma+m?|s[ae]ri)(?: ley?)?[ ,.]+a+na+(?!\w)")
 _WANTED = re.compile(r"(?<!\w)ven+um(?!\w)")
 
 
 def joined_verbs(folded: str) -> str:
     folded = _LACKS_AN_E.sub("veetla", _LACKS_AN_N.sub(r"\1nga", folded))
-    folded = _WANTED.sub("venum", folded)
+    folded = _YES_BUT.sub(r"\1 ஆனா", _WANTED.sub("venum", folded))
     folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded.replace("ஙக", "ங்க"))
     folded = _OTHER_N.sub("பண்ணு", folded)
     folded = _NEVER_GAVE_AN_ORDER.sub(

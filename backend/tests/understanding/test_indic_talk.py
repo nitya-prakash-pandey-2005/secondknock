@@ -257,6 +257,10 @@ panniralaamaa
 yosichu panniralaam
 paarppom
 சரி பார்ப்போம்
+நாளைக்கு சாயங்காலம் பார்ப்போம்
+aama le aana
+sari le, aana
+seri aana
 சரி நாளைக்கு பார்ப்போம்
 சரி நாளைக்கு காலைல பார்ப்போம்
 kadavul aasirvaadham
@@ -318,6 +322,9 @@ def test_no_wish_for_a_day(text: str) -> None:
 # After "It goes back to the seller, is that right?".
 EXPECTS_THE_PARCEL = """
 seri eduthuttu vaanga
+en veettukku eduthuttu ponga
+seri address ku eduthuttu ponga
+seri eduthuttu ponga en veettukku
 சரி எடுத்துட்டு போகாதீங்க
 vandhaa podhum
 seri kuduthaa podhum

@@ -457,6 +457,9 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
         case "perhaps":
             # "See you tomorrow evening" agrees. "Naalaikku paakkalaam" may put it off.
             return sum(map(_is_time, part.words)) > 1 or bool(message & {"go", "bring"})
+        case "seeyou":
+            # "OK, paarppom tomorrow evening" agrees. Without the "OK" it may be "let us see".
+            return sum(map(_is_time, part.words)) > 1 and bool(message & {"yes", "fine"})
         case "able":
             # "Aap bhej sakte hai" agrees, and "ho sakta hai" is only "maybe".
             return bool(tags & {"go", "bring", "take"})
