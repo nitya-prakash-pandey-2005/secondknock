@@ -19,6 +19,7 @@ import type {
   Role,
   Spoken,
   TelegramDoor,
+  WhatsAppDoor,
 } from "../../src/lib/contract";
 import { carryOut, choices, type Courier, story, whyNot } from "./acting";
 import { brands, conversations, metrics, nextDay, nextSeq, overviewOf, runs, settle, summaryOf } from "./data";
@@ -64,6 +65,7 @@ const ROUTES: [method: string, path: RegExp, part: Part, takes: string | null, g
   ["GET", /^\/api\/chat\/[^/]+$/, "chat", null, "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/messages$/, "chat", "NewMessage", "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/telegram$/, "chat", null, "TelegramDoor"],
+  ["POST", /^\/api\/chat\/[^/]+\/whatsapp$/, "chat", null, "WhatsAppDoor"],
   ["POST", /^\/api\/chat\/[^/]+\/call$/, "chat", null, "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/call\/answer$/, "chat", "AnswerCall", "CallStep"],
   ["POST", /^\/api\/chat\/[^/]+\/call\/turns$/, "chat", null, "CallStep"],
@@ -158,6 +160,7 @@ export class MockServer {
   /** The server has a key for the speech service. */
   hasCalls = false;
   hasTelegram = false;
+  hasWhatsApp = false;
   /** The sentences of a call come from our sound files, and not from the browser's voice. */
   isRecorded = false;
   /** What the speech service understands, one entry for each turn. An empty one is noise. */
@@ -530,7 +533,7 @@ export class MockServer {
     name: string,
     body: Record<string, unknown>,
     response: ServerResponse,
-  ): Chat | TelegramDoor {
+  ): Chat | TelegramDoor | WhatsAppDoor {
     if (name === "/api/chat") {
       response.statusCode = 201;
       // The same request again leads to the same chat, and makes no second shipment.
@@ -546,6 +549,7 @@ export class MockServer {
         call: null,
         can_call: this.hasCalls,
         telegram: this.hasTelegram ? "offered" : "off",
+        whatsapp: this.hasWhatsApp ? "offered" : "off",
       };
       this.say("bot", "Hello! This is an automated delivery assistant. Which day and time would suit you?");
       return this.chat;
@@ -557,6 +561,16 @@ export class MockServer {
     if (name.endsWith("/telegram")) {
       if (!this.hasTelegram) throw new Refusal(404, "no_telegram", "Telegram is not switched on here.");
       return { url: `https://t.me/test_bot?start=${randomBytes(24).toString("base64url")}` };
+    }
+    if (name.endsWith("/whatsapp")) {
+      // Without the settings the real server has no such address at all.
+      if (!this.hasWhatsApp) throw new Refusal(404, "not_found", "Not found.");
+      const to = "https://wa.me/15550100000?text=";
+      return {
+        join: "join two-words",
+        join_url: `${to}join%20two-words`,
+        url: `${to}connect%20${randomBytes(24).toString("base64url")}`,
+      };
     }
     if (chat.call && chat.call.state !== "ended") chat.call = { state: "ended", outcome: "typed" };
     this.hear(chat, String(body.text), String(body.client_message_id));

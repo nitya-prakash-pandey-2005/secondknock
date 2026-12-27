@@ -2447,6 +2447,9 @@
           },
           "telegram": {
             "$ref": "TelegramState"
+          },
+          "whatsapp": {
+            "$ref": "WhatsAppState"
           }
         },
         "required": [
@@ -2457,7 +2460,8 @@
           "courier",
           "call",
           "can_call",
-          "telegram"
+          "telegram",
+          "whatsapp"
         ],
         "title": "Chat",
         "type": "object"
@@ -2732,6 +2736,40 @@
         ],
         "title": "TelegramState",
         "type": "string"
+      },
+      "WhatsAppDoor": {
+        "description": "Two messages, in this order, and the conversation goes on in WhatsApp.",
+        "properties": {
+          "join": {
+            "title": "Join",
+            "type": "string"
+          },
+          "join_url": {
+            "title": "Join Url",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "join",
+          "join_url",
+          "url"
+        ],
+        "title": "WhatsAppDoor",
+        "type": "object"
+      },
+      "WhatsAppState": {
+        "description": "As in Telegram.",
+        "enum": [
+          "off",
+          "offered",
+          "connected"
+        ],
+        "title": "WhatsAppState",
+        "type": "string"
       }
     },
     "errors": {
@@ -2771,6 +2809,7 @@
       "person_promised",
       "taken_over",
       "telegram_connected",
+      "whatsapp_connected",
       "write_delayed",
       "write_dropped",
       "write_handed_over",

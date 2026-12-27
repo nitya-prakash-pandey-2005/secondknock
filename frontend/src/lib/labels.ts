@@ -242,6 +242,7 @@ export const EVENTS: Record<string, { title: string; tone?: Tone }> = {
   call_answered: { title: "Customer answered the call", tone: "info" },
   call_ended: { title: "Call ended" },
   telegram_connected: { title: "Customer went on in Telegram", tone: "info" },
+  whatsapp_connected: { title: "Customer went on in WhatsApp", tone: "info" },
   texts_deleted: { title: "Messages, name and address deleted" },
 };
 

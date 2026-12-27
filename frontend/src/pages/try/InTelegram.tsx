@@ -69,7 +69,7 @@ export function InTelegram({ chat }: { chat: Chat }) {
 }
 
 /** Dark on white in every theme, with the free edge that a camera needs. */
-function QrCode({ text, label }: { text: string; label: string }) {
+export function QrCode({ text, label }: { text: string; label: string }) {
   const { data, size } = encode(text, { ecc: "M", border: 4 });
   const path = data.flatMap((row, y) => row.map((isDark, x) => (isDark ? `M${x} ${y}h1v1h-1z` : ""))).join("");
   return (

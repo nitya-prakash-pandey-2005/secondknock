@@ -12,6 +12,7 @@ const chat = (seqs: number[], change: Partial<Chat> = {}): Chat => ({
   call: null,
   can_call: false,
   telegram: "off",
+  whatsapp: "off",
   ...change,
 });
 

@@ -82,10 +82,20 @@ export interface Chat {
   can_call: boolean;
   /** "connected": the customer reads our messages there too, and can answer there. */
   telegram: "off" | "offered" | "connected";
+  whatsapp: "off" | "offered" | "connected";
 }
 
 /** An address that opens our bot. It works once. */
 export interface TelegramDoor {
+  url: string;
+}
+
+/** Two messages that the customer sends in WhatsApp, in this order. */
+export interface WhatsAppDoor {
+  /** For Twilio, whose test number we use: the words, and an address that has them ready. */
+  join: string;
+  join_url: string;
+  /** For us. It works once. */
   url: string;
 }
 

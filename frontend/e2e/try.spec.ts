@@ -212,3 +212,25 @@ test("a visitor takes the conversation to Telegram", async ({ page, mock }) => {
   await expect(link).toHaveCount(0);
   await expectAccessible(page);
 });
+
+test("a visitor takes the conversation to WhatsApp", async ({ page, mock }) => {
+  mock.hasWhatsApp = true;
+  await start(page);
+  await page.getByRole("button", { name: "Continue in WhatsApp" }).click();
+  await expect(page.getByRole("img", { name: /QR code/ })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Write the join message" })).toHaveAttribute(
+    "href",
+    "https://wa.me/15550100000?text=join%20two-words",
+  );
+  const link = page.getByRole("link", { name: "Write the code" });
+  await expect(link).toHaveAttribute("href", /^https:\/\/wa\.me\/15550100000\?text=connect%20[\w-]{32}$/);
+  // The address does not hold the key to the chat on this page.
+  expect(await link.getAttribute("href")).not.toContain(mock.chat?.id);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+
+  if (mock.chat) mock.chat.whatsapp = "connected";
+  await expect(page.getByRole("heading", { name: "Connected to WhatsApp" })).toBeVisible({ timeout: 10_000 });
+  await expect(link).toHaveCount(0);
+  await expectAccessible(page);
+});
