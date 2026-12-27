@@ -68,8 +68,8 @@ export function InWhatsApp({ chat }: { chat: Chat }) {
       ) : (
         <>
           <p>
-            It is a test number of the company Twilio, and only invited phones get answers. New messages, also those
-            you write here, then pass through Twilio and WhatsApp.
+            It is a test number of the company Twilio, and only invited phones get answers. New messages, also those you
+            write here, then pass through Twilio and WhatsApp.
           </p>
           <Button size="sm" icon={MessageCircle} loading={isBusy} onClick={() => void ask()}>
             Continue in WhatsApp
