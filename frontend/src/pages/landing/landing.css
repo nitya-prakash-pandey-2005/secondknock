@@ -62,6 +62,17 @@
 .site-head nav + .theme-toggle {
   margin-left: 6px;
 }
+.site-head .btn {
+  white-space: nowrap;
+}
+@media (max-width: 340px) {
+  .site-head {
+    gap: 6px;
+  }
+  .site-head .btn {
+    padding-inline: 10px;
+  }
+}
 
 /* ---------- hero ---------- */
 .landing .hero {

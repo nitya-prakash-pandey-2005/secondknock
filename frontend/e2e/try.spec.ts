@@ -46,6 +46,20 @@ test("a visitor picks a case, agrees a day, and sees the courier's record change
   await expect(log(page).getByText("Your delivery is booked")).toBeVisible();
 });
 
+test("the whole message field stays above a phone's keyboard", async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    await start(page);
+    await box(page).click();
+    await page.setViewportSize({ width, height: 340 });
+    await expect
+      .poll(() => page.locator(".composer").evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom))
+      .toBeGreaterThanOrEqual(0);
+    await expect(send(page)).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Start over" }).click();
+  }
+});
+
 test("two quick taps start one conversation and send one message", async ({ page, mock }) => {
   const twice = (button: HTMLButtonElement) => {
     button.click();

@@ -213,6 +213,7 @@
 .proof-who a {
   display: flex;
   min-width: 0;
+  min-height: 32px;
   align-items: center;
   gap: 4px;
   font-weight: 600;

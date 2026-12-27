@@ -34,6 +34,15 @@ export function Composer({
     unsent.current = value;
   }, [value]);
 
+  // A phone's keyboard takes half of the screen. The whole box stays above it, not only its first line.
+  useEffect(() => {
+    const keepInView = () => {
+      if (form.current?.contains(document.activeElement)) form.current.scrollIntoView({ block: "nearest" });
+    };
+    window.addEventListener("resize", keepInView);
+    return () => window.removeEventListener("resize", keepInView);
+  }, []);
+
   const send = () => {
     const text = unsent.current.trim();
     if (!text || text.length > longest) return;

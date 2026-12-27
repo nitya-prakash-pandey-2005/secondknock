@@ -720,6 +720,7 @@ fieldset:disabled .segmented input:checked + span,
     linear-gradient(var(--solid), var(--solid)) padding-box,
     var(--grad-ring) border-box;
   box-shadow: var(--glow-ring);
+  scroll-margin-block: 80px 16px;
 }
 .composer:focus-within {
   box-shadow:
@@ -741,6 +742,7 @@ fieldset:disabled .segmented input:checked + span,
   resize: none;
   /* The box grows with the text. Browsers without this show one line that scrolls. */
   field-sizing: content;
+  scroll-margin-block: 80px 24px;
 }
 .composer .btn {
   width: 46px;

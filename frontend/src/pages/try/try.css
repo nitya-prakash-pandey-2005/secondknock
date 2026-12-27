@@ -412,6 +412,7 @@
   }
   .ideas button {
     flex: none;
+    min-height: 40px;
   }
   .phone {
     height: max(420px, calc(100dvh - 312px));
