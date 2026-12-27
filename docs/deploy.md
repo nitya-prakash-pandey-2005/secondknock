@@ -91,6 +91,18 @@ ssh -i "$SSH_KEY" azureuser@"$HOST" sudo /opt/secondknock/current/deploy/stack.s
 
 After changing the settings file, run the release command again to apply it. The two database passwords are the exception: they are set when the database is first made.
 
+## The courier's webhook
+
+You do not need it. Polling finds every new failed delivery, within 2 minutes on the last page of the courier's list and within 10 on the others. The webhook only makes us look earlier, and the client says that it loses events. Nothing here registers it for you. To have it, tell the courier our address once, with your own key:
+
+```bash
+curl -X POST "https://d2fx6o52qv8n2b.cloudfront.net/v1/webhooks" \
+  -H "Authorization: Bearer $TMS_API_KEY" -H "Content-Type: application/json" \
+  -d "{\"url\": \"https://$HOST/api/webhooks/tms\"}"
+```
+
+We believe nothing in such a message but the shipment number, and then ask the courier about that shipment.
+
 ## Voice calls
 
 A customer who does not answer the reminder gets one automated call, which rings in their browser page. Speech is turned into text by [Sarvam AI](https://docs.sarvam.ai). **Without `SARVAM_API_KEY` there are no calls**, and the website does not mention them. With the key, calls are on.
