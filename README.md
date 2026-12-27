@@ -287,9 +287,11 @@ The brief asks for a bot that agrees a new delivery and books it. A pilot also h
 
 <h2 align="center" id="ai-usage-log">AI usage log</h2>
 
-**Tool:** Claude Code (Anthropic), for almost all of the typing: research, design drafts, code, tests, documents and the film, often with several agents side by side. An AI model also wrote the conversations of Set B. Gemma 4, Qwen 3.8, gpt-oss-120b and Sarvam 105B wrote the customers of Set C and read each other's. The 320 recordings of the voice call are a computer voice by Sarvam AI.
+**How I worked:** I led this project, with Claude Code (Anthropic) as my pair programmer. I set the goals, made the decisions below, judged the results on the running product, and sent back what was not good enough. Claude Code did most of the typing, often with several agents side by side: research, design drafts, code, tests, documents and the film.
 
-**What I decided:** that code and not the LLM takes the decision; what is built and in which order; the name, the licence and the server; that every number here must be measured; and that the first design was not good enough and had to be made again.
+**What I decided:** that code and not the LLM takes the decision; what is built and in which order; the name, the licence and the server; the look, after I had turned down the first design; that every number here must be measured, and on thousands of customers harder than our first ones; and which version goes live. I also set up the server, the accounts and the keys.
+
+**Other AI models:** one wrote the conversations of Set B. Gemma 4, Qwen 3.8, gpt-oss-120b and Sarvam 105B wrote the customers of Set C and read each other's. The 320 recordings of the voice call are a computer voice by Sarvam AI.
 
 **Where AI was wrong, and how it came out**
 
