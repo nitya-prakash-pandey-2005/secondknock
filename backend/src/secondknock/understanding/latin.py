@@ -157,7 +157,7 @@ _MOST_IN_ONE = 4
 
 
 # "Call karke aana" is one wish, and `questions.py` knows it in this spelling.
-_ONE_WORD = _set("karke krke")
+_ONE_WORD = _set("karke krke samajh")
 
 
 def _apart(word: str) -> list[str] | None:
@@ -192,7 +192,8 @@ def _pieces(word: str, most: int) -> list[str] | None:
 _BAAD = r"(?:baad|bad|baadh|bd|baat)"
 _PEHLE = r"(?:pehle|pahle|phle|pehele|phele|pahile|pehla|pehl)"
 _KE = r"(?:ke|k|se|sy)"
-_WORK = r"(?:office|ofc|offc|ofis|offis|kaam|work|job|duty|shift|school|college)"
+# Not school or college: they end at any time between noon and five.
+_WORK = r"(?:office|ofc|offc|ofis|offis|kaam|work|job|duty|shift)"
 _MEAL = r"(?:lunch|khane|khana|khaane|lunch break)"
 _BACK_FROM = (
     r"(?: (?:se )?(?:aane|aa ne|ane|lautne|wapas aane|nikalne|chhutne|chutne|chootne|khatam hone"
@@ -213,6 +214,7 @@ _ANY_DAY = (
     r"|(?:som|mangal|budh|guru|shukra|shani|ravi)var)"
 )
 _SLOT = r"(?:subah|dopahar|shaam|morning|afternoon|evening)"
+_ABOUT = " "  # Dropped like an empty text, but not from an answer without a word of a yes.
 _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     # "Mummy k ghar" and "6 k bad"
     (
@@ -223,7 +225,7 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     (_phrase(r"(?<=\d din )(?:bad|baadh|bd|ke bad|ke baad)"), "baad"),
     (_phrase(r"(?<=din )(?:bad|baadh)"), "baad"),
     (_phrase(r"(?<=baje )(?:ke )?(?:bad|baadh|bd)"), "ke baad"),
-    (_phrase(r"(?<=baje )ke (?:aas ?paas|as ?pas|aaspas|around|kareeb|karib)"), ""),
+    (_phrase(r"(?<=baje )ke (?:aas ?paas|as ?pas|aaspas|around|kareeb|karib)"), _ABOUT),
     (_phrase(r"bad (?:me|mein|mai|m)"), "baad me"),
     (_phrase(r"tarik|tareek|tarikh|taareekh|tarekh|tareeq|tarek|tarkh|tarrikh"), "tarikh"),
     # The part of the day that a workday leaves open.
@@ -237,7 +239,7 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (_phrase(rf"{_WORK}{_BACK_FROM}? {_KE} {_BAAD}"), "shaam ko"),
     (_phrase(rf"{_WORK}{_BACK_FROM}? {_KE} {_PEHLE}"), "subah"),
-    (_phrase(rf"(?:before|b4) (?:{_WORK}|lunch(?: time)?|noon)"), "subah"),
+    (_phrase(rf"(?:before|b4) (?:{_WORK}|school|college|lunch(?: time)?|noon)"), "subah"),
     (_phrase(rf"{_MEAL} {_KE} {_PEHLE}"), "subah"),
     (_phrase(rf"(?:nashte|naashte|breakfast|nashta) {_KE} {_BAAD}|after breakfast"), "subah"),
     (_phrase(rf"{_MEAL} {_KE} {_BAAD}|(?<!day )(?:after|post) lunch"), "dopahar"),
@@ -601,6 +603,25 @@ _NO_NEED = re.compile(
 _DELIVER_OR_RETURN = frozenset({"open_refused", "ask_deliver_or_return"})
 
 
+_GUESSED_PARTS = {"morning": "subah", "afternoon": "dopahar", "evening": "shaam ko"}
+_WORD_OF_A_YES = re.compile(
+    rf"{_START}(?:ha+n*|haan|yes|yess|yep|yeah|ya|ok|okay|okk|k|ji|theek|thik|thk|sahi|done|fine"
+    rf"|perfect|great|good|chalega|confirm|confirmed|pakka|sure|works){_END}"
+)
+
+
+def _guesses_to_leave_out(folded: str, question: Sequence[TemplateRef]) -> frozenset[str]:
+    """After "tomorrow evening, shall I book it?", "come after office" has no word of a yes.
+
+    To read it as "come in the evening" would book on our own guess. So it stays as it is written,
+    and we ask again. The same goes for the "around" of "around five", which we drop elsewhere.
+    """
+    if _shown_day(question) is None or _WORD_OF_A_YES.search(folded):
+        return frozenset()
+    shown = next(ref.params.get("slot") for ref in question if ref.key == "detail_reattempt")
+    return frozenset({_ABOUT, _GUESSED_PARTS.get(shown or "", _ABOUT)})
+
+
 def _spelled(folded: str, question: Sequence[TemplateRef]) -> str:
     folded = _without_anger_inside(folded)
     folded = _BETWEEN.sub("between ", folded)
@@ -612,8 +633,10 @@ def _spelled(folded: str, question: Sequence[TemplateRef]) -> str:
     for i in range(len(found) - 1, -1, -1):
         word = _respelled(words, i)
         folded = f"{folded[: found[i].start()]}{word}{folded[found[i].end() :]}"
+    guesses = _guesses_to_leave_out(folded, question)
     for pattern, plain in _PHRASES:
-        folded = pattern.sub(plain, folded)
+        if plain not in guesses:
+            folded = pattern.sub(plain, folded)
     if not _DELIVER_OR_RETURN.isdisjoint(ref.key for ref in question):
         folded = _NO_NEED.sub("i dont want it", folded)
     folded = _with_hours(folded)

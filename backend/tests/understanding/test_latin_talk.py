@@ -269,10 +269,30 @@ def test_harmless_talk_beside_a_yes(text: str) -> None:
         "haan dusra le liya",
         "kal nahi rahunga parso aao",
         "no morning is hard for me can we do evening instead please",
+        "theek hai samajh gaya",
     ],
 )
 def test_no_yes_is_left(text: str) -> None:
     assert not _booked(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "come after school",
+        "school ke baad aana",
+        "come after office",
+        "kal office ke baad",
+        "office ke baad bhej do",
+        "kal shaam paanch baje ke aas paas",
+    ],
+)
+def test_our_own_guess_at_the_time_books_nothing(text: str) -> None:
+    assert not _booked(text)
+
+
+def test_a_guess_at_the_time_beside_a_yes() -> None:
+    assert _booked("haan kal office ke baad bhej do") == {WriteOp.REATTEMPT}
 
 
 @pytest.mark.parametrize(
