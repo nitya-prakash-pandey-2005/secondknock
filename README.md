@@ -43,7 +43,7 @@ SecondKnock writes to the customer within minutes, in English, Hindi, Hinglish o
 > [!NOTE]
 > **Status: live**, on one server, with the client's courier sandbox behind it.
 > **Real:** the website, the conversations you start, and every write to the sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty.
-> **It is a web chat in WhatsApp's style.** WhatsApp itself needs the client's business account. The same conversation goes on in Telegram, on your own phone: press "Continue in Telegram" in the chat (the button is there while our bot is switched on). A channel for WhatsApp's test number is built too ([how to switch it on](docs/deploy.md#whatsapp-through-twilios-sandbox)), and is off on this server.
+> **It is a web chat in WhatsApp's style.** WhatsApp itself needs the client's business account. The same conversation goes on in Telegram, on your own phone: press "Continue in Telegram" in the chat (the button is there while our bot is switched on). **The WhatsApp channel is built and tested against a stand-in for Twilio, and is off here** ([how to switch it on](docs/deploy.md#whatsapp-through-twilios-sandbox)). Twilio's free trial sends only its own fixed templates, to at most five checked numbers, so real replies need a paid account.
 
 <h2 align="center" id="why-it-matters">Why it matters</h2>
 

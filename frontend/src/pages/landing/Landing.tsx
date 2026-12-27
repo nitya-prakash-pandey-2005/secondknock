@@ -123,8 +123,9 @@ export function Landing() {
 
       <footer className="site-foot">
         <p>
-          SecondKnock is a pilot build. It runs against a courier test system, not live parcels, and its chat runs in
-          the browser, not on WhatsApp.
+          SecondKnock is a pilot build. It runs against a courier test system, not live parcels. Its chat runs in the
+          browser and in Telegram. The channel for WhatsApp is built and tested with a stand-in, and is off here: it
+          needs a paid business account.
         </p>
         <p>
           Map:{" "}

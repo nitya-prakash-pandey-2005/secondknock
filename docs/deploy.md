@@ -145,7 +145,9 @@ One bot belongs to one server: two that ask with the same token take messages aw
 
 A customer can also take a conversation to WhatsApp. This uses Twilio's sandbox: a test number that many Twilio customers share. It is for trying out, not for real customers. **Without all four settings nobody is offered it, and the server does not even have the addresses for it.**
 
-1. Make a free account at [twilio.com](https://www.twilio.com/try-twilio) and confirm your own phone number.
+**A new free account is not enough.** It has no sandbox, but a page called "Try out WhatsApp". By [Twilio's own description](https://www.twilio.com/docs/usage/trials/try-out-whatsapp), read on 28 December 2026, that sends only Twilio's templates, and our bot writes its own replies. The steps below need an account whose Console still shows the sandbox. We have tested the channel against a stand-in for Twilio, not against the real one.
+
+1. Make an account at [twilio.com](https://www.twilio.com/try-twilio) and confirm your own phone number.
 2. In the Twilio Console, open Messaging > Try it out > Send a WhatsApp message, and accept the terms. The page shows the number of the sandbox and a sentence like `join two-words`.
 3. On the first page of the Console, copy the Account SID and the Auth Token. Whoever has the token can use the account, so treat it like a password.
 4. Put them in the settings file on the server, and release:
