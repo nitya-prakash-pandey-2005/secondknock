@@ -61,6 +61,7 @@ _NOT_CORRECT = re.compile(
 )
 _CORRECT_IT = _any("change|correct|fix|update")
 _ADDRESS = _any("address|adress|addres|pata|एड्रेस|एड्रैस|पता|அட்ரஸ்|அட்ரெஸ்|முகவரி|street|road")
+_WHOLE_ADDRESS = _any("address|adress|addres|pata|एड्रेस|एड्रैस|पता|அட்ரஸ்|அட்ரெஸ்|முகவரி")
 _NOT = _any(
     """not|never|nahi|nahin|nai|nhi|isn't|isnt|no|illa|illai|illaye|नहीं|नही|नहि|இல்ல|இல்லை
     இல்லையே"""
@@ -75,8 +76,16 @@ def _whole(*patterns: str) -> re.Pattern[str]:
     return re.compile("|".join(f"{_START}(?:{pattern}){_END}" for pattern in patterns))
 
 
-# "The rest of the address is fine", "baaki sab same hai", "மத்ததெல்லாம் சரி", "same pincode"
+# "Address theek karo" asks for a change, and "right next to the temple" is a place.
+_IS_NO_PRAISE = (
+    r"(?!\s+(?:kar\S*|kr\S*|कर\S*|pann\S*|பண்ண\S*|it|to|next|opposite|behind|near|beside|at|side"
+    r"|before|after|across|between|above|below|in)(?!\S))"
+)
+# "The rest of the address is fine", "baaki sab same hai", "மத்ததெல்லாம் சரி", "same pincode",
+# and "the address is right, but add a landmark".
 _THE_REST_IS_SAME = _whole(
+    rf"{_WHOLE_ADDRESS}{_within(2)}{_SAME}{_IS_NO_PRAISE}",
+    rf"same\s+{_WHOLE_ADDRESS}",
     rf"{_REST}(?!\s+house){_within(4)}{_SAME}",
     rf"{_PART}{_within(2)}{_SAME}",
     rf"same\s+{_PART}",
