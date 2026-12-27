@@ -106,9 +106,16 @@ def open_conversation(
     language: Language,
     policy: BrandPolicy,
     wrong_part: AddressPart | None = None,
+    *,
+    not_ordered: bool = False,
 ) -> Decision:
-    """`wrong_part`: the courier has said which part of the address it needs."""
+    """`wrong_part`: the courier has said which part of the address it needs.
+    `not_ordered`: they told the courier that they had not ordered the parcel."""
     state = ConversationState(Lifecycle.AWAITING_CUSTOMER, reason, _supported(language, policy))
+    if reason is Reason.REFUSED and not_ordered:
+        # Often it is true, and sometimes a brother ordered it. So no word about refusing it.
+        question = _offer("ask_deliver_or_return", policy)
+        return Decision(state, replies=(TemplateRef("open_not_ordered"), question))
     opening = _OPENINGS[reason]
     if reason is Reason.ADDRESS and wrong_part:
         opening = f"{opening}_{wrong_part}"

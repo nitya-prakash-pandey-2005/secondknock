@@ -13,13 +13,14 @@ Live: https://secondknock.indiasouthcentral.cloudapp.azure.com
 | 2 | Press "Start over" and pick "The address was unclear". Write `Flat 302, Shanti Heights, Andheri East, 400001`, then `400069` | The courier does not serve 400001. It asks for the pincode only, and keeps the rest |
 | 3 | Write `refund milega kya?`, and then `STOP` | No promise. After STOP one goodbye, and then silence. The courier's record shows the opt-out too |
 | 4 | [Sign in](https://secondknock.indiasouthcentral.cloudapp.azure.com/login) as `agent` with `second-knock-desk`. Open the conversation of minute 1 (after a STOP the desk can do nothing more) and look at "Decision receipts". Then press "Take over", and in "Act for the customer" change the delivery day | The customer's words, the yes, the key and the courier's confirmation, on one page. What a person books goes the same way, and its receipt names that person and the reason, not a yes |
-| 5 | The pages Metrics and Quality | Rescues, how many of them your team made, time to resolve, ₹ for each rescue with its formula, and the evaluation with its misses |
+| 5 | The pages Metrics and Quality | Rescues, how many of them your team made, the share that got our message within 30 minutes, time to resolve, ₹ for each rescue with its formula, and the evaluation with its misses |
 
 If the courier's sandbox refuses writes on that day, as it did for more than eleven hours on 26 December, the chat still works. After your yes it says that it has your request, and not that it is booked, because that would not be true. The worker keeps trying with the same key, and after about half an hour a person gets the case.
 
 ## Things to try that usually break a bot
 
 - `haan` as the very first message. It must not book anything.
+- "You refused the parcel", and then `maine order nahi kiya`. It does not argue. It asks once, and after your `haan` the courier's record shows the return.
 - `kal nahi parso`, or a Sunday, or "yesterday evening".
 - A yes, and directly after it `ruko, mat bhejo`.
 - The same message twice, quickly.
@@ -35,6 +36,10 @@ If something comes out wrong, the desk shows why: open the conversation. The tim
 ## Where each point of the brief is
 
 [The brief, point by point](README.md#what-is-built) has the list with links. The test hooks are `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, exactly as in the brief, and `backend/tests/integration/test_eval_api.py` tests them.
+
+**A conversation that you start through the test hooks is not on the demo desk.** It belongs to your courier key, and nobody but you may see it. It also gets no reminder and no call. To see the desk with your own words in it, use "Try as customer".
+
+**For the walkthrough:** [a wrong reschedule, explained to the head of operations](docs/runbook-wrong-reschedule.md#3-tell-the-client), [what is left out and why](docs/discovery.md#scope), [the price of each decision](ARCHITECTURE.md#main-decisions-and-what-they-cost), and [week 1 of a real rollout](docs/discovery.md#success-metrics).
 
 ## What we do not claim
 

@@ -17,7 +17,7 @@ from secondknock.contracts import (
 from secondknock.decisions.decide import open_conversation, rupees
 from secondknock.tms.brand_name import shown_brand
 from secondknock.tms.models import NdrEvent, ShipmentState
-from secondknock.tms.remarks import name_of_remark, wrong_part
+from secondknock.tms.remarks import Remark, name_of_remark, wrong_part
 
 # Used only if the brand gave us no language. From the kick-off call: Tamil Nadu writes Tamil,
 # older customers in Uttar Pradesh and Bihar write Hindi, half of the north writes Hinglish.
@@ -61,12 +61,13 @@ def open_for(
 def _open_for(
     event: NdrEvent, shipment: ShipmentState | None, policy: BrandPolicy, today: date
 ) -> Decision:
-    reason = Reason.parse(event.reason_code)
+    reason, remark = Reason.parse(event.reason_code), name_of_remark(event.courier_remark)
     normal = open_conversation(
         reason,
         opening_language(event.customer.preferred_language, event.address.city),
         policy,
-        wrong_part(reason, name_of_remark(event.courier_remark)),
+        wrong_part(reason, remark),
+        not_ordered=remark is Remark.NOT_ORDERED,
     )
     if shipment is None or shipment.status == "NDR":
         return normal
