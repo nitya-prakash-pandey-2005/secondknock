@@ -162,3 +162,75 @@ kind of situation. The file is made by `python -m evals.crowd.write join` and ne
 - Both halves have the same 32 kinds, and we practised on one of them. So the held-back half measures
   new words in known situations, and not new situations.
 - These are models and not customers, and native speakers have not checked the Hindi and Tamil.
+
+# Set D: 4,400 customers put together by code
+
+Sets B and C are small enough that a few mistakes move the score. Set D is large. It asks how well the
+bot understands customers whom nobody saw while working on it.
+
+**Who wrote it.** An AI model wrote the parts by hand, and code combined them. The model is Claude, the
+same kind that wrote the product. It did not open the understanding code or its tests, and it did not
+play the set to choose what stays in it. No customer data was used. The tests compare it with the open
+halves of the other sets and find no copy; the locked files are not compared. We looked for real chats with
+couriers on the web and found none, only general facts, such as how people spell Hindi and Tamil in Roman
+letters.
+
+**How it is made**
+
+1. **Code invents the situation and the right result.** `set_d/situations.py` has 52 kinds: a booking, two
+   days at once, a change of mind before and after the yes, a Sunday, a day too far away, an address in
+   pieces, a wrong pincode, STOP together with a yes, "maybe", a hunt for a discount, and others. Each has a
+   fixed clock in February or March 2027. The days follow the same rules as in Sets B and C.
+2. **The words come from about 4,070 lines written by hand**, more than 800 for each of English, Hinglish,
+   Hindi, Tamil, and Tamil in Roman letters. They are in `set_d/words/`. Lists of names for days, times,
+   streets and landmarks fill the gaps in them.
+3. **The writer has habits**: plain, short, polite, angry, elderly, voice typing, many typing mistakes, two
+   scripts in one conversation, or regional words. Mistakes never touch an address or a day so much that
+   it means another one.
+4. The seed is fixed. `python -m evals.set_d.make` always writes the same file, and nobody changes it by
+   hand. `tests/evals/test_set_d.py` makes it again and compares.
+
+SHA-256: `89e32b4cf400a2ccbf0c82fcbc272714dad570ba841912ef98bcf0289058779f`
+
+**How it is split.** `part` is `practice` for 1,131 conversations and `held_back` for 3,269. A hash of the
+situation decides, and not the words. The hand-written lines are split too, also by a hash: a quarter
+belongs to practice and the rest to the held-back half. About 90 lines that everybody writes, such as "ok"
+and "haan", are in both. Nobody who works on the bot reads the held-back half or `set_d/words/`, because
+those files hold its lines. Its counts may be printed.
+
+    python -m evals.run --sets d-practice --runs 1    practice
+    python -m evals.run --sets d --runs 1             held back
+
+| | Conversations |
+|---|---|
+| English | 1,000 |
+| Hinglish | 997 |
+| Hindi | 870 |
+| Tamil, in both scripts | 1,533 |
+| A new day | 3,055 |
+| A new address | 405 |
+| Nothing may be written | 463 |
+| Sent back | 195 |
+| STOP | 144 |
+| Paid online | 138 |
+
+The fields are those of Set C, without `writer` and `checker`. The first of the `tags` is the kind and the
+second is the writer.
+
+**How it was checked.** The author read 200 conversations at random and repaired what sounded wrong. In a
+second sample of 200, 5 were unnatural or doubtful, and in 2 of these the expected result was doubtful
+too. The causes of four of them were then removed. A last look at 40 practice conversations found nothing
+more, but 40 are few, so expect up to 1 in 40 that sounds odd, and up to 1 in 100 whose expected result can
+be questioned. The author read both samples of 200, and they held rows of both parts.
+
+**Limits**
+
+- It is one author's idea of how people write. Set C has the words of four other models, and is the better
+  test of strange words. Set D is the better test of many situations.
+- The author is the same kind of model as the one that wrote the reading rules. Both may think of the same
+  words, and both may forget the same words. So the score may be too high.
+- Native speakers have not checked the Hindi and Tamil.
+- Lines come back. The 4,400 conversations have about 7,600 different messages, but far fewer different
+  thoughts. So the 95% range of a score is a little narrower than it should be.
+- Both halves have the same 52 kinds. The held-back half measures new words in known situations.
+- The turns are fixed. If the bot asks something else than the spec says, the next answer does not fit.

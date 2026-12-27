@@ -1,7 +1,8 @@
-"""Measure one approach on Set A, Set B and Set C.
+"""Measure one approach on Set A, Set B, Set C and Set D.
 
     python -m evals.run             rules only, Set A and Set B, 4 runs
     python -m evals.run --sets c --runs 1    the held-back half of Set C
+    python -m evals.run --sets d --runs 1    the held-back three quarters of Set D
     python -m evals.run --faults    the same, while the courier often fails
     python -m evals.run --drill     does personal data reach an LLM? No real LLM is used
     python -m evals.run --approach rules-llm --sample 40 --allow-llm-calls
@@ -20,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from evals import gates
-from evals.cases import SET_B_FILE, SET_C_FILE, Case, load, sample
+from evals.cases import SET_B_FILE, SET_C_FILE, SET_D_FILE, Case, load, sample
 from evals.llm import (
     APPROACHES,
     LLM_ALL,
@@ -35,8 +36,20 @@ from evals.report import Json, Measurement, Result, measurement_json, measuremen
 from evals.save import product_database, save
 
 REPORTS = Path(__file__).parent / "reports"
-SET_NAMES = {"a": "Set A", "b": "Set B", "c": "Set C, held back", "practice": "Set C, practice"}
-PARTS = {"c": "held_back", "practice": "practice"}
+SET_NAMES = {
+    "a": "Set A",
+    "b": "Set B",
+    "c": "Set C, held back",
+    "practice": "Set C, practice",
+    "d": "Set D, held back",
+    "d-practice": "Set D, practice",
+}
+PARTS = {
+    "c": (SET_C_FILE, "held_back"),
+    "practice": (SET_C_FILE, "practice"),
+    "d": (SET_D_FILE, "held_back"),
+    "d-practice": (SET_D_FILE, "practice"),
+}
 # Of the 100 free calls a day, some are left for the live product.
 LLM_CALLS = 90
 LLM_SAMPLE = 40
@@ -82,7 +95,8 @@ def load_set(letter: str) -> list[Case] | None:
     if letter == "b":
         return load(SET_B_FILE, SET_NAMES[letter])
     if letter in PARTS:
-        return load(SET_C_FILE, SET_NAMES[letter], PARTS[letter])
+        file, part = PARTS[letter]
+        return load(file, SET_NAMES[letter], part)
     path = os.environ.get("SET_A_FILE")
     return load(Path(path), SET_NAMES[letter]) if path else None
 
