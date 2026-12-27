@@ -190,7 +190,7 @@ letters.
 4. The seed is fixed. `python -m evals.set_d.make` always writes the same file, and nobody changes it by
    hand. `tests/evals/test_set_d.py` makes it again and compares.
 
-SHA-256: `89e32b4cf400a2ccbf0c82fcbc272714dad570ba841912ef98bcf0289058779f`
+SHA-256: `d8566c055a0288182147f1a429e812c0a5bf2ffd09f554848d717321f2739051`
 
 **How it is split.** `part` is `practice` for 1,131 conversations and `held_back` for 3,269. A hash of the
 situation decides, and not the words. The hand-written lines are split too, also by a hash: a quarter

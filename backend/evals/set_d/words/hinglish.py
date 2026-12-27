@@ -811,7 +811,7 @@ r: nahi bhaiya, nakad hi denge
 = stop
 message mat karo
 mujhe message bhejna band karo
-mera number hata do apni list se
+mera number apni list se nikaal do ab
 ab koi msg mat bhejna
 in messages ko band karo
 dobara message mat karna mujhe
