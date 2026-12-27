@@ -2,28 +2,18 @@ import { ArrowLeft, Bot, Hand, Sparkles, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { api, ApiError, messageOf } from "../../lib/api";
-import type { Detail, Me, Message } from "../../lib/contract";
-import { fullTime } from "../../lib/format";
-import { AUTHORS, languageLabel, lifecycleLabel, reasonLabel } from "../../lib/labels";
+import type { Detail, Me } from "../../lib/contract";
 import { langOf } from "../../lib/script";
 import { notYetShown, type Outgoing, queueFor } from "../../lib/sendQueue";
 import { loginAddress, mayAct } from "../../lib/session";
 import { useDraft } from "../../lib/useDraft";
 import { useLoad } from "../../lib/useLoad";
 import { useQueue } from "../../lib/useQueue";
-import {
-  AsyncView,
-  Badge,
-  Button,
-  type ChatMessage,
-  Composer,
-  EmptyState,
-  LiveChat,
-  Segmented,
-  useToast,
-} from "../../ui";
+import { AsyncView, Button, type ChatMessage, Composer, EmptyState, LiveChat, Segmented, useToast } from "../../ui";
 import { ActPanel, ToActPanel } from "./ActPanel";
+import { toBubbles } from "./bubbles";
 import { mayReturn, newer, saidStop, turnOf, whatChanged } from "./caseState";
+import { CaseTitle } from "./CaseTitle";
 import { CourierRecord, CustomerFacts } from "./Facts";
 import { HolderBand } from "./HolderBand";
 import { Receipts } from "./Receipts";
@@ -47,21 +37,6 @@ const LONGEST = 2_000;
 interface Conflict {
   title: string;
   lines: string[];
-}
-
-const FROM = { customer: "customer", bot: "bot", human: "agent" } as const;
-
-function toBubbles(messages: readonly Message[], waiting: ChatMessage[]): ChatMessage[] {
-  const lastOurs = messages.findLast((m) => m.author === "human")?.seq;
-  const stored = messages.map((m, i): ChatMessage => ({
-    id: String(m.seq),
-    from: FROM[m.author],
-    text: m.text,
-    time: m.spoken ? `${fullTime(m.at)}, in the call` : fullTime(m.at),
-    status: m.seq === lastOurs ? "sent" : undefined,
-    name: messages[i - 1]?.author === m.author ? undefined : AUTHORS[m.author],
-  }));
-  return [...stored, ...waiting];
 }
 
 export function Conversation({ refId, me, pulse, backTo, onChange }: ConversationProps) {
@@ -204,7 +179,6 @@ function OpenCase({ detail, me, backTo, stale, refresh, put }: OpenCaseProps) {
     ),
   }));
 
-  const state = lifecycleLabel(detail.lifecycle);
   const canTakeOver = ["waiting", "flagged", "check", "assistant"].includes(turn);
   const action = mayReturn(detail, me) ? (
     <Button size="sm" icon={Bot} loading={busy} onClick={() => void change("giveBack")}>
@@ -222,22 +196,7 @@ function OpenCase({ detail, me, backTo, stale, refresh, put }: OpenCaseProps) {
     <div className="case-open" data-view={view}>
       <header className="case-head">
         <div>
-          <h2>
-            {detail.customer_name ?? detail.awb} {/* The band below says it when a person is needed. */}
-            {detail.lifecycle !== "handed_over" && <Badge tone={state.tone}>{state.label}</Badge>}
-          </h2>
-          <p>
-            {[
-              reasonLabel(detail.reason),
-              detail.city,
-              detail.brand,
-              languageLabel(detail.language),
-              detail.simulated && "simulated customer",
-            ]
-              .filter(Boolean)
-              .join(", ")}{" "}
-            <code>{detail.awb}</code>
-          </p>
+          <CaseTitle detail={detail} />
         </div>
         {/* Beside the list there is no way back, only a way out to the overview. */}
         <Link href={backTo} className="icon-button case-close" aria-label="Close this conversation">

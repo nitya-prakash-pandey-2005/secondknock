@@ -39,6 +39,8 @@ PUBLIC = {
 PUBLIC_FOR_EVALUATORS = {
     ("POST", "/api/eval/conversations"),
     ("POST", "/api/eval/conversations/{conversation_id}/messages"),
+    # What the desk would show a guest, for one conversation of the two above. It only reads.
+    ("GET", "/api/eval/conversations/{conversation_id}"),
 }
 
 # Only with an account at Twilio. The first needs the ID of the conversation, the second Twilio's
@@ -74,7 +76,7 @@ def test_every_route_has_a_role_or_is_on_the_public_list(app: FastAPI) -> None:
     assert without_a_role(app) == PUBLIC
 
 
-def test_the_switch_for_evaluators_opens_two_routes_and_no_more(app: FastAPI) -> None:
+def test_the_switch_for_evaluators_opens_these_routes_and_no_more(app: FastAPI) -> None:
     evaluated = app_with(eval_enabled=True)
     assert without_a_role(evaluated) == PUBLIC | PUBLIC_FOR_EVALUATORS
     assert set(route_roles(evaluated)) - set(route_roles(app)) == PUBLIC_FOR_EVALUATORS

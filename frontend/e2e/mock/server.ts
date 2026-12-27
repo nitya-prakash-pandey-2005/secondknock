@@ -61,6 +61,7 @@ const ROUTES: [method: string, path: RegExp, part: Part, takes: string | null, g
   ["GET", /^\/api\/console\/quality$/, "desk", null, "Quality"],
   ["GET", /^\/api\/console\/brands$/, "desk", null, "BrandList"],
   ["PUT", /^\/api\/console\/brands\/[^/]+$/, "desk", "BrandSettings", "BrandView"],
+  ["GET", /^\/api\/eval\/conversations\/[^/]+$/, "desk", null, "Detail"],
   ["POST", /^\/api\/chat$/, "chat", "NewChat", "Chat"],
   ["GET", /^\/api\/chat\/[^/]+$/, "chat", null, "Chat"],
   ["POST", /^\/api\/chat\/[^/]+\/messages$/, "chat", "NewMessage", "Chat"],
@@ -128,6 +129,8 @@ const PASSWORDS: Record<string, { password: string; role: Role }> = {
   admin: { password: "admin-password", role: "admin" },
 };
 const HIDDEN = "•••";
+/** The secret ID with which a tester opens the first conversation on the page for test chats. */
+export const TEST_CHAT = "t".repeat(43);
 /** Made-up names belong to nobody, so a guest may read them. */
 const firstLetter = (name: string | null) => (name && !name.endsWith(" (demo)") ? name[0] + HIDDEN : name);
 const hidden = (text: string | null) => (text ? HIDDEN : null);
@@ -368,6 +371,11 @@ export class MockServer {
     if (route === "POST /api/auth/guest") return this.open(response, "guest", "viewer");
     if (/^\/api\/chat\/[^/]+\/call/.test(url.pathname)) return this.voiceCall(url, body);
     if (url.pathname.startsWith("/api/chat")) return this.customer(method, url.pathname, body, response);
+    if (url.pathname.startsWith("/api/eval/")) {
+      const [first] = this.conversations;
+      if (!first || url.pathname.split("/")[4] !== TEST_CHAT) throw new Refusal(404, "not_found");
+      return this.seenBy(first, { login: "", role: "viewer", guest: true, csrf_token: "" });
+    }
 
     if (!me) throw new Refusal(401, "not_signed_in");
     if (route === "GET /api/auth/me") return me;

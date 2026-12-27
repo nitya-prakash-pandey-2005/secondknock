@@ -26,6 +26,7 @@ from secondknock.api import (
     console,
     desk_actions,
     desk_story,
+    eval_view,
     events,
     telegram,
     webhooks,
@@ -92,6 +93,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     if settings.eval_enabled:
         app.include_router(evaluation.router)
+        app.include_router(eval_view.router)
     app.include_router(chat.router)
     app.include_router(calls.router)
     app.include_router(telegram.router)

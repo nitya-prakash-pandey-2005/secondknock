@@ -1,0 +1,33 @@
+.test-chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.test-chat-form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 560px;
+}
+.test-chat-form .field {
+  width: 100%;
+}
+.test-chat-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  align-items: start;
+  gap: 16px 24px;
+}
+.test-chat-parts > .case-head,
+.test-chat-parts > .notice {
+  grid-column: 1 / -1;
+}
+/* On the desk the chat scrolls in the window. Here the whole page does. */
+.test-chat .case-chat {
+  height: auto;
+}
+@media (max-width: 900px) {
+  .test-chat-parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
