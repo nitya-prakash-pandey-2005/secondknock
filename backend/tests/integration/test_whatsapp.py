@@ -329,7 +329,11 @@ async def test_a_reminder_stays_on_the_web_page(post: Post) -> None:
 
 async def test_after_24_hours_nothing_goes_out_until_they_write_again(post: Post) -> None:
     await post.connect()
-    post.later(hours=24)
+    # The history has the database's time and can't be changed, so the day is counted from there.
+    after = datetime.now(UTC) + timedelta(hours=24)
+    while after.weekday() in (4, 5, 6):  # Not close to a Sunday, when nobody delivers.
+        after += timedelta(days=1)
+    post.office.set_clock(after)
     # On the web page, which does not count for Meta.
     await say(post.office, post.chat, "tomorrow evening")
     assert await post.outbox.deliver() is None
