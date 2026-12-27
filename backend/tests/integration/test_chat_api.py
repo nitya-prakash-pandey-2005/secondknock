@@ -115,6 +115,8 @@ async def test_a_visitor_opens_a_chat(office: Office) -> None:
         "can_call": False,
         # And no key for a bot.
         "telegram": "off",
+        # And no account at Twilio.
+        "whatsapp": "off",
     }
     assert re.fullmatch(r"[A-Za-z0-9_-]{43}", chat["id"])
     assert datetime.fromisoformat(message["at"]).utcoffset() is not None

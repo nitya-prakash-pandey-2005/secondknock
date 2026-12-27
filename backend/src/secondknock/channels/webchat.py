@@ -59,6 +59,14 @@ class TelegramState(StrEnum):
     CONNECTED = "connected"
 
 
+class WhatsAppState(StrEnum):
+    """As in Telegram."""
+
+    OFF = "off"
+    OFFERED = "offered"
+    CONNECTED = "connected"
+
+
 class Chat(BaseModel):
     id: str
     awb: str
@@ -69,6 +77,7 @@ class Chat(BaseModel):
     # The customer owes us an answer and has not been called yet.
     can_call: bool
     telegram: TelegramState
+    whatsapp: WhatsAppState
 
 
 async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
@@ -122,6 +131,9 @@ async def read_chat(session: AsyncSession, conversation_id: str) -> Chat:
         telegram=TelegramState.CONNECTED
         if await telegram_links.is_connected(session, conversation_id)
         else TelegramState.OFF,
+        whatsapp=WhatsAppState.CONNECTED
+        if await telegram_links.is_connected(session, conversation_id, whatsapp=True)
+        else WhatsAppState.OFF,
     )
 
 

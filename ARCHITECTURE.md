@@ -66,7 +66,7 @@ If the server has a Telegram bot, a customer can take the conversation from the 
 - **Telegram has no key that makes a repeated message harmless.** If it cannot be reached, we try again later. If it had the whole message and only its answer is missing, the message counts as sent.
 - **After STOP** the chat's number is deleted. What was still waiting does not go out, and we could not write there even by mistake.
 
-WhatsApp would be a third small module of this kind, and the conversation engine would not change. What it needs beyond that is the client's business account and approved templates.
+**WhatsApp** is a third small module of this kind, through Twilio's sandbox, and off without a Twilio account. The engine did not change for it. Twilio calls us with each message, so there the signature is the door. Our answers go out from the worker, one message every four seconds, and only within 24 hours after the customer's last one. For real customers it needs the client's business account and approved templates.
 
 ## What runs
 

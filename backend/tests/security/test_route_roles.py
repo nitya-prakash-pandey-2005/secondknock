@@ -1,6 +1,6 @@
 """Every route of the real app asks for a role, or somebody decided here that it is public."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import pytest
 from fastapi import APIRouter, Depends, FastAPI, WebSocket
@@ -41,14 +41,22 @@ PUBLIC_FOR_EVALUATORS = {
     ("POST", "/api/eval/conversations/{conversation_id}/messages"),
 }
 
+# Only with an account at Twilio. The first needs the ID of the conversation, the second Twilio's
+# signature.
+PUBLIC_FOR_WHATSAPP = {
+    ("POST", "/api/chat/{conversation_id}/whatsapp"),
+    ("POST", "/api/webhooks/whatsapp"),
+}
 
-def app_with(*, eval_enabled: bool = False) -> FastAPI:
+
+def app_with(*, eval_enabled: bool = False, **more: Any) -> FastAPI:
     return create_app(
         Settings(
             database_url=SecretStr("postgresql+asyncpg://unused"),
             secret_key=SecretStr("k" * 32),
             tms_base_url="http://tms.test",
             eval_enabled=eval_enabled,
+            **more,
         )
     )
 
@@ -70,6 +78,18 @@ def test_the_switch_for_evaluators_opens_two_routes_and_no_more(app: FastAPI) ->
     evaluated = app_with(eval_enabled=True)
     assert without_a_role(evaluated) == PUBLIC | PUBLIC_FOR_EVALUATORS
     assert set(route_roles(evaluated)) - set(route_roles(app)) == PUBLIC_FOR_EVALUATORS
+
+
+def test_an_account_at_twilio_opens_two_routes_and_no_more(app: FastAPI) -> None:
+    connected = app_with(
+        twilio_account_sid="AC" + "0" * 32,
+        twilio_auth_token=SecretStr("x"),
+        twilio_whatsapp_number="+1 555 010 0000",
+        twilio_join_words="two-words",
+        site_address="shop.test",
+    )
+    assert without_a_role(connected) == PUBLIC | PUBLIC_FOR_WHATSAPP
+    assert set(route_roles(connected)) - set(route_roles(app)) == PUBLIC_FOR_WHATSAPP
 
 
 def test_the_roles_of_the_login_routes(app: FastAPI) -> None:

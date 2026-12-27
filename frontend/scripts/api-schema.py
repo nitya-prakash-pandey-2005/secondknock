@@ -58,11 +58,14 @@ def desk() -> dict[str, Any]:
 
 
 def chat() -> dict[str, Any]:
-    routes, calls, telegram = (import_module(f"{API}.{n}") for n in ("chat", "calls", "telegram"))
+    names = ("chat", "calls", "telegram", "whatsapp")
+    routes, calls, telegram, whatsapp = (import_module(f"{API}.{n}") for n in names)
     requests = [routes.NewChat, routes.NewMessage, calls.AnswerCall, calls.EndCall]
     return {
-        "models": _models([routes.Chat, calls.CallStep, telegram.TelegramDoor], requests),
-        "errors": _errors(routes, calls, telegram),
+        "models": _models(
+            [routes.Chat, calls.CallStep, telegram.TelegramDoor, whatsapp.WhatsAppDoor], requests
+        ),
+        "errors": _errors(routes, calls, telegram, whatsapp),
     }
 
 

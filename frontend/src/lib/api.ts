@@ -22,6 +22,7 @@ import type {
   Seen,
   Story,
   TelegramDoor,
+  WhatsAppDoor,
 } from "./contract";
 
 const READ_MS = 20_000;
@@ -210,6 +211,7 @@ export const api = {
   say: (id: string, message: NewMessage) => post<Chat>(`${chat(id)}/messages`, message),
 
   openTelegram: (id: string) => post<TelegramDoor>(`${chat(id)}/telegram`, {}),
+  openWhatsApp: (id: string) => post<WhatsAppDoor>(`${chat(id)}/whatsapp`, {}),
 
   /** Skips the wait for the call that a customer without an answer gets. */
   callMe: (id: string) => post<Chat>(`${chat(id)}/call`, {}),

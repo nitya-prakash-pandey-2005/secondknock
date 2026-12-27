@@ -44,6 +44,12 @@ CLOUDFLARE_API_TOKEN=
 # Without a bot nobody is offered Telegram: see docs/deploy.md.
 TELEGRAM_BOT_TOKEN=
 
+# Without all four of them nobody is offered WhatsApp: see docs/deploy.md.
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_WHATSAPP_NUMBER=
+TWILIO_JOIN_WORDS=
+
 # What customers wrote, their names and addresses are deleted after so many quiet days.
 KEEP_CUSTOMER_DATA_DAYS=90
 

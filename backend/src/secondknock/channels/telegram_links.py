@@ -17,6 +17,7 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from sqlalchemy import Update, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -24,12 +25,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from secondknock.contracts import Lifecycle
 from secondknock.conversation import store
-from secondknock.conversation.secrets import Secrets
+from secondknock.conversation.secrets import WHATSAPP_MARK, Secrets
 from secondknock.db.models import Actor, Author, Conversation, Message, TelegramLink
 
 CODE_LIVES = timedelta(minutes=15)
 # Longer than Telegram may take for one message. If we die while we send, it goes out after this.
 SENDING_LASTS = timedelta(seconds=60)
+
+
+class ChatKeys(Protocol):
+    """How the number of a chat is stored. Each messenger has keys of its own, so the same number
+    in two of them is never mistaken for one chat."""
+
+    def lock_chat(self, chat_id: int) -> bytes: ...
+
+    def unlock_chat(self, box: bytes) -> int | None: ...
+
+    def chat_hash(self, chat_id: int) -> str: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +73,7 @@ async def new_code(session: AsyncSession, row: Conversation, now: datetime) -> s
 
 
 async def connect(
-    session: AsyncSession, code: str, chat_id: int, keys: Secrets, now: datetime
+    session: AsyncSession, code: str, chat_id: int, keys: ChatKeys, now: datetime
 ) -> TelegramLink | None:
     """None if the code is wrong or old, or if another chat has used it."""
     has_code = TelegramLink.code_hash == _hash(code)
@@ -87,7 +99,10 @@ async def connect(
         link.chat_box = None
         return link
     link.chat_box = keys.lock_chat(chat_id)
-    store.note(session, row, Actor.CUSTOMER, "telegram_connected")
+    if link.chat_box.startswith(WHATSAPP_MARK):
+        store.note(session, row, Actor.CUSTOMER, "whatsapp_connected")
+    else:
+        store.note(session, row, Actor.CUSTOMER, "telegram_connected")
     return link
 
 
@@ -99,16 +114,17 @@ async def _last_words(session: AsyncSession, conversation_id: str) -> int:
     return (await session.execute(query)).scalar_one()
 
 
-async def of_chat(session: AsyncSession, chat_id: int, keys: Secrets) -> TelegramLink | None:
+async def of_chat(session: AsyncSession, chat_id: int, keys: ChatKeys) -> TelegramLink | None:
     query = select(TelegramLink).where(TelegramLink.chat_hash == keys.chat_hash(chat_id))
     return await session.scalar(query)
 
 
-async def is_connected(session: AsyncSession, conversation_id: str) -> bool:
-    found = exists().where(
-        TelegramLink.conversation_id == conversation_id, TelegramLink.chat_box.is_not(None)
-    )
-    return bool(await session.scalar(select(found)))
+async def is_connected(
+    session: AsyncSession, conversation_id: str, *, whatsapp: bool = False
+) -> bool:
+    query = select(TelegramLink.chat_box).where(TelegramLink.conversation_id == conversation_id)
+    box = await session.scalar(query)
+    return box is not None and box.startswith(WHATSAPP_MARK) == whatsapp
 
 
 async def with_news(session: AsyncSession) -> list[uuid.UUID]:
