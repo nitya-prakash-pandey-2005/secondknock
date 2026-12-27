@@ -37,8 +37,8 @@ _TARGETS = word_set(
 _SHORTEST = 5
 # One letter away, and words of their own. "Number eduthukunga" means "note my number down".
 _NOT_A_MISTAKE = word_set(
-    """spending seeding testing contract contacts contacted numbers remote removed removes deleted
-    deletes messenger bhejta bhejte bhejti bhejne bhejni nikal nikala nikale nikali nikaah
+    """notification spending seeding testing contract contacts contacted numbers remote removed removes
+    deleted deletes messenger bhejta bhejte bhejti bhejne bhejni nikal nikala nikale nikali nikaah
     eduthukunga eduthutunga"""
 )
 _SAME_WORD = (

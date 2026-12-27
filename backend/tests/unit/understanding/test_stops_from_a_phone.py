@@ -105,6 +105,10 @@ ENGLISH = """
     leave my number out of your list
     we dont want your messages
     dont reply to me anymore
+    if msgs dont stop i will block you
+    i already said no messages
+    stop messages or i go to police
+    thursday ok. from now on no messages
     """
 HINGLISH = """
     band karo ye msg
@@ -198,6 +202,9 @@ HINGLISH = """
     mesaage mat karo
     ab se msg nahi karna
     kripya karke message band kare
+    msg aaya to complaint karunga
+    ab msg bheja to block kar dunga
+    haan kal theek hai, aage se msg nahi
     """
 HINDI = """
     मैसेज मत करो दोबारा
@@ -285,6 +292,8 @@ HINDI = """
     अब से मैसेज नहीं करना
     कृपया करके मैसेज बंद करें
     मैसेज़ मत भेजो
+    अब मैसेज आया तो पुलिस में जाऊंगा
+    हां ठीक है, आगे से मैसेज नहीं
     """
 TAMIL = """
     இனிமேல் மெசேஜ் அனுப்பாதீங்க
@@ -389,6 +398,8 @@ TAMIL = """
     ini msg anupa koodathu
     sms anupadhinga
     msg pannadhinga nu sonnen
+    innoru msg vandha complaint pannuven
+    இன்னொரு மெசேஜ் வந்தா புகார் குடுப்பேன்
     """
 ENGLISH_NO_STOP = """
     stop at the gate
@@ -485,6 +496,14 @@ ENGLISH_NO_STOP = """
     i told you not to send it on sunday
     ask him to not message
     if messages dont reach me call me
+    no message after that
+    the app said no messages
+    deliver to block 4 if you message again
+    if you message again i am in b block
+    old address is wrong, call me
+    i got one more message after that
+    no message from your driver
+    massage parlour ke upar
     """
 HINGLISH_NO_STOP = """
     band ghar hai
@@ -580,6 +599,14 @@ HINGLISH_NO_STOP = """
     number band hai mera, wife ko call karo
     band ghar pe mat chhodna
     kal aana band rahega kya
+    phir se koi msg nahi
+    msg aaya to block 4 me bhejo
+    msg aaya to police station ke paas aana
+    msg aaya to main block b ke gate pe aaunga
+    uske baad msg nahi aaya
+    aaj ke baad delivery mat karna, aaj hi karo
+    kitna msg karoge tab aaoge
+    mera number list me daal do
     """
 HINDI_NO_STOP = """
     घर बंद था
@@ -663,6 +690,10 @@ HINDI_NO_STOP = """
     बंद घर पर मत छोड़ना
     परेशान हूं, वापस मत भेजो
     अब मैसेज आया है, ठीक है कल
+    फिर से कोई मैसेज नहीं
+    मैसेज आया तो ब्लॉक 4 में भेजो
+    मैसेज आया तो पुलिस स्टेशन के पास आना
+    मेरा नंबर लिस्ट में डाल दो
     """
 TAMIL_NO_STOP = """
     கேட் பூட்டி இருந்துச்சு
@@ -770,6 +801,11 @@ TAMIL_NO_STOP = """
     inimel late pannadhinga
     msg vandha solren
     thirumba late pannadhinga
+    adhukapram msg illa
+    msg vandha block 4 ku vaanga
+    msg vandha police station kitta vaanga
+    அதுக்கப்புறம் மெசேஜ் இல்ல
+    மெசேஜ் வந்தா போலீஸ் ஸ்டேஷன் கிட்ட வாங்க
     """
 
 

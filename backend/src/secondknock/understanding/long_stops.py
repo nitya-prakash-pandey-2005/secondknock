@@ -73,7 +73,8 @@ _NO_LONGER = _one_of(
     rf"{_END} \w+ing (?:\w+ ){{0,3}}?(?:with|by|through) (?:{_GET_THEM} )?{_MESSAGES}",
     # "Please ensure no more messages come", "I said no messages", "I request you not to text me"
     rf"(?:ensure|make sure|see to it|see)(?: that)? no {_MORE_MESSAGES}",
-    rf"(?:said|told|asked)(?: (?:you|u|already|before|many times|times))* no {_MESSAGES}",
+    rf"(?:^|(?:i|we) (?:have |had |already |just |clearly )*)(?:said|told|asked)"
+    rf"(?: (?:you|u|already|before|many times|times))* no {_MESSAGES}",
     r"(?:request|requesting|requested|ask|asked|asking|told|telling|tell|warning|want|advise)"
     r" (?:you|u|your (?:company|team)) (?:to )?not (?:to )?"
     r"(?:message|msg|text|whatsapp|contact|write)"
@@ -265,6 +266,15 @@ _END_THEM = re.compile(
 _ASKS = frozenset({"if", "unless", "when", "will", "did", "why", "how", "what"})
 
 
+# "Msg aaya to block 4 me bhejo", "msg vandha police station kitta vaanga": a place.
+_BLOCK_OR_STATION = _one_of(
+    r"(?:block|ब्लॉक|பிளாக்) (?:[a-tv-z]|\d+|no|number|me|mein|ke|ka|में|के|la|kitta)",
+    r"\w block",
+    r"(?:police|पुलिस|போலீஸ்|court|consumer) (?:station|chowki|colony|lines?|quarters?|road|ke|ka"
+    r"|स्टेशन|चौकी|कॉलोनी|लाइन|के|ஸ்டேஷன்|காலனி)",
+)
+
+
 def names_a_long_stop(words: tuple[str, ...]) -> bool:
     """`words` is one sentence with "do not" written as "dont"."""
     said = " ".join(words)
@@ -293,7 +303,7 @@ def without_cancelled_messages(said: str) -> str:
 def warns_us(words: tuple[str, ...]) -> bool:
     """ "If you text me again I will complain" """
     said = " ".join(words)
-    if _THREAT.search(said) is None:
+    if _THREAT.search(said) is None or _BLOCK_OR_STATION.search(said):
         return False
     return _ONCE_MORE.search(said) is not None or _IF_MORE_COMES.search(said) is not None
 

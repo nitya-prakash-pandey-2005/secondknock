@@ -56,7 +56,8 @@ _MYSELF = word_set("mujhe mujhko mereko mere hamko humko ham hum number मु�
 _OLD_NUMBER = re.compile(
     r"(?<!\S)(?:old|other|previous|second|purana|purane|dusra|dusre|doosre|पुराना|पुराने|दूसरे"
     r"|pazhaya|palaya|பழைய) (?:phone |mobile |whatsapp )?"
-    r"(?:number|no|num|nambar|address|नंबर|पता|எண்|நம்பர்)"
+    r"(?:number|no|num|nambar|नंबर|எண்|நம்பர்)"
+    r"|(?<!\S)(?:old|purana|purane|पुराना|पुराने) (?:address|पता|पते)(?!\S)"
 )
 # "Don't message before 10" and "stop calling at night" are about the hour.
 _ONLY_SOMETIMES = word_set(
@@ -186,9 +187,7 @@ def asks_to_stop(part: Typed) -> bool:
 
 
 # "Dobara msg nahi" is about what comes, like "iske baad msg nahi".
-_NEXT_TIME = re.compile(
-    r"(?<!\S)(?:dobara|dubara|aage se|ab se|phir se|fir se|दोबारा|दुबारा|आगे से|अब से|फिर से)(?!\S)"
-)
+_NEXT_TIME = re.compile(r"(?<!\S)(?:dobara|dubara|aage se|ab se|दोबारा|दुबारा|आगे से|अब से)(?!\S)")
 
 
 def _is_a_stop_after_a_yes(part: Typed) -> bool:

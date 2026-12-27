@@ -281,7 +281,7 @@ _PEACE = re.compile(
 
 
 _NO_MESSAGE = re.compile(
-    rf"no {_MESSAGES}|{_MESSAGES} {_any('nahi|nahin|nhi|नहीं|नही|no|illa|இல்ல|இல்லை')}"
+    rf"no (?:messages|msgs|texts)|{_MESSAGES} {_any('nahi|nahin|nhi|नहीं|नही')}"
 )
 
 
