@@ -743,7 +743,8 @@ def wants_the_opposite(text: str, shown: Shown) -> bool:
     if "kept" in joined:
         # "Don't send it back"
         return True
-    if joined & {"turnback", "unwanted"} or tags & (_REFUSALS | {"back"}):
+    # In "no problem" and "don't miss it" the "no" refuses nothing, so the joined tags count.
+    if joined & ({"turnback", "unwanted"} | _REFUSALS) or "back" in tags:
         return False
     # "Theek rahega" agrees. Who says that they are at home waits for the parcel, and so does who
     # has the cash ready.

@@ -153,7 +153,10 @@ _EXPECTS_A_VISIT = re.compile(
     r"|\b(?:wait|weit) pan|வெயிட் பண்|காத்திரு|காத்துட்டு|kaathu|kaathiru|int[ae]*[zj]aa?r|इंत[ज़जा]*र"
     r"|\b(?:phone|fone) (?:on|jarur|zaroor|pakka|eduk|utha)|(?:போன்|ஃபோன்) (?:ஆன|பக்|கை|எடு)"
     r"|(?:फोन|फ़ोन) (?:जरूर|ज़रूर|चालू|ऑन|पास|उठा)"
-    r"|(?:andha|antha|indha|intha|perfect) (?:time|taim|neram)"
+    r"|(?:andha|antha|indha|intha|perfect) (?:time|taim|neram)|(?:time|taim|டைம்) (?:set|செட்)"
+    r"|\bvaranum|வரணும்|\bnaan (?:ready|redi)|நான் ரெடி"
+    r"|\b(?:late|miss) (?:pan|aag)|(?:லேட்|மிஸ்) (?:பண்|ஆக)"
+    r"|(?:i[nd]*(?:dh|th)a) (?:thadava|murai|vaa?t+i)|இந்த (?:தடவ|முறை|வாட்டி)|इस बार|\bis ba+r"
     r"|(?:அந்த|இந்த|பெர்[பஃ][ெ்]?[பஃ]?ெக்ட்) (?:டைம|நேர)|(?:उस|इस) (?:समय|टाइम|वक्त)"
 )
 
