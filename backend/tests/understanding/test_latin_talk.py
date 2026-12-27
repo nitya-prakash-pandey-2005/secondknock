@@ -7,6 +7,7 @@ check every one.
 import os
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from time import perf_counter
 
 import pytest
 from understanding.latin_talk import EVENING, TODAY, Message, every_message
@@ -206,7 +207,7 @@ def test_an_expected_address_is_never_respelled() -> None:
 
 @pytest.mark.parametrize(
     ("text", "day"),
-    [("uske agle din", "7 jan"), ("ek din baad", "7 jan"), ("ek din pehle", "5 jan")],
+    [("uske agle din", "7 jan"), ("next day", "7 jan"), ("ek din pehle", "5 jan")],
 )
 def test_the_next_day_counts_from_the_day_that_we_showed(text: str, day: str) -> None:
     assert day in in_known_spelling(text, SHOWN)
@@ -304,6 +305,97 @@ def test_a_yes_to_the_return(text: str) -> None:
 )
 def test_who_waits_for_the_parcel_returns_nothing(text: str) -> None:
     assert not _booked(text, "return")
+
+
+# --- misses from the live site --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("asked", ["day_slot", "booking", "prepaid"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "fuck off i dont want your shitty parcel take it back",
+        "i dont want it take it back",
+        "saale nahi chahiye tera parcel",
+        "chutiya nahi chahiye wapas le jao",
+        "take your parcel and get lost, i dont want it",
+        "i dont want this shit",
+    ],
+)
+def test_an_angry_refusal_asks_for_the_return(text: str, asked: str) -> None:
+    message = Message(text, asked, "", "")
+    decision = decide(ASKED[asked].state, _read(message), CONTEXT)
+    # It cannot be undone, so the one question is still asked.
+    assert not decision.writes
+    assert "detail_return" in {ref.key for ref in decision.replies}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "i dont want to return it",
+        "i dont want you to take it back",
+        "i dont want to return it you idiot",
+        "fuck off",
+        "i dont want a refund send it tomorrow morning",
+    ],
+)
+def test_anger_alone_and_the_opposite_ask_for_no_return(text: str) -> None:
+    assert Intent.CANCEL not in _read(Message(text, "day_slot", "", "")).intents
+
+
+@pytest.mark.parametrize(
+    ("text", "day", "slot"),
+    [
+        ("kal shyam ko", 1, "evening"),
+        ("kal office ke baad", 1, "evening"),
+        ("tom morning", 1, "morning"),
+        ("tomorrow second half", 1, "afternoon"),
+        ("kal 2nd half me", 1, "afternoon"),
+        ("friday first half", 3, "morning"),
+        ("second half tomorrow", 1, "afternoon"),
+    ],
+)
+def test_times_from_the_live_site(text: str, day: int, slot: str) -> None:
+    read = _read(Message(text, "day_slot", "", ""))
+    assert (_day(read), read.slot) == (TODAY + timedelta(day), slot)
+
+
+@pytest.mark.parametrize("key", ["open_address", "open_address_landmark", "ask_address"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "thats my only address",
+        "That's my only address.",
+        "i have only one address",
+        "no other address",
+        "yahi address hai",
+        "mera ek hi address hai",
+        "address to wahi hai bhai",
+        "address same hai",
+        "koi aur address nahi hai",
+    ],
+)
+def test_the_address_stays(text: str, key: str) -> None:
+    read = read_with_rules(text, True, TODAY, (TemplateRef(key),))
+    plain = read_with_rules("address is correct", True, TODAY, (TemplateRef(key),))
+    assert (read.intents, read.address) == (plain.intents, plain.address)
+
+
+@pytest.mark.parametrize(
+    "text", ["yahi address hai?", "address wahi hai kya", "46-A, Rose Street", "wrong address"]
+)
+def test_no_yes_to_the_address(text: str) -> None:
+    asked = (TemplateRef("open_address"),)
+    assert Intent.CONFIRM not in read_with_rules(text, True, TODAY, asked).intents
+
+
+@pytest.mark.parametrize("word", ["nahi ", "no.", "kal ", "kal nahi hoga ", "saale ", "dont want "])
+def test_repeated_words_take_no_time(word: str) -> None:
+    text = (word * 500)[:500]
+    began = perf_counter()
+    in_known_spelling(text, DAY_AND_SLOT)
+    assert perf_counter() - began < 0.5
 
 
 @pytest.mark.parametrize("text", ["no need", "too expensive. no need", "no need of it now bro"])
