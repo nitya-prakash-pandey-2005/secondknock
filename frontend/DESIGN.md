@@ -8,7 +8,7 @@ The look is meant to be changed often, so each decision lives in one place.
 | Buttons, labels, cards, fields, chat bubbles              | `src/ui/ui.css`. See them all at `/dev/components` on the dev server.                      |
 | The dark panel, strips of numbers, bars                   | `src/ui/charts.css`, on the same page. One dark panel per page: it holds the main picture. |
 | What becomes of the failed deliveries (Live desk)         | `src/pages/desk/flowShape.ts` (sizes), `FlowPicture.tsx` and `overview.css` (look)         |
-| The logo                                                  | `public/favicon.svg` is the one source: the browser tab and every page use it              |
+| The logo                                                  | `public/favicon.svg` and the same shapes in `src/app/Brand.tsx`; `--mark` in `tokens.css`  |
 | Menu and page frame                                       | `src/app/shell.css`: a rail on a desktop, a floating bar on a phone                        |
 | The places in the menu, and the one with the round button | `src/app/nav.ts`                                                                           |
 | Round coloured icons                                      | `src/ui/Disc.tsx`, with the `--hue-*` gradients in `tokens.css`                            |

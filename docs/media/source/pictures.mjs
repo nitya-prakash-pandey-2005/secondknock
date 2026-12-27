@@ -20,12 +20,11 @@ await card.goto(`file://${here("pictures.html")}?social`);
 await card.evaluate(() => document.fonts.ready);
 await card.locator("#social").screenshot({ path: here("../../../frontend/public/social.png") });
 // A phone cuts its own corners, so a picture for its home screen has none and no transparent part. Some
-// phones cut a circle, so the logo stays away from the edge.
-const logo = readFileSync(here("../../../frontend/public/favicon.svg"), "utf8");
-for (const [name, size, part] of [["apple-touch-icon", 180, 0.82], ["icon-192", 192, 0.66], ["icon-512", 512, 0.66]]) {
+// phones cut a circle, so the mark stays inside the middle 80 percent. Apple cuts less, so there it is larger.
+const mark = readFileSync(here("logo/icon.webp"), "base64");
+for (const [name, size, zoom] of [["apple-touch-icon", 180, 1.2], ["icon-192", 192, 1], ["icon-512", 512, 1]]) {
   const icon = await browser.newPage({ viewport: { width: size, height: size } });
-  const side = Math.round(size * part);
-  await icon.setContent(`<body style="margin:0;background:#fff;display:grid;place-items:center;height:${size}px"><div style="width:${side}px;height:${side}px">${logo}</div>`);
+  await icon.setContent(`<body style="margin:0;overflow:hidden"><img style="display:block;width:100vw;scale:${zoom}" src="data:image/webp;base64,${mark}">`);
   await icon.screenshot({ path: here(`../../../frontend/public/${name}.png`) });
 }
 await browser.close();
