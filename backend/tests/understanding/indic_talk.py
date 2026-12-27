@@ -229,16 +229,20 @@ def _wishes(
         text = _join(lead, day[1], slot[1], ask + ("," if ask and end else ""), end)
         for asked in ("ASK", "OPEN") if _number(text) % 5 == 0 else ("ASK",):
             yield Said(asked, text, f"wish {day[0]} {slot[0]}", f"{name}, both")
-    for meaning, slot in slots:
+    for meaning, word in slots:
         for ask in (
             "",
-            _pick(asks, (slot, "1"), (meaning, "")),
-            _pick(asks, (slot, "2"), ("", "")),
+            _pick(asks, (word, "1"), (meaning, "")),
+            _pick(asks, (word, "2"), ("", "")),
         ):
-            yield Said("SLOT", _join(slot, ask), f"wish {meaning}", f"{name}, part of the day")
-    for meaning, day in days:
-        for ask in ("", _pick(asks, (day, "1"), (meaning, "")), _pick(asks, (day, "2"), ("", ""))):
-            yield Said("DAY", _join(day, ask), f"wish {meaning}", f"{name}, day")
+            yield Said("SLOT", _join(word, ask), f"wish {meaning}", f"{name}, part of the day")
+    for meaning, word in days:
+        for ask in (
+            "",
+            _pick(asks, (word, "1"), (meaning, "")),
+            _pick(asks, (word, "2"), ("", "")),
+        ):
+            yield Said("DAY", _join(word, ask), f"wish {meaning}", f"{name}, day")
 
 
 def _pick(parts: Sequence[str], *seeds: object) -> str:
