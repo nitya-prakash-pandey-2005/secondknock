@@ -209,6 +209,10 @@ export const api = {
   chat: (id: string, signal?: AbortSignal) => call<Chat>(chat(id), { signal }),
   say: (id: string, message: NewMessage) => post<Chat>(`${chat(id)}/messages`, message),
 
+  /** One conversation of the test hooks, as a guest of the desk would see it. */
+  testChat: (id: string, signal?: AbortSignal) =>
+    call<Detail>(`/api/eval/conversations/${encodeURIComponent(id)}`, { signal }),
+
   openTelegram: (id: string) => post<TelegramDoor>(`${chat(id)}/telegram`, {}),
 
   /** Skips the wait for the call that a customer without an answer gets. */

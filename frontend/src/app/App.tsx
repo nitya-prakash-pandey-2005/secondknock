@@ -15,6 +15,7 @@ const Metrics = lazy(() => import("../pages/metrics/Metrics"));
 const Quality = lazy(() => import("../pages/quality/Quality"));
 const Settings = lazy(() => import("../pages/settings/Settings"));
 const TryAsCustomer = lazy(() => import("../pages/try/TryAsCustomer"));
+const TestChat = lazy(() => import("../pages/testchat/TestChat"));
 
 // The build replaces DEV with `false` and then drops the import, so the gallery never ships.
 const Gallery = import.meta.env.DEV ? lazy(() => import("../pages/dev/Gallery")) : null;
@@ -60,6 +61,13 @@ export function App() {
             <Late title="Try as customer" open>
               <TryAsCustomer />
             </Late>
+          </Route>
+          <Route path="/test-chat/:id?">
+            {({ id }) => (
+              <Late title="Test chat" open>
+                <TestChat id={id} />
+              </Late>
+            )}
           </Route>
           <Route path="/desk/:ref?">{({ ref }) => desk("Live desk", (me) => <Desk me={me} openRef={ref} />)}</Route>
           <Route path="/metrics">
