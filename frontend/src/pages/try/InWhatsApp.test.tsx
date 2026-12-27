@@ -16,9 +16,9 @@ afterEach(() => {
 
 it("shows nothing if the server has no WhatsApp, or does not know it yet", () => {
   const { container, rerender } = render(<InWhatsApp chat={chat("off")} />);
-  expect(container.innerHTML).toBe("");
+  expect(container.childNodes).toHaveLength(0);
   rerender(<InWhatsApp chat={chat(undefined)} />);
-  expect(container.innerHTML).toBe("");
+  expect(container.childNodes).toHaveLength(0);
 });
 
 it("asks for the code only when somebody presses, and shows both messages in order", async () => {
