@@ -20,7 +20,7 @@ const SETS: Record<string, { title: string; text: string; icon: LucideIcon; hue:
     title: "Hard new conversations",
     icon: Lock,
     hue: "violet",
-    text: "300 unusual ones, locked away before the assistant was tuned. This is the honest number for new customers.",
+    text: "300 unusual ones, locked away before the assistant was tuned. This is the honest number for hard cases.",
   },
   "Set C, held back": {
     title: "Customers in other words",
