@@ -19,11 +19,6 @@ thanks: thankyou thanku thankuu thnku thnkyou tq tqsm ty tysm thx
 person: mama papaji mumma mommy grandparents inlaws
 """
 
-TAMIL = """
-go: panniralam pannidalam panniralaam pannidalaam pannirlaam pannidlaam
-yes: aaam
-"""
-
 HINDI = """
 talk: aaram araam aaraam shanti tasalli khushi swagat welcome aadar
 talk: gift tohfa birthday janamdin janmdin janamdivas anniversary salgirah dawai dawa dawaiyan
@@ -44,7 +39,7 @@ person: mataji pitaji mammiji papaji bhaiya bhabi bhabhiji didiji ghr gharwala b
 # See `everyday.TOGETHER` for the signs.
 TOGETHER = """
 yes: adhe dhan | adhe than | adhe tha | adhe dha | adhuve dhan
-yes: aama le | aama la | aama nu sonnen la | aama nu sonnen | aamanu sonnen la | aamanu sonnen
+other: already received | already got it | already delivered
 other: sure ho | sure hai kya | will confirm
 other: number do | number dedo | number de do | number dijiye | number bhejo
 talk: khuda hafiz | allah hafiz | shabba khair | shubh ratri | shubh sandhya | phir milte hai

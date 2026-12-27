@@ -238,6 +238,10 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     (_phrase(r"bhe?j ?doo+"), "bhej do"),
     (_phrase(r"k[ae]?r ?doo*"), "kar do"),
     (re.compile(rf"^a+m+a* s[ae]r+[iy]+(?:nga)?{_END}"), "aama sari"),
+    # "Let us do it", "yes da" and "I said yes, didn't I": the plain words have their rules already.
+    (_phrase(r"pann?i[rd]a?la+m"), "pannunga"),
+    (_phrase(r"a+ma+ ?n?nu (?:dhan |than )?sonnen(?: ?l[ae])?|aama+ l[ae]"), "aama"),
+    (re.compile(r"^a+m+a*(?=,? (?:amma|appa|anna|akka|yaar[a-z]+|anup+|pann|correct))"), "aama"),
     # "Send na bhaiya" begs. The "na" refuses nothing.
     (
         _phrase(

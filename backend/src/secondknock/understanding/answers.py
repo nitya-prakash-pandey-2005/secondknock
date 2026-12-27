@@ -98,7 +98,7 @@ def _by_key(table: Mapping[str, str], key: Callable[[str], str]) -> dict[str, st
 
 _ENGLISH = _table(everyday.ENGLISH + everyday_latin.ENGLISH)
 _HINDI = _table(everyday.HINDI + everyday_latin.HINDI + indic_forms.HINDI)
-_TAMIL = _table(everyday.TAMIL + everyday_latin.TAMIL + indic_forms.TAMIL)
+_TAMIL = _table(everyday.TAMIL + indic_forms.TAMIL)
 _HINDI_KEYS = _by_key(_HINDI, hindi_key)
 _TAMIL_KEYS = _by_key(_TAMIL, tamil_key)
 # Only for these it is worth guessing which vowels were left out: "krdo", "thk", "bhjdo".
