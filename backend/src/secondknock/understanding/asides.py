@@ -8,6 +8,7 @@ to the promise and not to the parcel only beside a word for telling: "kal bataun
 import re
 
 from secondknock.contracts import Aside
+from secondknock.understanding.indic_forms import after_work
 from secondknock.understanding.words import fold, folded_set, split_words
 
 # Phrases with a "no" or a "give" in them. They become one word, so that no list needs a bare
@@ -96,7 +97,7 @@ _BESIDE = folded_set(
     kitta kudunga venum vandi otti otitu
     நான் என் ஒரு கொஞ்சம் இப்போ இப்ப அப்புறம் அப்பறம் பிறகு பின்னாடி சரி அண்ணா அக்கா இருக்கேன்
     இருக்கிறேன் பண்ணுங்க பண்றேன் பண்ணி கேட்டு வீட்ல வீட்டுல வேலை வேலைல அம்மா அப்பா கிட்ட குடுங்க
-    கொடுங்க வேணும் வண்டி ஆமா
+    கொடுங்க வேணும் வண்டி ஆமா dhaan dhan than thaan தான்
     """
 )
 # When they will tell us. Beside "wait" alone this may be a wish: "wait, tomorrow evening".
@@ -347,4 +348,7 @@ def _asks_for_time(sentence: str) -> bool:
     said = set(sentence.split())
     if said & _I_TELL or (said & _MAY_TELL and said & _WILL):
         return said <= _WAIT | _I_TELL | _MAY_TELL | _BESIDE | _WHEN
+    if after_work(sentence) != sentence:
+        # "Kaam ke baad" names the evening.
+        return False
     return bool(said & (_WAIT | _LATER)) and said <= _WAIT | _MAY_TELL | _BESIDE

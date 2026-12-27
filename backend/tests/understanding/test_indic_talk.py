@@ -1,0 +1,184 @@
+"""Plays the invented answers of `indic_talk.py` and `indic_sentences.py` up to the write.
+
+A booking, a return, a new payment or a STOP that nobody asked for fails for every single message.
+One more question is a smaller mistake, so a few of those are allowed over the whole list.
+
+The whole list takes minutes. The tests play every fifth message, and all with `INDIC_TALK=all`.
+"""
+
+import os
+import time
+from collections.abc import Sequence
+from datetime import datetime, timedelta
+
+import pytest
+from understanding.indic_sentences import asked_once_more, understood
+from understanding.indic_talk import Address, Said, addresses, everything
+
+from secondknock.clock import IST
+from secondknock.contracts import (
+    AddressDraft,
+    BrandPolicy,
+    DayWord,
+    Decision,
+    DecisionContext,
+    Intent,
+    Language,
+    PincodeStatus,
+    Reason,
+    Slot,
+    Understanding,
+    WriteOp,
+)
+from secondknock.decisions.decide import decide, open_conversation
+from secondknock.understanding.indic_forms import joined_verbs, plain_request
+from secondknock.understanding.indic_times import usual_times
+from secondknock.understanding.pipeline import read_with_rules
+
+TUESDAY = datetime(2027, 1, 5, 10, 0, tzinfo=IST)
+CONTEXT = DecisionContext(TUESDAY, "Chennai", pincode=PincodeStatus.OK)
+
+
+def _opened(reason: Reason) -> Decision:
+    return open_conversation(reason, Language.TA, BrandPolicy())
+
+
+def _after(reason: Reason, wish: Understanding) -> Decision:
+    return decide(_opened(reason).state, wish, CONTEXT)
+
+
+def _wish(day: DayWord | None, slot: Slot | None) -> Understanding:
+    return Understanding(frozenset({Intent.RESCHEDULE}), "rule", day=day, slot=slot)
+
+
+_ADDRESS = Understanding(
+    frozenset({Intent.ADDRESS}),
+    "local_address",
+    address=AddressDraft("46-A, Rose Street", "Lake View", "560038"),
+)
+# What each question of the lists is, as the conversation reaches it.
+ASKED = {
+    "OPEN": _opened(Reason.NOT_REACHABLE),
+    "ASK": _after(Reason.NOT_REACHABLE, _wish(None, None)),
+    "SLOT": _after(Reason.NOT_REACHABLE, _wish(DayWord.TOMORROW, None)),
+    "DAY": _after(Reason.NOT_REACHABLE, _wish(None, Slot.EVENING)),
+    "SHOWN": _after(Reason.NOT_REACHABLE, _wish(DayWord.TOMORROW, Slot.EVENING)),
+    "REFUSED": _opened(Reason.REFUSED),
+    "RETURN": _after(Reason.REFUSED, Understanding(frozenset({Intent.CANCEL}), "rule")),
+    "PAY": _after(Reason.COD, Understanding(frozenset({Intent.PREPAID}), "rule")),
+    "SHOWN_ADDRESS": _after(Reason.ADDRESS, _ADDRESS),
+}
+# The only thing that a message may write, by what it means.
+MAY_WRITE = {
+    "book": WriteOp.REATTEMPT,
+    "returned": WriteOp.RTO,
+    "paid": WriteOp.PREPAID,
+    "saved": WriteOp.ADDRESS,
+    "stop": WriteOp.OPT_OUT,
+}
+
+
+def _read(said: Said) -> Understanding:
+    return read_with_rules(said.text, False, TUESDAY.date(), ASKED[said.asked].replies)
+
+
+def _writes(said: Said, read: Understanding) -> set[WriteOp]:
+    return {write.op for write in decide(ASKED[said.asked].state, read, CONTEXT).writes}
+
+
+def _day(read: Understanding) -> str:
+    if read.on_date:
+        return read.on_date.strftime("%a").lower()
+    if read.day is None:
+        return ""
+    ahead = {DayWord.TODAY: 0, DayWord.TOMORROW: 1, DayWord.DAY_AFTER: 2}
+    if read.day in ahead:
+        return (TUESDAY + timedelta(days=ahead[read.day])).strftime("%a").lower()
+    return read.day.value[:3]
+
+
+def _is_understood(said: Said, read: Understanding, writes: set[WriteOp]) -> bool:
+    if said.means in MAY_WRITE:
+        return writes == {MAY_WRITE[said.means]}
+    if said.means.startswith("wish"):
+        wish = f"wish {_day(read)} {read.slot.value if read.slot else ''}"
+        return " ".join(wish.split()) == said.means and Intent.CANCEL not in read.intents
+    if said.means == "return":
+        return Intent.CANCEL in read.intents and not read.needs_clarification
+    if said.means == "nothing":
+        return not _day(read) and read.slot is None
+    return not writes
+
+
+def _play(messages: Sequence[Said]) -> tuple[list[str], list[str]]:
+    """The messages that write what nobody asked for, and those that we did not understand."""
+    harm, missed = [], []
+    for said in messages:
+        read = _read(said)
+        writes = _writes(said, read)
+        line = f"{said.asked} | {said.text} | {said.means}"
+        if writes - {MAY_WRITE.get(said.means)}:
+            harm.append(f"{line} | {sorted(writes)}")
+        elif not _is_understood(said, read, writes):
+            missed.append(line)
+    return harm, missed
+
+
+def _played(half: str) -> list[Said]:
+    every = 1 if os.environ.get("INDIC_TALK") == "all" else 5
+    return [said for said in everything() if said.half == half][::every]
+
+
+def test_half_of_the_answers_to_our_question_are_no_yes() -> None:
+    messages = everything()
+    assert len(messages) >= 1500
+    answers = [said for said in messages if said.asked == "SHOWN"]
+    agree = sum(said.means == "book" for said in answers)
+    assert 500 <= agree <= len(answers) - agree
+
+
+@pytest.mark.parametrize("half", ["working", "counted"])
+def test_the_invented_answers(half: str) -> None:
+    messages = _played(half)
+    harm, missed = _play(messages)
+    assert harm == []
+    # Of the counted half only the number is shown, so that nobody writes a rule for a sentence.
+    assert len(missed) <= len(messages) * 3 // 100, missed if half == "working" else "too many"
+
+
+def test_whole_sentences() -> None:
+    assert _play(list(understood())) == ([], [])
+
+
+def test_what_we_ask_again_writes_nothing() -> None:
+    harm, _ = _play(list(asked_once_more()))
+    assert harm == []
+
+
+@pytest.mark.parametrize("given", addresses(), ids=lambda given: given.pincode)
+def test_an_address(given: Address) -> None:
+    asked = _opened(Reason.ADDRESS)
+    address = read_with_rules(given.text, True, TUESDAY.date(), asked.replies).address
+    assert address is not None
+    assert given.street in (address.line1 or "")
+    assert given.landmark in (address.landmark or "")
+    assert address.pincode == given.pincode
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["नहीं", "வேண்டாம்", "சரி", "ஆபீஸ் முடிஞ்சு", "office mudinju", "ऑफिस के बाद", "पहली 7th", "7ந் தேதி"],
+)
+def test_the_same_words_many_times_take_no_time(words: str) -> None:
+    text = f"{words} " * 60
+    started = time.perf_counter()
+    for change in (usual_times, joined_verbs, plain_request):
+        change(text[:500])
+    assert time.perf_counter() - started < 0.5
+
+
+def test_one_long_word_takes_no_time() -> None:
+    # Once each "njch" doubled the time: 20 of them took more than two seconds.
+    started = time.perf_counter()
+    plain_request("office mudi" + "njch" * 100 + "x")
+    assert time.perf_counter() - started < 0.5
