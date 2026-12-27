@@ -28,6 +28,7 @@
   <b>Judging?</b>
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><b>Be the customer</b></a> ·
   <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/login"><b>Sit at the desk</b></a> ·
+  <a href="https://youtu.be/7cGAnWcfmp0"><b>Watch the film</b></a> ·
   <a href="JUDGES.md">Five minutes, step by step</a><br>
   <a href="#what-is-built">The brief, point by point</a> ·
   <a href="#how-well-does-it-work">Measured</a> ·
@@ -63,6 +64,10 @@ The [discovery note](docs/discovery.md) has the whole analysis, what we would me
 </details>
 
 <h2 align="center" id="what-it-looks-like">What it looks like</h2>
+
+<p align="center"><a href="https://youtu.be/7cGAnWcfmp0"><img src="docs/media/film.webp" width="860" alt="Watch the film on YouTube: a birthday present stands at the door of flat 302, and nobody is home"></a></p>
+
+<p align="center"><b><a href="https://youtu.be/7cGAnWcfmp0">The film, 3 and a half minutes, with sound.</a></b> The chats and the desk in it are recorded on the live site. The people and the parcel are invented.</p>
 
 <p align="center"><img src="docs/media/looks.webp" width="860" alt="The delivery desk on a computer, one half in the light theme and one half in the dark one. In front of it are two phones: the home page in light, and a customer's chat in dark."></p>
 
