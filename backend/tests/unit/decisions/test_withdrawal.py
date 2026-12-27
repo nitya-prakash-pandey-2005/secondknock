@@ -118,6 +118,52 @@ def test_every_other_message_after_a_booking_is_for_decide(
     assert refused_after_booking(state, u, CTX, refused) is None
 
 
+@pytest.mark.parametrize(
+    "words",
+    [
+        "cancel the booking",
+        "nahi nahi, ye booking cancel karo",
+        "बुकिंग कैंसिल कर दो",
+        "sorry, ippo book panna venam",
+        "சாரி, இப்போ புக் பண்ண வேணாம்",
+        "புக்கிங் வேணாம்",
+    ],
+)
+def test_to_cancel_the_booking_is_no_wish_for_a_return(words: str) -> None:
+    """The rules read "cancel" here. After a booking it speaks about the visit."""
+    refused = what_is_refused(words)
+    assert refused is Refusal.BOOKING
+    decision = refused_after_booking(BOOKED, meaning(Intent.CANCEL), CTX, refused)
+    assert decision
+    assert decision.writes == ()
+    assert decision.handover_reason == "withdrawn_too_late"
+    assert [ref.key for ref in decision.replies] == ["done_reattempt", "handover"]
+    # Without a booking the same words are for `decide`.
+    assert refused_before_booking(OPEN, meaning(Intent.CANCEL), CTX, refused) is None
+
+
+@pytest.mark.parametrize("words", ["सॉरी, अभी बुक मत करना", "बुक मत करो", "புக் பண்ணாதீங்க"])
+def test_do_not_book_it_is_read_in_every_script(words: str) -> None:
+    assert what_is_refused(words) is Refusal.VISIT
+
+
+@pytest.mark.parametrize(
+    ("words", "refused"),
+    [
+        ("cancel the order", None),
+        ("order cancel karo", None),
+        ("cancel the booking and return the parcel", None),
+        ("is my booking cancelled?", None),
+        ("booking cancel ho gayi?", None),
+        ("बुक कर दो", None),
+        ("புக் பண்ணுங்க", None),
+        ("booking cancel mat karo", Refusal.RETURN),
+    ],
+)
+def test_these_do_not_cancel_the_booking(words: str, refused: Refusal | None) -> None:
+    assert what_is_refused(words) is refused
+
+
 OPEN = replace(writing(), lifecycle=Lifecycle.AWAITING_CUSTOMER, pending=None)
 ASKED = replace(writing(EVENING), lifecycle=Lifecycle.AWAITING_CONFIRMATION)
 

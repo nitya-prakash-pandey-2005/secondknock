@@ -68,7 +68,7 @@ def _phrase_list(text: str) -> Iterator[tuple[str, ...]]:
         yield tuple(split_words(fold(phrase)))
 
 
-_HINDI_SIDES = """paas pass pas samne saamne samney saamney piche peeche pichhe peechhe pichey
+_HINDI_SIDES = """paas pass pas samne saamne saame samney saamney piche peeche pichhe peechhe pichey
     bagal bagl baju baaju upar uper oopar niche neeche aage nazdeek najdik nazdik karib kareeb
     opposite पास सामने पीछे बगल बाजू ऊपर नीचे आगे नजदीक करीब"""
 _TAMIL_SIDES = """arugil aruge arugila arukil pakkathula pakkathil pakathula pakkathile pakkathla
@@ -127,7 +127,8 @@ _LIVES = _folded(
 _NEVER_A_PLACE = _LIVES | _folded(
     """add put write use instead likh likho likhna likhiye likhlo urgent emergency important
     kku nu nnu kondu maathunga mathunga maatunga maathu mathidunga maathidunga
-    க்கு னு கொண்டு மாத்துங்க மாத்துங்கள் மாற்றுங்கள் மாத்தணும்"""
+    க்கு னு கொண்டு மாத்துங்க மாத்துங்கள் மாற்றுங்கள் மாத்தணும்
+    matlab yaani मतलब यानी यानि adhavadhu athavathu அதாவது யானி தப்பா எழுதிட்டேன்"""
 )
 # In a sentence these stand right behind an address: "Andheri East pe bhej do".
 _BEHIND_A_PLACE = _folded(
@@ -154,6 +155,24 @@ _MEETING_POINTS = _folded(
 _NAMES_AFTER_NAI = _folded("basti sarak sadak bazaar bazar abadi mandi delhi colony gali")
 _NAMES_AFTER_KR = _folded("puram market circle nagar")
 _BANKS = _folded("yes dena")
+# "Bata showroom" is a shoe shop, and "bas depot" is a bus depot. Before any other word "bata"
+# is "tell" and "bas" is "enough", as in "bas mandir ke paas".
+_NAMES_OF_TWO_WORDS = (
+    (
+        _folded("bata"),
+        _folded(
+            """showroom store stores shop shops outlet factory footwear shoe shoes dukaan dukan
+            dukkaan kadai शोरूम स्टोर शॉप दुकान आउटलेट ஷோரூம் ஸ்டோர் ஸ்டோர்ஸ் கடை"""
+        ),
+    ),
+    (
+        _folded("bas बस"),
+        _folded(
+            """depot dipo depo stand stend adda adde addey terminal terminus
+            डिपो डेपो स्टैंड स्टैण्ड स्टेंड स्टैन्ड अड्डा अड्डे टर्मिनल"""
+        ),
+    ),
+)
 _LONGEST_NAME = 4
 _PERIODS = _folded("week month year hafte mahine")
 _NUMBERS_IN_NAMES = (("24", "hours"), ("24", "hrs"), ("24", "hour"), ("7", "eleven"))
@@ -385,6 +404,8 @@ def _is_place_word(words: list[_Word], i: int) -> bool:
     if following in _NAMED_ALONE and word.meaning in _TIMES:
         return True
     if following == "bank" and word.key in _BANKS:
+        return True
+    if any(word.key in first and following in second for first, second in _NAMES_OF_TWO_WORDS):
         return True
     if word.key == "kr" and following in _NAMES_AFTER_KR:
         return True

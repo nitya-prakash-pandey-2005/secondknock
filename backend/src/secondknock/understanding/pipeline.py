@@ -6,6 +6,7 @@ stands, and that already asks the customer to be clearer.
 """
 
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
@@ -13,6 +14,7 @@ from datetime import date, datetime, time
 from secondknock.clock import IST, SystemClock
 from secondknock.contracts import (
     AddressDraft,
+    Aside,
     Intent,
     Language,
     Question,
@@ -39,6 +41,7 @@ from secondknock.understanding.answers import (
     wants_the_opposite,
     what_we_showed,
 )
+from secondknock.understanding.asides import insists_on_cash
 from secondknock.understanding.dates import DateOffer, resolve
 from secondknock.understanding.language import detect_language
 from secondknock.understanding.llm import LlmEvent, LlmProvider
@@ -182,7 +185,44 @@ def _second_look(
     question: Sequence[TemplateRef],
 ) -> Understanding:
     today = today or SystemClock().now().date()
-    return look_again(text, rules, today, question, expecting_address)
+    read = look_again(text, rules, today, question, expecting_address)
+    read = _with_what_they_keep(text, read, what_we_showed(question))
+    return _with_the_cash(text, read, what_we_showed(question))
+
+
+_KEEPS_IT = re.compile(
+    r"(?<!dont think )(?<!don t think )(?<!\S)"
+    r"(?:i|we) ?(?:will|ll|would like to|want to) (?:just )?keep"
+    r" (?:it|this|the (?:parcel|order|item|product))(?!\S)"
+)
+
+
+def _with_what_they_keep(text: str, read: Understanding, shown: Shown | None) -> Understanding:
+    """ "Changed my mind, I'll keep it", after "Shall we send it back?". A return cannot be undone,
+    so it needs a message that does not speak against it."""
+    if shown is None or WriteOp.RTO not in shown.ops or Intent.CANCEL not in read.intents:
+        return read
+    if not _KEEPS_IT.search(" ".join(split_words(fold(text).replace("'", " ")))):
+        return read
+    keeps = read.intents - {Intent.CANCEL, Intent.CONFIRM, Intent.UNKNOWN} | {Intent.DENY}
+    return replace(read, intents=keeps, needs_clarification=False)
+
+
+# Beside these the rest of the message counts more than how they pay.
+_MORE_THAN_CASH = frozenset({Intent.OPT_OUT, Intent.HUMAN, Intent.CANCEL})
+
+
+def _with_the_cash(text: str, read: Understanding, shown: Shown | None) -> Understanding:
+    """ "No no, cash is fine. Friday evening" after we offered to change it to online payment."""
+    if shown is None or WriteOp.PREPAID not in shown.ops or read.intents & _MORE_THAN_CASH:
+        return read
+    if read.question not in (None, Question.THANKS):
+        return read
+    if not (insists_on_cash(text) or wants_the_opposite(text, shown)):
+        return read
+    no = read.intents - {Intent.CONFIRM, Intent.UNKNOWN, Intent.PREPAID} | {Intent.DENY}
+    is_unsure = read.needs_clarification and Intent.RESCHEDULE in read.intents
+    return replace(read, intents=no, aside=Aside.CASH, needs_clarification=is_unsure)
 
 
 def _look_for_a_yes(

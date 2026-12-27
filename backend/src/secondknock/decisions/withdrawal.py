@@ -103,6 +103,7 @@ _NOT_BACK = re.compile(
 class Refusal(StrEnum):
     VISIT = "visit"  # "don't book it", "mat bhejo"
     RETURN = "return"  # "don't cancel it"
+    BOOKING = "booking"  # "cancel the booking". Without a booking it may mean the parcel.
 
 
 def what_is_refused(text: str) -> Refusal | None:
@@ -111,12 +112,44 @@ def what_is_refused(text: str) -> Refusal | None:
     miss it means to send a van to someone who said no. Being too careful costs the customer one
     more message.
     """
+    text = _BOOKING.sub("booking", _BOOK.sub("book", text))
     refused = [part for part in _SENTENCE.findall(text) if _refuses_visit(part)]
     if any(not _NOT_BACK.search(fold(part)) for part in refused):
         return Refusal.VISIT
     if refused:
         return Refusal.RETURN
-    return Refusal.RETURN if any(map(_refuses_return, sentences(text))) else None
+    if any(map(_refuses_return, sentences(text))):
+        return Refusal.RETURN
+    return Refusal.BOOKING if _cancels_the_booking(text) else None
+
+
+# The word lists know only the English letters of "book".
+_BOOK = re.compile(
+    r"(?<![\u0900-\u097f])बुक(?![\u0900-\u097f])"
+    r"|(?<![\u0b80-\u0bff])புக்(?![\u0b80-\u0bff])"
+)
+_BOOKING = re.compile("बुकिंग|புக்கிங்")
+_A_BOOKING = r"(?:book|booking|bookin|buking|bukking)"
+_TO_CANCEL = r"(?:cancel|cancell|cancle|cancal|cansel|कैंसिल|कैंसल|कैन्सल|रद्द|கேன்சல்|கான்சல்|ரத்து)"
+_NOT_WANTED = (
+    r"(?:venam|venaam|venda|vendam|vendaam|வேணாம்|வேண்டாம்|வேணா|(?:nahi|nahin|nai|नहीं|नही)"
+    r" (?:chahiye|chaiye|chahie|चाहिए|चाहिये))"
+)
+_CANCELS_BOOKING = re.compile(
+    rf"(?<!\S)(?:{_A_BOOKING} (?:\S+ ){{0,2}}(?:{_TO_CANCEL}|{_NOT_WANTED})"
+    rf"|{_TO_CANCEL} (?:\S+ ){{0,2}}{_A_BOOKING})(?!\S)"
+)
+_ABOUT_THE_PARCEL = re.compile(
+    r"order|parcel|return|refund|wapas|vapas|thiruppi|thirupi|ऑर्डर|आर्डर|पार्सल|वापस|वापिस|रिटर्न"
+    r"|ஆர்டர்|பார்சல்|ரிட்டர்ன்|திருப்பி"
+)
+
+
+def _cancels_the_booking(text: str) -> bool:
+    folded = fold(text)
+    if "?" in folded or _ABOUT_THE_PARCEL.search(folded):
+        return False
+    return bool(_CANCELS_BOOKING.search(" ".join(split_words(folded))))
 
 
 def _refuses_return(sentence: Sentence) -> bool:
@@ -281,11 +314,13 @@ def refused_after_booking(
     """
     day, slot = state.facts.on_date, state.facts.slot
     is_open = state.lifecycle in (Lifecycle.DONE, Lifecycle.AWAITING_CUSTOMER)
-    if refused is not Refusal.VISIT or not is_open or state.pending or state.facts.cancel:
+    if refused in (None, Refusal.RETURN) or not is_open or state.pending or state.facts.cancel:
         return None
     if not (day and slot) or day < ctx.now.astimezone(IST).date():
         return None
-    if u.intents & {Intent.OPT_OUT, Intent.HUMAN, Intent.CANCEL}:
+    if u.intents & {Intent.OPT_OUT, Intent.HUMAN}:
+        return None
+    if Intent.CANCEL in u.intents and refused is not Refusal.BOOKING:
         return None
     plan = make_plan(state, u, ctx)
     if plan.writes or plan.question:
@@ -305,7 +340,12 @@ def refused_before_booking(
     """
     open_ops = pending_ops(state)
     is_open = state.lifecycle in (Lifecycle.AWAITING_CUSTOMER, Lifecycle.AWAITING_CONFIRMATION)
-    if refused is None or not is_open or is_booked(state) or WriteOp.RTO in open_ops:
+    if (
+        refused in (None, Refusal.BOOKING)
+        or not is_open
+        or is_booked(state)
+        or WriteOp.RTO in open_ops
+    ):
         # To "Shall we send it back?" a "don't send it" may mean both.
         return None
     if not u.intents <= {Intent.UNKNOWN, Intent.DENY} or u.question or u.declines_a_time:

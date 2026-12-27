@@ -12,7 +12,7 @@ from itertools import pairwise
 from secondknock.contracts import AddressDraft, Intent, Language, Question, Understanding
 from secondknock.understanding.address import split_address
 from secondknock.understanding.answers import everyday_tag
-from secondknock.understanding.asides import aside
+from secondknock.understanding.asides import aside, names_the_buyer
 from secondknock.understanding.dates import (
     NEGATIVE_AFTER,
     NEGATIVE_BEFORE,
@@ -105,7 +105,10 @@ def understand_by_rules(
             found.discard(Intent.CANCEL)
     if not found:
         found.add(Intent.UNKNOWN)
-    if address is None and found <= _MAY_BE_AN_ASIDE and (told := aside(text)):
+    may_be_an_aside = found <= _MAY_BE_AN_ASIDE or (
+        found <= _MAY_BE_AN_ASIDE | {Intent.DENY} and names_the_buyer(text)
+    )
+    if address is None and may_be_an_aside and (told := aside(text)):
         # "Kal bataunga" names the day of an answer, and "pata nahi" is no address.
         nothing = frozenset({Intent.UNKNOWN})
         return Understanding(nothing, "rule", language=_language(text, text), aside=told)

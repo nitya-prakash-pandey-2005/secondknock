@@ -8,7 +8,7 @@ to the promise and not to the parcel only beside a word for telling: "kal bataun
 import re
 
 from secondknock.contracts import Aside
-from secondknock.understanding.who_ordered import says_who_ordered
+from secondknock.understanding.who_ordered import says_somebody_else_did, says_who_ordered
 from secondknock.understanding.words import fold, folded_set, split_words
 
 # Phrases with a "no" or a "give" in them. They become one word, so that no list needs a bare
@@ -291,6 +291,23 @@ _NO_CASH = re.compile(
     + r")(?: (?:with me|at home))?"
     + _AFTER_CASH
 )
+# "Cash hi dunga" and "cash dhan ok", wherever they stand in the message. "Cash hi nahi hai" and
+# "cash dhan illa" say the opposite.
+_NO_AFTER = r"(?:nahi|nahin|nai|nhi|illa|illai|illaye|not|no|नहीं|नही|இல்ல|இல்லை|இல்லையே)"
+_ONLY_CASH = re.compile(
+    r"(?<!\S)(?:(?:cash|kaish|kesh|nakad|kaasu|kasu|panam|कैश|नकद|கேஷ்|காசு|பணம்)"
+    r" (?:hi|dhan|dhaan|than|thaan|only|ही|தான்|(?:de )?(?:dunga|dungi|doonga|doongi|denge)"
+    r"|दूंगा|दूँगा|दूंगी|दूँगी|देंगे|tharen|kudukiren|kudukkiren|kudukuren|தரேன்|குடுக்கறேன்"
+    r"|குடுக்கிறேன்|கொடுக்கிறேன்)|கேஷே|காசே|பணமே)(?!\S)"
+    rf"(?! (?:\S+ )?{_NO_AFTER}(?!\S))"
+)
+
+
+def insists_on_cash(text: str) -> bool:
+    folded = fold(text)
+    return "?" not in folded and bool(_ONLY_CASH.search(" ".join(split_words(folded))))
+
+
 # "Jaldi" alone. With a "bhejo" the rules read a wish.
 _HURRY = folded_set(
     """
@@ -338,6 +355,12 @@ def aside(text: str) -> Aside | None:
     ):
         return Aside.HEARD
     return Aside.NOT_NOW if _asks_for_time(sentence) else None
+
+
+def names_the_buyer(text: str) -> bool:
+    """True if the whole message says "not I, but my brother"."""
+    said = split_words(fold(text).replace("'", ""))
+    return "?" not in text and len(said) <= _LONGEST and says_somebody_else_did(" ".join(said))
 
 
 def _says_only(said: list[str], words: frozenset[str], beside: frozenset[str]) -> bool:
