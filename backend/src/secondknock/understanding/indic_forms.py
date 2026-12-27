@@ -257,8 +257,13 @@ _NEVER_GAVE_AN_ORDER = re.compile(
 _ONE_SIGN_TOO_MANY = re.compile(r"((?:[டணதபர]ு|(?<![\w\u0b80-\u0bff])வா)ங்க)்(?![\w\u0b80-\u0bff])")
 
 
+# "பண்ணுஙக" lacks a sign, and "பன்னுங்க" has the other n. "பன்னிரண்டு" is twelve and stays.
+_OTHER_N = re.compile(r"(?<![\w\u0b80-\u0bff])பன்னு(?=ங்க|டா|பா|(?![\w\u0b80-\u0bff]))")
+
+
 def joined_verbs(folded: str) -> str:
-    folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded)
+    folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded.replace("ஙக", "ங்க"))
+    folded = _OTHER_N.sub("பண்ணு", folded)
     folded = _NEVER_GAVE_AN_ORDER.sub(
         lambda m: f"{m[1]} {'kiya' if m[2] == 'diya' else 'किया'}", folded
     )
@@ -328,6 +333,40 @@ _SOMEBODY_IS_IN = re.compile(
     rf"{_START}(?:ஆள்(?:ுங்க|ங்க)? இரு(?:ப்ப|க்காங்க)[\u0b80-\u0bff]*"
     rf"|aa?l(?:u|unga)? iru(?:p+a+|k+a+n?g)[a-z]*){_END}"
 )
+
+# "Kaalaila vechukonga" keeps the morning for us, and "vechukonga" alone keeps the parcel.
+# "Naalaikku kidaikkumaa" asks for the parcel, and "refund naalaikku kidaikkumaa" does not.
+_KEEP_THE_TIME = re.compile(
+    rf"{_START}(?:வ[ைெ]?ச்ச[ிு]க்க?[ோொ]ங்க(?:ள்)?|(v[ae]i?ch+[iu]k+[ou]+ng(?:a|al|o))){_END}"
+)
+_WILL_I_GET_IT = re.compile(
+    rf"{_START}(?:கிடை(?:க்)?கு(?:மா|ங்களா)|கெடைக்குமா|(k[ie]d+a+[iy]?k+u(?:ma+|ngala+))){_END}"
+)
+_NAMES_A_DAY = re.compile(
+    r"நாள|இன்ன|இன்று|டுடே|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு|தேதி|calendar|thethi"
+    r"|naala[in]|nalai|in+[ai]+k+[iu]|today|tomorrow|day$|thingal|sevvai|[bp]udhan|viyazhan|velli|sani"
+)
+_ONLY_THE_PARCEL = re.compile(
+    rf"(?:{_START}(?:hello|sir|bro|anna|enakk?u|naan|en|parcel|order|delivery|deliver|appo|seri|sari"
+    r"|day after|ஹலோ|சார்|அண்ணா|எனக்கு|என்|பார்சல்|ஆர்டர்|டெலிவரி|அப்போ|சரி|மறு)"
+    rf"{_END}[ ,.]*)*"
+)
+_SUITS_ME = re.compile(
+    rf"{_START}(?:(?:டைம்|நேரம்) )?(?:எனக்கு )?(?:செட்|கரெக்ட்|சூட்) (?:ஆகும்|ஆயிடும்){_END}"
+    rf"|{_START}((?:(?:time|neram) )?(?:enakk?u )?(?:set|suit|correct) (?:aa?g?um|aayidum)){_END}"
+)
+_BLESSES = re.compile(
+    rf"{_START}(?:கடவுள் ஆசீர்வாதம்|kadavul aa?s[ie]+r?va+dh?a+m|(?:जीते|खुश|सुखी) रहो){_END}"
+)
+
+
+def _with_a_time(match: re.Match[str], asked: tuple[str, str], *, only_that: bool) -> str:
+    *earlier, time = _MARK.split(match.string[: match.start()].rstrip(" ,"))[-1].split() or [""]
+    names_it = _NAMES_A_DAY.search(time) or _NAMES_A_PART.search(time)
+    if not names_it or (only_that and not _ONLY_THE_PARCEL.fullmatch(" ".join(earlier))):
+        return match[0]
+    return asked[1] if match[1] else asked[0]
+
 
 # --- after work -----------------------------------------------------------------------
 
@@ -401,7 +440,15 @@ def plain_request(folded: str) -> str:
     for spelling, asked in _ASKING_VERB:
         folded = spelling.sub(asked, folded)
     folded = _TELL_THEM.sub(lambda m: "pannunga" if m[1] else "பண்ணுங்க", folded)
-    folded = _LET_US_KEEP_IT.sub(lambda m: "seri" if m[1] else "சரி", folded)
+    for suits in (_LET_US_KEEP_IT, _SUITS_ME):
+        folded = suits.sub(lambda m: "seri" if m[1] else "சரி", folded)
+    folded = _KEEP_THE_TIME.sub(
+        lambda m: _with_a_time(m, ("பண்ணுங்க", "pannunga"), only_that=False), folded
+    )
+    folded = _WILL_I_GET_IT.sub(
+        lambda m: _with_a_time(m, ("அனுப்புங்க", "anuppunga"), only_that=True), folded
+    )
+    folded = _BLESSES.sub(" ", folded)
     return without_who_is_in(folded)
 
 

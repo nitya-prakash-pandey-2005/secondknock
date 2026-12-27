@@ -268,6 +268,44 @@ def test_what_only_sounds_like_a_short_yes_books_nothing(text: str) -> None:
     assert _writes(said, _read(said)) == set()
 
 
+# The question, the message, and the wish that we show before anything is booked.
+WISHES = """
+SLOT|saayangaalam vechukonga|wish wed evening
+SLOT|காலைல வெச்சுக்கோங்க|wish wed morning
+OPEN|enakku order naalaikku kidaikkumaa|wish wed
+OPEN|பார்சல் வெள்ளிக்கிழமை கிடைக்குமா|wish fri
+OPEN|maalai time enakku set aagum|wish evening
+OPEN|शुक्रवार शााम को भेज दीजिए|wish fri evening
+OPEN|गुरुवार दोपहेर में ले आओ|wish thu afternoon
+OPEN|வியாழக்கிழமை சாயஙகாலம் வாங்க|wish thu evening
+"""
+
+
+@pytest.mark.parametrize("line", WISHES.strip().splitlines())
+def test_a_wish_in_other_words_is_shown_first(line: str) -> None:
+    asked, text, wish = line.split("|")
+    said = Said(asked, text, wish, "a wish")
+    read = _read(said)
+    assert _writes(said, read) == set()
+    day = _day(read) or ("wed" if asked == "SLOT" else "")
+    assert " ".join(f"wish {day} {read.slot.value if read.slot else ''}".split()) == wish
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "vechukonga",
+        "parcel ah neengale vechukonga",
+        "refund naalaikku kidaikkumaa",
+        "சம்பளம் வெள்ளிக்கிழமை கிடைக்குமா",
+        "enakku set aagaadhu",
+    ],
+)
+def test_no_wish_for_a_day(text: str) -> None:
+    read = _read(Said("OPEN", text, "nothing", "no wish"))
+    assert Intent.RESCHEDULE not in read.intents
+
+
 # After "It goes back to the seller, is that right?".
 EXPECTS_THE_PARCEL = """
 vandhaa podhum
