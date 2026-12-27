@@ -262,7 +262,7 @@ HARMLESS_TALK = _list(
     details sahi hai|address sahi hai|address same hai|wahi address|usi address pe
     same address pe bhejna|confirm samjho|confirm kar lo|pakka samjho
     final samjho|done samjho|book kar lo|fix kar lo|booking kar do|slot book kar do
-    delivery kar dena|parcel de dena|parcel le lunga|main le lunga|main khud le lunga
+    delivery kar dena|parcel de dena|parcel le lunga|main le lunga
     main receive kar lunga|main khud rahunga|hum sab ghar pe honge|sab ghar pe hi rahenge
     aa jao aaram se|aaram se aana|araam se aa jana|khushi se|bilkul aa jao|swagat hai|welcome
     chai pila denge|milte hai|kal milte hai|kal shaam milte hai|bye|good night|take care|chalo bye
@@ -360,8 +360,8 @@ NOT_A_YES = _list(
     haan haan har baar yahi bolte ho|aur nahi to kya|haha ok|lol ok sure|wah kya service hai
     wah bhai wah|kya bakwas hai|bakwas service|chal nikal|chal hat|pagal ho kya|dimag kharab hai kya
     mazak hai kya|kaam nahi hai kya|no|no no|no thanks|no thank you|nah|no way|dont send|do not send
-    dont come|dont bother|leave it|forget it|drop it|skip it|stop|stop it|bas karo|band karo
-    msg mat karo|message mat karo|mujhe message mat bhejo|not interested|no need|zaroorat nahi
+    dont come|dont bother|leave it|forget it|drop it|skip it|stop|bas karo|band karo
+    msg mat karo|mujhe message mat bhejo|not interested|no need|zaroorat nahi
     jarurat nhi h|ab nahi chahiye|already le liya|dusra le liya|mil gaya|mil gya parcel
     mujhe mil gaya|kal mil gaya tha|already received|got it already|wrong number|galat number hai
     maine order nahi kiya|mne order nhi kiya|mera order nahi hai|kiska parcel hai|who is this

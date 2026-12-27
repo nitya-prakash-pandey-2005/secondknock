@@ -393,8 +393,9 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
     match word.tag:
         case "bring" | "want" | "kept" | "take" | "payer" if returns:
             return False
-        case "be" if returns:
-            # Who waits for the doorbell wants the parcel, unless they say otherwise too.
+        case "be" if returns and " " in word.text:
+            # Who waits for the doorbell wants the parcel, unless they say otherwise too. A single
+            # word, as in "theek rahega", tells nothing about it.
             return bool(message & {"turnback", "unwanted", "drop"})
         case "reason" | "drop" | "soon" if returns:
             return True

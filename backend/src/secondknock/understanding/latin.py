@@ -156,9 +156,13 @@ _SHORTEST_IN_ONE = 5
 _MOST_IN_ONE = 4
 
 
+# "Call karke aana" is one wish, and `questions.py` knows it in this spelling.
+_ONE_WORD = _set("karke krke")
+
+
 def _apart(word: str) -> list[str] | None:
     """ "Kalsubah" as "kal" and "subah". None if a piece of it is unknown."""
-    if len(word) < _SHORTEST_IN_ONE or not word.isalpha():
+    if len(word) < _SHORTEST_IN_ONE or not word.isalpha() or word in _ONE_WORD:
         return None
     for size in range(len(word) - 1, 1, -1):
         first = word[:size]
@@ -311,6 +315,8 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
         _phrase(r"(?P<n>[2-9]|\d\d|do|teen|two|three) (?:din|days?) (?:bad|baadh|later|aftr)"),
         r"\g<n> din baad",
     ),
+    # "Kal shaam sure ho" asks us.
+    (re.compile(rf"{_START}sure ho(?: na| kya)?$"), "sure ho?"),
     # "Koi na koi" is somebody, and its "na" refuses nothing.
     (_phrase(r"koi na koi|koi n koi|koi ya koi"), "koi"),
     (_phrase(r"(?:mangwana|mangana|mangwani|mangvana|mangwaana) (?:hai|h|he|tha)"), "chahiye"),

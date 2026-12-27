@@ -16,12 +16,12 @@ person: mama papaji mumma mommy grandparents inlaws
 """
 
 HINDI = """
-small: khud swayam aaram araam aaraam shanti tasalli khushi swagat welcome aadar
+small: aaram araam aaraam shanti tasalli khushi swagat welcome aadar
 small: gift tohfa birthday janamdin janmdin janamdivas anniversary salgirah dawai dawa dawaiyan
 small: medicine kitab kitaabein kapde kapda khilona khilone joote chashma
 small: isey isse ise isko inko isme ismein isse issi yahin aisa aise waisa waise vaisa vaise jaisa
 small: jaise
-small: itna itni itne likhi likhe kaha dobara dubara firse phirse
+small: itna itni itne likhi likhe
 small: maharaj huzoor bandhu huzur miya
 fine: shaandar umda
 small: acche achhe acchi achhi khoob
@@ -34,7 +34,8 @@ person: mataji pitaji mammiji papaji bhaiya bhabi bhabhiji didiji ghr gharwala b
 
 # See `everyday.TOGETHER` for the signs.
 TOGETHER = """
-other: will confirm | number do | number dedo | number de do | number dijiye | number bhejo
+other: sure ho | sure hai kya | will confirm
+other: number do | number dedo | number de do | number dijiye | number bhejo
 small: khuda hafiz | allah hafiz | shabba khair | shubh ratri | shubh sandhya | phir milte hai
 small: jai mata di | jai jinendra | sat sri akal | jai bhim | jai shree krishna | om sai ram
 small: aaram se | araam se | tasalli se | khushi se | swagat hai | swagat hai aapka
@@ -78,9 +79,12 @@ be: phone silent tha | phone silent pe tha | phone band tha | phone off tha
 be: phone was on silent | my phone was on silent | phone was off | my phone was off
 fine: yahi time best hai | yahi time <fine> hai | yahi time <fine> | yahi best hai | best hai
 go: aisa hi <go> | aise hi <go> | waisa hi <go> | waise hi <go> | aisa <go> | aise <go>
+be: main khud <be> | hum khud <be>
+bring: dobara <bring> | dubara <bring>
+go: dobara kar do | dobara karo | dobara book karo
 bring: ab time pe <bring> | ab time se <bring> | ab to <bring>
 small: bhaag ke <bring> | daud ke <bring> | bhaag ke | daud ke
-drop: seller ko | to seller | to the seller | back to seller | back to the seller | scrap ~ it
+drop: seller ko | to seller | to the seller | scrap ~ it
 be: mat bhoolna | mat bhulna | bhoolna mat | bhulna mat | bhool mat jana | bhul mat jana
 drop: i already bought | already bought it | already bought from shop | i bought from shop
 drop: i already bought from shop | bought another one | dukaan se le liya | market se le liya
@@ -111,7 +115,7 @@ be: call utha lungi | phone silent nahi rahega | phone silent nahi hoga | phone 
 be: meri chutti hai | chutti hai meri | off hai mera | mera off hai
 be: weekly off hai | ghar se ~ kaam ~ <go> | aaj kal ghar pe hi hu
 take: receive kar <take> | receive kar <aux> | receive <go> <aux> | receive kr <take>
-take: receive kr <aux> | main le <take> | main hi le <take> | main khud le <take> | khud le <take>
+take: receive kr <aux> | main le <take> | main hi le <take>
 take: haath me le <take>
 person: ghar wale | gharwale log | ghar ke bade | mere ghar wale | sab ghar wale
 """
