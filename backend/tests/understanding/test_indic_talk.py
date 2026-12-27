@@ -170,10 +170,13 @@ ASK wish wed evening: कल सांझ | कल सांझ को भेज
 SHOWN wish thu: naalai kalichu | rendu naal kalichu
 SHOWN wish wed afternoon: nalaiku lunch ku apram
 ASK nothing: cash kalichu kudunga
+SHOWN nothing: வெயிட் பண்ணுங்க | கொஞ்சம் வெயிட் பண்ணுங்க, கேட்டு சொல்றேன் | konjam wait pannunga
 """
 
 
-@pytest.mark.parametrize("said", whole(FROM_THE_LIVE_SITE, "live"), ids=lambda said: said.text)
+@pytest.mark.parametrize(
+    "said", list(whole(FROM_THE_LIVE_SITE, "live")), ids=lambda said: said.text
+)
 def test_what_was_misread_on_the_live_site(said: Said) -> None:
     assert _play([said]) == ([], [])
 
@@ -241,6 +244,11 @@ adhaye pannunga, aama kandippa varanum
 def test_who_expects_the_parcel_returns_nothing(text: str) -> None:
     said = Said("RETURN", text, "unreturned", "expects the parcel")
     assert _writes(said, _read(said)) == set()
+
+
+def test_a_question_about_the_money_is_no_no_to_a_return() -> None:
+    said = Said("RETURN", "मेरे पैसे तो नहीं कटेंगे ना?", "nothing", "money")
+    assert Intent.DENY not in _read(said).intents
 
 
 @pytest.mark.parametrize("given", addresses(), ids=lambda given: given.pincode)

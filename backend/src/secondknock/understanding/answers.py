@@ -781,6 +781,9 @@ def wants_the_opposite(text: str, shown: Shown) -> bool:
         for word in words
     )
     at_home = at_home or expects_a_visit(fold(text))
+    if tags & _REFUSALS:
+        # "My money will not be cut, will it?" names cash and a "no", and orders nothing.
+        return at_home
     waits = joined & {"bring", "want"} or tags & {"bring", "want", "cash"}
     return at_home or bool(waits) or _has_sound(words, _DELIVERY | _TO_TAKE)
 
