@@ -39,11 +39,9 @@ export function chooseTheme(theme: Theme) {
   show(theme);
 }
 
-/** Until somebody chooses, the page follows the computer. A choice in another tab counts here too. */
+/** Every first visit is light. Whoever chooses keeps the choice, and one in another tab counts here too. */
 export function followTheme() {
-  const system = matchMedia("(prefers-color-scheme: dark)");
-  const follow = () => show(chosen() ?? (system.matches ? "dark" : "light"));
-  system.addEventListener("change", follow);
+  const follow = () => show(chosen() ?? "light");
   addEventListener("storage", (event) => event.key === KEY && follow());
   follow();
 }

@@ -26,9 +26,9 @@ may have a few extra colours for its pictures.
 colours for the dark one. Components know nothing about themes. They use names such as `--surface`
 and `--text`, so a new page works in both without extra work.
 
-`public/theme.js` runs before the page is drawn, so nobody sees a flash of the other theme. It takes
-the choice that the person made with the button, or else the setting of their device. The 3D scenes
-read their colours from the same tokens and are built again when the theme changes.
+`public/theme.js` runs before the page is drawn, so nobody sees a flash of the other theme. A first
+visit is always light. Whoever presses the button for the dark theme gets that one again next time.
+The 3D scenes read their colours from the same tokens and are built again when the theme changes.
 
 To give a client their own colours, change `--accent`, `--frame`, `--grad-knock` and the `--hue-*`
 gradients in both blocks, then run the tests.

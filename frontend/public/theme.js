@@ -5,8 +5,8 @@
   try {
     chosen = localStorage.getItem("secondknock:theme");
   } catch {
-    // Storage is blocked. The setting of the computer decides.
+    // Storage is blocked, so there is no choice to keep.
   }
-  const isDark = chosen ? chosen === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  // Light, until somebody chooses the dark one.
+  document.documentElement.dataset.theme = chosen === "dark" ? "dark" : "light";
 })();

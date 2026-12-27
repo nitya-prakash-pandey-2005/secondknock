@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeToggle } from "../app/ThemeToggle";
 
-let system: { matches: boolean; tell: () => void };
 const shown = () => document.documentElement.dataset.theme;
 
 /** A fresh copy of the module is a fresh visit. */
@@ -17,13 +16,8 @@ async function visit() {
 beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
-  system = { matches: false, tell: () => undefined };
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    get matches() {
-      return query.includes("dark") ? system.matches : true; // less motion, so the change is at once
-    },
-    addEventListener: (_: string, tell: () => void) => (system.tell = tell),
-  }));
+  // A computer set to dark, and to less motion, so that the change is at once.
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined }));
 });
 afterEach(() => {
   cleanup();
@@ -31,14 +25,8 @@ afterEach(() => {
 });
 
 describe("light and dark", () => {
-  it("follows the computer until somebody chooses", async () => {
-    const { chooseTheme } = await visit();
-    expect(shown()).toBe("light");
-    system.matches = true;
-    system.tell();
-    expect(shown()).toBe("dark");
-    chooseTheme("light");
-    system.tell();
+  it("is light on a first visit, also on a computer set to dark", async () => {
+    await visit();
     expect(shown()).toBe("light");
   });
 
@@ -71,7 +59,7 @@ describe("light and dark", () => {
       throw new Error("blocked");
     });
     chooseTheme("dark");
-    system.tell();
+    dispatchEvent(new StorageEvent("storage", { key: "secondknock:theme" }));
     expect(shown()).toBe("dark");
   });
 

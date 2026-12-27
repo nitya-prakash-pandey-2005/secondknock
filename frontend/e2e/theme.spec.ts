@@ -2,15 +2,16 @@ import type { Page } from "@playwright/test";
 import { caseList, expect, expectAccessible, expectNoSidewaysScroll, signIn, test } from "./screens";
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
+/** What a visitor who chose the dark look left behind on an earlier visit. */
+const chooseDark = (page: Page) => page.addInitScript(() => localStorage.setItem("secondknock:theme", "dark"));
 const toDark = (page: Page) => page.getByRole("button", { name: "Switch to dark mode" });
 const toLight = (page: Page) => page.getByRole("button", { name: "Switch to light mode" });
 
-test("the look follows the computer, and a choice stays", async ({ page }) => {
+test("a first visit is light, and a choice stays", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  expect(await theme(page)).toBe("dark");
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(() => theme(page)).toBe("light");
+  await expect(toDark(page)).toBeVisible();
+  expect(await theme(page)).toBe("light");
 
   await toDark(page).click();
   await expect(toLight(page)).toBeVisible();
@@ -30,7 +31,7 @@ test("the look follows the computer, and a choice stays", async ({ page }) => {
 });
 
 test("the dark look is there before the app has loaded", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+  await chooseDark(page);
   await page.route(/assets\/index-.*\.js/, () => undefined); // never answered
   await page.goto("/", { waitUntil: "commit" });
   await expect.poll(() => theme(page)).toBe("dark");
@@ -41,10 +42,11 @@ test("the dark look is there before the app has loaded", async ({ page }) => {
 });
 
 test.describe("in the dark", () => {
-  test.use({ colorScheme: "dark", contextOptions: { reducedMotion: "reduce" } });
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("every page has no automatic accessibility findings and fits", async ({ page, isMobile }) => {
     test.slow();
+    await chooseDark(page);
     const check = async () => {
       await expectNoSidewaysScroll(page);
       await expectAccessible(page);

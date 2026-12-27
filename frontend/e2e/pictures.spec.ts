@@ -9,7 +9,10 @@ import { caseList, openCase, signIn, test } from "./screens";
  * names a folder, and in the dark look when THEME is "dark". See playwright.config.ts.
  */
 const isDark = process.env.THEME === "dark";
-test.use({ contextOptions: { reducedMotion: "reduce" }, colorScheme: isDark ? "dark" : "light" });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+test.beforeEach(({ page }) =>
+  page.addInitScript((look) => localStorage.setItem("secondknock:theme", look), isDark ? "dark" : "light"),
+);
 
 const sizeOf = (info: TestInfo) => (info.project.name === "phone" ? 390 : 1440);
 const fileOf = (name: string, info: TestInfo) =>
