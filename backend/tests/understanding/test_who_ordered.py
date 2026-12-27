@@ -47,6 +47,14 @@ SOMEBODY_DID = (
     "naan than order pannen",
     "என் தம்பி ஆர்டர் பண்ணான்",
     "அம்மா தான் ஆர்டர் பண்ணாங்க",
+    "maine nahi mere bhai ne order kiya tha",
+    "maine nahi, mere bhai ne kiya tha",
+    "mere bhai ne order kiya tha, maine nahi",
+    "not me, my brother ordered it",
+    "it wasn't me, my wife did",
+    "मैंने नहीं, मेरे भाई ने ऑर्डर किया था",
+    "naan illa, en thambi order pannan",
+    "நான் இல்ல, என் தம்பி ஆர்டர் பண்ணான்",
 )
 NOBODY_DID = (
     "i did not order this",
@@ -103,6 +111,9 @@ def test_nobody_ordered_it_still_offers_the_return(words: str) -> None:
         "my brother cancelled it",
         "my brother will order it",
         "did my brother order it?",
+        "maine nahi, mere bhai ne order kiya tha, wapas bhej do",
+        "maine nahi, bhai ne bhi nahi kiya",
+        "maine nahi kiya",
         "stop",
     ],
 )
@@ -110,7 +121,9 @@ def test_a_message_with_anything_else_in_it_is_read_by_the_rules(words: str) -> 
     assert aside(words) is not Aside.ORDERED
 
 
-@pytest.mark.parametrize("piece", ["this order ", "maybe ", "online ", "ye ", "my brother "])
+@pytest.mark.parametrize(
+    "piece", ["this order ", "maybe ", "online ", "ye ", "my brother ", "maine nahi "]
+)
 def test_a_long_message_is_read_at_once(piece: str) -> None:
     started = time.perf_counter()
     assert not says_who_ordered("my brother ordered " + piece * 200 + "x")

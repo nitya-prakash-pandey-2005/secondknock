@@ -83,11 +83,34 @@ _IN_TAMIL = (
     r"|போட்டேன்|செஞ்சான்|செஞ்சாங்க|செய்தான்|செய்தார்|செய்தேன்)",
 )
 
-_SAYS_WHO = re.compile(
-    rf"(?:{_SOFTLY} )*(?:{'|'.join((*_IN_ENGLISH, *_IN_HINDI, *_IN_TAMIL))})(?: {_SOFTLY})*"
+# "Not I, my brother ordered it", and the same behind it: "bhai ne order kiya tha, maine nahi".
+_NOT_I = (
+    r"(?:(?:it |this )?(?:was |is )?(?:not|wasnt|isnt) (?:me|i|mine)"
+    r"|(?:maine|mene|meine|humne|hamne) (?:nahi|nahin|nai|nhi)(?: (?:kiya|kia)(?: (?:tha|hai))?)?"
+    r"|(?:मैंने|मैने|हमने) (?:नहीं|नही)(?: किया(?: (?:था|है))?)?"
+    r"|(?:naan|nan) (?:illa|illai|pannala|pannale)|நான் (?:இல்ல|இல்லை|பண்ணல|பண்ணலை))"
+)
+_BUT = r"(?:but|balki|par|lekin|बल्कि|पर|लेकिन|aana|ஆனா)"
+# Then "did it" is enough: "maine nahi, bhai ne kiya tha".
+_SOMEBODY_ELSE_DID = (
+    rf"{_SOMEBODY} (?:did|has|{_ORDERED})(?: {_IT})*",
+    rf"{_FAMILY_IN_HINDI} ne(?: (?:hi|to|toh))? (?:kiya|kia)(?: (?:tha|hai|h|he|hoga))?",
+    r"(?:(?:मेरे|मेरी|हमारे|हमारी) )?(?:(?:छोटे|बड़े|छोटी|बड़ी) )?(?:भाई|भैया|बहन|दीदी|पत्नी|बीवी|वाइफ|पति"
+    r"|मम्मी|माँ|मां|पापा|बेटे|बेटी|दोस्त|बच्चों|किसी) ने(?: (?:ही|तो))? किया(?: (?:था|है|होगा))?",
+)
+_WHO = f"(?:{'|'.join((*_IN_ENGLISH, *_IN_HINDI, *_IN_TAMIL))})"
+_ELSE = f"(?:{'|'.join(_SOMEBODY_ELSE_DID)})"
+_SAYS_WHO = re.compile(rf"(?:{_SOFTLY} )*{_WHO}(?: {_SOFTLY})*")
+_SAYS_NOT_I = re.compile(
+    rf"(?:{_SOFTLY} )*(?:{_NOT_I} (?:{_BUT} )?(?:{_WHO}|{_ELSE})|{_WHO} {_NOT_I})(?: {_SOFTLY})*"
 )
 
 
 def says_who_ordered(sentence: str) -> bool:
     """`sentence` is folded and has one space between its words."""
-    return _SAYS_WHO.fullmatch(sentence) is not None
+    return _SAYS_WHO.fullmatch(sentence) is not None or says_somebody_else_did(sentence)
+
+
+def says_somebody_else_did(sentence: str) -> bool:
+    """ "Maine nahi, mere bhai ne order kiya tha": this "not" is no answer to our question."""
+    return _SAYS_NOT_I.fullmatch(sentence) is not None
