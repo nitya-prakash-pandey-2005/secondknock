@@ -201,9 +201,10 @@ take: eduthukuven eduthukkuven receive
 person: thangachi thangai thaththaa thatha paatti paati maama maami athai aththai chithi
 person: chithappa periyamma periyappa manaivi wife husband kanavar kanavan veetukaarar
 person: veettukkaarar veetukaaranga pondatti ponnu paiyan payyan pasanga magan magal marumagal
-person: marumagan maamiyaar maamanaar family kudumbam ellaarum ellorum naathanaar nathanaar anni
+person: marumagan maamiyaar maamanaar family kudumbam naathanaar nathanaar anni
 person: machini machinichi kozhundhan kozhundhanaar peran pethi veettukkaaramma veetukaaramma
 person: periyavar periyavanga pasangal kozhandhainga velakkaari velaikkaari friend
+any: ellaarum ellorum
 any: yaaraavadhu yaaraavathu yaaraachum yaaraachu edhuvum yaravudhu yaarachum yaaro yaarum
 any: oruthar oruththar oruthanga oruththanga oruvar oruththavanga aala aalu
 you: amma appa akka anna thambi aiyaa ayya saar sir sar bro boss machi machaan thala thalaiva

@@ -315,6 +315,9 @@ def time_words(text: str) -> str:
     return " ".join(word for words in parts for word in words if _times((word,)))
 
 
+_PARTS_OF_THE_DAY = frozenset({"morning", "afternoon", "evening"})
+
+
 def _agrees(text: str, understood: Understanding) -> bool:
     if understood.intents & _OTHER_WISHES or understood.question is not None or only_sees(text):
         return False
@@ -324,6 +327,9 @@ def _agrees(text: str, understood: Understanding) -> bool:
         return False
     parts = without_stop(typed_sentences(text))
     if any(part.question for part in parts) or sum(len(part.words) for part in parts) > _LONGEST:
+        return False
+    if len(_PARTS_OF_THE_DAY.intersection(meaning_of(w) for part in parts for w in part.words)) > 1:
+        # "Tomorrow evening. Send it tomorrow morning": we cannot know which one.
         return False
     has_day = understood.day is not None or understood.on_date is not None
     has_slot = understood.slot is not None

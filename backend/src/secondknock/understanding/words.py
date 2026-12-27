@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from secondknock.understanding import vocabulary
+from secondknock.understanding.indic_forms import joined_verbs, plain_request
+from secondknock.understanding.indic_times import usual_times
 from secondknock.understanding.phrasing import plainer
 from secondknock.understanding.spoken import dates_in_digits, hours_in_digits
 from secondknock.understanding.times import (
@@ -27,6 +29,8 @@ FILLER = "_"
 _VARIATION_MARKS = {"\u034f", *(chr(c) for c in range(0xFE00, 0xFE10))}
 _NUKTA = "\u093c"
 _CHANDRABINDU, _ANUSVARA = "\u0901", "\u0902"
+# Some keyboards write "हाँ" with the vowel of "ऑ": "हाॅं" and "हॉं".
+_OPEN_A = re.compile("(?:\u093e\u0945|\u0945\u093e|\u0949)(?=\u0902)")
 # NFKC writes these two Arabic signs out as whole phrases, so 500 of them become 9,000
 # letters. No supported language uses them.
 _PHRASE_SIGNS = str.maketrans("\ufdfa\ufdfb", "  ")
@@ -71,6 +75,7 @@ def fold(text: str) -> str:
     folded = _WILL.sub(" will", clean(clean(text).casefold())).translate(_APOSTROPHES)
     folded = unicodedata.normalize("NFD", folded).replace(_NUKTA, "")
     folded = unicodedata.normalize("NFC", folded).replace(_CHANDRABINDU, _ANUSVARA)
+    folded = _OPEN_A.sub("\u093e", folded)
     return _SPACED_STOP.sub(" stop ", _THREE_OR_MORE.sub(r"\1", folded))
 
 
@@ -411,9 +416,9 @@ def _with_a_verb(folded: str) -> str:
 def _pieces(text: str, *, for_a_wish: bool = False) -> list[tuple[str, bool]]:
     """Cut at punctuation marks. The second value is True for a question."""
     folded = _with_a_verb(_LEFT_OUT.sub("missed", fold(text)))
-    folded = _LEAVE_IT.sub("chhodo", _LEAVE.sub("chhod", folded))
+    folded = usual_times(joined_verbs(_LEAVE_IT.sub("chhodo", _LEAVE.sub("chhod", folded))))
     if for_a_wish:
-        folded = plainer(folded)
+        folded = plainer(plain_request(folded))
     folded = hours_in_digits(dates_in_digits(folded))
     folded = _SHORT_WEEKEND.sub(_weekend, folded)
     folded = _TAMIL_MON.sub("monday", folded)
