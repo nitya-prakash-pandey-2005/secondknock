@@ -52,6 +52,8 @@ _ONE_LATER = re.compile(
     r"|(?:adhukku |athukku |adhuku )?(?:adutha naal|aduththa naal"
     r"|oru naal (?:kalichu|kazhichu|kalithu|apram|appuram|pinnadi))"
     r"|(?:அதுக்கு |அதற்கு )?(?:அடுத்த நாள்|ஒரு நாள் (?:கழிச்சு|கழித்து|அப்புறம்|பிறகு)))(?!\S)"
+    # "One day after tomorrow" says itself from where to count.
+    r"(?! (?:tomorrow|today|kal|aaj)(?!\S))"
 )
 _TWO_LATER = re.compile(r"(?<!\S)(?:two|2) days (?:later|after that|after this)(?!\S)")
 

@@ -128,7 +128,9 @@ def test_except_monday_never_offers_monday(words: str) -> None:
         assert _shown(answer) is None or _shown(answer)[0] != date(2026, 12, 28)
 
 
-@pytest.mark.parametrize("words", ["yes", "haan", "tomorrow evening", "call me", "stop"])
+@pytest.mark.parametrize(
+    "words", ["yes", "haan", "tomorrow evening", "one day after tomorrow", "stop"]
+)
 def test_every_other_message_stays_as_it_is(words: str) -> None:
     assert with_the_day_meant(words, MONDAY_EVENING.replies) == words
 
