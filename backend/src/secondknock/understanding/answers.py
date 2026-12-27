@@ -456,7 +456,7 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             return not returns or bool(message & {"turnback", "unwanted", "drop", "seller"})
         case "perhaps":
             # "See you tomorrow evening" agrees. "Naalaikku paakkalaam" may put it off.
-            return sum(w.tag == _TIME for w in part.words) > 1 or bool(message & {"go", "bring"})
+            return sum(map(_is_time, part.words)) > 1 or bool(message & {"go", "bring"})
         case "able":
             # "Aap bhej sakte hai" agrees, and "ho sakta hai" is only "maybe".
             return bool(tags & {"go", "bring", "take"})

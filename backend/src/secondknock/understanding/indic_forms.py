@@ -74,6 +74,9 @@ small: siramathukku thondharavukku kashtathukku thaamadhathukku riplaikku kaathu
 small: nerathukke nerathulaye taimla taimku taimukke taimulaye
 go: panniralaam panniralam pannirlaam pannirlam பண்ணிரலாம் பண்ணிர்லாம் pottiralaam pottiralam
 fine: சரீ செரீ
+you: அமா
+thanks: நன்றிங்கோ நன்றிங்க nandringo nandringa
+ready: kattiren kattidren kattiduren kattidaren kattuven கட்டிறேன் கட்டிடுறேன் கட்டிடறேன்
 yes: ஆம
 """
 
@@ -137,6 +140,7 @@ thanks: kadavul aasirvaadham | kadavul aasirvadham | kadavul aaseervaadham | kad
 thanks: unga udhavikku nandri | udhavikku nandri | unga udhavikku thanks | udhavikku thanks
 thanks: jeete raho | jite raho | khush raho | khush rahiye | sukhi raho | bhagwan bhala kare
 perhaps: paarppom | paarpom | paarkkalaam
+turnback: eduthuttu ponga | eduthuttu poidunga | eduthukittu ponga | eduthuttu pongo
 turnback: <back> eduthuttu ponga | <back> eduthukittu ponga | <turnback> eduthukonga
 turnback: <turnback> eduthukkonga | <back> eduthuttu poidunga | <turnback> eduthuttu ponga
 """
@@ -261,7 +265,15 @@ _ONE_SIGN_TOO_MANY = re.compile(r"((?:[டணதபர]ு|(?<![\w\u0b80-\u0bff]
 _OTHER_N = re.compile(r"(?<![\w\u0b80-\u0bff])பன்னு(?=ங்க|டா|பா|(?![\w\u0b80-\u0bff]))")
 
 
+# "Anuppuga" and "vetla" each lack a letter. "Amma vetla kudunga" must stay "at my mother's".
+_LACKS_AN_N = re.compile(r"(?<!\w)(anup+u|pan+u)ga(?!\w)")
+_LACKS_AN_E = re.compile(r"(?<!\w)vetla(?!\w)")
+_WANTED = re.compile(r"(?<!\w)ven+um(?!\w)")
+
+
 def joined_verbs(folded: str) -> str:
+    folded = _LACKS_AN_E.sub("veetla", _LACKS_AN_N.sub(r"\1nga", folded))
+    folded = _WANTED.sub("venum", folded)
     folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded.replace("ஙக", "ங்க"))
     folded = _OTHER_N.sub("பண்ணு", folded)
     folded = _NEVER_GAVE_AN_ORDER.sub(
@@ -368,6 +380,13 @@ def _with_a_time(match: re.Match[str], asked: tuple[str, str], *, only_that: boo
     return asked[1] if match[1] else asked[0]
 
 
+_TAKE_IT_BACK = re.compile(
+    rf"{_START}(?:திரு(?:ப்)?பி (?:எடுத்துட்டு|எடுத்துக்கிட்டு) (?:போங்க|போயிடுங்க)"
+    rf"|(thirup+i edut+hu(?:t+u|kit+u) (?:ponga|po[iy]+dunga))){_END}"
+)
+_WHENEVER = re.compile(rf"{_START}जब (?:भी )?(?:आपकी )?मर्जी(?: हो| आए)?{_END}")
+
+
 # --- after work -----------------------------------------------------------------------
 
 _WORK_IN_TAMIL = (
@@ -448,7 +467,8 @@ def plain_request(folded: str) -> str:
     folded = _WILL_I_GET_IT.sub(
         lambda m: _with_a_time(m, ("அனுப்புங்க", "anuppunga"), only_that=True), folded
     )
-    folded = _BLESSES.sub(" ", folded)
+    folded = _TAKE_IT_BACK.sub(lambda m: "return pannunga" if m[1] else "ரிட்டர்ன் பண்ணுங்க", folded)
+    folded = _WHENEVER.sub("कभी भी", _BLESSES.sub(" ", folded))
     return without_who_is_in(folded)
 
 
