@@ -57,6 +57,7 @@ from secondknock.decisions.state import (
     pending_ops,
     record,
     settled,
+    wanted_writes,
 )
 
 type Replies = tuple[TemplateRef, ...]
@@ -161,6 +162,14 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _after_return(state, u, asked, ctx)
     if asked - {WriteOp.PREPAID} - ctx.policy.allowed_ops:
         return _hand_over(state, HandoverReason.ACTION_NOT_ALLOWED)
+
+    if _pays_cash_after_all(state, u):
+        # They have refused to pay online, so no later yes may switch it.
+        kept = tuple(w for w in wanted_writes(state).values() if w.op is not WriteOp.PREPAID)
+        state = replace(state, pending=as_pending(kept))
+        if kept and not asked:
+            # "Cash is fine" says nothing against the day that we showed.
+            return _continue(make_plan(state, u, ctx), u, ctx, _lead(u, ctx.policy))
 
     # 2. The one yes that starts a write.
     plan = make_plan(state, u, ctx)
@@ -315,6 +324,18 @@ def _wait(state: ConversationState, lead: Replies) -> Decision:
     if state.lifecycle is Lifecycle.AWAITING_CONFIRMATION and state.pending:
         return _propose(state, state.pending.writes, lead)
     return _ask(state, lead)
+
+
+def _pays_cash_after_all(state: ConversationState, u: Understanding) -> bool:
+    """ "No, come on Friday", when we asked only about the online payment.
+
+    If we showed a day too, a no may mean the day, so there they have to name the cash.
+    """
+    ops = pending_ops(state)
+    if WriteOp.PREPAID not in ops or u.intents & {Intent.PREPAID, Intent.CONFIRM}:
+        return False
+    asked_only_that = ops == {WriteOp.PREPAID} and Intent.DENY in u.intents
+    return u.aside is Aside.CASH or asked_only_that
 
 
 def _without_prepaid(u: Understanding) -> Understanding:

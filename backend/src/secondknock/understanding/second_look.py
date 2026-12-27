@@ -89,6 +89,7 @@ from secondknock.understanding.words import (
     fold,
     folded_set,
     is_time_word,
+    meaning_of,
     sentences,
     typed_sentences,
     word_set,
@@ -527,9 +528,11 @@ def _has_paid(part: Typed) -> bool:
 def _pays_online(part: Typed, talks_of_cash: bool) -> bool:
     """ "Can I pay by card" and "switch it to online". A question counts: we only propose it."""
     words = part.words
-    if BOUGHT_ONLINE.is_in(words) or _has_paid(part) or not ONLINE.is_in(words):
+    # "Kal ka kardo" says "do it". It only sounds like "card".
+    named = tuple("" if meaning_of(word) == "karo" else word for word in words)
+    if BOUGHT_ONLINE.is_in(words) or _has_paid(part) or not ONLINE.is_in(named):
         return False
-    at = next(i for i in range(len(words)) if ONLINE.is_in(words[i : i + 2]))
+    at = next(i for i in range(len(named)) if ONLINE.is_in(named[i : i + 2]))
     # English says "not online". Hindi and Tamil say "cash nahi, online" and "online nahi".
     if _NO_ENGLISH.intersection(words[max(0, at - 3) : at]) or NOT.is_in(words[at + 1 : at + 4]):
         return False
