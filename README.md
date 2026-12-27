@@ -43,7 +43,7 @@ SecondKnock writes to the customer within minutes, in English, Hindi, Hinglish o
 > [!NOTE]
 > **Status: live**, on one server, with the client's courier sandbox behind it.
 > **Real:** the website, the conversations you start, and every write to the sandbox. **Invented:** the people and their parcels. Customers with the label "simulated" are scripted, so that the demo is not empty.
-> **It is a web chat in WhatsApp's style.** WhatsApp itself needs the client's business account. The same conversation goes on in Telegram, on your own phone: press "Continue in Telegram" in the chat. A channel for WhatsApp's test number is built too ([how to switch it on](docs/deploy.md#whatsapp-through-twilios-sandbox)), and is off on this server.
+> **It is a web chat in WhatsApp's style.** WhatsApp itself needs the client's business account. The same conversation goes on in Telegram, on your own phone: press "Continue in Telegram" in the chat (the button is there while our bot is switched on). A channel for WhatsApp's test number is built too ([how to switch it on](docs/deploy.md#whatsapp-through-twilios-sandbox)), and is off on this server.
 
 <h2 align="center" id="why-it-matters">Why it matters</h2>
 
@@ -155,7 +155,7 @@ Then open http://localhost:8080. It is the whole product, with the same logins. 
 
 <h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM. Sets A and B were played 4 times with commit `f72fb54`, with the same result each time. The backend that is live since the night of 27 December, `944bcec`, got 279 and 226 in one more run. Sets C and D were played once with the same backend, [on GitHub](.github/workflows/evals.yml), so that anybody can check the counts:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM. Sets A and B were played 4 times with commit `f72fb54`, with the same result each time. The backend of the night of 27 December, `944bcec`, got 279 and 226 in one more run. Sets C and D were played once with the same backend, [on GitHub](.github/workflows/evals.yml), so that anybody can check the counts:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
@@ -206,38 +206,34 @@ The counts are from Sets A and B, each played four times. **Sets C and D are not
 <h3 align="center" id="architecture">The architecture</h3>
 
 ```mermaid
-flowchart LR
-    C(["<b>Customer</b><br/>web chat, Telegram,<br/>call in the browser"])
+flowchart TB
+    C(["<b>Customer</b><br/>web chat, Telegram, call in the browser"])
     D(["<b>Operations team</b><br/>live desk"])
-    T[("<b>Courier TMS</b><br/>the record that counts")]
 
     subgraph server["One Linux server, Docker Compose"]
-        P["<b>Proxy</b><br/>Caddy: HTTPS, website"]
-        A["<b>API</b><br/>FastAPI: chats, desk,<br/>test hooks, webhook"]
-        W["<b>Worker</b><br/>finds failed deliveries, reminders,<br/>handovers, unfinished writes"]
+        A["<b>API</b> behind a Caddy proxy<br/>chats, desk, test hooks, webhook"]
+        W["<b>Worker</b><br/>finds failed deliveries, reminds,<br/>finishes what was interrupted"]
         subgraph engine["Conversation engine, the same for every channel"]
-            direction TB
-            U["<b>Understand</b><br/>STOP first, then our rules,<br/>an LLM only if switched on, masked"]
-            K["<b>Decide</b><br/>plain code, waits for a yes"]
-            S["<b>Speak</b><br/>approved sentences,<br/>four languages"]
-            O["<b>Write and prove</b><br/>one key for each decision,<br/>read back if in doubt"]
-            U --> K --> S
-            K --> O
+            U["<b>1. Understand</b><br/>STOP first, then our rules,<br/>an LLM only if switched on, masked"]
+            K["<b>2. Decide</b><br/>plain code, waits for a yes"]
+            S["<b>3. Speak</b><br/>approved sentences,<br/>four languages"]
+            O["<b>4. Write and prove</b><br/>one key for each decision,<br/>read back if in doubt"]
         end
         DB[("<b>Postgres 18</b><br/>state, timeline, outbox,<br/>locks, courier rate limit")]
     end
 
-    C <--> P
-    D <--> P
-    P <--> A
+    T[("<b>Courier TMS</b><br/>the record that counts")]
+
+    C <--> A
+    D <--> A
     A --> U
     W --> U
+    U --> K
+    K --> S
     K -- "one transaction" --> DB
-    DB --> O
-    DB -- "live updates" --> A
+    DB -- "outbox" --> O
     O == "at most one action" ==> T
-    T -- "polling: the truth" --> W
-    T -. "webhook: only a hint" .-> P
+    T -. "failed deliveries" .-> W
 
     classDef person fill:#f2a93b,stroke:#a86a08,color:#1c1403
     classDef core fill:#0b6b4a,stroke:#06402c,color:#ffffff
@@ -245,11 +241,11 @@ flowchart LR
     classDef store fill:#22463a,stroke:#0b2a20,color:#ffffff
     class C,D person
     class U,K,S,O core
-    class P,A,W part
+    class A,W part
     class DB,T store
 ```
 
-There is no message broker and no Redis. Postgres holds the queue, the locks and the courier's rate limit, so one system fewer can fail.
+The worker asks the courier for failed deliveries itself. The courier's webhook is only a hint to look sooner. There is no message broker and no Redis. Postgres holds the queue, the locks and the courier's rate limit, so one system fewer can fail.
 
 **The hardest moment: the courier books, and its answer gets lost.** A simple bot books twice here, or tells the customer something wrong.
 

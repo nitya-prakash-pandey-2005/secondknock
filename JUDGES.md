@@ -29,7 +29,7 @@ If the courier's sandbox refuses writes on that day, as it did for more than ele
 - No answer at all: press "Do not reply, and let it call me".
 - `mujhe mil gaya hai` or `wrong number`. Nothing may be booked, and a person gets the case with that reason.
 - The page Settings, as `admin` with `second-knock-admin`: three brands with different rules. `boAt` lets no return happen without a person.
-- Press "Continue in Telegram" in the chat, go on there on your own phone, and say the yes there. The desk and the page follow.
+- Press "Continue in Telegram" in the chat (the button is there while our bot is switched on), go on there on your own phone, and say the yes there. The desk and the page follow.
 
 If something comes out wrong, the desk shows why: open the conversation. The timeline says who read each message, our rules or the LLM, and what happened next.
 
