@@ -104,6 +104,7 @@ other: naan sonna | naan sonnadhu | naanga sonna | naanga sonnadhu
 small: sonna neram | sonna nerathukku | sonna nerathukke | sonna nerathula | sonna time
 small: sonna taimla | sonna taimku | sonna taimukku
 small: <late> aayiduchu | <late> aayiduchi | <late> aachu | <late> aagiduchu
+be: வெயிட் பண்றேன் | வெயிட் பண்ணுறேன் | வெயிட் பண்ணறேன்
 be: adhukkulla vandhuduven | adhukkulla vandhuruven | veettukku vandhuduven
 be: veettukku vandhuruven | adhukkulla veettukku vandhuduven | adhukkulla veettukku vandhuruven
 be: phone aanla ~ <be> | phone onla ~ <be> | phone on la ~ <be> | phone pakkathulaye ~ <ready>

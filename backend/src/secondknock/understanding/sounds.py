@@ -122,7 +122,7 @@ watchman: vaatchmen vaachmain vochmain vaachman|agent: ejent ejant|staff: staaf
 please: plij pliz plis|whatsapp: vaatsap vaatsaip vaatsaep vatsap vhatsap|problem: prablam piraplam
 super: suppar soopar|final: fainal|ready: redi reddi|double: dabal tapul
 intezaar: intzaar intjaar intajaar intejaar|leave: liv livu|call: kol kaul|loan: lon
-perfect: perfekt parfekt perpekt|receive: risiv resiv|wait: veit veyit|arrange: arenj areng
+perfect: perfekt parfekt perpekt|receive: risiv resiv|arrange: arenj areng
 schedule: sedyul sedul|proceed: prosid pirosid porosid|carela: kerla keyarla
 prepaid: priped pripaid piripeyt piripeid|prepaidaa: pripeda piripeyta
 deliver: dilivar dilevar diliwar delivar|update: apdet apdeit aptet aptet|google: gugal kukul gugul
