@@ -22,6 +22,7 @@ from secondknock.contracts import (
     Understanding,
 )
 from secondknock.decisions.decide import decide, open_conversation
+from secondknock.decisions.state import expects_address
 from secondknock.understanding.asides import aside
 from secondknock.understanding.pipeline import read_with_rules
 from secondknock.understanding.who_ordered import says_who_ordered
@@ -57,7 +58,8 @@ NOBODY_DID = (
 
 
 def _read(decision: Decision, words: str) -> Understanding:
-    return read_with_rules(words, decision.state, today=CONTEXT.now.date())
+    today = CONTEXT.now.date()
+    return read_with_rules(words, expects_address(decision.state), today, decision.replies)
 
 
 def _keys(decision: Decision) -> list[str]:

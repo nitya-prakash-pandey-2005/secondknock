@@ -125,7 +125,8 @@ def test_except_monday_never_offers_monday(words: str) -> None:
     for before in (WHICH_DAY, MONDAY_EVENING):
         answer = _answer(before, words)
         assert answer.writes == ()
-        assert _shown(answer) is None or _shown(answer)[0] != date(2026, 12, 28)
+        shown = _shown(answer)
+        assert shown is None or shown[0] != date(2026, 12, 28)
 
 
 @pytest.mark.parametrize(

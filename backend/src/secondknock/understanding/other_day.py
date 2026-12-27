@@ -92,7 +92,7 @@ def _beside_the_question(said: str, question: Sequence[TemplateRef]) -> str:
 def _not_that(match: re.Match[str], no: str) -> str:
     """ "Except Monday" must not read as a wish for Monday."""
     words = split_words(match["time"])
-    if len(words) != 1 or not is_time_word(meaning_of(words[0])):
+    if len(words) != 1 or not is_time_word(meaning_of(words[0]) or words[0]):
         return match[0]
     return no.format(match["time"])
 
