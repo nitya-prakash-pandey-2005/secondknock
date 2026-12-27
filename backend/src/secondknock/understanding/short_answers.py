@@ -12,7 +12,6 @@ import re
 from collections.abc import Sequence
 
 from secondknock.contracts import TemplateRef
-from secondknock.understanding.other_day import with_the_day_meant
 from secondknock.understanding.words import fold, split_words
 
 
@@ -266,7 +265,6 @@ def in_full(text: str, question: Sequence[TemplateRef]) -> str:
 
     "Cancel the return" means the same after every question. Any other message stays as it is.
     """
-    text = with_the_day_meant(text, question)
     text = _NO_MORE_RETURN.sub("return mat karo", text)
     text = _THIS_NOT_THAT.sub(r"\1 \2", _ADDRESS_IS_RIGHT.sub("address is correct. ", text))
     asked = {ref.key for ref in question}

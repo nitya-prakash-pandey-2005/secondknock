@@ -115,15 +115,17 @@ number: nambar nambr namber|cancel: kainsil kainsal kansil kensil kensal kaansal
 return: ritarn ritan|manager: mainejar menejar maanejar mainejer|customer: kastamar kastmar
 care: keyar ker|order: ardar aardar ordar|delivery: dilivari delivari telivari dilevari dilivri
 address: edres adres attras atras edras|confirm: kanfarm kanpaarm konpaarm kanfirm
-correct: karekt karekta|parcel: parsal paarsal|booking: buking pukking|book: buk puk
+correct: karekt karekta karektu|parcel: parsal paarsal|booking: buking pukking|book: buk puk
 late: let letta laetta|charge: chaarj charj|discount: diskaunt diskount|card: kard kaard
 office: ofis aafis aapis|time: taim|ticket: tiket tikat|machine: mashin masin mesin meshin
 watchman: vaatchmen vaachmain vochmain vaachman|agent: ejent ejant|staff: staaf
 please: plij pliz plis|whatsapp: vaatsap vaatsaip vaatsaep vatsap vhatsap|problem: prablam piraplam
 super: suppar soopar|final: fainal|ready: redi reddi|double: dabal tapul
 intezaar: intzaar intjaar intajaar intejaar|leave: liv livu|call: kol kaul|loan: lon
-carela: kerla keyarla|prepaid: priped pripaid piripeyt piripeid|prepaidaa: pripeda piripeyta
-deliver: dilivar dilevar diliwar|update: apdet apdeit aptet aptet|google: gugal kukul gugul
+perfect: perfekt parfekt perpekt|receive: risiv resiv|arrange: arenj areng
+schedule: sedyul sedul|proceed: prosid pirosid porosid|carela: kerla keyarla
+prepaid: priped pripaid piripeyt piripeid|prepaidaa: pripeda piripeyta
+deliver: dilivar dilevar diliwar delivar|update: apdet apdeit aptet aptet|google: gugal kukul gugul
 """
 
 
