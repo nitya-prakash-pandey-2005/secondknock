@@ -5,7 +5,7 @@
 
 <p align="center"><b>A failed delivery gets one message. The customer answers in their own words.<br>One yes becomes one booking, and the courier's own record proves it.</b></p>
 
-<p align="center"><img src="docs/media/hero.webp" width="860" alt="A parcel at a door, and nobody is home. A message arrives. The customer answers &quot;kal subah bhej do&quot;, the new day is read back, and after a yes it is booked. Then the door opens."></p>
+<p align="center"><img src="docs/media/hero.webp" width="860" alt="A birthday present stands at a door, and nobody is home. SecondKnock asks on the phone. The customer answers &quot;kal subah bhej do&quot;, and after a yes it is booked. A simple system would send two vans when an answer gets lost; ours sends one. Then the door opens."></p>
 
 <p align="center">
   <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -154,17 +154,18 @@ Then open http://localhost:8080. It is the whole product, with the same logins. 
 
 <h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `f72fb54`, the version that is live. Sets A and B were played 4 times with the same result, Set C once:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM. Sets A and B were played 4 times with commit `f72fb54`, with the same result each time. The backend that is live since the evening of 27 December, `22ab96d`, got 279 and 217 in one more run. Sets C and D were played once with `22ab96d`, [on GitHub](.github/workflows/evals.yml), so that anybody can check the counts:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
 | Set A: the client's conversations | 279 of 279 (100%) | 0 of 896 writes | 0 |
 | Set B: 300 hard ones, locked before the rules were tuned | 216 of 296 (73.0%) | 0 of 932 writes | 0 |
 | Set C: 1,655 customers written by AI models of four other makers, held back | 1,471 of 1,655 (88.9%) | 0 of 1,465 writes | 1 |
+| Set D: 3,269 customers put together by code, held back, a first look | 2,481 of 3,269 (75.9%) | 0 of 2,342 writes | 16 |
 
 <sub>The writes are counted over all runs. In 21 conversations of Set A and 4 of Set B the customer never answers, so there is nothing to score.</sub>
 
-**Please read all three lines together.** The first shows that known cases stay solved. The second is made of hard cases. The third is ordinary customers in words that are not ours: our code set each situation and its right result, models by Google, Alibaba, OpenAI and Sarvam AI wrote what the customer types, a model of another maker read it blind, and nobody read this half. [How it was made](backend/evals/sets/README.md#set-c-customers-in-other-words).
+**Please read all four lines together.** The first shows that known cases stay solved. The second is made of hard cases. The third is ordinary customers in words that are not ours: our code set each situation and its right result, models by Google, Alibaba, OpenAI and Sarvam AI wrote what the customer types, a model of another maker read it blind, and nobody read this half. [How it was made](backend/evals/sets/README.md#set-c-customers-in-other-words). The fourth is the newest: code combined lines that Claude, an AI model, wrote by hand, with angry and elderly customers, many typing mistakes, two scripts in one chat and changes of mind. The bot has had no practice on it yet. [How it was made](backend/evals/sets/README.md#set-d-4400-customers-put-together-by-code).
 
 Set B was 138 of 296 (46.6%) on 24 December. Then we practised on other invented conversations. Set B was opened once, on 24 December, to check the scorer and not to change the product, and [every run on it is written down](backend/evals/README.md#runs-on-set-b).
 
@@ -190,7 +191,7 @@ Set B was 138 of 296 (46.6%) on 24 December. Then we practised on other invented
 | Send personal data to an LLM | A message that may hold an address is never sent to one. The rest is masked, and a second check blocks what still looks personal | 0 in 589 requests, with names and phone numbers mixed in on purpose |
 | Rewrite history | The database refuses it, even to our own app | [test](backend/tests/integration/test_database_roles.py) |
 
-The counts are from Sets A and B, each played four times. **Set C is not all zeros:** one of its 1,448 bookings and changes had no clear yes, and 1 of the 18 who asked for silence still got one more message. That is why we made it, and [the evaluation notes](backend/evals/README.md#what-we-did-about-it-and-two-more-looks) say what we did about it. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
+The counts are from Sets A and B, each played four times. **Sets C and D are not all zeros.** In Set C, one of 1,448 bookings and changes had no clear yes, and 1 of the 18 who asked for silence still got one more message. In Set D it was 16 of 2,250, and 18 of 110. A part of the 16 can be false alarms, because the check knows a fixed list of ways to say yes. We have not read them, so we count them all. That is why we made these sets, and [the evaluation notes](backend/evals/README.md#what-we-did-about-it-and-two-more-looks) say what we did about it. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
 
 <h2 align="center" id="how-it-works">How it works</h2>
 
@@ -231,7 +232,7 @@ You need Docker. Clone the repository and run the commands from its folder. The 
 | All backend tests, with a Postgres of their own | `docker compose -f compose.dev.yaml run --rm dev uv run pytest -q` |
 | All website checks: lint, types, unit tests, build, browser tests | `docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"` |
 | 216 of 296, and the zeros beside it | `docker compose -f compose.dev.yaml run --rm dev uv run python -m evals.run` |
-| 1,471 of 1,655 on Set C | The same, with `--sets c --runs 1` |
+| 1,471 of 1,655 on Set C, 2,481 of 3,269 on Set D | The same, with `--sets c --runs 1` or `--sets d --runs 1` |
 | No personal data in what an LLM would receive | The same, with `--drill` |
 | The same results while the courier fails | The same, with `--faults` |
 

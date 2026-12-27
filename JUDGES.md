@@ -45,4 +45,4 @@ If something comes out wrong, the desk shows why: open the conversation. The tim
 
 - A delivery. The sandbox never reports one, so we count "rescue booked".
 - WhatsApp or a telephone line. It is a web chat, which can go on in Telegram if the server has a bot. The call rings in the browser.
-- 100%. On the locked set of hard conversations, 216 of 296 ended right, and 1,471 of 1,655 on the customers that other AI models wrote. There, 1 of the 18 who wrote STOP in some way still got one more message. The misses are in [the evaluation notes](backend/evals/README.md).
+- 100%. On the locked set of hard conversations, 216 of 296 ended right, and 1,471 of 1,655 on the customers that other AI models wrote. There, 1 of the 18 who wrote STOP in some way still got one more message. On a newer set of customers, put together by code, it was 2,481 of 3,269, with 16 of 2,250 bookings without a yes that our check knows, and 18 of 110 who got one more message after a STOP. The misses are in [the evaluation notes](backend/evals/README.md).

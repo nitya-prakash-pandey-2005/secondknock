@@ -162,6 +162,7 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 26 Dec | d1e5c61 | `compare` | Stopped by hand in its first minute, before it showed a number: the STOP rules were changed once more, see Set C |
 | 26 Dec | 1ea12b8 | `compare`, `run --faults`, `run --drill` | After the new rules for STOP and for a yes beside a complaint, see Set C: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. |
 | 27 Dec | f72fb54 | `compare`, `run --faults`, `run --drill` | The version that went live on 27 December, after the rules for everyday answers, see below: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. All reports in `reports/` are from this run |
+| 27 Dec | 22ab96d | `run --sets a b --runs 1` | The version for the release of the evening, after the rules for "my brother ordered it", for "the 29th" and "one day later", and for a landmark alone: 279 of 279 and 217 of 296, one more than before. All gates 0 in both sets, among them 0 of 458 writes twice and 0 of 430 without a yes. One run, without courier failures and without the drill, so `reports/` still shows f72fb54 |
 
 ### What was learned from it
 
@@ -280,7 +281,12 @@ How to read this:
 everyday answers: 1,471 of 1,655 (88.9%, 95% range 87.3% to 90.3%), 0 of 1,465 written twice, 1 of
 1,448 without a clear yes, 1 of 18 with a message after STOP, no promise. That is one fewer than in the
 third look, in Tamil. The practice half also lost one booking in Tamil: the bot now asks once more there. The
-main README shows this look, because it belongs to the version that is live. `reports/set-c/fourth-look.md`
+main README showed this look until the evening. `reports/set-c/fourth-look.md`
+
+**A fifth look**, on the evening of 27 December, at the version for the release of that evening (`22ab96d`),
+played on GitHub: again 1,471 of 1,655, with the same counts in each language, 0 of 1,465 written twice,
+1 of 1,448 without a clear yes, 1 of 18 with a message after STOP, no promise.
+`reports/set-c/fifth-look.md`
 
 ## Set D: 4,400 customers put together by code
 
@@ -291,6 +297,34 @@ are split in the same way, so practice does not show the words of the held-back 
 [How it was made, and its limits](sets/README.md#set-d-4400-customers-put-together-by-code).
 
 Do not read `evals/set_d/words/` while you improve the bot. It holds the lines of both parts.
+
+**The first look**, on the evening of 27 December, with `22ab96d`, played on GitHub, before any practice on
+this set. `reports/set-d/first-look.md`
+
+| | Set D, held back |
+|---|---|
+| Right from start to end | 2,481 of 3,269 (75.9%, 95% range 74.4% to 77.3%) |
+| English, Hindi, Hinglish, Tamil | 626 of 737, 507 of 631, 600 of 754, 748 of 1,147 |
+| Written twice | 0 of 2,342 |
+| Bookings and changes without a yes that the gate knows | 16 of 2,250 |
+| A message after STOP | 18 of 110 |
+| Promises | 0 of 10,955 messages |
+| Said done, but the courier has not done it | 0 of 2,278 |
+
+What we read in it:
+
+- **It is worse than Set C, and most of all in Tamil** (65%). Tag by tag, the weakest are a customer who
+  asks to pay online and then goes back to cash and names a day (1 of 26), and a no after the booking,
+  where a person has to take over (3 of 12). They come first in the next round of practice.
+- **18 missed STOPs of 110 are too many** for a real number. Before a pilot on a real line, the STOP rules
+  need a round of practice on the practice part.
+- **The 16 without a known yes were not read.** The gate compares with a fixed list of ways to say yes, so
+  some can be false alarms, as twice before. We count all of them until somebody has looked at the same
+  kind of case in the practice part.
+
+**A wider reading of words was tried on the same evening and set aside** (`a9d58f5`). It understands more
+Hinglish, Tamil and Hindi in the practice files, but five tests showed that it takes "ok i will see" and
+"haan chacha ji ke ghar bhej do" for a yes. So it did not go live.
 
 ## Practice rounds
 
