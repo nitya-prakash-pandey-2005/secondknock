@@ -9,19 +9,19 @@
 
 <p align="center">
   <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="https://img.shields.io/badge/live-try_it_as_a_customer-00673f"></a>
-  <img alt="English, Hindi, Hinglish, Tamil" src="https://img.shields.io/badge/languages-English_%7C_Hindi_%7C_Hinglish_%7C_Tamil-00160a">
-  <a href="LICENSE.md"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm_Noncommercial-ffb224"></a>
+  <a href="https://secondknock.indiasouthcentral.cloudapp.azure.com/try"><img alt="Live demo" src="docs/media/badges/live.svg"></a>
+  <img alt="English, Hindi, Hinglish, Tamil" src="docs/media/badges/languages.svg">
+  <a href="LICENSE.md"><img alt="Licence" src="docs/media/badges/licence.svg"></a>
   <br>
-  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="https://img.shields.io/badge/double_bookings-0_in_1%2C828_test_writes-567300"></a>
-  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="https://img.shields.io/badge/bookings_without_a_yes-0_in_1%2C716_test_bookings-567300"></a>
-  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 19,000 checks" src="https://img.shields.io/badge/one_test_run-19%2C000%2B_checks-567300"></a>
+  <a href="#how-well-does-it-work"><img alt="Double bookings: 0" src="docs/media/badges/double-bookings.svg"></a>
+  <a href="#how-well-does-it-work"><img alt="Bookings without a yes: 0" src="docs/media/badges/bookings-without-a-yes.svg"></a>
+  <a href="#check-every-number-yourself"><img alt="One full test run makes more than 19,000 checks" src="docs/media/badges/one-test-run.svg"></a>
   <br>
-  <img alt="Python 3.13" src="https://img.shields.io/badge/Python-3.13-3776ab?logo=python&logoColor=white">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-api_and_worker-009688?logo=fastapi&logoColor=white">
-  <img alt="Postgres 18" src="https://img.shields.io/badge/Postgres-18-4169e1?logo=postgresql&logoColor=white">
-  <img alt="React 19 and TypeScript" src="https://img.shields.io/badge/React_19-TypeScript-00160a?logo=react&logoColor=61dafb">
-  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-one_command-2496ed?logo=docker&logoColor=white">
+  <img alt="Python 3.13" src="docs/media/badges/python.svg">
+  <img alt="FastAPI" src="docs/media/badges/fastapi.svg">
+  <img alt="Postgres 18" src="docs/media/badges/postgres.svg">
+  <img alt="React 19 and TypeScript" src="docs/media/badges/react-19.svg">
+  <img alt="Docker Compose" src="docs/media/badges/docker.svg">
 </p>
 
 <p align="center">
