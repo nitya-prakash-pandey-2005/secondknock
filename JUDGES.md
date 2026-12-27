@@ -37,7 +37,7 @@ If something comes out wrong, the desk shows why: open the conversation. The tim
 
 [The brief, point by point](README.md#what-is-built) has the list with links. The test hooks are `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, exactly as in the brief, and `backend/tests/integration/test_eval_api.py` tests them.
 
-**A conversation that you start through the test hooks is not on the demo desk.** It belongs to your courier key, and nobody but you may see it. It also gets no reminder and no call. To see the desk with your own words in it, use "Try as customer".
+**A conversation that you start through the test hooks is not on the demo desk.** It belongs to your courier key, and nobody but you may see it. It also gets no reminder and no call. To read it with its timeline and the courier's proof, open [the page for test chats](https://secondknock.indiasouthcentral.cloudapp.azure.com/test-chat) and enter the `conversation_id` that the hook returned. To see the desk with your own words in it, use "Try as customer".
 
 **For the walkthrough:** [a wrong reschedule, explained to the head of operations](docs/runbook-wrong-reschedule.md#3-tell-the-client), [what is left out and why](docs/discovery.md#scope), [the price of each decision](ARCHITECTURE.md#main-decisions-and-what-they-cost), and [week 1 of a real rollout](docs/discovery.md#success-metrics).
 
