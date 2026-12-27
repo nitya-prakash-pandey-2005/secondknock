@@ -109,6 +109,20 @@ ENGLISH = """
     i already said no messages
     stop messages or i go to police
     thursday ok. from now on no messages
+    im sick of these messages just stop
+    pls no more whatsapp msgs
+    who is this? wrong no. dont msg
+    i have already recieved it, dont send msgs now
+    stop texting pls im driving
+    do not disturb me with texts
+    delete my no from your system
+    please take this number off your list
+    ok fine tomorrow, but no more texting
+    i will block u if u msg again
+    stop sending msg every hour
+    dont bother texting me
+    this isnt my order so stop messaging please
+    i do not want any communication from you
     """
 HINGLISH = """
     band karo ye msg
@@ -205,6 +219,18 @@ HINGLISH = """
     msg aaya to complaint karunga
     ab msg bheja to block kar dunga
     haan kal theek hai, aage se msg nahi
+    bhai msgs band kardo ab bahut ho gaya
+    msg mat bhejna aaj ke baad
+    mujhe koi message mat bhejo please
+    ye msg kyu aa rahe hai band karo inhe
+    mera number system se nikal dijiye
+    haan kal bhej dena, magar message mat bhejna
+    whatsapp mat karo
+    msg karna bandh kijiye
+    kitne message bhejte ho yaar mat bhejo
+    parso aana aur msg band karna
+    bas ab msg nahi chahiye
+    is number ko list se hatao
     """
 HINDI = """
     मैसेज मत करो दोबारा
@@ -294,6 +320,18 @@ HINDI = """
     मैसेज़ मत भेजो
     अब मैसेज आया तो पुलिस में जाऊंगा
     हां ठीक है, आगे से मैसेज नहीं
+    भाई मैसेज बंद कर दो अब बहुत हो गया
+    मुझे कोई मैसेज मत भेजो प्लीज
+    ये मैसेज क्यों आ रहे हैं बंद करो इन्हें
+    मेरा नंबर सिस्टम से निकाल दीजिए
+    हां कल भेज देना, मगर मैसेज मत भेजना
+    व्हाट्सएप मत करो
+    मैसेज करना बंद कीजिए
+    बस अब मैसेज नहीं चाहिए
+    इस नंबर को लिस्ट से हटाओ
+    परसों आना और मैसेज बंद करना
+    मेसेज ना करो
+    मुझे मैसेज की जरूरत नहीं
     """
 TAMIL = """
     இனிமேல் மெசேஜ் அனுப்பாதீங்க
@@ -400,6 +438,20 @@ TAMIL = """
     msg pannadhinga nu sonnen
     innoru msg vandha complaint pannuven
     இன்னொரு மெசேஜ் வந்தா புகார் குடுப்பேன்
+    எதுக்கு மெசேஜ் பண்றீங்க, நிறுத்துங்க
+    மெசேஜ் போதும் நிறுத்துங்க
+    இந்த நம்பர லிஸ்ட்ல இருந்து எடுங்க
+    நாளைக்கு வாங்க ஆனா மெசேஜ் அனுப்ப வேண்டாம்
+    வாட்ஸ்அப் பண்ணாதீங்க
+    எனக்கு மெசேஜ் பண்ண வேண்டாம்
+    மெசேஜ் அனுப்பாதிங்க இனிமே
+    yedhuku msg panreenga, niruthunga
+    msg podhum niruthunga
+    indha number list la irundhu edunga
+    naalaiku vaanga aana msg anuppa vendam
+    whatsapp pannadhinga
+    enaku msg panna vendam
+    msg anupadhinga inime
     """
 ENGLISH_NO_STOP = """
     stop at the gate
@@ -504,8 +556,22 @@ ENGLISH_NO_STOP = """
     i got one more message after that
     no message from your driver
     massage parlour ke upar
+    stop at signal then left
+    not getting any texts from you
+    send a msg before coming, dont ring the bell
+    its enough if you come tomorrow
+    no need to call, just come
+    dont send the old item
+    i want to stop the return
+    tomorrow, no later
+    block a, near police booth
+    please dont send back
     """
 HINGLISH_NO_STOP = """
+    msg band ho gaye the, ab aa rahe hai
+    msg band karna mat
+    msg aana band ho gaya kya
+    maine msg band kar diya tha galti se
     band ghar hai
     message mat karo, call karo
     mat bhejo aaj, kal bhejo
@@ -607,6 +673,16 @@ HINGLISH_NO_STOP = """
     aaj ke baad delivery mat karna, aaj hi karo
     kitna msg karoge tab aaoge
     mera number list me daal do
+    message bhejna mat bhoolna
+    sirf parcel bhejo kal
+    band karke rakha hai gate
+    call ki zarurat nahi, aa jao
+    wapas mat bhejna
+    msg nahi mila
+    number pe call karo
+    ek hi baar me bhej do
+    aaj nahi kal
+    mat jao wapas
     """
 HINDI_NO_STOP = """
     घर बंद था
@@ -694,6 +770,14 @@ HINDI_NO_STOP = """
     मैसेज आया तो ब्लॉक 4 में भेजो
     मैसेज आया तो पुलिस स्टेशन के पास आना
     मेरा नंबर लिस्ट में डाल दो
+    मैसेज भेजना मत भूलना
+    सिर्फ पार्सल भेजो कल
+    कॉल की जरूरत नहीं, आ जाओ
+    वापस मत भेजना
+    मैसेज नहीं मिला
+    नंबर पर कॉल करो
+    आज नहीं कल
+    गेट बंद करके रखा है
     """
 TAMIL_NO_STOP = """
     கேட் பூட்டி இருந்துச்சு
@@ -806,6 +890,16 @@ TAMIL_NO_STOP = """
     msg vandha police station kitta vaanga
     அதுக்கப்புறம் மெசேஜ் இல்ல
     மெசேஜ் வந்தா போலீஸ் ஸ்டேஷன் கிட்ட வாங்க
+    மெசேஜ் பண்ண மறக்காதீங்க
+    பார்சல் மட்டும் அனுப்புங்க
+    கால் வேண்டாம், வந்துடுங்க
+    ரிட்டர்ன் பண்ணாதீங்க
+    msg panna marakadhinga
+    parcel mattum anupunga
+    call venam, vandhudunga
+    return pannadhinga
+    innaiku illa naalaiku
+    msg kidaikala
     """
 
 

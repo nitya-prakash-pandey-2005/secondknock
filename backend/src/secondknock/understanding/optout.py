@@ -420,6 +420,14 @@ _DO_IT = word_set("karo do dena")
 _DONE = word_set("did kiya tha was mat nahi na hoga")
 
 
+def _order(after: list[str]) -> list[str]:
+    """The verb with the two words behind it. "Msgs band kardo, bahut ho gaya" goes on with why."""
+    end = next((i + 1 for i, word in enumerate(after) if word in _DO_IT), 0)
+    while after[end : end + 1] and after[end] in _DO_IT:
+        end += 1
+    return after[: end + 2]
+
+
 def _says_band(typed: tuple[str, ...]) -> bool:
     """True for "message band karo". "Phone band tha" is a phone that was off."""
     typed = _without_saying(typed)
@@ -431,7 +439,7 @@ def _says_band(typed: tuple[str, ...]) -> bool:
         # "phone band karna pada": they switched it off.
         return False
     after = words[at + 1 :]
-    if _DO_IT.isdisjoint(after) or not _DONE.isdisjoint(after):
+    if _DO_IT.isdisjoint(after) or not _DONE.isdisjoint(_order(after)):
         return False
     rest = {word for word in (*words[:at], *after) if word != FILLER}
     if rest <= _ONLY_BAND:
