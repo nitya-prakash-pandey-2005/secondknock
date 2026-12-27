@@ -319,6 +319,19 @@ def test_a_conditional_cancel_is_asked_about() -> None:
         assert found.needs_clarification
 
 
+@pytest.mark.parametrize(
+    "words",
+    [
+        "online kar dunga, 10% off doge?",
+        "discount doge to online kar dunga",
+        "ऑनलाइन कर दूंगा, 10% छूट दोगे?",
+        "i will pay online, any discount?",
+    ],
+)
+def test_the_wish_to_pay_online_survives_a_question_for_a_discount(words: str) -> None:
+    assert read(words).intents == {DISCOUNT, Intent.PREPAID}
+
+
 def test_no_discount_needed_is_not_a_demand() -> None:
     assert DISCOUNT not in read("no discount needed").intents
 

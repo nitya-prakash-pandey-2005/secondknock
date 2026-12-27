@@ -318,7 +318,10 @@ def _pays_online(sentence: Sentence) -> bool:
             continue
         for i, word in enumerate(words):
             online_payment = word == "online" and (
-                _has(words, "pay", "karo", "dena") or len(words) == 1
+                # "Online kar dunga" becomes "online hoga".
+                _has(words, "pay", "karo", "dena")
+                or words[i + 1 : i + 2] == ("hoga",)
+                or len(words) == 1
             )
             if (online_payment or word in ("upi", "link", "prepaid")) and not _is_denied(words, i):
                 return True
