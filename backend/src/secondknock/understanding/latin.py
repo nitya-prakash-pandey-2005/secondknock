@@ -131,7 +131,7 @@ _CHAT = _table(
     after: aftr aftre afta
     before: b4 befor bfore bfr
     around: arnd aroun
-    please: plss pleese pleas pliz plij plzzz pleez
+    please: plaese plss pleese pleas pliz plij plzzz pleez
     parcel: prcl parcl parsal percel parcle parsel pracel
     order: ordr oder
     morning: moring mornng mornig mrning monin
@@ -143,6 +143,12 @@ _CHAT = _table(
     theek: theel thekk theekk
     shaam: shsam
     subah: sibah
+    yes: yees
+    home: hme
+    venum: vennum
+    anuppunga: anupuga anuppuga anupponga anuppunag
+    veetla: vetla vitla veettla
+    yaaravadhu: yaaraavdhu yaaravdhu
     thats: tats thts
     """
 )
@@ -227,6 +233,7 @@ _SLOT_IN_TAMIL = (
 )
 _ABOUT = " "  # Dropped like an empty text, but not from an answer without a word of a yes.
 _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (_phrase(r"day after (?:tmrw|tmr|tmrow|tmw|2moro|tomo)"), "day after tomorrow"),
     # "Bhejdoo" is one long "do", and "kardo" no card.
     (_phrase(r"bhe?j ?doo+"), "bhej do"),
     (_phrase(r"k[ae]?r ?doo*"), "kar do"),

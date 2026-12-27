@@ -285,6 +285,9 @@ def test_harmless_talk_beside_a_yes(text: str) -> None:
         "panniralama",
         "aama nu sonnen la, venaam",
         "don't send na bhaiya",
+        "aama, yaaravadhu irundha anuppunga",
+        "aama, yaarum veetla irukka maatanga",
+        "naal ok aana mathiyaanam vennum",
     ],
 )
 def test_no_yes_is_left(text: str) -> None:
@@ -321,6 +324,8 @@ def test_our_own_guess_at_the_time_books_nothing(text: str) -> None:
         "aama le, pannu",
         "aama nu sonnen la, pannunga",
         "aaam sarri",
+        "aama amma vitla irupaanga, anupponga",
+        "aama, yaaravadhu vetla irupaanga",
         "aama thambi, correct dhan, pannunga. kadavul aasirvaadham",
     ],
 )
@@ -351,6 +356,8 @@ def test_a_wish_with_a_small_word_beside_it(text: str, day: int, slot: str) -> N
         ("kaalaila vechukonga", "morning"),
         ("mathiyaanam vechukonga", "afternoon"),
         ("evening time enaku set aagum", "evening"),
+        ("naal ok aana mathiyaanam vennum", "afternoon"),
+        ("evning plaese", "evening"),
     ],
 )
 def test_a_part_of_the_day_that_suits(text: str, slot: str) -> None:
