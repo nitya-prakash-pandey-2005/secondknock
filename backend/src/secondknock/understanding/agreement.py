@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from enum import Enum
 
 from secondknock.contracts import Intent, TemplateRef, Understanding
+from secondknock.understanding.indic_forms import says_yes_but
 from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
@@ -346,7 +347,7 @@ def _has_an_open_but(text: str) -> bool:
     `typed_sentences` splits at these words and drops them, so nobody else can see them.
     """
     words = _without(tuple(split_words(fold(text))), _HARMLESS)
-    has_but = any(meaning_of(word) in ("but", "else") for word in words)
+    has_but = says_yes_but(fold(text)) or any(meaning_of(w) in ("but", "else") for w in words)
     return has_but and not any(asks_to_stop(part) for part in typed_sentences(text))
 
 

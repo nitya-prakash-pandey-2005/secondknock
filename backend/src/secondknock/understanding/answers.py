@@ -18,7 +18,7 @@ from secondknock.contracts import Slot, TemplateRef, WriteOp
 from secondknock.understanding import everyday, everyday_latin, indic_forms
 from secondknock.understanding.complaints import without_grumbling
 from secondknock.understanding.dates import nearest_date
-from secondknock.understanding.indic_forms import agrees_politely, expects_a_visit
+from secondknock.understanding.indic_forms import agrees_politely, expects_a_visit, says_yes_but
 from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.sounds import hindi_key, is_shortened, tamil_key
 from secondknock.understanding.times import calendar_parts, is_calendar
@@ -858,5 +858,7 @@ def _before_the_stop(parts: Sequence[Typed]) -> list[Typed]:
 
 def _has_an_open_but(text: str) -> bool:
     """ "Yes, but" limits the yes, even if nothing follows. Only a STOP may come after it."""
-    has_but = any(meaning_of(word) in ("but", "else") for word in split_words(fold(text)))
+    has_but = says_yes_but(fold(text)) or any(
+        meaning_of(word) in ("but", "else") for word in split_words(fold(text))
+    )
     return has_but and not any(asks_to_stop(part) for part in typed_sentences(text))

@@ -164,6 +164,14 @@ def agrees_politely(word: str) -> bool:
     return _POLITE_YES.fullmatch(word) is not None
 
 
+# "Sari aana" and "aama le, aana" are "yes, but". In Hindi "aana" and "le aana" ask us to come.
+_YES_BUT = re.compile(r"(?<!\w)(?:a+ma+m?|s[ae]ri)(?: ley?)?[ ,.]+a+na+(?!\w)")
+
+
+def says_yes_but(folded: str) -> bool:
+    return _YES_BUT.search(folded) is not None
+
+
 # "I will be home by then", "I am waiting", "this time I will pick up the phone", "that time suits
 # me": who says this expects a visit.
 _EXPECTS_A_VISIT = re.compile(
@@ -271,14 +279,14 @@ _OTHER_N = re.compile(r"(?<![\w\u0b80-\u0bff])பன்னு(?=ங்க|டா
 # "Anuppuga" and "vetla" each lack a letter. "Amma vetla kudunga" must stay "at my mother's".
 _LACKS_AN_N = re.compile(r"(?<!\w)(anup+u|pan+u)ga(?!\w)")
 _LACKS_AN_E = re.compile(r"(?<!\w)vetla(?!\w)")
-# "Sari aana" and "aama le, aana" are "yes, but", and "aana" and "le aana" bring it in Hindi.
-_YES_BUT = re.compile(r"(?<!\w)(a+ma+m?|s[ae]ri)(?: ley?)?[ ,.]+a+na+(?!\w)")
+# "Aama le aana": without the "mate" nobody takes it for the Hindi "le aana", bring it.
+_MATE_BUT = re.compile(r"(?<!\w)(a+ma+m?|s[ae]ri) ley?(?=[ ,.]+a+na+(?!\w))")
 _WANTED = re.compile(r"(?<!\w)ven+um(?!\w)")
 
 
 def joined_verbs(folded: str) -> str:
     folded = _LACKS_AN_E.sub("veetla", _LACKS_AN_N.sub(r"\1nga", folded))
-    folded = _YES_BUT.sub(r"\1 ஆனா", _WANTED.sub("venum", folded))
+    folded = _MATE_BUT.sub(r"\1", _WANTED.sub("venum", folded))
     folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded.replace("ஙக", "ங்க"))
     folded = _OTHER_N.sub("பண்ணு", folded)
     folded = _NEVER_GAVE_AN_ORDER.sub(
