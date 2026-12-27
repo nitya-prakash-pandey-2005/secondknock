@@ -85,6 +85,7 @@ _POLITE_IF = re.compile(
     r"|happy)(?: it| that)? if (?:you|u|we)(?: (?:could|can|would|will|just|please|kindly))*"
     r"(?= (?:stop|quit|cease|remove|delete) )"
 )
+_KINDLY = re.compile(r" (?:kripya|कृपया) (?:karke|kar ke|करके|कर के)(?= )")
 _WHILE = word_set("during while when unless jab whenever जब")
 _WHY = word_set("why kyu")
 _KINDS_OF_MESSAGE = word_set("delivery parcel order courier tracking promotional marketing")
@@ -144,7 +145,7 @@ def _without_call_instead(parts: tuple[Typed, ...]) -> tuple[Typed, ...]:
     calls = [wants_a_call(_joined(part)) for part in parts]
     kept: list[Typed] = []
     for i, part in enumerate(parts):
-        beside_a_call = any(calls[max(0, i - 1) : i] + calls[i + 1 : i + 2])
+        beside_a_call = any(calls[max(0, i - 2) : i] + calls[i + 1 : i + 3])
         words = _joined(part) if beside_a_call else ()
         if _chooses_a_call(_joined(part)):
             continue
@@ -254,7 +255,7 @@ def _joined(part: Typed) -> tuple[str, ...]:
     said = re.sub(r" mt (?=(?:k|bh|aa|dal|likh)\S*)", " mat ", said)
     # "I don't need to message you" is about the customer, not about us.
     said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
-    for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN, _POLITE_IF):
+    for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN, _POLITE_IF, _KINDLY):
         said = harmless.sub("", said)
     words = _without_echoes(said.replace(" any more ", " anymore ").split())
     # In "stop the delivery updates" the delivery only names the updates.

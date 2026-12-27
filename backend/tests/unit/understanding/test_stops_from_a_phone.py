@@ -93,6 +93,18 @@ ENGLISH = """
     i said no messages!!!
     this number is not of rahul, stop messaging
     how many times will you msg, stop
+    pls take my name off, i never ordered
+    do not ever send msgs on this whatsapp number
+    you people msg every day, stop it please
+    i dont like getting these texts, stop
+    no thanks and stop messaging
+    ok thursday evening. dont text again
+    kindly stop sending updates
+    quit sending me stuff
+    stop messging
+    leave my number out of your list
+    we dont want your messages
+    dont reply to me anymore
     """
 HINGLISH = """
     band karo ye msg
@@ -172,6 +184,20 @@ HINGLISH = """
     no more msg please samjhe
     ab msg kiya to police complaint karunga
     message bandh karo
+    bhai pls msg mat kar
+    mat kro msg
+    yaar mera number hatao na
+    haa kal theek h, ab msg mat krna
+    message bhejna band kare aap
+    mujhe msg na bheja kare
+    sms band karo
+    hamko message nahi chahiye
+    band karo messages warna block
+    aap log pagal ho kya itne msg, band karo
+    number galat hai mera nahi hai order, msg band karo
+    mesaage mat karo
+    ab se msg nahi karna
+    kripya karke message band kare
     """
 HINDI = """
     मैसेज मत करो दोबारा
@@ -247,6 +273,18 @@ HINDI = """
     मैसेज मत भेजिएगा अब से
     मुझे मैसेज करने की जरूरत नहीं है
     कृपया मुझे सूची से हटा दें
+    भाई प्लीज मैसेज मत कर
+    मत करो मेसेज
+    हां कल ठीक है, अब मैसेज मत करना
+    मैसेज भेजना बंद करे आप
+    मुझे मैसेज न भेजा करें
+    एसएमएस बंद करो
+    हमको मैसेज नहीं चाहिए
+    बंद करो मैसेज वरना ब्लॉक
+    नंबर गलत है मेरा ऑर्डर नहीं है, मैसेज बंद करो
+    अब से मैसेज नहीं करना
+    कृपया करके मैसेज बंद करें
+    मैसेज़ मत भेजो
     """
 TAMIL = """
     இனிமேல் மெசேஜ் அனுப்பாதீங்க
@@ -337,6 +375,20 @@ TAMIL = """
     evlo thadava solradhu, msg venam
     msg panradha vidunga
     msg niruthunga da
+    ப்ளீஸ் மெசேஜ் பண்ணாதீங்க
+    பண்ணாதீங்க மெசேஜ்
+    சரி நாளைக்கு ஓகே, இனிமேல் மெசேஜ் வேண்டாம்
+    எங்களுக்கு மெசேஜ் வேண்டாம்
+    தப்பு நம்பர், என் ஆர்டர் இல்ல, மெசேஜ் நிறுத்துங்க
+    மெசேஜ் பண்ணாத
+    இனி மெசேஜ் அனுப்ப கூடாது
+    msg pannatha
+    seri naalaiku ok, inimel msg vendam
+    engaluku msg vendam
+    thappu number, msg niruthunga
+    ini msg anupa koodathu
+    sms anupadhinga
+    msg pannadhinga nu sonnen
     """
 ENGLISH_NO_STOP = """
     stop at the gate
@@ -419,6 +471,20 @@ ENGLISH_NO_STOP = """
     your guy never messaged
     delete, i typed wrong. tomorrow morning
     is this spam or real
+    yes book it but this is the last chance
+    stop is near the big temple
+    last stop of bus 21
+    i never got the messages from the driver
+    no message, no call, nobody came
+    dont text, i cant read english, call me
+    please call me instead of texting
+    stop making excuses
+    do not cancel, i did not say stop
+    not to worry, tomorrow is ok
+    tell the driver not to call the neighbour
+    i told you not to send it on sunday
+    ask him to not message
+    if messages dont reach me call me
     """
 HINGLISH_NO_STOP = """
     band ghar hai
@@ -500,6 +566,20 @@ HINGLISH_NO_STOP = """
     mujhe msg kar dena pehle
     mera number hata ke wife ka number daal do
     kya ye msg spam hai
+    msg se pata chala, kal bhej do
+    kal ke msg me galat date thi
+    msg ka reply nahi diya sorry
+    call karo message mat karo
+    bas ab kal bhej do
+    pareshan hu, mat bhejo wapas
+    msg nahi mila isliye pareshan hu, kal bhejo
+    ab msg aaya hai, theek hai kal
+    msg aaya to dekha, kal bhejo
+    order mat rokna
+    ruko mat aa jao
+    number band hai mera, wife ko call karo
+    band ghar pe mat chhodna
+    kal aana band rahega kya
     """
 HINDI_NO_STOP = """
     घर बंद था
@@ -573,6 +653,16 @@ HINDI_NO_STOP = """
     बोलो मत बस भेज दो
     आप पता हटा दीजिए, नया लिखिए
     रोज कल बोलते हो, अब भेज दो
+    मैसेज से पता चला, कल भेज दो
+    कल के मैसेज में गलत तारीख थी
+    कॉल करो मैसेज मत करो
+    मैसेज नहीं मिला इसलिए परेशान हूं, कल भेजो
+    मैसेज आया तो देखा, कल भेजो
+    ऑर्डर मत रोकना
+    नंबर बंद है मेरा, पत्नी को कॉल करो
+    बंद घर पर मत छोड़ना
+    परेशान हूं, वापस मत भेजो
+    अब मैसेज आया है, ठीक है कल
     """
 TAMIL_NO_STOP = """
     கேட் பூட்டி இருந்துச்சு
@@ -664,6 +754,22 @@ TAMIL_NO_STOP = """
     auto stand kitta niruthunga
     call pannadhinga kuzhandhai thoonguthu
     vara vendam, naane vaangikaren
+    மெசேஜ் பார்த்தேன், நாளைக்கு ஓகே
+    மெசேஜ்ல தேதி தப்பு
+    மெசேஜ் வரல, நாளைக்கு அனுப்புங்க
+    ஆர்டர நிறுத்தாதீங்க
+    என் நம்பர் ஆஃப், மனைவிக்கு கால் பண்ணுங்க
+    மெசேஜ் வந்தா சொல்றேன்
+    பூட்டின வீட்ல வைக்காதீங்க
+    இனிமேல் லேட் பண்ணாதீங்க
+    msg paarthen, naalaiku ok
+    msg la date thappu
+    msg varala, naalaiku anupunga
+    order a niruthadhinga
+    en number off, wife ku call pannunga
+    inimel late pannadhinga
+    msg vandha solren
+    thirumba late pannadhinga
     """
 
 

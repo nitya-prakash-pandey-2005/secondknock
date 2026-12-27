@@ -83,7 +83,9 @@ _HINDI_DONT = (
     _any("mat|mt|matt|na|मत|न|ना")
     + " "
     + _any(
-        """bhejna|bhejo|bheje|bhejein|bhejen|bhejiye|bhejiyega|bheja karo|karna|karo|kare
+        """bhejna|bhejo|bheje|bhejein|bhejen|bhejiye|bhejiyega|bheja karo|bheja kare|bheja karein
+        kiya kare|kiya karein|भेजा करें|भेजा करे|भेजा कीजिए|किया करें|किया करे
+        karna|karo|kare
         karein|karen
         kariye|kariyega|kijiye|kijiyega|kiya karo|dena|dalna|daalna|dalo|daalo|aane do|aaye
         भेजना|भेजो|भेजे|भेजें|भेजिए|भेजिये|भेजिएगा|भेजा करो|करना|करो|करे|करें|करिए|करिये|कीजिए
@@ -202,7 +204,9 @@ _DELETE_WITH_ENGLISH = (
     + _any("pannunga|pannidunga|pannirunga|panunga|பண்ணுங்க|பண்ணிடுங்க|பண்ணிருங்க")
     + ")"
 )
-_MINE = _any("my number|my no|my contact|my phone number|my mobile number|my whatsapp number|me")
+_MINE = _any(
+    "my number|my no|my contact|my phone number|my mobile number|my whatsapp number|my name|me"
+)
 _OFF_THE_LIST = r"(?: from (?:list|system|records|database|contacts))?"
 
 _STOPS = re.compile(

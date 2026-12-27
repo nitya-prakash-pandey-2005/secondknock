@@ -126,7 +126,7 @@ _OTHER_WAYS = _one_of(
     rf"enough (?:with|of) (?:{_KINDS} ){{0,3}}(?:{_MANY_OF_THEM})",
     r"(?:cancel|end|stop) (?:my|this|the) (?:\w+ )?subscription(?= (?:to|of|for) |$)",
     # "Don't write to me again"
-    rf"(?:dont|never) (?:ever )?write (?:{_TO_ME}|again|anymore){_AT_THE_END}",
+    rf"(?:dont|never) (?:ever )?(?:write|reply) (?:{_TO_ME}|again|anymore){_AT_THE_END}",
     rf"(?:stop|quit) sending (?:me|us)(?: (?:this|these|such|all|your|any))?"
     rf"(?: (?:stuff|things|junk|crap|rubbish|nonsense|anything))?{_AT_THE_END}",
     # The law calls it consent
