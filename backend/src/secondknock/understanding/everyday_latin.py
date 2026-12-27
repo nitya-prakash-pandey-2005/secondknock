@@ -3,28 +3,31 @@
 The same form as `everyday.py`, which comes first: a word that stands there keeps its tag. Only
 words that leave a yes as it is belong here. A place, a price, another day, a condition, a delay
 and "nahi" never do.
+
+"talk" is small talk that leaves a yes to a delivery as it is. A yes to a return needs the return
+named beside it: "yes, it is a gift" wants the parcel.
 """
 
 ENGLISH = """
 yes: yeahh yahh yesh yea ofcourse ofc
 fine: nice noice sorted alryt alrgt gud superb
-small: gift gifts present presents birthday bday anniversary medicine medicines important needed
-small: happily patiently eagerly safely calmly comfortably truly
-small: okies hii heyy hlo hlw namaskaram
+talk: gift gifts present presents birthday bday anniversary medicine medicines important needed
+talk: happily patiently eagerly safely calmly comfortably truly
+talk: okies hii heyy hlo hlw namaskaram
 thanks: thankyou thanku thankuu thnku thnkyou tq tqsm ty tysm thx
 person: mama papaji mumma mommy grandparents inlaws
 """
 
 HINDI = """
-small: aaram araam aaraam shanti tasalli khushi swagat welcome aadar
-small: gift tohfa birthday janamdin janmdin janamdivas anniversary salgirah dawai dawa dawaiyan
-small: medicine kitab kitaabein kapde kapda khilona khilone joote chashma
-small: isey isse ise isko inko isme ismein isse issi yahin aisa aise waisa waise vaisa vaise jaisa
-small: jaise
-small: itna itni itne likhi likhe
-small: maharaj huzoor bandhu huzur miya
+talk: aaram araam aaraam shanti tasalli khushi swagat welcome aadar
+talk: gift tohfa birthday janamdin janmdin janamdivas anniversary salgirah dawai dawa dawaiyan
+talk: medicine kitab kitaabein kapde kapda khilona khilone joote chashma
+talk: isey isse ise isko inko isme ismein isse issi yahin aisa aise waisa waise vaisa vaise jaisa
+talk: jaise
+talk: itna itni itne likhi likhe
+talk: maharaj huzoor bandhu huzur miya
 fine: shaandar umda
-small: acche achhe acchi achhi khoob
+talk: acche achhe acchi achhi khoob
 you: bhaijan bhau dada bhaiyo bhaiyaa bhaisahab sahib saheb paaji paji veerji praji uncle aunty
 go: nischit sunischit
 thanks: dhanywad dhanyavaad dhanyvad dhanyawaad shukriyaa shukran shukar kripa
@@ -36,9 +39,9 @@ person: mataji pitaji mammiji papaji bhaiya bhabi bhabhiji didiji ghr gharwala b
 TOGETHER = """
 other: sure ho | sure hai kya | will confirm
 other: number do | number dedo | number de do | number dijiye | number bhejo
-small: khuda hafiz | allah hafiz | shabba khair | shubh ratri | shubh sandhya | phir milte hai
-small: jai mata di | jai jinendra | sat sri akal | jai bhim | jai shree krishna | om sai ram
-small: aaram se | araam se | tasalli se | khushi se | swagat hai | swagat hai aapka
+talk: khuda hafiz | allah hafiz | shabba khair | shubh ratri | shubh sandhya | phir milte hai
+talk: jai mata di | jai jinendra | sat sri akal | jai bhim | jai shree krishna | om sai ram
+talk: aaram se | araam se | tasalli se | khushi se | swagat hai | swagat hai aapka
 be: chai pila denge | chai pilaunga | chai pilayenge | chai bhi pila denge | chai pi ke jana
 be: ghanti baja <aux> | ghanti bajana | ghanti bajao | bell baja <aux> | bell bajana | bell bajao
 be: ghanti baja <bring> | bell baja <bring> | <trouble> ke liye <oh>
@@ -57,24 +60,24 @@ be: pichli baar ghar pe nahi thi | pichli baar miss ho gaya | pichli baar nahi m
 be: pichli baar nahi mil payi | us din ghar pe nahi tha | us din ghar pe nahi thi
 be: us din nahi thi
 be: us din nahi mil paya | us din nahi mil payi | us din miss ho gaya | us din bahar tha
-small: us din | uss din | that day | on that day
-small: jaisa likha hai waisa | jaisa likha hai waisa hi | jo likha hai | jo likha hai wahi
-small: jo likha hai wo | jo aapne likha hai | jo aapne likha
+talk: us din | uss din | that day | on that day
+talk: jaisa likha hai waisa | jaisa likha hai waisa hi | jo likha hai | jo likha hai wahi
+talk: jo likha hai wo | jo aapne likha hai | jo aapne likha
 be: khulle <cash> hai | khulle <cash> ready hai | <cash> nikal liya hai | <cash> nikal liye hai
 be: <cash> nikal liya | <cash> nikal liye | <cash> nikaal liya hai | <cash> nikaal liye hai
 be: <cash> ka intezam hai | <cash> ka intezaam ho gaya | <cash> ka intezaam hai
-small: wala option | wala option lo | wala slot | wala slot lo | wala time | wali slot | ye option
-small: yahi option | this option | wala option theek
-small: khatam $ | baat khatam | baat khatam karo | thoda jaldi karo baat | bas dekh lena | dekh lena
-small: ek baar | ek baar phir | phir se | from my side | is confirmed from my side
-small: kya baat hai | acchi service | acchi service hai | <fine> service
-small: <person> ko bata diya hai | <person> ko bol diya hai | sabko bata diya hai | sabko bata diya
+talk: wala option | wala option lo | wala slot | wala slot lo | wala time | wali slot | ye option
+talk: yahi option | this option | wala option theek
+talk: khatam $ | baat khatam | baat khatam karo | thoda jaldi karo baat | bas dekh lena | dekh lena
+talk: ek baar | ek baar phir | phir se | from my side | is confirmed from my side
+talk: kya baat hai | acchi service | acchi service hai | <fine> service
+talk: <person> ko bata diya hai | <person> ko bol diya hai | sabko bata diya hai | sabko bata diya
 be: so i will <be> | because i will <be>
 be: gate khula rahega | darwaza khula rahega | gate khula hoga | door will be open
 be: ka gift hai | ke liye gift hai | ka birthday hai | ka janamdin hai
 be: <person> ka gift hai | <person> ke liye gift hai | <person> ka birthday hai
 be: <person> ka janamdin hai | <person> ki dawai hai
-small: dhyan rakhna | dhyan rakho | dhyan rakhiye | khayal rakhna | dhyan dena | dhyan de
+talk: dhyan rakhna | dhyan rakho | dhyan rakhiye | khayal rakhna | dhyan dena | dhyan de
 be: phone silent tha | phone silent pe tha | phone band tha | phone off tha
 be: phone was on silent | my phone was on silent | phone was off | my phone was off
 fine: yahi time best hai | yahi time <fine> hai | yahi time <fine> | yahi best hai | best hai
@@ -83,7 +86,7 @@ be: main khud <be> | hum khud <be>
 bring: dobara <bring> | dubara <bring>
 go: dobara kar do | dobara karo | dobara book karo
 bring: ab time pe <bring> | ab time se <bring> | ab to <bring>
-small: bhaag ke <bring> | daud ke <bring> | bhaag ke | daud ke
+talk: bhaag ke <bring> | daud ke <bring> | bhaag ke | daud ke
 drop: seller ko | to seller | to the seller | scrap ~ it
 be: mat bhoolna | mat bhulna | bhoolna mat | bhulna mat | bhool mat jana | bhul mat jana
 drop: i already bought | already bought it | already bought from shop | i bought from shop

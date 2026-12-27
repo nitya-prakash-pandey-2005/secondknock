@@ -382,6 +382,9 @@ def _read(part: Typed, tamil: bool, shown: Shown) -> _Part:
     return _Part(tuple(_joined(words)))
 
 
+_WAITING = frozenset({"wait", "waiting", "intezaar"})
+
+
 def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> bool:
     """Whether the word at `i` leaves a yes as it is. Some words need others beside them."""
     word, tags = part.words[i], part.tags
@@ -389,6 +392,9 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
     returns = WriteOp.RTO in shown.ops
     if returns and not _keys(word.text).isdisjoint(_ABOUT_THE_PARCEL):
         # "Delivery karo" and "order confirm" beside "Shall I send it back?"
+        return bool(message & {"turnback", "unwanted"})
+    if returns and not _WAITING.isdisjoint(word.text.split()):
+        # "Yes, I will wait" to "Shall I send it back?" waits for the parcel.
         return bool(message & {"turnback", "unwanted"})
     match word.tag:
         case "bring" | "want" | "kept" | "take" | "payer" if returns:
@@ -430,7 +436,10 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             return bool(message & {"go", "bring", "turnback"})
         case "meet":
             # "Yes, see you" and "see you in the evening"
-            return _TIME in tags or bool(message & {"yes", "fine"})
+            return _TIME in tags or (not returns and bool(message & {"yes", "fine"}))
+        case "talk":
+            # "Yes, it is a gift" and "yes, once more" want the parcel, not its return.
+            return not returns or bool(message & {"turnback", "unwanted", "drop", "seller"})
         case "perhaps":
             # "See you tomorrow evening" agrees. "Naalaikku paakkalaam" may put it off.
             return sum(w.tag == _TIME for w in part.words) > 1 or bool(message & {"go", "bring"})

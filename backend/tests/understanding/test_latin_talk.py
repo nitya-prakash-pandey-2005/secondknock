@@ -302,6 +302,8 @@ def test_a_guess_at_the_time_beside_a_yes() -> None:
         "please scrap it and return to seller",
         "haan scrap it",
         "yes please return it, i already bought from shop",
+        "haan wapas bhej do khuda hafiz",
+        "haan return kar do main wait karunga",
     ],
 )
 def test_a_yes_to_the_return(text: str) -> None:
@@ -321,6 +323,13 @@ def test_a_yes_to_the_return(text: str) -> None:
         "nahi nahi mujhe chahiye",
         "kal dopahar tak delivery kar dein",
         "no need to return",
+        "haan wait karungi",
+        "yes i am waiting",
+        "haan milte hai",
+        "haan gift hai",
+        "yes important",
+        "haan ek baar phir",
+        "haan aaram se",
     ],
 )
 def test_who_waits_for_the_parcel_returns_nothing(text: str) -> None:
