@@ -57,7 +57,7 @@ SecondKnock writes to the customer within minutes, in English, Hindi, Hinglish o
 - **18 of 100**, **₹150 to ₹200**, and the 35% of the customers that the desk reaches (**6 of 18**) are from the client's brief.
 - **16 of 18** is the 87% that we counted in the client's 2,000 sample events: not reachable 38%, address problem 23%, asked for a later day 14%, no cash 12%. The other 13% refused the parcel.
 
-The [discovery note](docs/discovery.md) has the whole analysis, what we would measure in four weeks, and the questions that the numbers raise.
+The [discovery note](docs/discovery.md) has the whole analysis, what we would measure in week 1 and in four weeks, and the questions that the numbers raise.
 
 </details>
 
@@ -256,14 +256,15 @@ About 1,750 test functions in Python, 220 for the website's code and 120 in a re
 | Brief | What is built | Where to look |
 |---|---|---|
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md) |
-| M2 TMS integration | Done: retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes, each proved by the courier's answer or by reading its record | `backend/src/secondknock/tms`, `outbox` |
-| M3 Conversation agent | Done: an opening for each failure reason, four languages, new slot, address with pincode check and landmark, prepaid, return, one confirmation, one reminder, polite close | `understanding`, `decisions`, `replies` |
+| M2 TMS integration | Done: polling, with the webhook as a hint, retries with backoff, 30 calls a minute shared by all processes, pages, idempotent writes, each proved by the courier's answer or by reading its record | `backend/src/secondknock/tms`, `outbox` |
+| M3 Conversation agent | Done: an opening for each failure reason, also for "I never ordered this", four languages, new slot, address with pincode check and landmark, prepaid, return, one confirmation, one reminder, polite close | `understanding`, `decisions`, `replies` |
 | M4 Write-back and timeline | Done: the timeline cannot be edited, not even by our own app | [Desk](https://secondknock.indiasouthcentral.cloudapp.azure.com/login), one conversation. Login `agent`, password `second-knock-desk` |
 | M5 Console | Done: live list with filters, chat, takeover, metrics, CSV export | Desk, Metrics |
 | M6 Safety | Done: masked prompts and logs, no promises, STOP | [SECURITY.md](SECURITY.md) |
 | G1 Evaluation | Done: 279 client conversations and 296 of our own are scored, by reading the courier's record. ₹ per rescue has its formula beside it | Quality page, Metrics page, [the notes](backend/evals/README.md) |
 | G2 Settings for each brand | Done: a neutral or a warm tone in each language, allowed actions, languages, limits | Settings page |
-| Test hooks | Done, at the exact addresses: `POST /api/eval/conversations` with `{"awb", "tms_api_key"}`, then `POST /api/eval/conversations/{id}/messages` with `{"text"}`. Both answer with `messages` | [The test](backend/tests/integration/test_eval_api.py) |
+| Test hooks | Done, at the exact addresses: `POST /api/eval/conversations` with `{"awb", "tms_api_key"}`, then `POST /api/eval/conversations/{id}/messages` with `{"text"}`. Both answer with `messages`. These conversations belong to your courier key, so the demo desk does not show them | [The test](backend/tests/integration/test_eval_api.py) |
+| Walkthrough | [A wrong reschedule, explained to the client](docs/runbook-wrong-reschedule.md#3-tell-the-client), [the price of each decision](ARCHITECTURE.md#main-decisions-and-what-they-cost), [week 1](docs/discovery.md#success-metrics) | The links |
 | Bonus: pincode check | Done | Write an address with a pincode in the chat |
 | Bonus: Hindi and Tamil script | Done | Write in either script |
 | Bonus: voice call | Live, in the browser, in English, Hindi and Tamil. [23 of 23](backend/evals/README.md#the-voice-call) invented answers, spoken by a computer voice, were understood as meant. Not yet measured with real callers | "Try as customer", then "Do not reply, and let it call me". If that button is missing, today's budget for calls is used up |
