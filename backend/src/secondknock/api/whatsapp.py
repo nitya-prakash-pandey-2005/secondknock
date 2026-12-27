@@ -5,8 +5,8 @@ Both exist only if the server has the settings for it. See channels/whatsapp.py.
 
 import logging
 import re
+from html import escape
 from urllib.parse import parse_qsl, quote
-from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from pydantic import BaseModel
@@ -87,7 +87,10 @@ async def message_from_twilio(request: Request, engine: Conversations) -> Respon
         answer = await inbox.take(
             sessions, engine, int(sender[1]), message_id, said.get("Body", "")
         )
-    words = f"<Message>{escape(answer)}</Message>" if answer else ""
+    # XML for Twilio, never a page. The one part that is not fixed is our own text, escaped.
+    # nosemgrep
+    words = f"<Message>{escape(answer, quote=False)}</Message>" if answer else ""
+    # nosemgrep
     return Response(f"<Response>{words}</Response>", media_type="text/xml")
 
 
