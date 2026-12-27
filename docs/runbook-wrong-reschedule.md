@@ -56,11 +56,11 @@ Do not say "the AI did it". We chose the rule, so it is our mistake. Do not prom
 2. Fix the rule. Run the whole evaluation: a fix for one phrase often breaks another.
 3. Release, switch the action on again, and write one line to the client: the cause, the number of customers, the test that now guards it.
 
-## What we would measure in a pilot, to hear it before the client does
+## Week 1: what we would measure, to hear it before the client does
 
-The Metrics page does not show these yet. The export of the courier actions has what the first and the last one need.
+Every day, for one brand. The [discovery note](discovery.md#success-metrics) has the numbers for the client: first message within 30 minutes, time to resolve, cost, RTO rate. These here are for us, because each one can be an early sign of a wrong booking. The Metrics page does not show them yet. The export of the courier actions has what the first and the last one need.
 
-- Bookings changed by the customer within an hour, by language.
+- Bookings changed by the customer within an hour, by language. Our wrong ones look like that.
 - Customers who take a yes back.
 - Questions that the bot had to ask twice.
 - Difference between receipt and courier. This must be 0.
