@@ -31,7 +31,8 @@
   <a href="JUDGES.md">Five minutes, step by step</a><br>
   <a href="#what-is-built">The brief, point by point</a> ·
   <a href="#how-well-does-it-work">Measured</a> ·
-  <a href="ARCHITECTURE.md">Architecture</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#wireframe">Wireframe</a> ·
   <a href="#ai-usage-log">AI usage log</a>
 </p>
 
@@ -202,7 +203,95 @@ The counts are from Sets A and B, each played four times. **Sets C and D are not
 
 **Rules understand, code decides, approved sentences speak.** An LLM can be switched on for messages that our rules cannot read. It sees masked text only. It cannot book, promise or write to a customer, and it cannot make a yes on its own: if our rules see a yes beside words that they do not know, we book only if the LLM also calls it a yes. Without an LLM we ask again.
 
-There is no message broker and no Redis. Postgres holds the queue, the locks and the courier's rate limit, so one system fewer can fail. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagram, the data model and the trade-offs.
+<h3 align="center" id="architecture">The architecture</h3>
+
+```mermaid
+flowchart LR
+    C(["<b>Customer</b><br/>web chat, Telegram,<br/>call in the browser"])
+    D(["<b>Operations team</b><br/>live desk"])
+    T[("<b>Courier TMS</b><br/>the record that counts")]
+
+    subgraph server["One Linux server, Docker Compose"]
+        P["<b>Proxy</b><br/>Caddy: HTTPS, website"]
+        A["<b>API</b><br/>FastAPI: chats, desk,<br/>test hooks, webhook"]
+        W["<b>Worker</b><br/>finds failed deliveries, reminders,<br/>handovers, unfinished writes"]
+        subgraph engine["Conversation engine, the same for every channel"]
+            direction TB
+            U["<b>Understand</b><br/>STOP first, then our rules,<br/>an LLM only if switched on, masked"]
+            K["<b>Decide</b><br/>plain code, waits for a yes"]
+            S["<b>Speak</b><br/>approved sentences,<br/>four languages"]
+            O["<b>Write and prove</b><br/>one key for each decision,<br/>read back if in doubt"]
+            U --> K --> S
+            K --> O
+        end
+        DB[("<b>Postgres 18</b><br/>state, timeline, outbox,<br/>locks, courier rate limit")]
+    end
+
+    C <--> P
+    D <--> P
+    P <--> A
+    A --> U
+    W --> U
+    K -- "one transaction" --> DB
+    DB --> O
+    DB -- "live updates" --> A
+    O == "at most one action" ==> T
+    T -- "polling: the truth" --> W
+    T -. "webhook: only a hint" .-> P
+
+    classDef person fill:#f2a93b,stroke:#a86a08,color:#1c1403
+    classDef core fill:#0b6b4a,stroke:#06402c,color:#ffffff
+    classDef part fill:#dff0e7,stroke:#0b6b4a,color:#10261c
+    classDef store fill:#22463a,stroke:#0b2a20,color:#ffffff
+    class C,D person
+    class U,K,S,O core
+    class P,A,W part
+    class DB,T store
+```
+
+There is no message broker and no Redis. Postgres holds the queue, the locks and the courier's rate limit, so one system fewer can fail.
+
+**The hardest moment: the courier books, and its answer gets lost.** A simple bot books twice here, or tells the customer something wrong.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant E as Engine
+    participant DB as Postgres
+    participant T as Courier TMS
+    C->>E: kal shaam ko bhej do
+    Note over E: Rules read it, code decides
+    E-->>C: Monday, evening. Is this correct?
+    C->>E: haan
+    E->>DB: In one transaction: the yes, the request, one key
+    E->>T: Book Monday evening, key K
+    T--xE: Booked, but the answer gets lost
+    E->>T: The same request with the same key K
+    T-->>E: The same booking, not a second one
+    E->>T: In doubt: read the record
+    T-->>E: Monday evening is on record
+    E->>DB: Receipt for the desk
+    E-->>C: Your delivery is booked
+```
+
+If our server dies at any step, the worker goes on from what Postgres holds. [ARCHITECTURE.md](ARCHITECTURE.md) has the path of a message in detail, the voice call, the data model as a diagram, and what each decision costs.
+
+<h3 align="center" id="wireframe">The screens as a wireframe</h3>
+
+<p align="center"><img src="docs/media/wireframe.svg" width="100%" alt="Wireframe of three screens. Try as customer: a phone chat beside the courier's record. Live desk: five numbers, search and filters, and a list with the urgent cases first. One case: the chat, the timeline and the courier's receipt side by side."></p>
+
+<sub>The numbers are examples. The real screens are in [the pictures above](#what-it-looks-like) and on the live site.</sub>
+
+| | Why it is there |
+|---|---|
+| **A** | People write as they do on WhatsApp. Nobody fills in a form |
+| **B** | The bot says back what it understood, and waits for a yes |
+| **C** | Whoever tries it sees the courier's own record change, and need not believe the bot |
+| **D** | The first number is the work: how many customers need a person now |
+| **E** | The list says in a word who has to act, and what waits for a person comes first |
+| **F** | One press takes the case over, and the bot is silent until it is given back. The person can also book, correct the address or switch the payment, in the same safe way |
+| **G** | The proof for the client: what was asked for, the key, and what the courier has on record |
 
 <details>
 <summary><b>Where to find what</b></summary>
