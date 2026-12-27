@@ -49,6 +49,7 @@ test.describe("the automated call", () => {
   });
 
   test("a visitor lets it call, answers, and books a day by voice", async ({ page, context, mock }) => {
+    test.slow();
     await plugIn(context);
     const files: string[] = [];
     page.on("request", (request) => files.push(request.url()));
@@ -66,6 +67,10 @@ test.describe("the automated call", () => {
 
     await press(page, "Answer");
     await yourTurn(page);
+    expect(await page.evaluate(() => window.said)).toEqual([
+      "Hello! This is an automated call about your parcel.",
+      "Which day and time would suit you?",
+    ]);
     await expect(call(page).getByRole("heading", { name: "Automated call" })).toBeFocused();
     await expect(box(page)).toHaveCount(0);
     await expectAccessible(page);
@@ -74,17 +79,16 @@ test.describe("the automated call", () => {
     // The noise remover really runs under our security policy: the steady hiss of the room, which
     // the page hears as it is at first, gets quieter. noise.test.ts measures by how much.
     // The middle one of the last 20 moments, so that a gap in the sound does not count.
+    // A slow machine needs longer for it than the 8 seconds after which the call asks "Are you
+    // still there?". So what was said is checked before this, and the call listens again after it.
     const left = () =>
       page.evaluate(() => {
         const last = window.levels.slice(-20).sort((a, b) => a - b);
         return (last[10] ?? 1) / Math.max(...window.levels);
       });
-    await expect.poll(left, { timeout: 10_000 }).toBeLessThan(0.7);
+    await expect.poll(left, { timeout: 14_000 }).toBeLessThan(0.7);
     expect(await page.evaluate(() => Math.max(...window.levels))).toBeGreaterThan(0.002);
-    expect(await page.evaluate(() => window.said)).toEqual([
-      "Hello! This is an automated call about your parcel.",
-      "Which day and time would suit you?",
-    ]);
+    await yourTurn(page);
 
     mock.hears = ["Tomorrow evening", "Yes"];
     await speak(page);
