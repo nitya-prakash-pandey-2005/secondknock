@@ -107,6 +107,34 @@ async def test_every_language_is_answered_in_its_own_words(
     assert await shop.say(conversation, yes) == [done]
 
 
+@pytest.mark.parametrize(
+    ("language", "answer", "yes"),
+    [
+        (Language.EN, "I never ordered this", "yes"),
+        (Language.HINGLISH, "maine order nahi kiya", "haan"),
+        (Language.HI, "मैंने ऑर्डर नहीं किया", "हाँ"),
+        (Language.TA, "நான் ஆர்டர் செய்யவில்லை", "ஆம்"),
+    ],
+)
+async def test_who_never_ordered_it_is_not_told_that_they_refused_it(
+    shop: Shop, language: Language, answer: str, yes: str
+) -> None:
+    awb = shop.new_shipment(
+        reason_code="CUSTOMER_REFUSED",
+        courier_remark="Customer says not ordered",
+        language=language.value,
+    )
+    started = (await shop.post_start(awb)).json()
+    first = said(ABOUT, "open_not_ordered", "ask_deliver_or_return", language=language)
+    assert started["messages"] == [{"text": first}]
+    asked = await shop.say(started["conversation_id"], answer)
+    assert asked == [said("detail_return", "confirm", language=language)]
+    assert shop.done_for(awb) == []
+    done = await shop.say(started["conversation_id"], yes)
+    assert done == [said("done_return", language=language)]
+    assert [name for name, _ in shop.done_for(awb)] == ["rto"]
+
+
 async def test_the_endpoints_do_not_exist_unless_they_are_switched_on(shop: Shop) -> None:
     api = create_app(shop.settings.model_copy(update={"eval_enabled": False}))
     transport = httpx.ASGITransport(api)

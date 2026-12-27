@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from secondknock.contracts import BrandPolicy, Language, Lifecycle
+from secondknock.contracts import BrandPolicy, Language, Lifecycle, WriteOp
 from secondknock.conversation.opening import open_for, opening_language
 from secondknock.tms.models import NdrEvent, ShipmentState
 
@@ -63,3 +63,40 @@ def test_the_opening_is_true_for_the_shipment(
     if isinstance(expected, list):
         expected = (Lifecycle.DONE, ["open_greeting", *expected])
     assert opening(status, ndr, **shipment) == expected
+
+
+@pytest.mark.parametrize(
+    ("reason", "remark", "expected"),
+    [
+        (
+            "CUSTOMER_REFUSED",
+            "Customer says not ordered",
+            ["open_not_ordered", "ask_deliver_or_return"],
+        ),
+        ("CUSTOMER_REFUSED", "Refused at door", ["open_refused"]),
+        ("CUSTOMER_REFUSED", None, ["open_refused"]),
+        # Remark and reason can disagree, and then the reason counts.
+        ("CUSTOMER_NOT_REACHABLE", "Customer says not ordered", ["open_not_reachable"]),
+    ],
+)
+def test_not_ordered_is_another_story_than_refused(
+    reason: str, remark: str | None, expected: list[str]
+) -> None:
+    event = NdrEvent(
+        ndr_id="N1", awb="A1", reason_code=reason, courier_remark=remark, status="open"
+    )
+    decision = open_for(event, None, BrandPolicy(), TODAY)
+    assert decision.state.lifecycle is Lifecycle.AWAITING_CUSTOMER
+    assert [ref.key for ref in decision.replies] == expected
+
+
+def test_not_ordered_offers_no_return_if_the_brand_keeps_that_for_a_person() -> None:
+    event = NdrEvent(
+        ndr_id="N1",
+        awb="A1",
+        reason_code="CUSTOMER_REFUSED",
+        courier_remark="Customer says not ordered",
+    )
+    policy = BrandPolicy(allowed_ops=frozenset(WriteOp) - {WriteOp.RTO})
+    keys = [ref.key for ref in open_for(event, None, policy, TODAY).replies]
+    assert keys == ["open_not_ordered", "ask_day_slot"]
