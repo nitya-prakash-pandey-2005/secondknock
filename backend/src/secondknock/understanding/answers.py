@@ -88,6 +88,10 @@ def _by_key(table: Mapping[str, str], key: Callable[[str], str]) -> dict[str, st
     tags: dict[str, set[str]] = {}
     for word, tag in table.items():
         tags.setdefault(key(word), set()).add(tag)
+    for found in tags.values():
+        if "small" in found:
+            # Both are small talk, and the older list comes first.
+            found.discard("talk")
     return {said: tag for said, (tag, *others) in tags.items() if not others}
 
 
