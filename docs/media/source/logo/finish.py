@@ -28,7 +28,7 @@ def small(name: str, size: int | None = None, quality: int = 90) -> bytes:
 
 
 for name in ("logo-3d", "logo-3d-square"):
-    (MEDIA / f"{name}.webp").write_bytes(small(name))
+    (MEDIA / f"{name}.webp").write_bytes(small(name, quality=96))
 for name in ("icon", "white", "green"):
     (HERE / f"{name}.webp").write_bytes(small(name, 800 if name != "icon" else None, 92))
 
