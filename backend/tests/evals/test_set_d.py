@@ -252,11 +252,8 @@ def test_both_calculations_agree_with_the_calendar(
     now: str, wanted: str, slot: str, expected: tuple[str, str]
 ) -> None:
     clock = datetime.fromisoformat(now + "+05:30")
-    for calculate in (
-        lambda: day_to_offer(date.fromisoformat(wanted), slot, clock),
-        lambda: offer(clock, date.fromisoformat(wanted), slot),
-    ):
-        day, offered = calculate()
+    day_wanted = date.fromisoformat(wanted)
+    for day, offered in (day_to_offer(day_wanted, slot, clock), offer(clock, day_wanted, slot)):
         assert (day.isoformat(), offered) == expected
 
 
