@@ -14,7 +14,13 @@ from secondknock.understanding.long_stops import (
     shows_a_stop_sign,
     warns_us,
 )
-from secondknock.understanding.stop_sentences import is_a_stop, wants_peace
+from secondknock.understanding.stop_sentences import (
+    is_a_stop,
+    names_no_message,
+    wants_a_call,
+    wants_peace,
+)
+from secondknock.understanding.stop_spelling import corrected
 from secondknock.understanding.times import is_calendar
 from secondknock.understanding.words import (
     FILLER,
@@ -39,11 +45,18 @@ _FAMILY = word_set(
     """wife husband brother sister mother father mom dad son daughter friend office family parents
     neighbour neighbours neighbor neighbors guard watchman security maid"""
 )
+# "Wife ku message pannadhinga", "மனைவிக்கு மெசேஜ் பண்ணாதீங்க": to somebody else.
+_TO_FAMILY = re.compile(
+    r"(?<!\S)(?:(?:wife|husband|brother|sister|mother|father|mom|dad|son|daughter|friend|amma|appa"
+    r"|anna|akka|thambi|thangachi|security) ?(?:ku|kku|kitta|ukku|vukku|avukku)(?!\S)"
+    r"|(?:மனைவி|கணவரு|புருஷனு|பொண்டாட்டி|அம்மாவு|அப்பாவு|அண்ணனு|தம்பி|அக்காவு|தங்கச்சி|பையனு|பொண்ணு)க்கு(?!\S))"
+)
 _WHOSE = word_set("my his her the our your meri mera")
 _MYSELF = word_set("mujhe mujhko mereko mere hamko humko ham hum number मुझे मुझको मेरे हमको नंबर")
 _OLD_NUMBER = re.compile(
     r"(?<!\S)(?:old|other|previous|second|purana|purane|dusra|dusre|doosre|पुराना|पुराने|दूसरे"
-    r"|pazhaya|palaya|பழைய) (?:phone |mobile |whatsapp )?(?:number|no|num|nambar|नंबर|எண்|நம்பர்)"
+    r"|pazhaya|palaya|பழைய) (?:phone |mobile |whatsapp )?"
+    r"(?:number|no|num|nambar|address|नंबर|पता|எண்|நம்பர்)"
 )
 # "Don't message before 10" and "stop calling at night" are about the hour.
 _ONLY_SOMETIMES = word_set(
@@ -54,6 +67,7 @@ _ONLY_SOMETIMES = word_set(
 # "After this" names no hour. It means from now on.
 _FROM_NOW_ON = re.compile(
     r" (?:uske baad|iske baad|uske bad|iske bad|उसके बाद|इसके बाद|from now on|from now"
+    r"|aaj ke baad|aaj se|abhi se|आज के बाद|आज से|अभी से|from today(?: onwards?)?"
     r"|once (?:it is|its|it s|that is|thats) (?:done|booked)|adhukku mela|idhukku mela|adhuku mela"
     r"|idhuku mela|அதுக்கு மேல|இதுக்கு மேல|அதுக்கப்புறம்|இதுக்கப்புறம்|adhukapram|adhukapuram"
     r"|(?:adhukku|adhuku|idhukku|idhuku|அதுக்கு|இதுக்கு) (?:appuram|apram|apuram|அப்புறம்|பிறகு))(?= )"
@@ -65,6 +79,12 @@ _THEN = re.compile(r"^ (?:then|and then|phir|fir|फिर|apram|appuram|appram|
 _ALL_OF_THEM = re.compile(r" (?:ellam|ellaam|ella|எல்லாம்|எல்லா)(?= )")
 # "Now do not text me again" is no "not now".
 _NOW_AGAIN = re.compile(r"^ now(?= .* (?:again|anymore) )")
+# "I would appreciate it if you stop messaging me" is a polite order, and no condition.
+_POLITE_IF = re.compile(
+    r"^(?: \w+){0,4}? (?:appreciate|grateful|thankful|obliged|great|good|nice|better|helpful|glad"
+    r"|happy)(?: it| that)? if (?:you|u|we)(?: (?:could|can|would|will|just|please|kindly))*"
+    r"(?= (?:stop|quit|cease|remove|delete) )"
+)
 _WHILE = word_set("during while when unless jab whenever जब")
 _WHY = word_set("why kyu")
 _KINDS_OF_MESSAGE = word_set("delivery parcel order courier tracking promotional marketing")
@@ -86,19 +106,65 @@ _NEW_NUMBER = re.compile(
     r"|vera|புது|புதிய|வேற) (?:phone |mobile |whatsapp )?(?:number|no|num|nambar|one|नंबर|நம்பர்)"
     # "Remove my number and use my wife's number"
     r"|(?<!\S)(?:use|add|save|note|write) (?:\w+ ){0,3}?(?:number|num|nambar|\d{6,})(?!\S)"
+    # "Mera number hata ke wife ka number daal do"
+    r"|(?<!\S)(?:number|num|nambar|नंबर|नम्बर|நம்பர்|நம்பரை) (?:(?:daa?l|likh|डाल|लिख)\S*"
+    r"|(?:use|add|save|note) \S+|podunga|ezhudhunga|போடுங்க|எழுதுங்க)(?!\S)"
 )
+
+
+# The dot of "mera no. hatao" ends no sentence.
+_NUMBER_IN_SHORT = re.compile(r"(?i)(?<!\w)(my|mera|mere|this|is|en|indha) no\.")
 
 
 def is_opt_out(text: str, *, is_whole: bool = True) -> bool:
     """A lone stop sign counts only if `text` is all they wrote: "🛑 near the temple" is a place."""
-    parts = typed_sentences(text)
+    parts = typed_sentences(_NUMBER_IN_SHORT.sub(r"\1 number ", text))
     if _NEW_NUMBER.search(" ".join(word for part in parts for word in part.words)):
         # "Mera number hata do aur naya number likho" is a correction.
         parts = tuple(part for part in parts if not _NUMBERS.intersection(part.words))
     signs = (
         is_whole and len(parts) <= 1 and shows_a_stop_sign(text, _joined(parts[0]) if parts else ())
     )
+    parts = _without_call_instead(parts)
     return signs or any(map(asks_to_stop, parts)) or _has_enough_of_us(parts)
+
+
+_ENDS_IT = word_set("stop band unsubscribe never")
+_FOR_GOOD = word_set(
+    """again anymore ever more further dobara dubara phir kabhi दोबारा दुबारा फिर कभी inimel inime
+    ini இனிமேல் இனிமே இனி thirumba திரும்ப"""
+)
+
+
+def _without_call_instead(parts: tuple[Typed, ...]) -> tuple[Typed, ...]:
+    """ "Message mat karo, call karo" chooses the phone. It is no goodbye.
+
+    With "stop" or "never again" in it, it stays a STOP: then a call can come on top of that.
+    """
+    calls = [wants_a_call(_joined(part)) for part in parts]
+    kept: list[Typed] = []
+    for i, part in enumerate(parts):
+        beside_a_call = any(calls[max(0, i - 1) : i] + calls[i + 1 : i + 2])
+        words = _joined(part) if beside_a_call else ()
+        if _chooses_a_call(_joined(part)):
+            continue
+        is_for_good = not (
+            _FOR_GOOD.isdisjoint(words) and _ENDS_IT.isdisjoint(_single_meanings(words))
+        )
+        if not beside_a_call or is_for_good or not _refuses_messages(words):
+            kept.append(part)
+    return tuple(kept)
+
+
+def _chooses_a_call(words: tuple[str, ...]) -> bool:
+    """Both in one breath: "call pannunga msg pannadhinga"."""
+    if len(words) > 12 or not _FOR_GOOD.isdisjoint(words):
+        return False
+    return any(
+        wants_a_call(call) and _refuses_messages(rest) and "stop" not in _single_meanings(rest)
+        for i in range(2, len(words) - 1)
+        for call, rest in ((words[:i], words[i:]), (words[i:], words[:i]))
+    )
 
 
 def _has_enough_of_us(parts: Sequence[Typed]) -> bool:
@@ -118,11 +184,9 @@ def asks_to_stop(part: Typed) -> bool:
     )
 
 
-# "Koi msg nahi" alone says that none came. "Iske baad koi msg nahi" is about what comes.
-_NONE_AFTER_THIS = re.compile(
-    r"(?:koi |कोई )?(?:message|messages|msg|msgs|sms|call|मैसेज|मेसेज|संदेश|कॉल)"
-    r"(?: (?:ya |aur |or |या |और )?(?:message|msg|sms|call|मैसेज|मेसेज|कॉल))?"
-    r" (?:nahi|nahin|nhi|नहीं|नही)"
+# "Dobara msg nahi" is about what comes, like "iske baad msg nahi".
+_NEXT_TIME = re.compile(
+    r"(?<!\S)(?:dobara|dubara|aage se|ab se|phir se|fir se|दोबारा|दुबारा|आगे से|अब से|फिर से)(?!\S)"
 )
 
 
@@ -134,9 +198,11 @@ def _is_a_stop_after_a_yes(part: Typed) -> bool:
     """
     words = _joined(part)
     peace = wants_peace(words)
-    if not peace and not _NONE_AFTER_THIS.fullmatch(" ".join(words)):
+    # "Koi msg nahi" alone says that none came. "Iske baad koi msg nahi" is about what comes.
+    if not peace and not names_no_message(words):
         return False
-    from_now_on = _FROM_NOW_ON.search(f" {' '.join(part.words)} ") is not None
+    said = f" {' '.join(part.words)} "
+    from_now_on = bool(_FROM_NOW_ON.search(said) or _NEXT_TIME.search(said))
     return from_now_on or (peace and follows_a_yes(part))
 
 
@@ -182,13 +248,13 @@ def _where_a_stop_follows(part: Typed) -> int | None:
 
 def _joined(part: Typed) -> tuple[str, ...]:
     """Write "do not" and "no need to" as one word, so the rules know only "dont"."""
-    said = f" {' '.join(part.words)} "
-    said = said.replace(" do not ", " dont ")
+    said = f" {' '.join(corrected(part.words))} "
+    said = said.replace(" do not ", " dont ").replace(" un subscribe ", " unsubscribe ")
     # "Msg mt kro". Not everywhere: Mt Road is a street in Chennai.
     said = re.sub(r" mt (?=(?:k|bh|aa|dal|likh)\S*)", " mat ", said)
     # "I don't need to message you" is about the customer, not about us.
     said = re.sub(r"(?: no need (?:to|of|for)|(?<! i) dont need to) ", " dont ", said)
-    for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN):
+    for harmless in (_FROM_NOW_ON, _THEN, _ALL_OF_THEM, _NOW_AGAIN, _POLITE_IF):
         said = harmless.sub("", said)
     words = _without_echoes(said.replace(" any more ", " anymore ").split())
     # In "stop the delivery updates" the delivery only names the updates.
@@ -235,7 +301,7 @@ def _is_only_sometimes(typed: Sequence[str]) -> bool:
 def _is_about_others(typed: tuple[str, ...]) -> bool:
     # "Tell them to stop messaging me": then they are us.
     others = _OTHERS - {"they", "them"} if "me" in typed else _OTHERS
-    if not others.isdisjoint(typed):
+    if not others.isdisjoint(typed) or _TO_FAMILY.search(" ".join(typed)):
         return True
     for before, word in pairwise(typed):
         if word in _FAMILY and before in _WHOSE:
@@ -489,6 +555,9 @@ def _refused_after(after: list[str]) -> bool:
         # "message karna nahi hai"
         return True
     for i, word in enumerate(after[:2]):
+        if word in ("band", "stop"):
+            # "Message band mat karna": please go on.
+            return False
         if word in _AFTER_MESSAGE:
             # "Message me, don't call."
             wish = after[i + 1 :]
