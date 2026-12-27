@@ -8,6 +8,7 @@ to the promise and not to the parcel only beside a word for telling: "kal bataun
 import re
 
 from secondknock.contracts import Aside
+from secondknock.understanding.indic_forms import after_work
 from secondknock.understanding.who_ordered import says_who_ordered
 from secondknock.understanding.words import (
     TIME_WORDS,
@@ -109,7 +110,7 @@ _BESIDE = folded_set(
     kitta kudunga venum vandi otti otitu
     நான் என் ஒரு கொஞ்சம் இப்போ இப்ப அப்புறம் அப்பறம் பிறகு பின்னாடி சரி அண்ணா அக்கா இருக்கேன்
     இருக்கிறேன் பண்ணுங்க பண்றேன் பண்ணி கேட்டு வீட்ல வீட்டுல வேலை வேலைல அம்மா அப்பா கிட்ட குடுங்க
-    கொடுங்க வேணும் வண்டி ஆமா
+    கொடுங்க வேணும் வண்டி ஆமா dhaan dhan than thaan தான்
     """
 )
 # When they will tell us. Beside "wait" alone this may be a wish: "wait, tomorrow evening".
@@ -378,4 +379,7 @@ def _asks_for_time(sentence: str) -> bool:
         # "Friday ko subah hi bata dunga": in any spelling of a day, the day is that of the answer.
         said -= {word for word in said if meaning_of(word) in TIME_WORDS} | _WITH_A_DAY
         return said <= _WAIT | _I_TELL | _MAY_TELL | _BESIDE | _WHEN
+    if after_work(sentence) != sentence:
+        # "Kaam ke baad" names the evening.
+        return False
     return bool(said & (_WAIT | _LATER)) and said <= _WAIT | _MAY_TELL | _BESIDE

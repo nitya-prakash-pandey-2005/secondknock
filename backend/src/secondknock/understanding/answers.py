@@ -15,9 +15,10 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from secondknock.contracts import Slot, TemplateRef, WriteOp
-from secondknock.understanding import everyday, everyday_latin
+from secondknock.understanding import everyday, everyday_latin, indic_forms
 from secondknock.understanding.complaints import without_grumbling
 from secondknock.understanding.dates import nearest_date
+from secondknock.understanding.indic_forms import agrees_politely, expects_a_visit
 from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.sounds import hindi_key, is_shortened, tamil_key
 from secondknock.understanding.times import calendar_parts, is_calendar
@@ -96,8 +97,8 @@ def _by_key(table: Mapping[str, str], key: Callable[[str], str]) -> dict[str, st
 
 
 _ENGLISH = _table(everyday.ENGLISH + everyday_latin.ENGLISH)
-_HINDI = _table(everyday.HINDI + everyday_latin.HINDI)
-_TAMIL = _table(everyday.TAMIL)
+_HINDI = _table(everyday.HINDI + everyday_latin.HINDI + indic_forms.HINDI)
+_TAMIL = _table(everyday.TAMIL + indic_forms.TAMIL)
 _HINDI_KEYS = _by_key(_HINDI, hindi_key)
 _TAMIL_KEYS = _by_key(_TAMIL, tamil_key)
 # Only for these it is worth guessing which vowels were left out: "krdo", "thk", "bhjdo".
@@ -112,7 +113,9 @@ def speaks_tamil(words: Sequence[str]) -> bool:
         return True
     others = [word for word in words if word not in _ENGLISH]
     hindi = sum(word in _HINDI or hindi_key(word) in _HINDI_KEYS for word in others)
-    tamil = sum(word in _TAMIL or tamil_key(word) in _TAMIL_KEYS for word in others)
+    tamil = sum(
+        word in _TAMIL or tamil_key(word) in _TAMIL_KEYS or agrees_politely(word) for word in others
+    )
     return tamil > hindi
 
 
@@ -120,6 +123,8 @@ def everyday_tag(word: str, tamil: bool) -> str | None:
     """What a folded word does beside a yes, see `everyday.py`. None if we do not know it."""
     if tamil and word in _TAMIL:
         return _TAMIL[word]
+    if agrees_politely(word):
+        return "fine"
     if word in _ENGLISH:
         return _ENGLISH[word]
     hindi_way = (_HINDI, _HINDI_KEYS, hindi_key)
@@ -155,13 +160,16 @@ def everyday_tag(word: str, tamil: bool) -> str | None:
 _POLITE_ENDING = ("nka",)
 _ALSO = ("vum", "yum", "um")
 _SHORTEST_STEM = 3
+_TAKES_A_POLITE_ENDING = frozenset(
+    ("yes", "fine", "be", "person", "you", "nahi", "unwanted", "small", "thanks")
+)
 
 
 def _without_ending(word: str) -> str | None:
     said = tamil_key(word)
     for endings, tags in (
-        (_POLITE_ENDING, {"yes", "fine", "be", "person", "you", "nahi", "unwanted", "small"}),
-        (_ALSO, {"person", "you", "small"}),
+        (_POLITE_ENDING, _TAKES_A_POLITE_ENDING),
+        (_ALSO, {"person", "you", "small", "trouble"}),
     ):
         for ending in endings:
             stem = said.removesuffix(ending)
@@ -224,7 +232,8 @@ def _pattern(phrase: str) -> _Pattern:
 
 def _together() -> list[tuple[_Pattern, str]]:
     patterns = []
-    for line in (everyday.TOGETHER + everyday_latin.TOGETHER).strip().splitlines():
+    together = (everyday.TOGETHER, everyday_latin.TOGETHER, indic_forms.TOGETHER)
+    for line in "\n".join(lines.strip() for lines in together).splitlines():
         tag, _, phrases = line.partition(":")
         patterns += [(_pattern(phrase), tag) for phrase in phrases.split("|")]
     # The longest first, so that a short one does not cut it. "Enga amma" is harmless and "amma
@@ -336,6 +345,7 @@ _ASKED_ABOUT = fold(
 _FUTURE = frozenset({"will", "ill", "shall", "can", "going", "gonna", "would"})
 _WE = frozenset({"i", "we", "maine", "मैंने", "hum", "naan", "நான்"})
 _REALLY_READY = frozenset(map(hindi_key, ("ready", "taiyar", "redi"))) | {"thayaar", "தயார்"}
+_REALLY_READY_IN_TAMIL = frozenset(map(tamil_key, _set("ready ரெடி ரெடியா தயார் தயாரா rediyaa")))
 _WILL_DO_IT = frozenset(map(tamil_key, ("pannuren", "panren", "pannidren", "pannikaren")))
 _THEN = ("to", "toh", "तो")
 _ALWAYS = _set("yes fine isee go bring be take thanks oh small service aux you want kept")
@@ -477,7 +487,10 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             does_it = tamil_key(word.text) in _WILL_DO_IT and bool(message & {"yes", "fine"})
             return "pay" in tags or does_it
         case "ready":
-            return bool(tags & {"cash", "number"}) or hindi_key(word.text) in _REALLY_READY
+            is_ready = tamil_key(word.text) in _REALLY_READY_IN_TAMIL
+            return (
+                bool(tags & {"cash", "number"}) or hindi_key(word.text) in _REALLY_READY or is_ready
+            )
         case "number":
             return bool(tags & {"cash", "ready"}) or word.text in shown.address
         case "just":
@@ -758,7 +771,8 @@ def wants_the_opposite(text: str, shown: Shown) -> bool:
     if "kept" in joined:
         # "Don't send it back"
         return True
-    if joined & {"turnback", "unwanted"} or tags & (_REFUSALS | {"back"}):
+    # In "no problem" and "don't miss it" the "no" refuses nothing, so the joined tags count.
+    if joined & ({"turnback", "unwanted"} | _REFUSALS) or "back" in tags:
         return False
     # "Theek rahega" agrees. Who says that they are at home waits for the parcel, and so does who
     # has the cash ready.
@@ -766,6 +780,7 @@ def wants_the_opposite(text: str, shown: Shown) -> bool:
         everyday_tag(word, tamil) == "be" and _keys(word).isdisjoint(_WILL_BE_FINE)
         for word in words
     )
+    at_home = at_home or expects_a_visit(fold(text))
     waits = joined & {"bring", "want"} or tags & {"bring", "want", "cash"}
     return at_home or bool(waits) or _has_sound(words, _DELIVERY | _TO_TAKE)
 
