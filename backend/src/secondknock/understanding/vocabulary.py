@@ -537,6 +537,9 @@ sendback: return back | return please
 neverordered: not my order | not mine | didnt order | didnt ordered | didnt place | didnt placed
 neverordered: never order | never ordered | never place | never placed | never book
 neverordered: never request | didnt make any order
+neverordered: nobody ordered | nobody at home ordered | nobody home ordered | nobody here ordered
+neverordered: nobody in my family ordered | nobody in family ordered | nobody placed
+neverordered: nobody has ordered
 neverordered: didnt book | order nahi kiya | order hi nahi kiya
 neverordered: order to nahi kiya | order bhi nahi kiya | order ही nahi kiya | order तो nahi kiya
 neverordered: order kiya nahi | order kiya hi nahi | order kiya ही nahi | mera order nahi

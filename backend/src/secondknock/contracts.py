@@ -104,6 +104,7 @@ class Aside(StrEnum):
     AWAY = "away"  # I am out of station
     CASH = "cash"  # the cash is ready, I will pay cash
     NO_CASH = "no_cash"  # I have no cash now
+    ORDERED = "ordered"  # my brother ordered it, so the order is real
     HEARD = "heard"  # I was at work, my phone was off, it is urgent, you decide
 
 

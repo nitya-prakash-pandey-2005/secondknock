@@ -8,6 +8,7 @@ to the promise and not to the parcel only beside a word for telling: "kal bataun
 import re
 
 from secondknock.contracts import Aside
+from secondknock.understanding.who_ordered import says_who_ordered
 from secondknock.understanding.words import fold, folded_set, split_words
 
 # Phrases with a "no" or a "give" in them. They become one word, so that no list needs a bare
@@ -329,6 +330,8 @@ def aside(text: str) -> Aside | None:
         return Aside.CASH
     if _NO_CASH.fullmatch(sentence):
         return Aside.NO_CASH
+    if says_who_ordered(sentence):
+        return Aside.ORDERED
     # "Haan, ghar pe hu" is a yes.
     if _AGREES.isdisjoint(said) and (
         _HEARD.fullmatch(sentence) or _says_only(said, _HURRY, _BESIDE_HURRY)

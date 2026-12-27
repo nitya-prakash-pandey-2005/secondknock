@@ -189,6 +189,11 @@ def _decide(state: ConversationState, u: Understanding, ctx: DecisionContext) ->
         return _ask_next(state, ctx, lead, wants_parcel=True)
     if u.aside is Aside.NO_CASH and _pays_at_the_door(state, ctx) and _may_wait(state):
         return _ask(state, (*lead, _offer("ask_payment_or_day", ctx.policy)))
+    if u.aside is Aside.ORDERED and pending_ops(state) == {WriteOp.RTO} and _may_wait(state):
+        # "Oh, my brother ordered it." We were about to send it back, so we ask once more.
+        return _ask(
+            replace(state, pending=None), (*lead, _offer("ask_deliver_or_return", ctx.policy))
+        )
     if u.aside is Aside.AWAY and pending_ops(state) <= {WriteOp.REATTEMPT}:
         # Like "tomorrow is not possible": it speaks against the day, not against the parcel.
         return _after_no(plan, replace(u, declines_a_time=True), ctx, lead)
