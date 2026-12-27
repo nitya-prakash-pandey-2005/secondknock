@@ -12,8 +12,6 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 import pytest
-from understanding.indic_sentences import asked_once_more, understood
-from understanding.indic_talk import Address, Said, addresses, everything, whole
 
 from secondknock.clock import IST
 from secondknock.contracts import (
@@ -34,6 +32,8 @@ from secondknock.decisions.decide import decide, open_conversation
 from secondknock.understanding.indic_forms import joined_verbs, plain_request
 from secondknock.understanding.indic_times import usual_times
 from secondknock.understanding.pipeline import read_with_rules
+from understanding.indic_sentences import asked_once_more, understood
+from understanding.indic_talk import Address, Said, addresses, everything, whole
 
 TUESDAY = datetime(2027, 1, 5, 10, 0, tzinfo=IST)
 CONTEXT = DecisionContext(TUESDAY, "Chennai", pincode=PincodeStatus.OK)
