@@ -215,8 +215,117 @@ def test_two_parts_of_the_day_are_no_yes(text: str) -> None:
     assert _writes(said, _read(said)) == set()
 
 
+SHORT_YES = """
+adhe thaan
+sari, adhe dhaan
+அதே தான்
+panniralaam
+sari pannirlaam anna
+aamaa ley, podu
+sari le, pannunga
+aamaa nu sonnen la, podunga
+சரி னு சொன்னேன் ல, பண்ணுங்க
+sari bro. kadavul punniyam
+ஓகேங்க. கடவுள் ஆசீர்வாதம்
+சரி. உதவிக்கு நன்றி
+ஆம, பண்ணுங்க
+சரீ, அனுப்புங்க்
+ஆமா நாளைக்கு சாயங்காலம் பார்ப்போம்
+aama, yaaravadhu vetla iruppaanga
+sari appa veetla irupaanga, anuppuga
+அமா, பண்ணுங்க
+सही है, कर दीजिए
+जी हुज़ूर, कर दीजिए
+हाँ ठीक है, खुश रहो
+ढीक है भेज दो
+"""
+
+
+@pytest.mark.parametrize("text", SHORT_YES.strip().splitlines())
+def test_a_short_yes_books_what_we_showed(text: str) -> None:
+    said = Said("SHOWN", text, "booked", "a short yes")
+    assert _writes(said, _read(said)) == {WriteOp.REATTEMPT}
+
+
+NO_SHORT_YES = """
+adhe dhaan, aana kaalaila
+adhe dhaan problem
+vendaam nu sonnen la
+venaam nu sonnen la, pannunga
+cancel nu sonnen la
+panniralaamaa
+yosichu panniralaam
+paarppom
+சரி பார்ப்போம்
+நாளைக்கு சாயங்காலம் பார்ப்போம்
+aama le aana
+sari le, aana
+seri aana
+சரி நாளைக்கு பார்ப்போம்
+சரி நாளைக்கு காலைல பார்ப்போம்
+kadavul aasirvaadham
+உதவிக்கு நன்றி
+जीते रहो
+हुज़ूर
+seri eduthuttu ponga
+aama appa vetla kudunga
+சரி ஆனா மதியம் வேணும்
+seri aana kaalaila vennum
+"""
+
+
+@pytest.mark.parametrize("text", NO_SHORT_YES.strip().splitlines())
+def test_what_only_sounds_like_a_short_yes_books_nothing(text: str) -> None:
+    said = Said("SHOWN", text, "unbooked", "no yes")
+    assert _writes(said, _read(said)) == set()
+
+
+# The question, the message, and the wish that we show before anything is booked.
+WISHES = """
+SLOT|saayangaalam vechukonga|wish wed evening
+SLOT|காலைல வெச்சுக்கோங்க|wish wed morning
+OPEN|enakku order naalaikku kidaikkumaa|wish wed
+OPEN|பார்சல் வெள்ளிக்கிழமை கிடைக்குமா|wish fri
+OPEN|maalai time enakku set aagum|wish evening
+OPEN|शुक्रवार शााम को भेज दीजिए|wish fri evening
+OPEN|शनिवार को जब मर्ज़ी आ जाना|wish sat evening
+OPEN|गुरुवार दोपहेर में ले आओ|wish thu afternoon
+OPEN|வியாழக்கிழமை சாயஙகாலம் வாங்க|wish thu evening
+"""
+
+
+@pytest.mark.parametrize("line", WISHES.strip().splitlines())
+def test_a_wish_in_other_words_is_shown_first(line: str) -> None:
+    asked, text, wish = line.split("|")
+    said = Said(asked, text, wish, "a wish")
+    read = _read(said)
+    assert _writes(said, read) == set()
+    day = _day(read) or ("wed" if asked == "SLOT" else "")
+    assert " ".join(f"wish {day} {read.slot.value if read.slot else ''}".split()) == wish
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "vechukonga",
+        "parcel ah neengale vechukonga",
+        "refund naalaikku kidaikkumaa",
+        "சம்பளம் வெள்ளிக்கிழமை கிடைக்குமா",
+        "enakku set aagaadhu",
+    ],
+)
+def test_no_wish_for_a_day(text: str) -> None:
+    read = _read(Said("OPEN", text, "nothing", "no wish"))
+    assert Intent.RESCHEDULE not in read.intents
+
+
 # After "It goes back to the seller, is that right?".
 EXPECTS_THE_PARCEL = """
+seri eduthuttu vaanga
+en veettukku eduthuttu ponga
+seri address ku eduthuttu ponga
+seri eduthuttu ponga en veettukku
+சரி எடுத்துட்டு போகாதீங்க
 vandhaa podhum
 seri kuduthaa podhum
 சரி வந்தா போதும்
@@ -240,9 +349,29 @@ adhaye pannunga, aama kandippa varanum
 """
 
 
+@pytest.mark.parametrize(
+    "text", ["seri eduthuttu ponga", "ஆமா எடுத்துட்டு போங்க", "ok eduthuttu poidunga"]
+)
+def test_take_it_away_agrees_to_a_return(text: str) -> None:
+    said = Said("RETURN", text, "returned", "take it away")
+    assert _writes(said, _read(said)) == {WriteOp.RTO}
+
+
 @pytest.mark.parametrize("text", EXPECTS_THE_PARCEL.strip().splitlines())
 def test_who_expects_the_parcel_returns_nothing(text: str) -> None:
     said = Said("RETURN", text, "unreturned", "expects the parcel")
+    assert _writes(said, _read(said)) == set()
+
+
+@pytest.mark.parametrize("text", ["sari online la kattidren", "செரி நான் ஆன்லைன்ல கட்டிடுறேன்"])
+def test_who_will_pay_online_agrees(text: str) -> None:
+    said = Said("PAY", text, "paid", "pays online")
+    assert _writes(said, _read(said)) == {WriteOp.PREPAID}
+
+
+@pytest.mark.parametrize("text", ["cash ah kattidren", "சரி கேஷ் கட்டிடுறேன்"])
+def test_who_will_pay_in_cash_pays_nothing_online(text: str) -> None:
+    said = Said("PAY", text, "unpaid", "pays in cash")
     assert _writes(said, _read(said)) == set()
 
 

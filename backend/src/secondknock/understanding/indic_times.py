@@ -119,7 +119,7 @@ _PLAIN = [
             ),
         ),
         ("सुबह", (r"म[ॉोा]र्निं?ग", r"प्रातः?(?: ?काल)?", r"(?:सुबह )?स[वब]ेरे")),
-        ("மாலை", (r"சாய ?ர(?:ட்ச|ச்ச)ை?(?:யில|ல)?", rf"சாய[ுி்]?[ஙந]்[கத](?:்ர|ி?ர|ா[லள]){_ENDING}")),
+        ("மாலை", (r"சாய ?ர(?:ட்ச|ச்ச)ை?(?:யில|ல)?", rf"சா?ய[ுி்]?[ஙந]்[கத](?:்ர|ி?ர|ா[லள]){_ENDING}")),
         ("maalai", (r"saa?ya ?ra(?:t|k|c|tc|ch|t ?c)?(?:sh|ch|h)a+i?",)),
         (
             "शाम",
@@ -145,7 +145,7 @@ _PLAIN = [
         (
             "दोपहर",
             (
-                r"दोपेहर|दुपहर[ीि]?|दोपहरी|दोहपर|दुपेहर",
+                r"दोपेहे?र|दोपहेर|दुपहेर|दुपहर[ीि]?|दोपहरी|दोहपर|दुपेहर",
                 r"आफ्?टर ?नू?न",
                 r"लंच (?:के )?(?:टाइम|टाईम|समय|वक्त)",
             ),
@@ -180,8 +180,13 @@ _DAYS_LATER = re.compile(
 _DAYS_LATER_IN_TAMIL = re.compile(rf"{_START}(நா(?:ள்|ளு|ள|ளை|ளைக்கு)) ?க[ழளல]ி(?:ச்ச|த்த)[ுி]{_END}")
 
 
+# "शााम": the same vowel sign twice.
+_TWICE = re.compile(r"([\u093e-\u094c\u0bbe-\u0bcc])\1+")
+
+
 def usual_times(folded: str) -> str:
     """ "எட்டாந்தேதி கார்த்தால" becomes "எட்டாம் தேதி காலை"."""
+    folded = _TWICE.sub(r"\1", folded)
     folded = _DAYS_LATER_IN_TAMIL.sub(r"\1 கழிச்சு", _DAYS_LATER.sub(r"\1 kazhichu", folded))
     folded = _JOINED_LATIN_DATE.sub(r"\1m ", _JOINED_DATE.sub(r"\1ம் ", folded))
     folded = _NUMBERED_DATE.sub(lambda m: f"{m[1]} {'தேதி' if m[2] else 'thethi'}", folded)

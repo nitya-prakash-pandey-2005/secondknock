@@ -72,6 +72,12 @@ service: pathiramaa pathiramaaga kavanamaa jaakkiradhaiyaa jaakradhaiyaa
 small: muzhu maadhiri maadhiriye onnum annaikku annikku appave adhaye adhaiye idhaye
 small: siramathukku thondharavukku kashtathukku thaamadhathukku riplaikku kaathuttu kaathukittu
 small: nerathukke nerathulaye taimla taimku taimukke taimulaye
+go: panniralaam panniralam pannirlaam pannirlam பண்ணிரலாம் பண்ணிர்லாம் pottiralaam pottiralam
+fine: சரீ செரீ
+you: அமா
+thanks: நன்றிங்கோ நன்றிங்க nandringo nandringa
+ready: kattiren kattidren kattiduren kattidaren kattuven கட்டிறேன் கட்டிடுறேன் கட்டிடறேன்
+yes: ஆம
 """
 
 HINDI = """
@@ -80,7 +86,8 @@ fine: राइट डन ओक सुविधाजनक
 go: fix arrange schedule proceed vyavastha intezaam intejam nipta niptao niptaiye niptado
 say: bataya batayi bataye kaha kahe
 late: bhulna bhuliye bhuliega bhuliyega bhulo bhulna
-you: huzoor hazoor hujur
+you: huzoor hazoor hujur हुजूर हजूर
+fine: ढीक ठिक
 small: sem same samaya
 take: receive risiv
 service: sambhalkar savdhani
@@ -88,6 +95,7 @@ service: sambhalkar savdhani
 
 # In the style of `everyday.TOGETHER`. "Bring it, the cash is ready" is no order for cash.
 # "It is enough if it comes" asks for the parcel, so it agrees to a visit and never to a return.
+# "OK, take it away" agrees to a return, and "take it away to my home" wants the parcel.
 TOGETHER = """
 bring: <bring> ~ <cash> <ready> | <bring> ~ <cash> ~ <ready> | aala <bring> | aal <bring>
 bring: aalai <bring> | deliver <go> | delivery <go>
@@ -125,6 +133,17 @@ service: sambhal ke | sambhal kar
 bring: ghar aakar <bring> | ghar aake <bring> | aakar <bring> | aake <bring>
 yes: <yes> ~ chacha ji | <yes> ~ kaka ji | <yes> ~ kaka | <yes> ~ tau ji
 fine: <fine> ~ chacha ji | <fine> ~ kaka ji | <fine> ~ kaka | <fine> ~ tau ji
+fine: adhe dhaan $ | adhe thaan $ | adhe tha $ | அதேதான் $
+yes: <yes> le | <yes> ley
+fine: <fine> le | <fine> ley
+small: nu sonnen la | nu sonnenla | nu sonnene | nu solliten la | nu sollitten la
+thanks: kadavul aasirvaadham | kadavul aasirvadham | kadavul aaseervaadham | kadavul punniyam
+thanks: unga udhavikku nandri | udhavikku nandri | unga udhavikku thanks | udhavikku thanks
+thanks: jeete raho | jite raho | khush raho | khush rahiye | sukhi raho | bhagwan bhala kare
+seeyou: paarppom | paarpom | paarkkalaam
+turnback: <yes> eduthuttu ponga $ | <fine> eduthuttu ponga $ | <yes> eduthuttu poidunga $
+turnback: <fine> eduthuttu poidunga $ | <fine> <you> eduthuttu ponga $
+turnback: <yes> <you> eduthuttu ponga $
 turnback: <back> eduthuttu ponga | <back> eduthukittu ponga | <turnback> eduthukonga
 turnback: <turnback> eduthukkonga | <back> eduthuttu poidunga | <turnback> eduthuttu ponga
 """
@@ -143,6 +162,14 @@ _POLITE_YES = re.compile(
 
 def agrees_politely(word: str) -> bool:
     return _POLITE_YES.fullmatch(word) is not None
+
+
+# "Sari aana" and "aama le, aana" are "yes, but". In Hindi "aana" and "le aana" ask us to come.
+_YES_BUT = re.compile(r"(?<!\w)(?:a+ma+m?|s[ae]ri)(?: ley?)?[ ,.]+a+na+(?!\w)")
+
+
+def says_yes_but(folded: str) -> bool:
+    return _YES_BUT.search(folded) is not None
 
 
 # "I will be home by then", "I am waiting", "this time I will pick up the phone", "that time suits
@@ -241,7 +268,27 @@ _NEVER_GAVE_AN_ORDER = re.compile(
 )
 
 
+# "அனுப்புங்க்" is a slip on the phone for "அனுப்புங்க".
+_ONE_SIGN_TOO_MANY = re.compile(r"((?:[டணதபர]ு|(?<![\w\u0b80-\u0bff])வா)ங்க)்(?![\w\u0b80-\u0bff])")
+
+
+# "பண்ணுஙக" lacks a sign, and "பன்னுங்க" has the other n. "பன்னிரண்டு" is twelve and stays.
+_OTHER_N = re.compile(r"(?<![\w\u0b80-\u0bff])பன்னு(?=ங்க|டா|பா|(?![\w\u0b80-\u0bff]))")
+
+
+# "Anuppuga" and "vetla" each lack a letter. "Amma vetla kudunga" must stay "at my mother's".
+_LACKS_AN_N = re.compile(r"(?<!\w)(anup+u|pan+u)ga(?!\w)")
+_LACKS_AN_E = re.compile(r"(?<!\w)vetla(?!\w)")
+# "Aama le aana": without the "mate" nobody takes it for the Hindi "le aana", bring it.
+_MATE_BUT = re.compile(r"(?<!\w)(a+ma+m?|s[ae]ri) ley?(?=[ ,.]+a+na+(?!\w))")
+_WANTED = re.compile(r"(?<!\w)ven+um(?!\w)")
+
+
 def joined_verbs(folded: str) -> str:
+    folded = _LACKS_AN_E.sub("veetla", _LACKS_AN_N.sub(r"\1nga", folded))
+    folded = _MATE_BUT.sub(r"\1", _WANTED.sub("venum", folded))
+    folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded.replace("ஙக", "ங்க"))
+    folded = _OTHER_N.sub("பண்ணு", folded)
     folded = _NEVER_GAVE_AN_ORDER.sub(
         lambda m: f"{m[1]} {'kiya' if m[2] == 'diya' else 'किया'}", folded
     )
@@ -311,6 +358,47 @@ _SOMEBODY_IS_IN = re.compile(
     rf"{_START}(?:ஆள்(?:ுங்க|ங்க)? இரு(?:ப்ப|க்காங்க)[\u0b80-\u0bff]*"
     rf"|aa?l(?:u|unga)? iru(?:p+a+|k+a+n?g)[a-z]*){_END}"
 )
+
+# "Kaalaila vechukonga" keeps the morning for us, and "vechukonga" alone keeps the parcel.
+# "Naalaikku kidaikkumaa" asks for the parcel, and "refund naalaikku kidaikkumaa" does not.
+_KEEP_THE_TIME = re.compile(
+    rf"{_START}(?:வ[ைெ]?ச்ச[ிு]க்க?[ோொ]ங்க(?:ள்)?|(v[ae]i?ch+[iu]k+[ou]+ng(?:a|al|o))){_END}"
+)
+_WILL_I_GET_IT = re.compile(
+    rf"{_START}(?:கிடை(?:க்)?கு(?:மா|ங்களா)|கெடைக்குமா|(k[ie]d+a+[iy]?k+u(?:ma+|ngala+))){_END}"
+)
+_NAMES_A_DAY = re.compile(
+    r"நாள|இன்ன|இன்று|டுடே|திங்கள்|செவ்வாய்|புதன்|வியாழன்|வெள்ளி|சனி|ஞாயிறு|தேதி|calendar|thethi"
+    r"|naala[in]|nalai|in+[ai]+k+[iu]|today|tomorrow|day$|thingal|sevvai|[bp]udhan|viyazhan|velli|sani"
+)
+_ONLY_THE_PARCEL = re.compile(
+    rf"(?:{_START}(?:hello|sir|bro|anna|enakk?u|naan|en|parcel|order|delivery|deliver|appo|seri|sari"
+    r"|day after|ஹலோ|சார்|அண்ணா|எனக்கு|என்|பார்சல்|ஆர்டர்|டெலிவரி|அப்போ|சரி|மறு)"
+    rf"{_END}[ ,.]*)*"
+)
+_SUITS_ME = re.compile(
+    rf"{_START}(?:(?:டைம்|நேரம்) )?(?:எனக்கு )?(?:செட்|கரெக்ட்|சூட்) (?:ஆகும்|ஆயிடும்){_END}"
+    rf"|{_START}((?:(?:time|neram) )?(?:enakk?u )?(?:set|suit|correct) (?:aa?g?um|aayidum)){_END}"
+)
+_BLESSES = re.compile(
+    rf"{_START}(?:கடவுள் ஆசீர்வாதம்|kadavul aa?s[ie]+r?va+dh?a+m|(?:जीते|खुश|सुखी) रहो){_END}"
+)
+
+
+def _with_a_time(match: re.Match[str], asked: tuple[str, str], *, only_that: bool) -> str:
+    *earlier, time = _MARK.split(match.string[: match.start()].rstrip(" ,"))[-1].split() or [""]
+    names_it = _NAMES_A_DAY.search(time) or _NAMES_A_PART.search(time)
+    if not names_it or (only_that and not _ONLY_THE_PARCEL.fullmatch(" ".join(earlier))):
+        return match[0]
+    return asked[1] if match[1] else asked[0]
+
+
+_TAKE_IT_BACK = re.compile(
+    rf"{_START}(?:திரு(?:ப்)?பி (?:எடுத்துட்டு|எடுத்துக்கிட்டு) (?:போங்க|போயிடுங்க)"
+    rf"|(thirup+i edut+hu(?:t+u|kit+u) (?:ponga|po[iy]+dunga))){_END}"
+)
+_WHENEVER = re.compile(rf"{_START}जब (?:भी )?(?:आपकी )?मर्जी(?: हो| आए)?{_END}")
+
 
 # --- after work -----------------------------------------------------------------------
 
@@ -384,7 +472,16 @@ def plain_request(folded: str) -> str:
     for spelling, asked in _ASKING_VERB:
         folded = spelling.sub(asked, folded)
     folded = _TELL_THEM.sub(lambda m: "pannunga" if m[1] else "பண்ணுங்க", folded)
-    folded = _LET_US_KEEP_IT.sub(lambda m: "seri" if m[1] else "சரி", folded)
+    for suits in (_LET_US_KEEP_IT, _SUITS_ME):
+        folded = suits.sub(lambda m: "seri" if m[1] else "சரி", folded)
+    folded = _KEEP_THE_TIME.sub(
+        lambda m: _with_a_time(m, ("பண்ணுங்க", "pannunga"), only_that=False), folded
+    )
+    folded = _WILL_I_GET_IT.sub(
+        lambda m: _with_a_time(m, ("அனுப்புங்க", "anuppunga"), only_that=True), folded
+    )
+    folded = _TAKE_IT_BACK.sub(lambda m: "return pannunga" if m[1] else "ரிட்டர்ன் பண்ணுங்க", folded)
+    folded = _WHENEVER.sub("कभी भी", _BLESSES.sub(" ", folded))
     return without_who_is_in(folded)
 
 

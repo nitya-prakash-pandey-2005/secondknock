@@ -18,7 +18,7 @@ from secondknock.contracts import Slot, TemplateRef, WriteOp
 from secondknock.understanding import everyday, everyday_latin, indic_forms
 from secondknock.understanding.complaints import without_grumbling
 from secondknock.understanding.dates import nearest_date
-from secondknock.understanding.indic_forms import agrees_politely, expects_a_visit
+from secondknock.understanding.indic_forms import agrees_politely, expects_a_visit, says_yes_but
 from secondknock.understanding.optout import asks_to_stop, without_stop
 from secondknock.understanding.sounds import hindi_key, is_shortened, tamil_key
 from secondknock.understanding.times import calendar_parts, is_calendar
@@ -468,7 +468,10 @@ def _is_harmless(part: _Part, i: int, shown: Shown, message: frozenset[str]) -> 
             return not returns or bool(message & {"turnback", "unwanted", "drop", "seller"})
         case "perhaps":
             # "See you tomorrow evening" agrees. "Naalaikku paakkalaam" may put it off.
-            return sum(w.tag == _TIME for w in part.words) > 1 or bool(message & {"go", "bring"})
+            return sum(map(_is_time, part.words)) > 1 or bool(message & {"go", "bring"})
+        case "seeyou":
+            # "OK, paarppom tomorrow evening" agrees. Without the "OK" it may be "let us see".
+            return sum(map(_is_time, part.words)) > 1 and bool(message & {"yes", "fine"})
         case "able":
             # "Aap bhej sakte hai" agrees, and "ho sakta hai" is only "maybe".
             return bool(tags & {"go", "bring", "take"})
@@ -867,5 +870,7 @@ def _before_the_stop(parts: Sequence[Typed]) -> list[Typed]:
 
 def _has_an_open_but(text: str) -> bool:
     """ "Yes, but" limits the yes, even if nothing follows. Only a STOP may come after it."""
-    has_but = any(meaning_of(word) in ("but", "else") for word in split_words(fold(text)))
+    has_but = says_yes_but(fold(text)) or any(
+        meaning_of(word) in ("but", "else") for word in split_words(fold(text))
+    )
     return has_but and not any(asks_to_stop(part) for part in typed_sentences(text))
