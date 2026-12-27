@@ -215,6 +215,59 @@ def test_two_parts_of_the_day_are_no_yes(text: str) -> None:
     assert _writes(said, _read(said)) == set()
 
 
+SHORT_YES = """
+adhe thaan
+sari, adhe dhaan
+அதே தான்
+panniralaam
+sari pannirlaam anna
+aamaa ley, podu
+sari le, pannunga
+aamaa nu sonnen la, podunga
+சரி னு சொன்னேன் ல, பண்ணுங்க
+sari bro. kadavul punniyam
+ஓகேங்க. கடவுள் ஆசீர்வாதம்
+சரி. உதவிக்கு நன்றி
+ஆம, பண்ணுங்க
+சரீ, அனுப்புங்க்
+ஆமா நாளைக்கு சாயங்காலம் பார்ப்போம்
+जी हुज़ूर, कर दीजिए
+हाँ ठीक है, खुश रहो
+ढीक है भेज दो
+"""
+
+
+@pytest.mark.parametrize("text", SHORT_YES.strip().splitlines())
+def test_a_short_yes_books_what_we_showed(text: str) -> None:
+    said = Said("SHOWN", text, "booked", "a short yes")
+    assert _writes(said, _read(said)) == {WriteOp.REATTEMPT}
+
+
+NO_SHORT_YES = """
+adhe dhaan, aana kaalaila
+adhe dhaan problem
+vendaam nu sonnen la
+venaam nu sonnen la, pannunga
+cancel nu sonnen la
+panniralaamaa
+yosichu panniralaam
+paarppom
+சரி பார்ப்போம்
+சரி நாளைக்கு பார்ப்போம்
+சரி நாளைக்கு காலைல பார்ப்போம்
+kadavul aasirvaadham
+உதவிக்கு நன்றி
+जीते रहो
+हुज़ूर
+"""
+
+
+@pytest.mark.parametrize("text", NO_SHORT_YES.strip().splitlines())
+def test_what_only_sounds_like_a_short_yes_books_nothing(text: str) -> None:
+    said = Said("SHOWN", text, "unbooked", "no yes")
+    assert _writes(said, _read(said)) == set()
+
+
 # After "It goes back to the seller, is that right?".
 EXPECTS_THE_PARCEL = """
 vandhaa podhum

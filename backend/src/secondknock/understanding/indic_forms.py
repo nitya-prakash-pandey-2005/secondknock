@@ -72,6 +72,9 @@ service: pathiramaa pathiramaaga kavanamaa jaakkiradhaiyaa jaakradhaiyaa
 small: muzhu maadhiri maadhiriye onnum annaikku annikku appave adhaye adhaiye idhaye
 small: siramathukku thondharavukku kashtathukku thaamadhathukku riplaikku kaathuttu kaathukittu
 small: nerathukke nerathulaye taimla taimku taimukke taimulaye
+go: panniralaam panniralam pannirlaam pannirlam பண்ணிரலாம் பண்ணிர்லாம் pottiralaam pottiralam
+fine: சரீ செரீ
+yes: ஆம
 """
 
 HINDI = """
@@ -80,7 +83,8 @@ fine: राइट डन ओक सुविधाजनक
 go: fix arrange schedule proceed vyavastha intezaam intejam nipta niptao niptaiye niptado
 say: bataya batayi bataye kaha kahe
 late: bhulna bhuliye bhuliega bhuliyega bhulo bhulna
-you: huzoor hazoor hujur
+you: huzoor hazoor hujur हुजूर हजूर
+fine: ढीक ठिक
 small: sem same samaya
 take: receive risiv
 service: sambhalkar savdhani
@@ -125,6 +129,14 @@ service: sambhal ke | sambhal kar
 bring: ghar aakar <bring> | ghar aake <bring> | aakar <bring> | aake <bring>
 yes: <yes> ~ chacha ji | <yes> ~ kaka ji | <yes> ~ kaka | <yes> ~ tau ji
 fine: <fine> ~ chacha ji | <fine> ~ kaka ji | <fine> ~ kaka | <fine> ~ tau ji
+fine: adhe dhaan $ | adhe thaan $ | adhe tha $ | அதேதான் $
+yes: <yes> le | <yes> ley
+fine: <fine> le | <fine> ley
+small: nu sonnen la | nu sonnenla | nu sonnene | nu solliten la | nu sollitten la
+thanks: kadavul aasirvaadham | kadavul aasirvadham | kadavul aaseervaadham | kadavul punniyam
+thanks: unga udhavikku nandri | udhavikku nandri | unga udhavikku thanks | udhavikku thanks
+thanks: jeete raho | jite raho | khush raho | khush rahiye | sukhi raho | bhagwan bhala kare
+perhaps: paarppom | paarpom | paarkkalaam
 turnback: <back> eduthuttu ponga | <back> eduthukittu ponga | <turnback> eduthukonga
 turnback: <turnback> eduthukkonga | <back> eduthuttu poidunga | <turnback> eduthuttu ponga
 """
@@ -241,7 +253,12 @@ _NEVER_GAVE_AN_ORDER = re.compile(
 )
 
 
+# "அனுப்புங்க்" is a slip on the phone for "அனுப்புங்க".
+_ONE_SIGN_TOO_MANY = re.compile(r"((?:[டணதபர]ு|(?<![\w\u0b80-\u0bff])வா)ங்க)்(?![\w\u0b80-\u0bff])")
+
+
 def joined_verbs(folded: str) -> str:
+    folded = _ONE_SIGN_TOO_MANY.sub(r"\1", folded)
     folded = _NEVER_GAVE_AN_ORDER.sub(
         lambda m: f"{m[1]} {'kiya' if m[2] == 'diya' else 'किया'}", folded
     )
