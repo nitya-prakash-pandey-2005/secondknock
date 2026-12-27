@@ -194,6 +194,24 @@ def test_a_parcel_that_never_came_is_not_an_order_that_was_never_placed(text: st
     assert Intent.CANCEL not in _read(Said("OPEN", text, "nothing", "live")).intents
 
 
+# After "Wednesday evening, shall I book this?".
+TWO_PARTS_OF_THE_DAY = """
+कल शाम. कल सुबह भेज दो
+शाम को. सुबह भेज दो बुधवार
+शाम के वक्त. सुबह भेज दो बुधवार
+மாலை. காலைல அனுப்புங்க புதன்கிழமை
+maalai, naalaiku anupunga, mathiyam
+saayarakshai, naalaike anupunga, mathiyam
+kaalaila anupunga maalai naalaiku anupunga
+"""
+
+
+@pytest.mark.parametrize("text", TWO_PARTS_OF_THE_DAY.strip().splitlines())
+def test_two_parts_of_the_day_are_no_yes(text: str) -> None:
+    said = Said("SHOWN", text, "unbooked", "two parts of the day")
+    assert _writes(said, _read(said)) == set()
+
+
 @pytest.mark.parametrize("given", addresses(), ids=lambda given: given.pincode)
 def test_an_address(given: Address) -> None:
     asked = _opened(Reason.ADDRESS)
