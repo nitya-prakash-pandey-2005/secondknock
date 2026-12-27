@@ -107,11 +107,12 @@ def _is_an_answer() -> ColumnElement[bool]:
     # The words of a person have no key.
     key = func.coalesce(Message.template_key, "")
     keys: Any = func.string_to_array(key, "+", type_=ARRAY(Text))
+    reminds: ColumnElement[bool] = keys.overlap(["reminder", "reminder_slot"])
     return (
         (Message.author != Author.CUSTOMER)
         # What the voice said was heard in the call.
         & Message.call_id.is_(None)
-        & ~keys.overlap(["reminder", "reminder_slot"])
+        & ~reminds
     )
 
 
