@@ -13,7 +13,7 @@ One Ubuntu 24.04 server runs everything in Docker. You work from Git Bash on you
 |---|---|
 | `proxy` | Caddy. The only one the internet can reach. Gets the HTTPS certificate, serves the website, passes `/api` on. |
 | `api` | Our Python server. |
-| `worker` | Everything that happens without a request: finds new failed deliveries, sends the one reminder, starts the one call, hands cases to a person, carries Telegram messages, plays the simulated customers, deletes old customer data, and finishes courier writes that were interrupted. |
+| `worker` | Everything that happens without a request: finds new failed deliveries, sends the one reminder, starts the one call, hands cases to a person, carries Telegram messages, sends the ones for WhatsApp, plays the simulated customers, deletes old customer data, and finishes courier writes that were interrupted. |
 | `migrate` | Brings the database tables up to date, sets permissions, then stops. |
 | `db` | Postgres. The data is in a Docker volume, so it survives restarts and releases. |
 
@@ -140,6 +140,38 @@ A customer can take a conversation from the website to Telegram, on their own ph
 3. Open "Try as customer", start a conversation, and press "Continue in Telegram".
 
 One bot belongs to one server: two that ask with the same token take messages away from each other. From the moment of connecting, Telegram carries every new message of the conversation, also one with an address that the customer writes there or on the website. Tell your customers, as the page does.
+
+## WhatsApp, through Twilio's sandbox
+
+A customer can also take a conversation to WhatsApp. This uses Twilio's sandbox: a test number that many Twilio customers share. It is for trying out, not for real customers. **Without all four settings nobody is offered it, and the server does not even have the addresses for it.**
+
+1. Make a free account at [twilio.com](https://www.twilio.com/try-twilio) and confirm your own phone number.
+2. In the Twilio Console, open Messaging > Try it out > Send a WhatsApp message, and accept the terms. The page shows the number of the sandbox and a sentence like `join two-words`.
+3. On the first page of the Console, copy the Account SID and the Auth Token. Whoever has the token can use the account, so treat it like a password.
+4. Put them in the settings file on the server, and release:
+
+   ```
+   TWILIO_ACCOUNT_SID=AC...
+   TWILIO_AUTH_TOKEN=...
+   TWILIO_WHATSAPP_NUMBER=...
+   TWILIO_JOIN_WORDS=...
+   ```
+
+   The number is the one of the sandbox, digits only with the country code. The join words are the two words after `join`. `SITE_ADDRESS` is there already, and must be the name that people open.
+5. In the Console, open Sandbox settings > Sandbox configuration. In "When a message comes in" write `https://<your SITE_ADDRESS>/api/webhooks/whatsapp`, choose the method POST, and save. The address must be exactly this one, because Twilio signs it and we check the signature.
+6. A trial account sends only to phones that it knows, five at most. Add each phone of your testers in the Console under Phone Numbers > Manage > Verified Caller IDs.
+7. Open "Try as customer", start a conversation, press "Continue in WhatsApp", and send the two messages that the page shows, one after the other.
+
+If the button does not appear, one of the four settings is missing or cannot be right: an Account SID is `AC` and 32 more characters. If you write in WhatsApp and nothing comes back, look in the Console under Monitor > Logs > Errors. An entry with 403 means that the address of step 5 or the Auth Token is not the one the server has. Error 63015 means that this phone has not joined, or is not on the list of step 6.
+
+What the sandbox does not allow:
+
+- A phone has to join again after three days. The conversation stays connected.
+- One message in three seconds for everybody together, and 100 WhatsApp messages in a trial account. So we join texts that wait into one message, and do not repeat a message that Twilio refuses. The web page always has all of them.
+- Without a template approved by Meta, a message may only go out within 24 hours after the customer's last one. So our reminder stays on the web page, and whatever comes later waits until the customer writes again.
+- STOP also leaves the sandbox. If Twilio passes it on to us, we record it like every other STOP.
+
+From the moment of connecting, Twilio and WhatsApp carry every new message of the conversation, also one with an address. Tell your customers, as the page does. To switch it off, empty `TWILIO_AUTH_TOKEN` and release.
 
 ## Delete customer data
 
