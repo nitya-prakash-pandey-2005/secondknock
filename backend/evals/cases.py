@@ -1,4 +1,4 @@
-"""Reads Set A, Set B and Set C into one shape. The expected answers come only from these files.
+"""Reads Sets A, B, C and D into one shape. The expected answers come only from these files.
 
 Set A is the client's. It is confidential: never print a row of it, or a field that a customer
 typed.
@@ -17,6 +17,7 @@ from secondknock.clock import IST
 
 SET_B_FILE = Path(__file__).parent / "sets" / "set_b.jsonl"
 SET_C_FILE = Path(__file__).parent / "sets" / "crowd.jsonl"
+SET_D_FILE = Path(__file__).parent / "sets" / "set_d.jsonl"
 # Set A has no dates. Section 12 of the design fixes its clock to a day from Monday to
 # Thursday, so that "tomorrow" and "the day after" are never a Sunday.
 SET_A_CLOCK = datetime(2026, 12, 21, 10, tzinfo=IST)
@@ -63,7 +64,7 @@ class Case:
 
 
 def load(path: Path, set_name: str, part: str | None = None) -> list[Case]:
-    """Set C has two parts: "practice" and "held_back"."""
+    """Sets C and D have two parts: "practice" and "held_back"."""
     rows = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
     return [_case(row, set_name) for row in rows if part is None or row["part"] == part]
 

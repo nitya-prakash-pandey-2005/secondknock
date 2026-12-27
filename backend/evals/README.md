@@ -23,6 +23,8 @@ docker compose -f compose.dev.yaml run --rm -e CODE_VERSION \
 | `python -m evals.run --faults` | The same, while about every third courier call fails |
 | `python -m evals.run --drill` | Looks for personal data in what an LLM would receive |
 | `python -m evals.compare` | All approaches side by side, on the same conversations, and the report of each |
+| `python -m evals.run --sets c --runs 1` | The held-back half of Set C. `--sets practice` is the other half |
+| `python -m evals.run --sets d --runs 1` | The held-back part of Set D. `--sets d-practice` is the rest |
 | `python -m evals.save evals/reports/rules.json` | Puts a report on the Quality page (`DATABASE_URL`) |
 
 - Without `SET_A_FILE`, Set A is left out, and the report says so.
@@ -279,6 +281,16 @@ everyday answers: 1,471 of 1,655 (88.9%, 95% range 87.3% to 90.3%), 0 of 1,465 w
 1,448 without a clear yes, 1 of 18 with a message after STOP, no promise. That is one fewer than in the
 third look, in Tamil. The practice half also lost one booking in Tamil: the bot now asks once more there. The
 main README shows this look, because it belongs to the version that is live. `reports/set-c/fourth-look.md`
+
+## Set D: 4,400 customers put together by code
+
+Set D is large, so that a few mistakes do not move the score. Code invents each situation with its right
+result, and puts the words together from about 4,070 lines written by hand by an AI model that did not see
+the understanding code. 1,131 conversations are for practice and 3,269 are held back. The hand-written lines
+are split in the same way, so practice does not show the words of the held-back part.
+[How it was made, and its limits](sets/README.md#set-d-4400-customers-put-together-by-code).
+
+Do not read `evals/set_d/words/` while you improve the bot. It holds the lines of both parts.
 
 ## Practice rounds
 
