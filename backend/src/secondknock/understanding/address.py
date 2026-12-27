@@ -154,6 +154,24 @@ _MEETING_POINTS = _folded(
 _NAMES_AFTER_NAI = _folded("basti sarak sadak bazaar bazar abadi mandi delhi colony gali")
 _NAMES_AFTER_KR = _folded("puram market circle nagar")
 _BANKS = _folded("yes dena")
+# "Bata showroom" is a shoe shop, and "bas depot" is a bus depot. Before any other word "bata"
+# is "tell" and "bas" is "enough", as in "bas mandir ke paas".
+_NAMES_OF_TWO_WORDS = (
+    (
+        _folded("bata"),
+        _folded(
+            """showroom store stores shop shops outlet factory footwear shoe shoes dukaan dukan
+            dukkaan kadai शोरूम स्टोर शॉप दुकान आउटलेट ஷோரூம் ஸ்டோர் ஸ்டோர்ஸ் கடை"""
+        ),
+    ),
+    (
+        _folded("bas बस"),
+        _folded(
+            """depot dipo depo stand stend adda adde addey terminal terminus
+            डिपो डेपो स्टैंड स्टैण्ड स्टेंड स्टैन्ड अड्डा अड्डे टर्मिनल"""
+        ),
+    ),
+)
 _LONGEST_NAME = 4
 _PERIODS = _folded("week month year hafte mahine")
 _NUMBERS_IN_NAMES = (("24", "hours"), ("24", "hrs"), ("24", "hour"), ("7", "eleven"))
@@ -385,6 +403,8 @@ def _is_place_word(words: list[_Word], i: int) -> bool:
     if following in _NAMED_ALONE and word.meaning in _TIMES:
         return True
     if following == "bank" and word.key in _BANKS:
+        return True
+    if any(word.key in first and following in second for first, second in _NAMES_OF_TWO_WORDS):
         return True
     if word.key == "kr" and following in _NAMES_AFTER_KR:
         return True

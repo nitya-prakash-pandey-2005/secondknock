@@ -115,3 +115,40 @@ def test_a_house_number_may_stand_right_behind_the_talk(said: str, line1: str) -
 def test_the_street_beside_the_landmark_is_no_second_street() -> None:
     draft = parse_address("Ghar 9, Azad Nagar, 110033, masjid ke paas wali gali", expecting=True)
     assert draft == AddressDraft("Ghar 9, Azad Nagar", "masjid", "110033")
+
+
+@pytest.mark.parametrize(
+    ("said", "landmark"),
+    [
+        ("Bata showroom pakkathula", "Bata showroom"),
+        ("near Bata showroom", "Bata showroom"),
+        ("opposite bata store", "bata store"),
+        ("bata shop ke saamne", "bata shop"),
+        ("बस डिपो के पीछे", "बस डिपो"),
+        ("बस अड्डे के पास", "बस अड्डे"),
+        ("bas stand ke paas", "bas stand"),
+    ],
+)
+def test_a_small_word_may_be_half_of_the_name(said: str, landmark: str) -> None:
+    draft = parse_address(f"9/3, Azad Nagar, {said}, 110033", expecting=True)
+    assert draft == AddressDraft("9/3, Azad Nagar", landmark, "110033")
+
+
+@pytest.mark.parametrize(
+    ("said", "landmark"),
+    [
+        ("bas, masjid ke paas", "masjid"),
+        ("bas masjid ke paas", "masjid"),
+        ("बस मस्जिद के पास", "मस्जिद"),
+        ("bata masjid ke paas", "masjid"),
+        ("bas shop ke paas", "shop"),
+    ],
+)
+def test_a_small_word_before_the_landmark_is_still_dropped(said: str, landmark: str) -> None:
+    draft = parse_address(f"9/3, Azad Nagar, {said}, 110033", expecting=True)
+    assert draft == AddressDraft("9/3, Azad Nagar", landmark, "110033")
+
+
+@pytest.mark.parametrize("said", ["bas, 9/3, Azad Nagar, 110033", "bas 9/3, Azad Nagar 110033"])
+def test_enough_before_the_address_is_no_part_of_it(said: str) -> None:
+    assert parse_address(said, expecting=True) == AddressDraft("9/3, Azad Nagar", None, "110033")
