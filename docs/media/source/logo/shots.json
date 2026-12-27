@@ -1,0 +1,133 @@
+{
+  "base": {
+    "size": [1600, 900],
+    "spp": 2600,
+    "seconds": 200,
+    "az": -20,
+    "el": 52,
+    "dist": 226,
+    "fov": 22,
+    "blur": 1.1,
+    "exposure": 1.5,
+    "target": [0, 0, 4],
+    "floorRough": 0.42,
+    "bevel": 0.6,
+    "segments": 6,
+    "glow": 0.12,
+    "frame": {
+      "color": "#f6f9f5",
+      "look": [0.5, 0, 0.22, 1]
+    },
+    "parcelLook": {
+      "color": "#ffb224",
+      "look": [0.4, 0, 0.13, 1]
+    },
+    "floor": "#00412b",
+    "sky": "#14281d",
+    "skyPower": 1.6,
+    "lights": [
+      {
+        "at": [-95, 105, 130],
+        "w": 120,
+        "h": 90,
+        "power": 9.5
+      },
+      {
+        "at": [150, 30, 45],
+        "w": 40,
+        "h": 90,
+        "power": 6,
+        "color": "#fff4e2"
+      },
+      {
+        "at": [-20, -170, 120],
+        "w": 160,
+        "h": 60,
+        "power": 1.8
+      }
+    ]
+  },
+  "logo-3d": {},
+  "logo-3d-square": {
+    "size": [1024, 1024],
+    "az": -16,
+    "el": 62,
+    "dist": 212,
+    "fov": 24,
+    "target": [0, -1.5, 4]
+  },
+  "icon": {
+    "size": [1024, 1024],
+    "az": -14,
+    "el": 66,
+    "dist": 205,
+    "fov": 29,
+    "blur": 0.6,
+    "target": [0, -1.5, 4],
+    "spp": 1800
+  },
+  "white": {
+    "size": [1024, 1024],
+    "az": -16,
+    "el": 60,
+    "dist": 205,
+    "fov": 20.5,
+    "bare": true,
+    "blur": 0,
+    "sky": "#8fa79a",
+    "skyPower": 0.9,
+    "exposure": 1.25,
+    "target": [0, -1, 5],
+    "spp": 1500
+  },
+  "green": {
+    "size": [1024, 1024],
+    "az": -16,
+    "el": 60,
+    "dist": 205,
+    "fov": 20.5,
+    "bare": true,
+    "blur": 0,
+    "sky": "#9fbcad",
+    "skyPower": 0.85,
+    "exposure": 1.12,
+    "target": [0, -1, 5],
+    "spp": 1500,
+    "frame": {
+      "color": "#006b42",
+      "look": [0.35, 0, 0.16, 1]
+    }
+  },
+  "upright-white": {
+    "size": [640, 640],
+    "az": 0,
+    "el": 66,
+    "dist": 205,
+    "fov": 20.5,
+    "bare": true,
+    "blur": 0,
+    "sky": "#8fa79a",
+    "skyPower": 0.9,
+    "exposure": 1.25,
+    "target": [0, -1, 5],
+    "spp": 1500
+  },
+  "upright-green": {
+    "size": [640, 640],
+    "az": 0,
+    "el": 66,
+    "dist": 205,
+    "fov": 20.5,
+    "bare": true,
+    "blur": 0,
+    "sky": "#9fbcad",
+    "skyPower": 0.85,
+    "exposure": 1.12,
+    "target": [0, -1, 5],
+    "spp": 1500,
+    "frame": {
+      "color": "#006b42",
+      "look": [0.35, 0, 0.16, 1]
+    }
+  }
+}

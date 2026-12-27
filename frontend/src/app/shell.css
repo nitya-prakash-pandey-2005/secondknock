@@ -9,6 +9,13 @@
   letter-spacing: -0.02em;
   text-decoration: none;
 }
+.brand svg {
+  flex: none;
+  fill: var(--mark);
+}
+.brand path:last-child {
+  fill: var(--mark-parcel);
+}
 .stack {
   display: grid;
   gap: 14px;
@@ -42,10 +49,10 @@
   outline-color: var(--on-frame);
 }
 .rail .brand {
+  --mark: var(--on-frame);
   flex: none;
   padding: 5px;
   border-radius: var(--r);
-  background: var(--code-paper);
 }
 .rail .brand span {
   position: absolute;

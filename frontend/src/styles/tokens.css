@@ -6,11 +6,13 @@
 :root {
   color-scheme: light;
 
-  /* Brand: the green door and the marigold knock. */
+  /* Brand: two green door frames and the marigold parcel between them. */
   --accent: #00673f;
   --accent-strong: #005231;
   --accent-soft: #e5f2e9;
   --ink: #00160a;
+  --mark: var(--accent);
+  --mark-parcel: #ffb224;
 
   /* Surfaces */
   --bg: #f2f8f4;
@@ -180,6 +182,7 @@
   --accent: #7ebb97;
   --accent-strong: #a2cbb2;
   --accent-soft: #00301b;
+  --mark: var(--text);
 
   --bg: #07130c;
   --surface: #101f16;
