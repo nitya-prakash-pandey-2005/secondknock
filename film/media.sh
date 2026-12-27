@@ -21,9 +21,9 @@ clip() { # out, pictures a second, then from-to pairs. WebP, because a GIF shows
   ls -la "$out"
 }
 clip "$media/hero.webp" 12 \
-  "$(at door 0 1.2)" "$(at door k4 0.7)"  "$(at door slip -0.3)" "$(at door stamp 1.0)" \
-  "$(at second title -0.2)" "$(at second title 0.9)"  "$(at chat me -0.2)" "$(at chat me 1.3)" \
-  "$(at chat card -0.4)" "$(at chat card 1.3)"  "$(at chat yes 0.3)" "$(at chat ok 1.4)" \
-  "$(at home open -0.4)" "$(at home take 1.9)"
-clip "$media/one-booking.webp" 12 "$(at one 0 0.4)" "$(at one end -0.4)"
-"$FFMPEG" -v error -y -ss "$(at door stamp 1.4)" -i "$film" -frames:v 1 -q:v 2 build/thumbnail.jpg
+  "$(at corridor k3 -0.6)" "$(at corridor k4 0.9)"  "$(at corridor dark -0.5)" "$(at corridor dark 0.7)" \
+  "$(at city title -0.3)" "$(at city title 1.5)"  "$(at phone w1 -0.3)" "$(at phone w3 0.7)" \
+  "$(at phone ok -0.3)" "$(at phone ok 1.3)"  "$(at machine two -0.3)" "$(at machine two 1.0)" \
+  "$(at machine ok 0.2)" "$(at machine ok 1.5)"  "$(at morning open -0.2)" "$(at morning take 0.9)"
+clip "$media/one-booking.webp" 12 "$(at machine key -0.4)" "$(at machine two 0.9)"  "$(at machine again -0.3)" "$(at machine ok 1.9)"
+"$FFMPEG" -v error -y -ss "$(at corridor k1 1.6)" -i "$film" -frames:v 1 -q:v 2 build/thumbnail.jpg

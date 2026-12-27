@@ -379,117 +379,110 @@ def effects(scenes: list[dict], seconds: float) -> Track:
         for n in range(1, 7):
             if (k := f"k{n}") in c:
                 out.add(c[k], knock(), 0.8 if n % 2 else 1.0, 0.12)
-        # The camera leaves for the next place on the table.
+        # The cut to the next place.
         if name != "end":
             out.add(end - 0.3, whoosh(0.55, 3200), 0.16)
-        if name == "door":
+        if name in ("corridor", "morning"):
             out.add(at, noise(scene["length"], 60, 420), 0.012)
-            out.add(c["slip"], paper(), 0.7)
-            out.add(c["stamp"], stamp(), 0.85)
-            out.add(c["stamp"], impact(), 0.4)
-            out.add(c["ask"], paper(), 0.6)
-            out.add(c["ask"], bell(74, 2.4), 0.06)
-        if name == "oldway":
-            out.add(at + 0.35, paper(1.4), 0.7)
-            out.add(c["row"], pen(0.6), 0.16)
-            for n in range(2):
-                out.add(c["ring1"] + n * 1.25, ring(), 0.035)
-            for k in ("s1", "s2", "s3"):
-                out.add(c[k], paper(), 0.6)
-                out.add(c[k] + 0.16, stamp(), 0.62)
-        if name == "hundred":
-            for n in range(20):
-                out.add(c["wave"] + n * 0.05, tick(), 0.18, (n % 5 - 2) / 5)
+        if name == "corridor":
+            out.add(c["light"], switch(), 0.3)
+            out.add(c["dark"], switch(), 0.7)
+            out.add(c["dark"], impact(2.4), 0.35)
+            out.add(c["away"], noise(end - c["away"], 60, 380) * fade_in(end - c["away"]), 0.09)
+        if name == "warehouse":
+            out.add(at, noise(scene["length"], 45, 260), 0.05)
+            for n in range(int(scene["length"] / 0.6)):
+                out.add(at + n * 0.6, drum(60, 110, 18, 0.4), 0.09, (n % 3 - 1) / 2)
+            for k in ("b1", "b2", "b3", "b4"):
+                out.add(c[k], impact(1.8), 0.5)
+                out.add(c[k], stamp(), 0.3)
+        if name == "city":
+            out.add(at, noise(scene["length"], 80, 700), 0.014)
+            out.add(c["window"], bell(86, 2.6), 0.08)
+            out.add(c["title"], impact(3.0), 0.85)
+            out.add(c["arc"], whoosh(1.6, 4200), 0.16)
+            for n, note in enumerate((74, 78, 81, 86)):
+                out.add(c["arc"] + 0.9 + n * 0.1, bell(note, 2.2), 0.05, (n - 1.5) / 3)
+        if name == "phone":
             for n in range(12):
-                out.add(c["lit"] + n * 0.07, pop(420 + 30 * n), 0.05, (n % 5 - 2) / 5)
-            out.add(c["lit"], impact(1.6), 0.35)
-            out.add(c["back"], noise(end - c["back"], 90, 700) * fade_in(end - c["back"]), 0.09)
-        if name == "second":
-            out.add(c["title"], impact(), 0.8)
-            out.add(c["title"], paper(1.3), 0.6)
-            out.add(c["phone"], noise(0.5, 200, 1600) * np.exp(-7 * clock(0.5)), 0.12)
-            for n in range(2):
-                out.add(c["note"] + n * 0.24, buzz(), 0.1)
-            out.add(c["note"], bell(86), 0.09)
-        if name == "chat":
-            for n in range(12):
-                out.add(c["me"] + n * 0.11, tick(), 0.25, 0.1 * (n % 3 - 1))
-            out.add(c["me"] + 1.4, pop(720), 0.2)
+                out.add(c["me"] + n * 0.1, tick(), 0.25, 0.1 * (n % 3 - 1))
+            out.add(c["me"] + 1.2, pop(720), 0.2)
+            for n, k in enumerate(("w1", "w2", "w3")):
+                out.add(c[k], whoosh(0.4), 0.12, (n - 1) / 2)
+                out.add(c[k] + 0.12, bell((74, 78, 81)[n], 1.6), 0.07, (n - 1) / 2)
             out.add(c["echo"], pop(520), 0.2)
-            out.add(c["card"], paper(), 0.6)
-            for n in range(4):
-                out.add(c["yes"] + n * 0.11, tick(), 0.25)
-            out.add(c["yes"] + 0.5, pop(760), 0.2)
-            out.add(c["ok"], stamp(), 0.75)
-            out.add(c["ok"], bell(86), 0.09)
+            out.add(c["yes"], pop(760), 0.2)
+            out.add(c["ok"], stamp(), 0.7)
+            out.add(c["ok"], bell(86), 0.1)
         if name == "langs":
             for n, k in enumerate(("p1", "p2", "p3", "p4")):
-                out.add(c[k], paper(), 0.55, (n - 1.5) / 3)
-                out.add(c[k], bell((74, 78, 81, 86)[n], 1.6), 0.05, (n - 1.5) / 3)
-        if name == "one":
-            for k in ("send", "again"):
-                out.add(c[k], whoosh(0.7), 0.13)
-            out.add(c["book"], pen(0.5), 0.14)
-            out.add(c["lost"], noise(0.6, 900, 7000) * np.exp(-5 * clock(0.6)), 0.12, -0.3)
-            out.add(c["twice"], stamp(), 0.7)
-            out.add(c["proof"], stamp(), 0.6)
-            out.add(c["proof"], bell(86), 0.09)
+                out.add(c[k], whoosh(0.4), 0.13, (n - 1.5) / 2)
+                out.add(c[k] + 0.1, bell((74, 78, 81, 86)[n], 1.6), 0.06, (n - 1.5) / 3)
+        if name == "machine":
+            out.add(at, noise(scene["length"], 50, 300), 0.03)
+            out.add(c["key"], bell(81, 1.6), 0.08)
+            out.add(c["key"], stamp(), 0.35)
+            for k in ("go", "again"):
+                out.add(c[k], whoosh(1.0, 6500), 0.2)
+            for k in ("book", "same"):
+                out.add(c[k], stamp(), 0.7)
+                out.add(c[k], switch(), 0.4)
+            out.add(c["back"], whoosh(0.9), 0.13)
+            out.add(c["lost"], noise(0.9, 900, 8000) * np.exp(-4 * clock(0.9)), 0.17, -0.2)
+            out.add(c["lost"], impact(1.8), 0.45)
+            out.add(c["red"], impact(1.4), 0.4)
+            out.add(c["two"], stamp(), 0.8)
+            out.add(c["two"], ring()[: RATE // 3], 0.03)
+            out.add(c["scan"], noise(1.6, 500, 3000) * np.sin(np.pi * clock(1.6) / 1.6), 0.06)
+            out.add(c["ok"], impact(2.2), 0.5)
+            for n, note in enumerate((78, 81, 86)):
+                out.add(c["ok"] + n * 0.09, bell(note, 2.2), 0.07, (n - 1) / 3)
+        if name == "crash":
+            out.add(at, noise(c["cut"] - at, 90, 500), 0.05)
+            out.add(c["cut"], switch(), 0.9)
+            out.add(c["cut"], impact(3.0), 0.8)
+            for n in range(8):
+                out.add(c["wake"] + n * 0.14, switch(), 0.4, (n % 3 - 1) / 2)
+            out.add(c["wake"], noise(2.0, 60, 500) * fade_in(2.0), 0.08)
+            out.add(c["ok"], stamp(), 0.7)
+            out.add(c["ok"], bell(86), 0.1)
         if name == "call":
             for n in range(3):
-                out.add(c["ring"] + n * 0.3, buzz(), 0.09)
+                out.add(c["ring"] + n * 0.3, buzz(), 0.07)
             out.add(c["ring"], ring(), 0.03)
             out.add(c["up"], pop(400), 0.15)
             out.add(c["down"], pop(300), 0.15)
             out.add(c["up"], noise(c["down"] - c["up"], 1800, 5200), 0.004)
-        if name == "pincode":
-            out.add(at + 0.35, paper(1.3), 0.6)
-            out.add(c["bad"], stamp(), 0.75)
-            for n in range(6):
-                out.add(c["flap"] + n * 0.13, paper(0.5), 0.3, (n - 2.5) / 4)
-            out.add(c["ok"], stamp(), 0.6)
-            out.add(c["ok"], bell(86), 0.09)
         if name == "rules":
             for k in ("refund", "stop", "mask"):
-                out.add(c[k], paper(1.2), 0.65)
-                out.add(c[k], impact(1.2), 0.45)
-            out.add(c["no"], stamp(), 0.7)
-            out.add(c["stop"] + 0.5, stamp(), 0.7)
-            out.add(c["tape"], noise(0.35, 1200, 9000) * fade_in(0.35), 0.16)
-            out.add(c["tape"] + 0.34, stamp(), 0.45)
+                out.add(c[k], impact(1.6), 0.6)
+                out.add(c[k], whoosh(0.4), 0.14)
+            out.add(c["no"], stamp(), 0.9)
+            out.add(c["tape"], noise(0.45, 1200, 9000) * fade_in(0.45), 0.14)
+            out.add(c["tape"] + 0.44, stamp(), 0.5)
         if name == "desk":
-            out.add(c["in"], noise(0.6, 200, 1600) * np.exp(-6 * clock(0.6)), 0.12)
+            out.add(at, noise(scene["length"], 60, 320), 0.02)
             out.add(c["take"], pop(560), 0.2)
-            for k in ("agreed", "shows"):
-                out.add(c[k], pen(0.55), 0.15)
-            out.add(c["shows"] + 0.5, bell(86), 0.08)
+            out.add(c["take"], bell(81), 0.07)
+            for k in ("r1", "r2"):
+                out.add(c[k], paper(1.2), 0.55)
+            out.add(c["r2"] + 0.5, bell(86), 0.08)
         if name == "numbers":
             for k in ("a", "b", "c"):
-                out.add(c[k], paper(1.2), 0.6)
-                out.add(c[k], impact(1.4), 0.45)
-            for n in range(24):
-                out.add(c["a"] + n * 0.05, tick(), 0.12, (n % 5 - 2) / 5)
-                out.add(c["b"] + n * 0.05, tick(), 0.12, (n % 5 - 2) / 5)
-            out.add(c["both"], paper(), 0.5)
-            out.add(c["zero"], stamp(), 0.85)
-        if name == "crash":
-            for n in range(9):
-                here = c["cut"] + n * (c["cutEnd"] - c["cut"]) / 9
-                out.add(here, switch(), 0.5, (n % 3 - 1) / 2)
-                out.add(
-                    here, noise(0.3, 90, 3000) * np.exp(-16 * clock(0.3)), 0.16, (n % 3 - 1) / 2
-                )
-                out.add(here + 0.17, switch(), 0.3, (n % 3 - 1) / 2)
-            out.add(c["ok"], stamp(), 0.8)
-            out.add(c["ok"], impact(1.6), 0.5)
-            out.add(c["ok"], bell(86), 0.09)
-        if name == "home":
-            out.add(c["open"], noise(1.1, 300, 1400) * np.sin(np.pi * clock(1.1) / 1.1) ** 2, 0.03)
+                out.add(c[k], impact(2.0), 0.6)
+                out.add(c[k], whoosh(0.5), 0.14)
+            for n in range(30):
+                out.add(c["a"] + n * 0.04, tick(), 0.12, (n % 5 - 2) / 5)
+                out.add(c["b"] + n * 0.04, tick(), 0.12, (n % 5 - 2) / 5)
+            out.add(c["miss"], pop(330), 0.16)
+            out.add(c["zero"], stamp(), 0.9)
+            out.add(c["zero"], impact(2.6), 0.6)
+        if name == "morning":
+            out.add(c["open"], noise(1.4, 300, 1400) * np.sin(np.pi * clock(1.4) / 1.4) ** 2, 0.04)
             for n, note in enumerate((74, 78, 81, 86, 90)):
-                out.add(c["open"] + 0.35 + n * 0.09, bell(note, 2.4), 0.05, (n - 2) / 4)
+                out.add(c["open"] + 0.4 + n * 0.1, bell(note, 2.6), 0.05, (n - 2) / 4)
         if name == "end":
-            out.add(c["k2"], impact(3.0), 0.55)
-            for k in ("line", "url"):
-                out.add(c[k], paper(), 0.5)
+            out.add(c["k2"], impact(3.0), 0.6)
             for n, note in enumerate((62, 66, 69, 74, 78)):
                 out.add(end - 3.0 + n * 0.03, pluck(note, 3.4, 0.7), 0.13, (n - 2) / 5)
             out.add(end - 0.72, knock(), 0.8)

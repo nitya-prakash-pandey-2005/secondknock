@@ -2,7 +2,8 @@
 # The whole film: sound, then the pictures in parts, then one file.
 #   bash film/make.sh              makes film/build/secondknock-film.mp4
 #   WORKERS=2 bash film/make.sh    two browsers side by side, about 1 GB of memory each
-#   PASSES=4 bash film/make.sh     a quick look: every picture is the mean of 4 passes, not of 16
+#   PASSES=4 bash film/make.sh     a quick look: every picture is the mean of 4 passes, not of 10
+#   MINUTES=5 bash film/make.sh   stops after that time; the next run goes on, so other work gets its turn
 # A part that is ready stays, so a stopped run goes on where it was. A change of the script, the
 # pictures or the voice makes all parts again.
 # Needs Python with numpy and imageio-ffmpeg, Node 22 or newer, and Chrome.
@@ -11,8 +12,8 @@ cd "$(dirname "$0")"
 export FFMPEG="${FFMPEG:-$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')}"
 mkdir -p build
 python sound.py
-export PASSES="${PASSES:-16}" SCALE="${SCALE:-1}"
-version=$({ cat build/timing.js film.html film.css film.js table.js render.mjs shots/desk.jpg shots/*/frames.json; echo "$PASSES $SCALE"; } | sha1sum | cut -c1-10)
+export PASSES="${PASSES:-10}" SCALE="${SCALE:-1}"
+version=$({ cat build/timing.js film.html film.css film.js places.js world.js fonts/hanken-grotesk-800.json render.mjs shots/desk.jpg shots/*/frames.json; echo "$PASSES $SCALE"; } | sha1sum | cut -c1-10)
 parts="build/parts-$version"
 mkdir -p "$parts"
 frames=$(node -e 'globalThis.window={};require("vm").runInThisContext(require("fs").readFileSync("build/timing.js","utf8"));console.log(Math.round(window.TIMING.length*24))')
@@ -21,6 +22,7 @@ for ((from = 0; from < frames; from += size)); do
   to=$((from + size < frames ? from + size : frames))
   part=$(printf '%s/%05d' "$parts" "$from")
   [ -f "$part.mp4" ] && continue
+  ((SECONDS < ${MINUTES:-600} * 60)) || { echo "Time is up at picture $from of $frames. Run it again to go on."; wait; exit 0; }
   while (($(jobs -rp | wc -l) >= ${WORKERS:-1})); do wait -n; done
   { node render.mjs part "$from" "$to" "$part.tmp.mp4" && mv "$part.tmp.mp4" "$part.mp4"; } &
 done

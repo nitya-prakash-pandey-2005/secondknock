@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const FPS = 24;
 const [mode, ...rest] = process.argv.slice(2);
-const page = `${pathToFileURL(join(fileURLToPath(new URL(".", import.meta.url)), "film.html")).href}?passes=${process.env.PASSES ?? 14}&scale=${process.env.SCALE ?? 1}`;
+const page = `${pathToFileURL(join(fileURLToPath(new URL(".", import.meta.url)), "film.html")).href}?passes=${process.env.PASSES ?? 10}&scale=${process.env.SCALE ?? 1}`;
 const chrome = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const profile = mkdtempSync(join(tmpdir(), "film-"));
 const browser = spawn(chrome, ["--headless=new", "--hide-scrollbars", "--no-first-run", "--disable-extensions", "--force-color-profile=srgb", "--allow-file-access-from-files", "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist",
