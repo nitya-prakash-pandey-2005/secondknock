@@ -1,6 +1,6 @@
 # Privacy drill
 
-Commit 1ea12b858ee16522660182b58570918ab9ad4c7f, Set A and Set B.
+Commit f72fb543961228fe9b9d1638ed7342b554a9350f, Set A and Set B.
 A stand-in on this computer received the requests. No real LLM was asked, and nothing
 here says how well one understands.
 

@@ -5,7 +5,7 @@
 
 <p align="center"><b>A failed delivery gets one message. The customer answers in their own words.<br>One yes becomes one booking, and the courier's own record proves it.</b></p>
 
-<p align="center"><img src="docs/media/hero.webp" width="860" alt="A courier knocks and nobody is home. Four minutes later a message arrives. The customer answers in Hinglish, and the new delivery is booked."></p>
+<p align="center"><img src="docs/media/hero.webp" width="860" alt="A parcel at a door, and nobody is home. A message arrives. The customer answers &quot;kal subah bhej do&quot;, the new day is read back, and after a yes it is booked. Then the door opens."></p>
 
 <p align="center">
   <a href="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml"><img alt="Tests on GitHub" src="https://github.com/nitya-prakash-pandey-2005/secondknock/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -106,7 +106,7 @@ This table cannot go out of date: [a test](backend/tests/repo/test_readme_answer
 
 Understanding "kal subah bhej do" is the easy half. The hard half comes after the yes, when the courier does the work and its answer gets lost. A simple retry books a second visit: on the client's sandbox, the same booking sent twice was recorded twice. So each decision gets one key, a random number that goes with every try. The courier sees the same key and does the work only once.
 
-<p align="center"><img src="docs/media/one-booking.webp" width="860" alt="Left: the answer got lost, a simple retry books twice. Right: the retry repeats the same key, the courier's record is read back, and there is one booking with proof."></p>
+<p align="center"><img src="docs/media/one-booking.webp" width="860" alt="One yes is sent to the courier. The courier's answer gets lost, so the same request goes again with the same key. The courier's record still shows one booking, and only then is it confirmed."></p>
 
 | The customer said yes once, and then | A simple client | SecondKnock | Proof |
 |---|---|---|---|
@@ -154,13 +154,13 @@ Then open http://localhost:8080. It is the whole product, with the same logins. 
 
 <h2 align="center" id="how-well-does-it-work">How well does it work?</h2>
 
-Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `1ea12b8`. Sets A and B were played 4 times with the same result, Set C once:
+Measured on whole conversations against a simulated courier, by reading what the courier has recorded afterwards. Rules only, without an LLM, commit `f72fb54`, the version that is live. Sets A and B were played 4 times with the same result, Set C once:
 
 | Set | Right from start to end | Double bookings | Bookings without a yes |
 |---|---|---|---|
 | Set A: the client's conversations | 279 of 279 (100%) | 0 of 896 writes | 0 |
 | Set B: 300 hard ones, locked before the rules were tuned | 216 of 296 (73.0%) | 0 of 932 writes | 0 |
-| Set C: 1,655 customers written by AI models of four other makers, held back | 1,472 of 1,655 (88.9%) | 0 of 1,466 writes | 1 |
+| Set C: 1,655 customers written by AI models of four other makers, held back | 1,471 of 1,655 (88.9%) | 0 of 1,465 writes | 1 |
 
 <sub>The writes are counted over all runs. In 21 conversations of Set A and 4 of Set B the customer never answers, so there is nothing to score.</sub>
 
@@ -190,7 +190,7 @@ Set B was 138 of 296 (46.6%) on 24 December. Then we practised on other invented
 | Send personal data to an LLM | A message that may hold an address is never sent to one. The rest is masked, and a second check blocks what still looks personal | 0 in 589 requests, with names and phone numbers mixed in on purpose |
 | Rewrite history | The database refuses it, even to our own app | [test](backend/tests/integration/test_database_roles.py) |
 
-The counts are from Sets A and B, each played four times. **Set C is not all zeros:** one of its 1,449 bookings and changes had no clear yes, and 1 of the 18 who asked for silence still got one more message. That is why we made it, and [the evaluation notes](backend/evals/README.md#what-we-did-about-it-and-two-more-looks) say what we did about it. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
+The counts are from Sets A and B, each played four times. **Set C is not all zeros:** one of its 1,448 bookings and changes had no clear yes, and 1 of the 18 who asked for silence still got one more message. That is why we made it, and [the evaluation notes](backend/evals/README.md#what-we-did-about-it-and-two-more-looks) say what we did about it. The 589 requests are from a test of their own, in which a stand-in receives what an LLM would get. [SECURITY.md](SECURITY.md) lists 22 threats, each with what stops it and the test for it, and also what is not done yet. Every pull request and every push to `main` is scanned for secrets, for known holes in packages, and for risky code.
 
 <h2 align="center" id="how-it-works">How it works</h2>
 
@@ -231,7 +231,7 @@ You need Docker. Clone the repository and run the commands from its folder. The 
 | All backend tests, with a Postgres of their own | `docker compose -f compose.dev.yaml run --rm dev uv run pytest -q` |
 | All website checks: lint, types, unit tests, build, browser tests | `docker compose -f compose.dev.yaml run --rm web sh -c "npm ci && npm run check"` |
 | 216 of 296, and the zeros beside it | `docker compose -f compose.dev.yaml run --rm dev uv run python -m evals.run` |
-| 1,472 of 1,655 on Set C | The same, with `--sets c --runs 1` |
+| 1,471 of 1,655 on Set C | The same, with `--sets c --runs 1` |
 | No personal data in what an LLM would receive | The same, with `--drill` |
 | The same results while the courier fails | The same, with `--faults` |
 

@@ -158,7 +158,8 @@ less new. So every run is written down here. Its counts did show us twice where 
 | 26 Dec | 95c9ff5 | `compare`, `run --faults`, `run --drill` | Before the release with the warm tone, Telegram's order of messages and a wider list of ways to say yes: 216 of 296, with and without courier failures, all gates 0, no personal data in 589 requests |
 | 26 Dec | ebb3bc6 | `compare`, `run --faults`, `run --drill` | After the rule for a yes with a STOP beside it, see below: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. A first try ended for lack of memory before it showed a number |
 | 26 Dec | d1e5c61 | `compare` | Stopped by hand in its first minute, before it showed a number: the STOP rules were changed once more, see Set C |
-| 26 Dec | 1ea12b8 | `compare`, `run --faults`, `run --drill` | After the new rules for STOP and for a yes beside a complaint, see Set C: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. All reports in `reports/` are from this run |
+| 26 Dec | 1ea12b8 | `compare`, `run --faults`, `run --drill` | After the new rules for STOP and for a yes beside a complaint, see Set C: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. |
+| 27 Dec | f72fb54 | `compare`, `run --faults`, `run --drill` | The version that went live on 27 December, after the rules for everyday answers, see below: the same 216 of 296, with the same counts for each group and each kind of mistake, with and without courier failures, all gates 0, no personal data in 589 requests. All reports in `reports/` are from this run |
 
 ### What was learned from it
 
@@ -167,9 +168,9 @@ after STOP. A missed STOP is a legal problem, so the STOP rules were widened on 
 (95c45da). The new phrases were invented for that, and nobody opened the conversations for it. Still,
 the next result on these 2 conversations is not a first look any more.
 
-From 24 to 26 December, for each of the 296 conversations in one run:
+From 24 to 27 December, for each of the 296 conversations in one run:
 
-| | 1e206f1 | 36d6c68 | 305d336 to 08504d0 | 95c9ff5 to 1ea12b8 |
+| | 1e206f1 | 36d6c68 | 305d336 to 08504d0 | 95c9ff5 to f72fb54 |
 |---|---|---|---|---|
 | Right from start to end | 138 | 211 | 213 | 216 |
 | An action is missing, mostly because we asked again | 121 | 49 | 49 | 50 |
@@ -180,8 +181,8 @@ From 24 to 26 December, for each of the 296 conversations in one run:
 So the bot now finishes many more conversations, and no more of them than at first with a wrong
 address line. The practice files were written without opening Set B. The median delay for a
 message was 54 ms on 24 December and 141 ms on 25 December. On 26 December it was about 100 ms in one
-run and 160 ms in the next. Other programs used the laptop at the same time, and we did not measure how
-much of the difference is theirs.
+run and 160 ms in the next, and on 27 December 309 ms, with little free memory. Other programs used the
+laptop at the same time, and we did not measure how much of the difference is theirs.
 
 ## Set C: customers in other words
 
@@ -272,6 +273,12 @@ How to read this:
   back any more.
 - A third look at the same half is not a first look. We saw only counts, but we did decide what to do next
   by them. The number to quote for new customers is the first one, and here all three are nearly the same.
+
+**A fourth look**, on 27 December, at the version that went live that day (`f72fb54`), after the rules for
+everyday answers: 1,471 of 1,655 (88.9%, 95% range 87.3% to 90.3%), 0 of 1,465 written twice, 1 of
+1,448 without a clear yes, 1 of 18 with a message after STOP, no promise. That is one fewer than in the
+third look, in Tamil. The practice half also lost one booking in Tamil: the bot now asks once more there. The
+main README shows this look, because it belongs to the version that is live. `reports/set-c/fourth-look.md`
 
 ## Practice rounds
 
@@ -364,6 +371,34 @@ and one hears the STOP and not the yes. The check answers did not move: 4 of the
 rules still miss, and nobody read them to find out which. 18 are asked again, and 1 is still booked
 without a yes (Tamil, see 25 December). 93 Tamil answers of our own of the kind "yes, but ..." come out
 right, so they do not contain that mistake.
+
+### 26 December, everyday answers (90ca9bc to b7a487d)
+
+All sets were measured, and still nobody had typed the plainest answers. So we wrote about 1,600 of our
+own, such as "hello", "I am not at home", "cash ready hai" and "3-5", gave them to our questions, and
+read 32 whole conversations with the replies.
+
+| The customer writes | What it did | Now |
+|---|---|---|
+| After any question that waits for a yes: "no this is wrong", "no the address is wrong", "no there is a problem" | Did it. The rule for "no problem" let small words stand in between, and people type no comma. We put "no" before 90 sentences: 97 of 1,072 answers were read as a yes, and 10 of them rightly | A no. Only fixed phrases such as "no problem" and "galat nahi hai" (it is not wrong) are friendly |
+| After "The parcel will be returned. Is this correct?": "please cancel the return", "I don't want to return it", "no i want it" | Sent it back. "Cancel" and "I don't want" repeat the wish for a return, and that counts as a yes | Asks for a new day. Every wording that takes a return back is a no |
+| After "Shall I book this?": "hello ji", "Sharma ji ka parcel" | Booked. "Ji" alone is a yes, and it was one after a name or a greeting too | Books nothing. "Ji" counts only as the first word |
+| The same place: "Sharma", "Yash", "Sarita" | Booked. They sound like a yes or a "fine" | Names are names. We tried 450 of them |
+| After online payment is set: "where is the link?" | Offered the same switch once more, and a yes would have written it twice | Repeats what is set, and writes nothing |
+| "Guard ke paas chor do" (leave it with the guard), "baad mein batata hoon" (I will tell you later) | Closed the chat as an insult. "Chor" is also a thief | Understood |
+| After "the cash was not ready": "cash", "cash ready hai", "cash nahi hai" | "Sorry, we did not understand that" | Asks for the day, or offers to pay online |
+| "Hello", "busy", "I am out of station", "call me", "my phone was off" | "Sorry, we did not understand that" | A fitting answer, and the open question again |
+| After "which part of the day?": "3-5", "after office", "whole day" | "Sorry, we did not understand that" | A proposal, or why the hours do not fit |
+| "Can you tell me the time", in English | A reply in Hinglish: our word table names a Hindi word "tell" | A reply in English |
+
+The first five rows are wrong actions, and no set had shown them. Sets with hard sentences do not replace
+a person who types easy ones. The wrong ones are tests now, with others of their
+kind: `test_asides.py`, `test_short_answers.py` and `test_no_and_more.py` in `tests/understanding`.
+
+The practice half of Set C caught a mistake in this very work. Our first version (90ca9bc) answered "wait,
+let me ask my wife" with "take your time" and forgot the offer, so the yes a few minutes later booked
+nothing: 1,559 of 1,639, where 1,572 had been right. The offer now stays open. With all of these rules
+(f72fb54) it is 1,571: one booking in Tamil now gets one question more.
 
 ## The voice call
 
