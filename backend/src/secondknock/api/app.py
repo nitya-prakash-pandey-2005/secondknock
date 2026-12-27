@@ -29,10 +29,12 @@ from secondknock.api import (
     events,
     telegram,
     webhooks,
+    whatsapp,
 )
 from secondknock.api import eval as evaluation
 from secondknock.api.errors import install_errors
 from secondknock.channels.telegram_bot import open_bot
+from secondknock.channels.twilio import make_twilio
 from secondknock.config import Settings
 from secondknock.conversation.engine import open_engine
 from secondknock.db.engine import create_engine, session_factory
@@ -79,6 +81,7 @@ def create_app(settings: Settings) -> FastAPI:
     # The interactive docs would show every route to everyone.
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
+    app.state.twilio = make_twilio(settings)
     app.add_middleware(_RequestLog)
     install_errors(app)
     app.include_router(auth.router)
@@ -93,6 +96,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(calls.router)
     app.include_router(telegram.router)
     app.include_router(webhooks.router)
+    if app.state.twilio:
+        whatsapp.add_whatsapp(app, app.state.twilio)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

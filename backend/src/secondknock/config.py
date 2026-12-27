@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     # From @BotFather. Without it nobody is offered Telegram.
     telegram_bot_token: SecretStr = SecretStr("")
 
+    # Twilio's WhatsApp sandbox. Without all four of them nobody is offered WhatsApp.
+    twilio_account_sid: str = ""
+    twilio_auth_token: SecretStr = SecretStr("")
+    twilio_whatsapp_number: str = ""
+    # The two words after "join" that the sandbox wants to hear first.
+    twilio_join_words: str = ""
+    # The name people open. Twilio signs the address it calls, so we must know our own.
+    site_address: str = ""
+
     # A failed attempt older than this is not messaged by itself. A CSV import still may.
     new_failure_hours: int = Field(default=24, ge=1, le=24 * 7)
     # One reminder after this much silence, and a person after the second.

@@ -13,6 +13,7 @@
                                     after KEEP_CUSTOMER_DATA_DAYS
     telegram     all the time       what customers write there, and what we have to say, if
                                     there is a bot
+    whatsapp     every 4 seconds    one message to a customer there, if there is a Twilio account
     beat         every 10 seconds   the sign of life for Docker
 
 One worker is enough. A second one by mistake only does the same work again: the engine starts
@@ -39,6 +40,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from secondknock.channels.telegram import Telegram
 from secondknock.channels.telegram_bot import Bot, make_bot
+from secondknock.channels.twilio import make_twilio
+from secondknock.channels.whatsapp import SEND_EVERY_SECONDS, Outbox
 from secondknock.config import Settings
 from secondknock.conversation.couriers import Couriers, Times
 from secondknock.conversation.engine import Engine
@@ -92,6 +95,8 @@ class JobName(StrEnum):
     TELEGRAM_IN = "telegram_in"
     TELEGRAM_OUT = "telegram_out"
     OLD_TELEGRAM = "old_telegram"
+    WHATSAPP_OUT = "whatsapp_out"
+    OLD_WHATSAPP = "old_whatsapp"
     BEAT = "beat"
 
 
@@ -104,6 +109,7 @@ class Worker:
         provider: LlmProvider,
         times: Times | None = None,
         bot: Bot | None = None,
+        whatsapp: Outbox | None = None,
     ) -> None:
         self._db = db
         self._texts_kept = timedelta(days=settings.keep_customer_data_days)
@@ -130,6 +136,7 @@ class Worker:
             # Somebody waits for these answers, so its courier calls do not go to the back.
             engine = Engine(db, Couriers(settings, db, http, times), provider)
             self.telegram = Telegram(db, engine, bot)
+        self.whatsapp = whatsapp
         self._pollers: dict[uuid.UUID, Poller] = {}
 
     def jobs(self) -> list[Job]:
@@ -152,6 +159,17 @@ class Worker:
                 Job(
                     JobName.OLD_TELEGRAM, self.telegram.forget_unused_codes, every=3600, longest=60
                 ),
+            ]
+        if self.whatsapp:
+            forget = self.whatsapp.forget_unused_codes
+            jobs += [
+                Job(
+                    JobName.WHATSAPP_OUT,
+                    self.whatsapp.deliver,
+                    every=SEND_EVERY_SECONDS,
+                    longest=60,
+                ),
+                Job(JobName.OLD_WHATSAPP, forget, every=3600, longest=60),
             ]
         return jobs
 
@@ -225,7 +243,10 @@ async def work(settings: Settings, stop: asyncio.Event) -> None:
         # Without the proxy settings of the environment: they could send the text elsewhere.
         async with open_http(settings) as http, httpx.AsyncClient(trust_env=False) as others:
             provider, bot = make_provider(settings, others), make_bot(settings, others)
-            worker = Worker(settings, db, http, provider, bot=bot)
+            twilio, whatsapp = make_twilio(settings), None
+            if twilio:
+                whatsapp = Outbox(db, Couriers(settings, db, http), twilio, others)
+            worker = Worker(settings, db, http, provider, bot=bot, whatsapp=whatsapp)
             await run_jobs(worker.jobs(), stop, grace=GRACE_SECONDS)
     finally:
         await db.dispose()

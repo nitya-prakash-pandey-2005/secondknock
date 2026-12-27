@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from secondknock.api.errors import ApiError
 from secondknock.channels.visitor import NoDemo, Visitors
-from secondknock.channels.webchat import Chat, TelegramState, read_chat
+from secondknock.channels.webchat import Chat, TelegramState, WhatsAppState, read_chat
 from secondknock.contracts import Language, Reason
 from secondknock.conversation.engine import ConversationEnded, Engine
 from secondknock.conversation.store import UnknownConversation
@@ -188,6 +188,9 @@ async def show(request: Request, conversation_id: str) -> Chat:
     chat.can_call = chat.can_call and await request.app.state.voice.may_ring()
     if request.app.state.bot and not chat.ended and chat.telegram is TelegramState.OFF:
         chat.telegram = TelegramState.OFFERED
+    is_free = chat.whatsapp is WhatsAppState.OFF and chat.telegram is not TelegramState.CONNECTED
+    if request.app.state.twilio and not chat.ended and is_free:
+        chat.whatsapp = WhatsAppState.OFFERED
     return chat
 
 
