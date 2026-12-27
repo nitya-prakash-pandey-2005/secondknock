@@ -25,10 +25,20 @@ URL = "https://api.sarvam.ai/text-to-speech"
 
 
 def ask(text: str, language: str, speaker: str, model: str, pace: float) -> bytes:
-    body = {"text": text, "language_code": language, "speaker": speaker, "model": model, "pace": pace,
-            "speech_sample_rate": 48000, "output_audio_codec": "wav"}
-    request = urllib.request.Request(URL, json.dumps(body).encode(), {
-        "api-subscription-key": os.environ["SARVAM_API_KEY"], "Content-Type": "application/json"})
+    body = {
+        "text": text,
+        "language_code": language,
+        "speaker": speaker,
+        "model": model,
+        "pace": pace,
+        "speech_sample_rate": 48000,
+        "output_audio_codec": "wav",
+    }
+    request = urllib.request.Request(
+        URL,
+        json.dumps(body).encode(),
+        {"api-subscription-key": os.environ["SARVAM_API_KEY"], "Content-Type": "application/json"},
+    )
     try:
         # URL is the fixed https address above.
         # nosemgrep
@@ -59,16 +69,25 @@ def main() -> None:
         jobs = [(f"try-{name}", text, "en-IN", name, args.model) for name in args.tries.split(",")]
     else:
         jobs = [
-            (line["id"], line.get("tts", line["say"]), line.get("lang", "en-IN"),
-             args.customer if line.get("who") == "customer" else args.speaker,
-             "bulbul:v3" if line.get("who") == "customer" else args.model)
-            for line in lines if not args.only or line["id"] in args.only.split(",")
+            (
+                line["id"],
+                line.get("tts", line["say"]),
+                line.get("lang", "en-IN"),
+                args.customer if line.get("who") == "customer" else args.speaker,
+                "bulbul:v3" if line.get("who") == "customer" else args.model,
+            )
+            for line in lines
+            if not args.only or line["id"] in args.only.split(",")
         ]
-    marks = {job[0]: hashlib.sha256(repr((job[1:], args.pace)).encode()).hexdigest() for job in jobs}
+    marks = {
+        job[0]: hashlib.sha256(repr((job[1:], args.pace)).encode()).hexdigest() for job in jobs
+    }
     jobs = [job for job in jobs if args.only or done.get(job[0]) != marks[job[0]]]
 
     letters = sum(len(job[1]) for job in jobs)
-    print(f"{len(jobs)} lines, {letters} letters, about Rs {letters * args.rupees / 1000 * 1.18:.2f} with tax")
+    print(
+        f"{len(jobs)} lines, {letters} letters, about Rs {letters * args.rupees / 1000 * 1.18:.2f} with tax"
+    )
     if not args.yes:
         return
     for name, text, language, speaker, model in jobs:

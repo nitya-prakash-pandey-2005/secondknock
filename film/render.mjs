@@ -10,12 +10,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const FPS = 30;
+const FPS = 24;
 const [mode, ...rest] = process.argv.slice(2);
-const page = pathToFileURL(join(fileURLToPath(new URL(".", import.meta.url)), "film.html")).href;
+const page = `${pathToFileURL(join(fileURLToPath(new URL(".", import.meta.url)), "film.html")).href}?passes=${process.env.PASSES ?? 14}&scale=${process.env.SCALE ?? 1}`;
 const chrome = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const profile = mkdtempSync(join(tmpdir(), "film-"));
-const browser = spawn(chrome, ["--headless=new", "--hide-scrollbars", "--no-first-run", "--disable-extensions", "--force-color-profile=srgb",
+const browser = spawn(chrome, ["--headless=new", "--hide-scrollbars", "--no-first-run", "--disable-extensions", "--force-color-profile=srgb", "--allow-file-access-from-files", "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist",
   "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--window-size=1920,1080", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 
 const address = await new Promise((resolve, reject) => {
@@ -53,9 +53,12 @@ await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
 await send("Page.addScriptToEvaluateOnNewDocument", { source: "window.isRendering = true" });
 await send("Page.navigate", { url: page });
-for (let n = 0; n < 100 && !(await run("document.readyState === 'complete' && typeof seek === 'function'")); n++) await new Promise((r) => setTimeout(r, 100));
-// Every font and picture must be there before the first frame.
-await run("Promise.all([...document.fonts].map((f) => f.load())).then(() => Promise.all([...document.images].map((i) => i.decode()))).then(() => true)");
+// The page itself waits for every font and picture before it offers seek().
+for (let n = 0; !(await run("typeof window.seek === 'function'")); n++) {
+  const failed = (await run("window.failed ?? ''")) || (n > 600 && "The film did not start.");
+  if (failed) throw new Error(failed);
+  await new Promise((r) => setTimeout(r, 100));
+}
 const shot = async (seconds, format, quality) => {
   await run(`seek(${seconds}); new Promise((r) => requestAnimationFrame(() => r(true)))`);
   return Buffer.from((await send("Page.captureScreenshot", { format, quality, optimizeForSpeed: true })).data, "base64");

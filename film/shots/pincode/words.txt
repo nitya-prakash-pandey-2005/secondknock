@@ -1,0 +1,44 @@
+Automated assistant
+
+Demo Store se aapka parcel, cash on delivery: Rs 399
+Namaste! Yeh ek automated delivery assistant hai. Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein.
+
+16:05
+
+Customer:
+
+address galat hai
+
+16:06
+
+Automated assistant
+
+Kripya sahi address bhejein: ghar ka number aur gali, paas ka landmark aur 6 digit ka pincode.
+
+16:06
+
+Customer:
+
+Flat 302, Shanti Heights, Andheri East, 400001
+
+16:06
+
+Automated assistant
+
+Pincode 400001 par courier ki delivery nahi hoti. Kripya check karke sahi 6 digit ka pincode bhejein.
+
+16:06
+
+Customer:
+
+400069
+
+16:06
+Sent
+
+Automated assistant
+
+Naya address: Flat 302, Shanti Heights, Andheri East, 400069.
+Kya yeh sahi hai? Kripya Haan likhein.
+
+16:06

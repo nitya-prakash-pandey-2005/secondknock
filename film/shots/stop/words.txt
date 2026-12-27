@@ -1,0 +1,32 @@
+Automated assistant
+
+Demo Store se aapka parcel, cash on delivery: Rs 399
+Namaste! Yeh ek automated delivery assistant hai. Aapse contact nahi ho paya, isliye aapka parcel deliver nahi ho saka. Kaunsa din aur time theek rahega: subah, dopahar ya shaam? Hum agle 3 din mein aa sakte hain, Sunday ko chhodkar. Yeh messages band karne ke liye STOP likhein.
+
+16:06
+
+Customer:
+
+refund milega kya?
+
+16:06
+
+Automated assistant
+
+Maaf kijiye, hum discount ya refund ka vaada nahi kar sakte.
+Parcel kisi aur din deliver karein, ya seller ko wapas bhej dein?
+
+16:06
+
+Customer:
+
+STOP
+
+16:06
+Sent
+
+Automated assistant
+
+Humne yeh messages band kar diye hain. Ab aapko hamari taraf se koi message nahi aayega.
+
+16:06

@@ -1,0 +1,20 @@
+Automated assistant
+
+Your parcel from Demo Store, cash on delivery: Rs 399
+Hello! This is an automated delivery assistant. We could not deliver your parcel because we could not reach you. Which day and time would suit you: morning, afternoon or evening? We can come within the next 3 days, except Sunday. Reply STOP to stop these messages.
+
+16:06
+
+Customer:
+
+tomorrow morning works
+
+16:06
+Sent
+
+Automated assistant
+
+Delivery: Monday, 28 December, morning.
+Is this correct? Please reply Yes.
+
+16:06

@@ -1,17 +1,20 @@
-"""One contact sheet of the test pictures: python film/sheet.py <folder> <out.jpg> [columns]"""
+"""One picture with many: python film/sheet.py <folder of jpg files> <out.jpg> [columns]"""
 
+import subprocess
 import sys
 from pathlib import Path
 
-import cv2
-import numpy as np
+import imageio_ffmpeg
 
-folder, out, columns = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 3
-tiles = []
-for file in sorted(folder.glob("*.jpg")):
-    tile = cv2.resize(cv2.imread(str(file)), (640, 360), interpolation=cv2.INTER_AREA)
-    cv2.putText(tile, file.stem, (8, 350), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 4)
-    cv2.putText(tile, file.stem, (8, 350), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
-    tiles.append(tile)
-tiles += [np.zeros_like(tiles[0])] * (-len(tiles) % columns)
-cv2.imwrite(out, np.vstack([np.hstack(tiles[n : n + columns]) for n in range(0, len(tiles), columns)]), [1, 88])
+folder, out = Path(sys.argv[1]), sys.argv[2]
+columns = int(sys.argv[3]) if len(sys.argv) > 3 else 4
+files = sorted(folder.glob("*.jpg"))
+command = [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y"]
+for file in files:
+    command += ["-i", str(file)]
+scaled = "".join(f"[{n}]scale=640:-1[s{n}];" for n in range(len(files)))
+places = "|".join(f"{n % columns * 640}_{n // columns * 360}" for n in range(len(files)))
+joined = "".join(f"[s{n}]" for n in range(len(files)))
+graph = f"{scaled}{joined}xstack=inputs={len(files)}:layout={places}:fill=black"
+subprocess.run([*command, "-filter_complex", graph, "-frames:v", "1", "-q:v", "3", out], check=True)
+print(len(files), "pictures:", ", ".join(file.stem for file in files))
