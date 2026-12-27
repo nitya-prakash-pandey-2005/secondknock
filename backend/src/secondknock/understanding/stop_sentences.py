@@ -164,7 +164,7 @@ _ENGLISH = _any(
 _WRITING_TO_ME = r"(?:quit|cease|no more) (?:messaging|texting|spamming|contacting|writing)"
 
 _NUMBER = (
-    _any("my|mera|mere|mra|is|en|ennoda|मेरा|मेरे|इस|என்|என்னோட|என்னுடைய")
+    _any("my|mera|mere|mra|is|en|ennoda|indha|intha|இந்த|मेरा|मेरे|इस|என்|என்னோட|என்னுடைய")
     + " (?:"
     + _any("phone|mobile|whatsapp|मोबाइल|फोन|व्हाट्सएप|மொபைல்|போன்")
     + " )?"
@@ -205,7 +205,8 @@ _DELETE_WITH_ENGLISH = (
     + ")"
 )
 _MINE = _any(
-    "my number|my no|my contact|my phone number|my mobile number|my whatsapp number|my name|me"
+    "number|my number|my no|my contact|my phone number|my mobile number|my whatsapp number"
+    "|my name|me"
 )
 _OFF_THE_LIST = r"(?: from (?:list|system|records|database|contacts))?"
 
@@ -227,7 +228,7 @@ _STOPS = re.compile(
             rf"(?: {_LIST})?",
             # "Number delete karo. Bas.": whose number, if not their own. "Number nikalo aur call
             # karo" means "look the number up".
-            rf"(?!\S+ (?:nika|निका))(?:number|nambar|नंबर|नम्बर|நம்பர்|நம்பரை)"
+            rf"(?!\S+ (?:nika|निका))(?:number|nambar|नंबर|नम्बर|நம்பர்|நம்பரை|நம்பர)(?: {_LIST})?"
             rf" (?:{_DELETE}|{_DELETE_WITH_ENGLISH})(?: {_any('mera|mere|मेरा|मेरे')})?",
             # "Take me off the list". The "me" is one of the small words.
             rf"(?:{_THIS_LIST} )?{_LIST} (?:{_DELETE}|{_DELETE_WITH_ENGLISH})(?: {_MY_NAME})?",

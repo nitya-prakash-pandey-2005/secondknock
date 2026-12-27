@@ -116,6 +116,10 @@ _WRITE_US = (
     + _any("karne|krne|bhejne|करने|भेजने")
 )
 _OTHER_WAYS = _one_of(
+    # "Dont bother texting me", "do not disturb me with texts"
+    rf"(?:dont|never) (?:bother|keep|start|try|continue) {_WRITING}(?: {_ME})?",
+    r"(?:dont|never) (?:bother|disturb|trouble|irritate|annoy|harass|spam) (?:me |us )?"
+    rf"(?:with|by) (?:{_GET_THEM} )?{_MESSAGES}",
     # "Do not send me anything on whatsapp", "let this be the last message"
     r"(?:dont|never) send (?:me|us) anything (?:else )?"
     r"(?:again|anymore|here|(?:on|to|over) (?:whatsapp|this number|my number|my phone))",
@@ -178,7 +182,8 @@ _STOP_IT = (
     )
 )
 _THIS = _any(
-    "ye|yeh|sab|ab|abhi|please|pls|plz|yaar|bhai|sir|na|turant|ये|यह|सब|अब|अभी|प्लीज|यार|भाई|सर"
+    """ye|yeh|sab|ab|abhi|please|pls|plz|yaar|bhai|sir|na|turant|inhe|inko|isko|isse
+    ये|यह|सब|अब|अभी|प्लीज|यार|भाई|सर|इन्हें|इनको|इसको|इसे"""
 )
 _SO_STOP_IT = _one_of(
     rf"{_any('message|messages|msg|msgs|sms|मैसेज|मेसेज|संदेश')} (?:\S+ ){{0,3}}?{_KEEPS_COMING}"
