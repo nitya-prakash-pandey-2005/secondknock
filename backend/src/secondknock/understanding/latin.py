@@ -230,7 +230,7 @@ _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
     # "Bhejdoo" is one long "do", and "kardo" no card.
     (_phrase(r"bhe?j ?doo+"), "bhej do"),
     (_phrase(r"k[ae]?r ?doo*"), "kar do"),
-    (_phrase(r"(?:aa+m+a*|am+a+) s[ae]r+[iy]+(?:nga)?"), "aama sari"),
+    (re.compile(rf"^a+m+a* s[ae]r+[iy]+(?:nga)?{_END}"), "aama sari"),
     # "Send na bhaiya" begs. The "na" refuses nothing.
     (
         _phrase(

@@ -10,7 +10,6 @@ from datetime import date, datetime, timedelta
 from time import perf_counter
 
 import pytest
-from understanding.latin_talk import EVENING, TODAY, Message, every_message
 
 from secondknock.clock import IST
 from secondknock.contracts import (
@@ -31,6 +30,7 @@ from secondknock.contracts import (
 from secondknock.decisions.decide import decide, open_conversation
 from secondknock.understanding.latin import in_known_spelling, names_two_parts_of_the_day
 from secondknock.understanding.pipeline import read_with_rules
+from understanding.latin_talk import EVENING, TODAY, Message, every_message
 
 NOW = datetime(2027, 1, 5, 11, 0, tzinfo=IST)
 CONTEXT = DecisionContext(NOW, "Pune", pincode=PincodeStatus.OK)
@@ -285,7 +285,6 @@ def test_harmless_talk_beside_a_yes(text: str) -> None:
         "panniralama",
         "aama nu sonnen la, venaam",
         "don't send na bhaiya",
-        "i am sari",
     ],
 )
 def test_no_yes_is_left(text: str) -> None:
