@@ -81,6 +81,10 @@ async function removeNoise(context: AudioContext, source: AudioNode, capture: Au
       context.audioWorklet.addModule(noiseWorklet),
     ]);
     const remover = new RnnoiseWorkletNode(context, { maxChannels: 1, wasmBinary });
+    // It cleans one channel. Some microphones give two, whatever we ask for, and then the other one
+    // would be empty and the voice half as loud. So the two are mixed before it.
+    remover.channelCount = 1;
+    remover.channelCountMode = "explicit";
     source.connect(remover).connect(capture, 0, 0);
   } catch {
     // The capture node goes on with the sound as it is.

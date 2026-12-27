@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { plugIn } from "./microphone";
+import { plugIn, ROOM } from "./microphone";
 import type { Call as Request } from "./mock/server";
 import { expect, expectAccessible, expectNoSidewaysScroll, openCase, signIn, test } from "./screens";
 
@@ -34,6 +34,18 @@ async function speak(page: Page) {
   await page.evaluate(() => window.speakNow());
 }
 
+/** How loud the page hears the room now, as a part of how loud it is. The middle one of the last
+ * 20 moments, so that a gap in the sound does not count. */
+const roomNoise = (page: Page) =>
+  page.evaluate((room) => {
+    const last = window.levels.slice(-20).sort((a, b) => a - b);
+    return (last[10] ?? Infinity) / room;
+  }, ROOM);
+
+/** The loudest moment of the made-up sentence is near 0.15. If a channel gets lost, it is half of that. */
+const VOICE = 0.12;
+const loudest = (page: Page) => page.evaluate(() => Math.max(...window.levels));
+
 const turns = (calls: Request[]) => calls.map((one) => new URLSearchParams(one.path.split("?")[1]));
 
 test.describe("the automated call", () => {
@@ -49,7 +61,6 @@ test.describe("the automated call", () => {
   });
 
   test("a visitor lets it call, answers, and books a day by voice", async ({ page, context, mock }) => {
-    test.slow();
     await plugIn(context);
     const files: string[] = [];
     page.on("request", (request) => files.push(request.url()));
@@ -76,19 +87,6 @@ test.describe("the automated call", () => {
     await expectAccessible(page);
     await expectNoSidewaysScroll(page);
     await expect.poll(() => cleaners().length).toBe(1);
-    // The noise remover really runs under our security policy: the steady hiss of the room, which
-    // the page hears as it is at first, gets quieter. noise.test.ts measures by how much.
-    // The middle one of the last 20 moments, so that a gap in the sound does not count.
-    // A slow machine needs longer for it than the 8 seconds after which the call asks "Are you
-    // still there?". So what was said is checked before this, and the call listens again after it.
-    const left = () =>
-      page.evaluate(() => {
-        const last = window.levels.slice(-20).sort((a, b) => a - b);
-        return (last[10] ?? 1) / Math.max(...window.levels);
-      });
-    await expect.poll(left, { timeout: 14_000 }).toBeLessThan(0.7);
-    expect(await page.evaluate(() => Math.max(...window.levels))).toBeGreaterThan(0.002);
-    await yourTurn(page);
 
     mock.hears = ["Tomorrow evening", "Yes"];
     await speak(page);
@@ -115,6 +113,31 @@ test.describe("the automated call", () => {
       expect(sound).toBeLessThan(4 * 32_000);
     }
     expect(files.filter((url) => !/^(data|blob):/.test(url) && !url.startsWith(mock.url))).toEqual([]);
+  });
+
+  // noise.test.ts measures how much noise goes away. This shows that the remover really runs, in a
+  // real audio thread and under our security policy, and that speech comes through as loud as it is.
+  test("the hum of the room goes away, and the voice stays as loud", async ({ page, context }) => {
+    await plugIn(context);
+    await answered(page);
+    await expect.poll(() => roomNoise(page), { timeout: 12_000 }).toBeLessThan(0.25);
+    await speak(page);
+    await expect.poll(() => loudest(page)).toBeGreaterThan(VOICE);
+  });
+
+  test.describe("when the noise remover cannot be loaded", () => {
+    test.use({ allowedProblems: /ERR_FAILED/ });
+    test("the call goes on with the sound as it is", async ({ page, context, mock }) => {
+      await page.route(/rnnoise.*\.wasm$/, (route) => route.abort());
+      await plugIn(context);
+      await answered(page);
+      await expect.poll(() => page.evaluate(() => window.levels.length), { timeout: 12_000 }).toBeGreaterThan(200);
+      expect(await roomNoise(page)).toBeGreaterThan(0.9);
+      mock.hears = ["Tomorrow evening"];
+      await speak(page);
+      await expect.poll(() => loudest(page)).toBeGreaterThan(VOICE);
+      await expect(call(page)).toContainText("We heard: Tomorrow evening", { timeout: 15_000 });
+    });
   });
 
   test("declining it needs no microphone and leaves the chat open", async ({ page, context, mock }) => {
