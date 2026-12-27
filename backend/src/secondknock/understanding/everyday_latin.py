@@ -14,8 +14,14 @@ fine: nice noice sorted alryt alrgt gud superb
 talk: gift gifts present presents birthday bday anniversary medicine medicines important needed
 talk: happily patiently eagerly safely calmly comfortably truly
 talk: okies hii heyy hlo hlw namaskaram
+other: see notice shame
 thanks: thankyou thanku thankuu thnku thnkyou tq tqsm ty tysm thx
 person: mama papaji mumma mommy grandparents inlaws
+"""
+
+TAMIL = """
+go: panniralam pannidalam panniralaam pannidalaam pannirlaam pannidlaam
+yes: aaam
 """
 
 HINDI = """
@@ -37,6 +43,8 @@ person: mataji pitaji mammiji papaji bhaiya bhabi bhabhiji didiji ghr gharwala b
 
 # See `everyday.TOGETHER` for the signs.
 TOGETHER = """
+yes: adhe dhan | adhe than | adhe tha | adhe dha | adhuve dhan
+yes: aama le | aama la | aama nu sonnen la | aama nu sonnen | aamanu sonnen la | aamanu sonnen
 other: sure ho | sure hai kya | will confirm
 other: number do | number dedo | number de do | number dijiye | number bhejo
 talk: khuda hafiz | allah hafiz | shabba khair | shubh ratri | shubh sandhya | phir milte hai

@@ -98,7 +98,7 @@ def _by_key(table: Mapping[str, str], key: Callable[[str], str]) -> dict[str, st
 
 _ENGLISH = _table(everyday.ENGLISH + everyday_latin.ENGLISH)
 _HINDI = _table(everyday.HINDI + everyday_latin.HINDI + indic_forms.HINDI)
-_TAMIL = _table(everyday.TAMIL + indic_forms.TAMIL)
+_TAMIL = _table(everyday.TAMIL + everyday_latin.TAMIL + indic_forms.TAMIL)
 _HINDI_KEYS = _by_key(_HINDI, hindi_key)
 _TAMIL_KEYS = _by_key(_TAMIL, tamil_key)
 # Only for these it is worth guessing which vowels were left out: "krdo", "thk", "bhjdo".
@@ -297,11 +297,23 @@ def _joined(words: list[_Word]) -> list[_Word]:
     return words
 
 
+# "Haan chacha ji, bhej do" calls him by his name. In "haan chacha ji ke ghar bhej do" the name goes
+# with the house, and the parcel to another one.
+_CALLED = frozenset(map(hindi_key, ("ji", "kaka", "uncle", "aunty", "didi", "behenji")))
+_OF = frozenset(map(hindi_key, ("ke", "ka", "ki", "ko", "se", "wala", "wale", "wali")))
+
+
+def _names_an_owner(pattern: _Pattern, words: Sequence[_Word], end: int) -> bool:
+    is_a_name = bool(pattern[-1].text) and hindi_key(pattern[-1].text) in _CALLED
+    return is_a_name and end < len(words) and hindi_key(words[end].text) in _OF
+
+
 def _with_one_word_for(pattern: _Pattern, tag: str, words: list[_Word]) -> list[_Word]:
     at = 0
     while at < len(words):
         end = _match(words, at, pattern)
-        if end is not None and end > at:
+        is_yes = tag in ("yes", "fine")
+        if end is not None and end > at and not (is_yes and _names_an_owner(pattern, words, end)):
             text = " ".join(word.text for word in words[at:end])
             words = [*words[:at], _Word(text, tag, frozenset()), *words[end:]]
         at += 1

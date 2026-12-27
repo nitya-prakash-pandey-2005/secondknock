@@ -270,6 +270,22 @@ def test_harmless_talk_beside_a_yes(text: str) -> None:
         "kal nahi rahunga parso aao",
         "no morning is hard for me can we do evening instead please",
         "theek hai samajh gaya",
+        # "See" sounds like the Tamil "sir", and a name before "ke ghar" owns the house.
+        "ok i will see",
+        "yes see",
+        "ok notice",
+        "haan chacha ji ke ghar bhej do",
+        "haan uncle ke ghar bhej do",
+        "theek hai aunty ko de do",
+        "theek hai kaka ke ghar bhej do",
+        "haan tau ji ke yahan bhej do",
+        "adhe dhan venaam",
+        "adhe dhaana",
+        "adhe dhan problem",
+        "panniralama",
+        "aama nu sonnen la, venaam",
+        "don't send na bhaiya",
+        "i am sari",
     ],
 )
 def test_no_yes_is_left(text: str) -> None:
@@ -289,6 +305,61 @@ def test_no_yes_is_left(text: str) -> None:
 )
 def test_our_own_guess_at_the_time_books_nothing(text: str) -> None:
     assert not _booked(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "yep, lock it in. thanking you",
+        "yes please, kindly proceed. thanks in advance",
+        "haan beta, theek hai. jeete raho",
+        "ok bhejdoo",
+        "yeah tats fine",
+        "haan kal shsam theel hai",
+        "theek hai kaka aa jao",
+        "adhe dhan",
+        "panniralam",
+        "aama le, pannu",
+        "aama nu sonnen la, pannunga",
+        "aaam sarri",
+        "aama thambi, correct dhan, pannunga. kadavul aasirvaadham",
+    ],
+)
+def test_a_yes_in_the_words_of_many_people(text: str) -> None:
+    assert _booked(text) == {WriteOp.REATTEMPT}
+
+
+@pytest.mark.parametrize(
+    ("text", "day", "slot"),
+    [
+        ("friday evening send na bhaiya", 3, "evening"),
+        ("saturday dopahar ka kardo", 4, "afternoon"),
+        ("i just remembered i'm busy do tomorrow morning", 1, "morning"),
+        ("19th januray afternoon", 14, "afternoon"),
+    ],
+)
+def test_a_wish_with_a_small_word_beside_it(text: str, day: int, slot: str) -> None:
+    read = _read(Message(text, "day_slot", "", ""))
+    assert read.intents == {Intent.RESCHEDULE}
+    assert (_day(read), read.slot) == (TODAY + timedelta(day), slot)
+
+
+@pytest.mark.parametrize(
+    ("text", "slot"),
+    [
+        ("i'd go for evening", "evening"),
+        ("subah ko hi milta hoon ghar par", "morning"),
+        ("kaalaila vechukonga", "morning"),
+        ("mathiyaanam vechukonga", "afternoon"),
+        ("evening time enaku set aagum", "evening"),
+    ],
+)
+def test_a_part_of_the_day_that_suits(text: str, slot: str) -> None:
+    assert _read(Message(text, "slot", "", "")).slot == slot
+
+
+def test_a_part_of_the_day_that_does_not_suit() -> None:
+    assert _read(Message("evening time enaku set aagadhu", "slot", "", "")).slot is None
 
 
 def test_a_guess_at_the_time_beside_a_yes() -> None:

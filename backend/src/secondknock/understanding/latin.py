@@ -137,6 +137,13 @@ _CHAT = _table(
     morning: moring mornng mornig mrning monin
     evening: evenng evnin eveing evning evenin
     afternoon: afternun aftrnun aftrnon aftenoon
+    february: februay februray feburary febuary febrary feburay
+    january: janury januray janaury
+    can: cn
+    theek: theel thekk theekk
+    shaam: shsam
+    subah: sibah
+    thats: tats thts
     """
 )
 _BETWEEN = re.compile(rf"{_START}(?:btw|bw|btwn|b/w|betn|betwn|in between) (?=\d)")
@@ -214,8 +221,54 @@ _ANY_DAY = (
     r"|(?:som|mangal|budh|guru|shukra|shani|ravi)var)"
 )
 _SLOT = r"(?:subah|dopahar|shaam|morning|afternoon|evening)"
+_SLOT_IN_TAMIL = (
+    r"(?:morning|afternoon|evening|night|kaa?lai(?:la)?|kaa?laila|ma(?:th|dh)iya+n?a*m"
+    r"|saa?ya[nm]g?h?aa?lam|maa?lai(?:la)?)"
+)
 _ABOUT = " "  # Dropped like an empty text, but not from an answer without a word of a yes.
 _PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
+    # "Bhejdoo" is one long "do", and "kardo" no card.
+    (_phrase(r"bhe?j ?doo+"), "bhej do"),
+    (_phrase(r"k[ae]?r ?doo*"), "kar do"),
+    (_phrase(r"(?:aa+m+a*|am+a+) s[ae]r+[iy]+(?:nga)?"), "aama sari"),
+    # "Send na bhaiya" begs. The "na" refuses nothing.
+    (
+        _phrase(
+            r"(?P<go>send|bring|deliver|come|bhejo|bhejdo|lao) na"
+            r"(?= (?:bhai|bhaiya|please|sir|yaar)|$|[.,!])"
+        ),
+        r"\g<go>",
+    ),
+    # Thanks and a blessing at the end, in the ways of older people.
+    (
+        _phrase(
+            r"thanking you|(?:thanks|thank you|thankyou) (?:so much )?in advance"
+            r"|(?:jee?te|jee?ti) rah?o|khush rah?o|bhagwan (?:aapka )?bhala kare"
+            r"|kadavul aa?sir?vaa?dh?am"
+        ),
+        "thanks",
+    ),
+    # "I'd go for evening" chooses, and so does "subah ko hi milta hoon ghar par".
+    (
+        _phrase(rf"i(?:d| would|ll| will)? (?:go for|prefer)(?= (?:the )?{_SLOT})"),
+        "",
+    ),
+    (
+        _phrase(
+            rf"(?P<slot>{_SLOT}|sham|saam|dophar|duphar) (?:ko |me |mein )?hi"
+            r" mil(?:ta|ti|te|unga|ungi|enge)"
+            r"(?: (?:hoon|hu|hun|hain|hai))?(?: ghar (?:par|pe|pr|me))?"
+        ),
+        r"\g<slot> ko ghar par rahunga",
+    ),
+    (_phrase(rf"busy(?= do (?:it )?(?:{_SLOT}|today|tomorrow|day after|on |[a-z]+day))"), "busy,"),
+    # "Kaalaila vechukonga": put it in the morning. "Kaalaila time enaku set aagum": it suits me.
+    (
+        _phrase(
+            rf"(?P<slot>{_SLOT_IN_TAMIL}) (?:v[ae]ch[iu]k+o+nga|(?:time )?(?:enak+u )?set a+g?um)"
+        ),
+        r"\g<slot> anuppunga",
+    ),
     # "Mummy k ghar" and "6 k bad"
     (
         _phrase(rf"k(?= (?:{_BAAD}|{_PEHLE}|time|tym|aas|pass?|din|bee?ch|bich|liye|ghar|andar))"),

@@ -13,8 +13,8 @@ import re
 
 _LETTER = r"\w\u0900-\u0963\u0966-\u097f\u0b80-\u0bff"
 _START, _END = rf"(?<![{_LETTER}])", rf"(?![{_LETTER}])"
-# Any Tamil ending.
-_ENDING = r"[\u0b80-\u0bff]*"
+# Any Tamil ending, but not "before", "from" and "until": they say more than the time itself.
+_ENDING = r"(?:(?!குள்|லேர்ந்து|லிருந்து|லேந்து|வரை)[\u0b80-\u0bff])*"
 
 
 def _whole(*ways: str) -> re.Pattern[str]:
