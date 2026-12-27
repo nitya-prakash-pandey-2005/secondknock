@@ -1,5 +1,7 @@
 """Which part of the address is wrong, in the words of the customer."""
 
+from time import perf_counter
+
 import pytest
 
 from secondknock.contracts import AddressDraft, AddressPart, Intent
@@ -152,6 +154,16 @@ def test_a_bare_house_number(text: str, house: str) -> None:
 )
 def test_other_numbers_are_no_house(text: str) -> None:
     assert bare_house_number(text) is None
+
+
+@pytest.mark.parametrize(
+    "piece", ["no.", "no. ", "h no.", "h.no ", "number ", "n0.", "नंबर ", "its "]
+)
+def test_a_trick_message_is_read_at_once(piece: str) -> None:
+    """With two ways to read "no.", forty of them would keep the server busy for days."""
+    started = perf_counter()
+    assert bare_house_number(piece * 60 + "x") is None
+    assert perf_counter() - started < 1
 
 
 def test_a_part_that_is_right_corrects_nothing() -> None:

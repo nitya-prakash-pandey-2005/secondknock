@@ -680,8 +680,9 @@ def _with_clear_places(shown: str) -> str:
     return _ON_THE_ROAD.sub(lambda match: " " * len(match[0]), shown)
 
 
+# "no." may be read in one way only. With two ways, "no.no.no." doubles the work with every "no.".
 _BARE_HOUSE = re.compile(
-    r"(?i)(?:(?:it is|it's|its|number|no|num|n[o0]\.|h\.? ?no|नंबर|नम्बर|நம்பர்|எண்)[ .:#-]*)*"
+    r"(?i)(?:(?:it is|it's|its|number|no|num|n0\.|h\.? ?no|नंबर|नम्बर|நம்பர்|எண்)[ .:#-]*)*"
     r"(?P<house>\d{1,4}(?:[-/ ]?[a-z])?(?:[-/]\d{1,4})?|[a-z][-/ ]?\d{1,4}(?:[-/]\d{1,4})?)"
     r"(?:[ ,]*(?:number|hai|h|he|है|thaan|than|dhaan|தான்|நம்பர்|நம்பர்தான்|sir|ji|जी|please|pls"
     r"|only|bas|बस|okay|ok))*[ .!]*"
