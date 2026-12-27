@@ -58,7 +58,7 @@ def _forms() -> str:
 # The tags are those of `everyday.py`.
 TAMIL = f"""
 {_forms()}
-yes: aamaa யெஸ் urudhiyaa
+yes: aamaa ama amaam aamam யெஸ் urudhiyaa
 oh: ஆங் ஆன்
 other: yaar yaaru yaarunga okva okvaa okeva okevaa ஓகேவா ஓக்கேவா
 you: amaa ஜி annaachi annaachchi
@@ -174,7 +174,57 @@ _WITH_CARE_IN_HINDI = re.compile(
 )
 
 
+# "பண்ணவே இல்ல" is a strong "பண்ணல": "did not do it at all".
+_NOT_AT_ALL = [
+    (re.compile(rf"(?<![\w\u0b80-\u0bff])(?:{verb})(?: ?{never})(?![\w\u0b80-\u0bff])"), plain)
+    for never, verbs in (
+        (
+            r"இல்ல(?:வே இல்ல)?[ைே]?",
+            (
+                ("பண்ணவே", "பண்ணல"),
+                ("செய்யவே", "செய்யல"),
+                ("போடவே", "போடல"),
+                ("(?:கு|கொ)டுக்கவே", "பண்ணல"),
+                ("அனுப்பவே", "அனுப்பல"),
+                ("வரவே", "வரல"),
+            ),
+        ),
+        (
+            r"il+[ae]+[iy]?",
+            (
+                (r"pan+av[aey]+", "pannala"),
+                (r"se[iy]+av[aey]+", "seiyala"),
+                (r"podav[aey]+", "podala"),
+                (r"k[ou]duk+av[aey]+", "pannala"),
+                (r"anup+av[aey]+", "anuppala"),
+                (r"varav[aey]+", "varala"),
+            ),
+        ),
+    )
+    for verb, plain in verbs
+]
+# "எந்த ஆர்டரும் பண்ணல" and "order edhuvum pannala": no order at all.
+_NO_ORDER = re.compile(
+    r"(?<![\w\u0b80-\u0bff])(?:(?:endha|entha|எந்த) )?(order|ஆர்டர)(?:um|ும்|ுமே|்)?"
+    r"(?: (?:e(?:dh|th)uvum|e(?:dh|th)uvume|on+um|on+ume|எதுவும்|எதுவுமே|ஒ[னண]்[னண]ும்))?"
+    r" (?=(?:pan+ala|seiyala|podala|பண்ணல|செய்யல|போடல)(?![\w\u0b80-\u0bff]))"
+)
+# "मैंने ऑर्डर नहीं दिया": who says "I" placed no order. "मेरा ऑर्डर नहीं दिया" was not brought.
+_SMALL_IN_HINDI = r"(?: (?:तो|ही|भी|कोई|कभी|यह|ये|ऐसा|कुछ|to|toh|hi|bhi|koi|kabhi|yeh|ye|aisa|kuch))"
+_NEVER_GAVE_AN_ORDER = re.compile(
+    r"(?<![\w\u0900-\u097f])((?:मैं?ने|हमने|maine|mainne|mene|meine|humne|hamne)"
+    rf"{_SMALL_IN_HINDI}{{0,3}} (?:ऑर्डर|आर्डर|ओर्डर|ऑडर|order|ordar|oder){_SMALL_IN_HINDI}{{0,2}}"
+    r" (?:नहीं|नही|नहि|nahi|nahin|nhi|nai)) (दिया|diya)(?![\w\u0900-\u097f])"
+)
+
+
 def joined_verbs(folded: str) -> str:
+    folded = _NEVER_GAVE_AN_ORDER.sub(
+        lambda m: f"{m[1]} {'kiya' if m[2] == 'diya' else 'किया'}", folded
+    )
+    for spelling, plain in _NOT_AT_ALL:
+        folded = spelling.sub(plain, folded)
+    folded = _NO_ORDER.sub(lambda m: "order " if m[1] == "order" else "ஆர்டர் ", folded)
     folded = _WITH_CARE_IN_HINDI.sub("", _KEEP_IT_SO.sub("वही रखो", folded))
     folded = _DOES_IT.sub(r"\1டுங்க", folded)
     folded = _DOES_IT_IN_LATIN.sub(r"\1dunga", folded)

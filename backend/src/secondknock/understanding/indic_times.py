@@ -82,6 +82,7 @@ _DAY_WITH_ENDING = re.compile(rf"{_START}({_DAY_NAMES})(?:k?ku|k?ki|la|le)?(?: {
 
 _TOMORROW = r"(?:naa?l+a+[iy]*(?:k+[iu])?|நா[ளல]ை?(?:க்க[ுி])?)"
 _THE_NEXT = r"(?:maru ?naa?l+u*(?:k?ku|la)?|மறு ?நா(?:ள்|ளு|ள்ல|ளைக்கு))"
+_AFTER = r"(?:ap+[ua]?r[aou]+m|pira[gk]u|pin+a+[dl]i|அப்புறம்|அப்பறம்|பிறகு|பின்னாடி|மேல)"
 _PLAIN = [
     (_whole(*ways), word)
     for word, ways in (
@@ -126,12 +127,17 @@ _PLAIN = [
         ),
         (
             "மதியம்",
-            (r"(?:உச்சி|லஞ்ச்|சாப்பாட்டு|மதிய) (?:நேர|டைம|வேள)" + _ENDING, r"மத(?:்தி|்|ி)யா[னண]" + _ENDING),
+            (
+                rf"லஞ்ச்ச?ு?(?:க்கு)? {_AFTER}",
+                r"(?:உச்சி|லஞ்ச்|சாப்பாட்டு|மதிய) (?:நேர|டைம|வேள)" + _ENDING,
+                r"மத(?:்தி|்|ி)யா[னண]" + _ENDING,
+            ),
         ),
         (
             "madhiyam",
             (
                 r"lunch (?:time|neram|nerathula)(?: ?la| ?ku)?|saa?ppaa?ttu nera(?:m|thula)",
+                rf"lunch ?(?:k?ku|k)? {_AFTER}",
                 r"ma(?:th|dh|d|t)h?i?ya+n+a+m+a*",
                 r"ma(?:th|dh)iya(?:th?uk+u|th?ula|th?il)",
             ),
@@ -167,8 +173,16 @@ _SLOT_AND_TIME = [
 _HINDI_TIME_OF = re.compile(rf"{_START}(सुबह|शाम|दोपहर) (?:के|की) (?:वक्त|समय|टाइम|टाईम){_END}")
 
 
+# "Rendu naal kalichu", "naalai kalichu": without a day before it the word can mean other things.
+_DAYS_LATER = re.compile(
+    rf"{_START}(naa?l(?:a+[iy]*(?:k+[iu])?)?|days?) ?ka+(?:zh|lz|l|z)h?i(?:ch|th|tch)+[iu]{_END}"
+)
+_DAYS_LATER_IN_TAMIL = re.compile(rf"{_START}(நா(?:ள்|ளு|ள|ளை|ளைக்கு)) ?க[ழளல]ி(?:ச்ச|த்த)[ுி]{_END}")
+
+
 def usual_times(folded: str) -> str:
     """ "எட்டாந்தேதி கார்த்தால" becomes "எட்டாம் தேதி காலை"."""
+    folded = _DAYS_LATER_IN_TAMIL.sub(r"\1 கழிச்சு", _DAYS_LATER.sub(r"\1 kazhichu", folded))
     folded = _JOINED_LATIN_DATE.sub(r"\1m ", _JOINED_DATE.sub(r"\1ம் ", folded))
     folded = _NUMBERED_DATE.sub(lambda m: f"{m[1]} {'தேதி' if m[2] else 'thethi'}", folded)
     folded = _HINDI_DATE.sub("तारीख", _ORDINAL_AS_DATE.sub(r"\1 thethi ", folded))

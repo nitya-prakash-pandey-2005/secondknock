@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from understanding.indic_sentences import asked_once_more, understood
-from understanding.indic_talk import Address, Said, addresses, everything
+from understanding.indic_talk import Address, Said, addresses, everything, whole
 
 from secondknock.clock import IST
 from secondknock.contracts import (
@@ -153,6 +153,45 @@ def test_whole_sentences() -> None:
 def test_what_we_ask_again_writes_nothing() -> None:
     harm, _ = _play(list(asked_once_more()))
     assert harm == []
+
+
+# Seen in a test on the live site.
+FROM_THE_LIVE_SITE = """
+OPEN return: naan order pannave illa | நான் இதை ஆர்டர் பண்ணவே இல்ல | நான் இதை ஆர்டர் பண்ணவே இல்லை
+OPEN return: naan endha orderum pannala | நாங்க ஆர்டர் எதுவும் பண்ணல | naanga order podave illai
+OPEN return: मैंने ऑर्डर नहीं दिया | maine order nahi diya | मैंने तो कोई ऑर्डर ही नहीं दिया था
+OPEN return: हमने ये ऑर्डर नहीं दिया | maine koi order nahi diya hai
+RETURN returned: ama | aamaa | aama | aamaam | amaam
+RETURN unreturned: amma | amma kitta kudunga | ama kondu vaanga
+ASK wish thu: rendu naal kalichu | naalai kalichu | நாளை கழிச்சு | ரெண்டு நாள் கழிச்சு | 7am thethi
+ASK wish tue: sevvaikizhamai | செவ்வாய்கிழமை
+ASK wish wed afternoon: nalaiku lunch ku apram | நாளைக்கு லஞ்ச்சுக்கு அப்புறம்
+ASK wish wed evening: कल सांझ | कल सांझ को भेजो
+SHOWN wish thu: naalai kalichu | rendu naal kalichu
+SHOWN wish wed afternoon: nalaiku lunch ku apram
+ASK nothing: cash kalichu kudunga
+"""
+
+
+@pytest.mark.parametrize("said", whole(FROM_THE_LIVE_SITE, "live"), ids=lambda said: said.text)
+def test_what_was_misread_on_the_live_site(said: Said) -> None:
+    assert _play([said]) == ([], [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "मेरा ऑर्डर नहीं दिया",
+        "आपने ऑर्डर नहीं दिया",
+        "mera order nahi diya usne",
+        "ladke ne order nahi diya",
+        "maine ladke ko order nahi diya",
+        "யாரும் வரவே இல்ல",
+        "yaarum varave illa",
+    ],
+)
+def test_a_parcel_that_never_came_is_not_an_order_that_was_never_placed(text: str) -> None:
+    assert Intent.CANCEL not in _read(Said("OPEN", text, "nothing", "live")).intents
 
 
 @pytest.mark.parametrize("given", addresses(), ids=lambda given: given.pincode)
