@@ -243,9 +243,8 @@ async def work(settings: Settings, stop: asyncio.Event) -> None:
         # Without the proxy settings of the environment: they could send the text elsewhere.
         async with open_http(settings) as http, httpx.AsyncClient(trust_env=False) as others:
             provider, bot = make_provider(settings, others), make_bot(settings, others)
-            twilio, whatsapp = make_twilio(settings), None
-            if twilio:
-                whatsapp = Outbox(db, Couriers(settings, db, http), twilio, others)
+            twilio = make_twilio(settings)
+            whatsapp = Outbox(db, Couriers(settings, db, http), twilio, others) if twilio else None
             worker = Worker(settings, db, http, provider, bot=bot, whatsapp=whatsapp)
             await run_jobs(worker.jobs(), stop, grace=GRACE_SECONDS)
     finally:

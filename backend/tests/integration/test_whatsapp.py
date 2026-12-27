@@ -32,7 +32,7 @@ from secondknock.workers.main import JobName, Worker
 
 ACCOUNT, TOKEN = "AC" + "0123456789abcdef" * 2, "canary-twilio-token"
 WEBHOOK = "/api/webhooks/whatsapp"
-ME, SOMEBODY = 919000000001, 919000000002
+ME, SOMEBODY = 919000000061, 919000000062
 OPENING = said(ABOUT, "open_not_reachable")
 PROPOSAL = said(("detail_reattempt", TOMORROW), "confirm")
 
@@ -230,7 +230,7 @@ async def test_strangers_get_a_few_explanations_and_no_conversation(post: Post) 
         assert await post.write(text, SOMEBODY) == []
     answers = [await post.write("hello", SOMEBODY) for _ in range(8)]
     assert answers == [[NOT_OPEN]] * 5 + [[]] * 3
-    assert await post.write("connect " + "x" * 32, 919000000003) == [NOT_OPEN]
+    assert await post.write("connect " + "x" * 32, 919000000063) == [NOT_OPEN]
     assert len((await post.page())["messages"]) == 1
 
 
@@ -402,7 +402,7 @@ async def test_the_number_is_in_no_column_and_in_no_log(
         [record.getMessage() for record in caplog.records if record.name.startswith("secondknock")]
         + [_SafeFormatter().format(record) for record in caplog.records]
     )
-    for secret in ("9000000001", "9000000002", "Canary Name", TOKEN, words.split()[1]):
+    for secret in ("9000000061", "9000000062", "Canary Name", TOKEN, words.split()[1]):
         assert secret not in everything
         assert secret not in logs
         assert secret not in str(await post.page())

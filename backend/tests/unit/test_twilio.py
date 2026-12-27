@@ -1,6 +1,6 @@
 """Twilio's signature, what goes out to Twilio, and what each kind of answer means."""
 
-import traceback
+import base64
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs
@@ -14,7 +14,7 @@ from secondknock.channels.twilio import LONGEST_TEXT, Twilio, make_twilio
 from secondknock.config import Settings
 
 ACCOUNT = "AC" + "0123456789abcdef" * 2
-SETTINGS = {
+SETTINGS: dict[str, Any] = {
     "twilio_account_sid": ACCOUNT,
     "twilio_auth_token": SecretStr("canary-token"),
     "twilio_whatsapp_number": "whatsapp:+1 555-010-0000",
@@ -92,7 +92,8 @@ async def test_a_message_goes_to_one_number_as_a_form() -> None:
     (request,) = seen
     url = f"https://api.twilio.com/2010-04-01/Accounts/{ACCOUNT}/Messages.json"
     assert (request.method, str(request.url)) == ("POST", url)
-    assert request.headers["Authorization"] == httpx.BasicAuth(ACCOUNT, "canary-token")._auth_header
+    login = base64.b64encode(f"{ACCOUNT}:canary-token".encode()).decode()
+    assert request.headers["Authorization"] == f"Basic {login}"
     assert parse_qs(request.content.decode()) == {
         "From": ["whatsapp:+15550100000"],
         "To": ["whatsapp:+919000000001"],
@@ -123,7 +124,8 @@ async def test_an_error_holds_neither_the_number_nor_the_text(
 ) -> None:
     with pytest.raises(kind) as caught:
         await ours().send(answering(answer), 919000000001, "canary words")
-    shown = "".join(traceback.format_exception(caught.value, capture_locals=False))
-    assert "9000000001" not in shown
-    assert "canary-token" not in shown
-    assert not caught.value.args
+    error = caught.value
+    assert not error.args
+    # The error of httpx holds the request, so it must not be shown behind ours.
+    assert error.__cause__ is None
+    assert error.__context__ is None or error.__suppress_context__
